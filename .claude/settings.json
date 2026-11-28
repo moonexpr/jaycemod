@@ -12,6 +12,14 @@
       }
     ]
   },
+  "enabledPlugins": {
+    "glua@glua-skill": true
+  },
+  "extraKnownMarketplaces": {
+    "glua-skill": {
+      "source": { "source": "github", "repo": "neffR/glua-skill" }
+    }
+  },
   "permissions": {
     "allow": [
       "mcp__github__issue_read",
