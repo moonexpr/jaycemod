@@ -69,7 +69,7 @@ local function LoadsApart (tree, other, except)
 			count = count + 1
 			-- NextSoldier loaded whole already, so its file runs again here
 			local loaded, why = pcall (function ()
-				if tree == "nextsoldier" then return dofile (T.Path (module)) end
+				if tree == "nextsoldier" then return T.WhileLoading (function () return dofile (T.Path (module)) end) end
 				return _G [tree] [key]
 			end)
 			if not loaded then refused [#refused + 1] = module .. ": " .. tostring (why) end

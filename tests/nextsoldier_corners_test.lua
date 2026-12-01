@@ -1,11 +1,12 @@
--- nextsoldier.locomotion: a route's turns rounded outward until the body
+-- base_nextbot2's locomotion model: a route's turns rounded outward until the body
 -- passes them. A point where the route turns more than TURN_DOT allows is
 -- pushed out along the bisector of its two legs (away from the inside of the
 -- turn), STEP at a time and at most PUSH_MAX, until both legs are clear for
 -- the body; a turn sharper than a right angle becomes two points, each
 -- turning half of it.
 local T = dofile ("tests/harness.lua")
-local Locomotion = nextsoldier.locomotion
+-- base_nextbot2's locomotion model (locomotion/sv_model.lua), whose rules these are
+local Locomotion = dofile ("addons/nextsoldier/lua/entities/base_nextbot2/locomotion/sv_model.lua")
 
 T.defined (Locomotion.CORNER_TURN_DOT, "TURN_DOT")
 T.defined (Locomotion.CORNER_STEP,     "STEP")

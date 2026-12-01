@@ -1,5 +1,6 @@
 local T = dofile ("tests/harness.lua")
-local Locomotion = nextsoldier.locomotion
+-- base_nextbot2's locomotion model (locomotion/sv_model.lua), whose rules these are
+local Locomotion = dofile ("addons/nextsoldier/lua/entities/base_nextbot2/locomotion/sv_model.lua")
 
 local function P (x, y, z) return { x = x, y = y, z = z } end
 

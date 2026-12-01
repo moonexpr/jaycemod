@@ -106,6 +106,16 @@ T.test ("NextSoldier reads nothing of the gamemode, whose host hands it what it 
 	end
 end)
 
+-- The debugger's realm controllers (nb2_*, the debug layer's wire and menus): files, not modules.
+local DEBUGGER =
+{
+	["nextsoldier/debug/cl.lua"] = true,
+	["nextsoldier/debug/cl_menu.lua"] = true,
+	["nextsoldier/debug/sv.lua"] = true,
+	["nextsoldier/debug/sv_trace.lua"] = true,
+	["nextsoldier/debug/wire.lua"] = true
+}
+
 T.test ("NextSoldier loads by plain includes, a line a file, each its own module's name", function ()
 	local init = Code (T.File ("nextsoldier/sh_init.lua"))
 	T.eq (init:find ("Defer", 1, true),                                               nil, "no Defer")
@@ -122,8 +132,13 @@ T.test ("NextSoldier loads by plain includes, a line a file, each its own module
 		local path = full:sub (#ADDON + #"lua/" + 1)
 		if path ~= "nextsoldier/sh_init.lua" then
 			T.eq (lines [path], true, path .. " has its line")
-			local name = path:gsub ("%.lua$", ""):gsub ("/", ".")
-			T.eq (Code (full):match ('module%s*%("([%w_.]+)"%)'), name, path .. " names its module")
+			-- an extension inserts into GMod's own objects (CNavArea, navmesh, Path) and publishes
+			-- no module at its path (the nav gaps it keeps are the world collection's part), and
+			-- the debugger's controllers run as files
+			if not (path:match ("^nextsoldier/extensions/") or DEBUGGER [path]) then
+				local name = path:gsub ("%.lua$", ""):gsub ("/", ".")
+				T.eq (Code (full):match ('module%s*%("([%w_.]+)"%)'), name, path .. " names its module")
+			end
 		end
 	end
 	T.eq (#order > 0, true, "the lines were read")
@@ -133,7 +148,7 @@ T.test ("the collections are the addon's only exports, each file a part at its p
 	local keys = {}
 	for key in pairs (nextsoldier) do keys [#keys + 1] = key end
 	table.sort (keys)
-	T.eq (table.concat (keys, ","), "behavior,body,bots,host,locomotion,player,senses,squad,world")
+	T.eq (table.concat (keys, ","), "behavior,body,bots,components,debug,extensions,host,locomotion,player,senses,squad,world")
 	T.eq (nextsoldier.world.doors,             package.loaded ["nextsoldier.world.doors"], "a part is its module")
 	T.eq (type (nextsoldier.world.BrushSweep), "function", "a single export is a function of its collection")
 end)
@@ -188,7 +203,7 @@ end)
 T.test ("a path's climb lands past the ledge's foot, and plans its path again from there", function ()
 	local base = BaseCode ()
 	T.eq (base:find ("Leap.Landing(after, pos, goal.type == CLIMB_UP)", 1, true) ~= nil, true, "where it lands")
-	T.eq (base:find ("done = function() bot.state.loco:Repath() end", 1, true) ~= nil,   true, "its path planned again")
+	T.eq (base:find ("done = function() bot:Repath() end", 1, true) ~= nil,               true, "its path planned again")
 end)
 
 T.test ("a rappel shows a rope and sounds, for as long as it lasts", function ()
@@ -202,7 +217,7 @@ end)
 T.test ("a hard landing slows the body while it recovers", function ()
 	local base = BaseCode ()
 	local war = Code (T.ROOT .. "sh_war_soldier.lua")
-	T.eq (base:find ("Locomotion.Recovering(", 1, true) ~= nil, true, "its speed each tick")
+	T.eq (base:find ("self:Recovering(gait, now)", 1, true) ~= nil, true, "its speed each tick")
 	T.eq (war:find ("if Noise.HardLanding (fall) then self:HardLanding () end", 1, true) ~= nil, true, "on a hard landing")
 end)
 

@@ -299,6 +299,7 @@ local function Env (w)
 		end,
 		FCVAR_ARCHIVE = 128,
 		FCVAR_NOTIFY = 256,
+		include = T.Include,
 		cvars =
 		{
 			AddChangeCallback = function (name, fn, id)

@@ -45,6 +45,8 @@ T.ADDON_TREES =
 -- A gamemode-relative path, as shared_loader.lua's LoaderFile reads it, as
 -- a repo path.
 function T.File (path)
+	-- NextSoldier's base entity, whose locomotion model its bot players include from the LUA root
+	if path:match ("^entities/base_nextbot2/") then return T.ADDON_TREES.nextsoldier .. path end
 	return (T.ADDON_TREES [path:match ("^([%w_]+)/")] or T.ROOT) .. path
 end
 
@@ -70,6 +72,10 @@ local function Path (name)
 	return T.File (path:gsub ("%.", "/") .. ".lua")
 end
 T.Path = Path
+
+-- GMod's include of a file by its LUA path (a gamemode's, or an addon's tree: NextSoldier's base
+-- entity's locomotion model), for a fake realm to hand the code it loads.
+function T.Include (file) return dofile (T.File (file)) end
 
 function T.require (name)
 	if package.loaded [name] == nil then
@@ -192,6 +198,60 @@ if T.NATIVE then
 	end
 end
 
+-- GMod's libraries as NextSoldier calls them while it loads (sh_init.lua runs its server files
+-- here, as the server does), present only while it loads, so no other test finds them: what
+-- it hooks, receives, adds as a console command and extends is kept for a test to read.
+--   FindMetaTable   one table a class name, the same each time (T.MetaTables: CNavArea's and
+--                   CNavLadder's extensions)
+--   navmesh         the library its extension adds to (T.Navmesh)
+--   hook            T.Hooks [event] [id]; net.Receive: T.Receivers [name]; concommand.Add:
+--                   T.Commands [name]
+--   ents            a world with no entities yet
+--   Vector          a point { x, y, z }, for the constants it makes as it loads
+--   include         a file by its LUA path, as sh_init.lua's own include reads one
+T.MetaTables, T.Navmesh, T.Hooks, T.Receivers, T.Commands = {}, {}, {}, {}, {}
+local LOADING_GMOD =
+{
+	FindMetaTable = function (name)
+		T.MetaTables [name] = T.MetaTables [name] or {}
+		return T.MetaTables [name]
+	end,
+	navmesh = T.Navmesh,
+	hook =
+	{
+		Add = function (event, id, fn)
+			T.Hooks [event] = T.Hooks [event] or {}
+			T.Hooks [event] [id] = fn
+		end,
+		Remove = function (event, id) if T.Hooks [event] then T.Hooks [event] [id] = nil end end,
+		Run = function () end
+	},
+	net = { Receive = function (name, fn) T.Receivers [name] = fn end },
+	concommand = { Add = function (name, fn) T.Commands [name] = fn end },
+	ents =
+	{
+		Iterator = function () return function () end end,
+		GetAll = function () return {} end
+	},
+	Vector = function (x, y, z) return { x = x or 0, y = y or 0, z = z or 0 } end,
+	-- what its files include from the LUA root (a bot player's locomotion model)
+	include = T.Include
+}
+
+-- Runs load with LOADING_GMOD's libraries set where the globals have none, then takes them away;
+-- what load returns. A test running a NextSoldier file again (as its load does) runs it here.
+function T.WhileLoading (load)
+	local set = {}
+	for name, value in pairs (LOADING_GMOD) do
+		if _G [name] == nil then _G [name], set [#set + 1] = value, name end
+	end
+	local results = { pcall (load) }
+	for _, name in ipairs (set) do _G [name] = nil end
+	if not results [1] then error (results [2], 0) end
+	return unpack (results, 2)
+end
+local WhileLoading = T.WhileLoading
+
 -- The globals, published as shared_loader.lua publishes them in the game:
 -- foundation's at once, games' on first read, so a module may read another
 -- by its global (math.geometry) under LuaJIT too.
@@ -211,7 +271,8 @@ do
 					include = function (file) return dofile (T.File (file)) end,
 					-- GMod's: a module by its bare name, from an addon's includes/modules (action_registry)
 					require = T.require
-				}, { __index = _G, __newindex = _G })) ()
+				}, { __index = _G, __newindex = _G }))
+			WhileLoading (init)
 		end
 		RunIndex (path)
 	end

@@ -15,6 +15,7 @@ local function SoldierClass (bots)
 			CurTime = function () return now end,
 			IsValid = function (value) return value ~= nil end,
 			FindMetaTable = function () return {} end,
+			include = T.Include,
 			nextsoldier = setmetatable ({ bots = bots }, { __index = nextsoldier }),
 			WS = { require = function (name) return T.require (name) end }
 		}, { __index = _G })

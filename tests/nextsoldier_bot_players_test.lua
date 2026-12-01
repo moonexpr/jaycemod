@@ -94,6 +94,9 @@ local environment = setmetatable (
 	}, { __index = _G })
 
 setfenv (assert (loadfile (T.ROOT .. "sv_next_soldiers.lua")), environment) ()
+-- The realm its locomotion steers in (nextsoldier.player.actors' Steer traces the server's own):
+-- the same world as the soldier's.
+util, Vector, MASK_PLAYERSOLID = environment.util, Vec, 1
 
 local function New ()
 	added = ValidPlayer ()
@@ -103,6 +106,10 @@ local function New ()
 	environment.WS.AddNextSoldier (3, "bot")
 	soldier = environment.WS.NextSoldierOf (added)
 	return soldier
+end
+
+local function Route (points)
+	navigator.PlanRoute = function (_, _, cost) planned = cost return points end
 end
 
 T.test ("its walks are swept with its own width, not a narrower box", function ()
@@ -157,13 +164,8 @@ T.test ("a route's drop right below it is stepped off, past the ledge, not stood
 		if trace.endpos.z < -100 then return { Hit = true, HitPos = Vec (trace.start.x, trace.start.y, -188) } end
 		return { Hit = false }
 	end
-	soldier.walk =
-	{
-		Stalled = function () return false end,
-		Next = function () return { x = 20, y = 0, z = -188 } end
-	}
-	soldier.planned = Vec (5000, 0, 0)
-	soldier.nextPlan = 100
+	-- its route's next point the landing, just beyond it and far below
+	Route ({ Vec (0, 0, 0), Vec (20, 0, -188) })
 	soldier:FollowPath (Vec (5000, 0, 0))
 	soldier:Steer (1)
 	T.eq (soldier.steer.z,               0,    "a point on its own level")
@@ -177,21 +179,11 @@ T.test ("a jamb beside its way veers its steering away", function ()
 		-- going +x, its left is +y: a wall along that side
 		return { Hit = trace.start.y > 0 }
 	end
-	soldier.walk =
-	{
-		Stalled = function () return false end,
-		Next = function () return { x = 500, y = 0, z = 0 } end
-	}
-	soldier.planned = Vec (5000, 0, 0)
-	soldier.nextPlan = 100
+	Route ({ Vec (0, 0, 0), Vec (250, 0, 0), Vec (500, 0, 0) })
 	soldier:FollowPath (Vec (5000, 0, 0))
 	soldier:Steer (1)
 	T.eq (soldier.steer.y < 0, true, "toward the open side")
 end)
-
-local function Route (points)
-	navigator.PlanRoute = function (_, _, cost) planned = cost return points end
-end
 
 -- A pillar at x = 100 on the route's line: a floor everywhere, no wall but it.
 local function BesidePillar (gap)
@@ -215,7 +207,7 @@ T.test ("a route's point its body does not fit on is walked to where it does", f
 	local soldier = New ()
 	soldier:FollowPath (Vec (5000, 0, 0))
 	soldier:Steer (1)
-	local point = soldier.walk.points [2]
+	local point = soldier.route [2]
 	T.eq (math.abs (point.x - 100) >= 24 or math.abs (point.y) >= 24, true, "clear of the pillar")
 end)
 
@@ -226,8 +218,8 @@ T.test ("nor is a point moved off the floor to fit", function ()
 	local soldier = New ()
 	soldier:FollowPath (Vec (5000, 0, 0))
 	soldier:Steer (1)
-	T.eq (soldier.walk.points [2].x, 100, "no floor anywhere near: left as planned")
-	T.eq (soldier.walk.points [2].y, 0,   "left as planned")
+	T.eq (soldier.route [2].x, 100, "no floor anywhere near: left as planned")
+	T.eq (soldier.route [2].y, 0,   "left as planned")
 end)
 
 T.test ("the debug layer shows a bot player's engine stack", function ()

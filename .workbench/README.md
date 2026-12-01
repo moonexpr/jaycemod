@@ -55,5 +55,5 @@ Each folder holds its scripts, a README and its results (`results/`, ignored by 
 | `experiments/hostage-survey/` | how does the AI war's hostage rescue play on each CS:S map, and where do the maps need hotfixes? | open |
 | `experiments/ingame/` | do Sandcastle's features work in game, map by map? | open |
 | `experiments/ns-bench/` | where do soldiers fail to walk on real geometry? | open |
-| `experiments/routes/` | what do the server's route searches cost, and do they answer the same when told the blockers and spawn rooms as data up front instead of asking Lua rules area by area? | open |
+| `experiments/routes/` | what do the server's route searches cost, and do they answer the same when told the blockers and spawn rooms as data up front instead of asking Lua rules area by area? | open, but `record_routes |
 | `experiments/stranding-ab/` | how often do the AI war's soldiers get stuck, one checkout's gamemode against another's? | open |

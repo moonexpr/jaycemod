@@ -12,4 +12,9 @@ recorded live and replayed offline under plain LuaJIT.
 | `route_replay.lua` | Replays a record offline: cost, and whether each replay matched |
 | `route_told_check.lua` | Asked rules against told data, on the live mesh |
 
-Results: `results/recorded/` (ignored by git). Status: open.
+Results: `results/recorded/` (ignored by git). Status: open, but `record_routes.lua` and
+`route_replay.lua` no longer run: they read `nextsoldier.locomotion.route_record` and
+`reach_memo`, which left NextSoldier on 2026-12-01 (moonexpr/jaycemod#25), and WetSands' route
+searches no longer keep a reach memo. NextSoldier's `nextsoldier.debug.route_record`
+(`nb2_routes record | stop | dump`) records base_nextbot2's engine searches in its own format;
+port the two to it, or close the experiment.

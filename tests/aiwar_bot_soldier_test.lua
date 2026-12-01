@@ -4,17 +4,7 @@ local SOURCE = T.ROOT .. "features/aiwar/sv_bot_soldier.lua"
 local goal = { x = 1000, y = 0, z = 400 }
 local position = { x = 0, y = 0, z = 0 }
 
-local routeWalk =
-{
-	Trivial = nextsoldier.locomotion.route_walk.Trivial,
-	New = function (points)
-		return
-		{
-			Next = function () return points [1] end,
-			Stalled = function () return false end
-		}
-	end
-}
+local PathDelegate = nextsoldier.locomotion.path_delegate
 
 -- The convars the bot soldier reads, by name: the cases below that plan through a navigator
 -- have it use the engine's search, as ns_bots_routes_engine 1 does.
@@ -52,18 +42,15 @@ local environment = setmetatable (
 		{
 			senses = { sight = {} },
 			body = { player_body = {} },
-			locomotion =
-			{
-				route_walk = routeWalk,
-				RoundCorners = function (points) return points end
-			}
+			locomotion = { path_delegate = PathDelegate },
+			player = nextsoldier.player
 		},
-		gameplay = { movement = {}, teams = {} }
+		gameplay = { movement = gameplay.movement, teams = {} }
 	}, { __index = _G })
 
 local Map =
 {
-	ToVector = function (point) return point end,
+	ToVector = function (point) return Vec (point.x, point.y, point.z) end,
 	Point = function (point) return point end,
 	DoorOpenable = function () return false end,
 	WALK_MAXS = { z = 72 },
@@ -71,6 +58,9 @@ local Map =
 	WALK_MAX_RISE = 18
 }
 local BotSoldier = setfenv (assert (loadfile (SOURCE)), environment) (Map, {})
+-- The realm its locomotion steers and cleans its routes up in (nextsoldier.player.actors' traces
+-- are the server's own): the same world as the soldier's.
+util, Vector, MASK_PLAYERSOLID = environment.util, Vec, 1
 
 -- The war's planning time as these tests' looks need it: a plan made as it is asked for.
 local AT_ONCE =
@@ -129,8 +119,8 @@ end)
 T.test ("a straight path the engine found, within one area, is a route however far", function ()
 	local soldier = NewSoldier ({ position, goal }, true)
 	soldier:Steer (1)
-	T.eq (soldier.walk ~= nil, true,     "walked: a nav area has nothing in it to run into")
-	T.eq (soldier.steer,       position, "on its way")
+	T.eq (soldier.walk ~= nil, true, "walked: a nav area has nothing in it to run into")
+	T.eq (soldier.steer,       goal, "on its way, past where it stands")
 end)
 
 T.test ("a route short of its goal is planned again on a timer, whether or not its goal has moved", function ()
@@ -153,7 +143,10 @@ end
 
 T.test ("a whole route to a goal where it was is kept when its timer comes, not searched again", function ()
 	local soldier, navigator = Routed ()
+	-- on its way along it, so the walk is not stalled
+	soldier.ent.GetPos = function () return { x = 100, y = 25, z = 0 } end
 	soldier:Steer (3.1)
+	soldier.ent.GetPos = function () return { x = 195, y = 48, z = 0 } end
 	soldier:Steer (6.2)
 	T.eq (navigator.plans,     1,    "the one it has still gets it there")
 	T.eq (soldier.walk ~= nil, true, "and it walks it")
@@ -192,7 +185,7 @@ end)
 T.test ("a route run out short of its goal is planned again, not stood at", function ()
 	local soldier = NewSoldier ({ { x = 200, y = 50, z = 0 }, goal })
 	local navigator = soldier:Navigator ()
-	soldier.walk = { Next = function () return nil end, Stalled = function () return false end }
+	soldier.walk = { Update = function () return PathDelegate.REACHED end }
 	soldier.nextPlan = 2
 	soldier:Steer (1)
 	T.eq (soldier.steer, nil, "nothing to walk to this moment")
@@ -322,7 +315,7 @@ T.test ("while its routes cannot be priced yet it plans none, and plans as soon 
 	T.eq (Pricing (false), nil, "no price while the mesh is not ready")
 	local soldier = NewSoldier ({ { x = 200, y = 50, z = 0 }, goal })
 	local navigator = soldier:Navigator ()
-	local kept = { Next = function () return nil end, Stalled = function () return false end }
+	local kept = { Update = function () return PathDelegate.MOVING end }
 	soldier.walk = kept
 	soldier.RouteCost = function () return nil end
 	soldier:Steer (1)
@@ -620,7 +613,7 @@ end)
 
 T.test ("a search that finds no way leaves it no route, and it asks again in its turn", function ()
 	local soldier, asked, _, Done = Searching ()
-	soldier.walk = { Next = function () return nil end, Stalled = function () return false end }
+	soldier.walk = { Update = function () return PathDelegate.REACHED end }
 	soldier:Steer (1)
 	asked.request.onDone (nil)
 	T.eq (soldier.walk, nil, "no route")

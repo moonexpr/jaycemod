@@ -21,6 +21,7 @@ local function SoldierClass ()
 			SERVER = true,
 			CLIENT = false,
 			FindMetaTable = function () return {} end,
+			include = T.Include,
 			WS = { require = function (name) return T.require (name) end }
 		}, { __index = _G })
 	setfenv (assert (loadfile (T.ROOT .. "sh_war_soldier.lua")), env) ()

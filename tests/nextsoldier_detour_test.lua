@@ -1,8 +1,9 @@
--- nextsoldier.locomotion: the way round a solid entity in a walker's way (a
+-- base_nextbot2's locomotion model: the way round a solid entity in a walker's way (a
 -- crate across a lane): the points beside it, square to the way, far
 -- enough out for the walker to pass.
 local T = dofile ("tests/harness.lua")
-local Locomotion = nextsoldier.locomotion
+-- base_nextbot2's locomotion model (locomotion/sv_model.lua), whose rules these are
+local Locomotion = dofile ("addons/nextsoldier/lua/entities/base_nextbot2/locomotion/sv_model.lua")
 
 local function P (x, y, z) return { x = x, y = y, z = z or 0 } end
 
