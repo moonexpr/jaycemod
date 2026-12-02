@@ -284,20 +284,16 @@ local CASES =
 		local cost = Calculator (N, { strategy = HL2, limits = HL2.LIMITS })
 		return { cost (EngineArea (4), EngineArea (1, 10), EngineLadder (250), nil, -1) }
 	end },
-	{ "a calculator refuses a move the mesh lacks, and a Told what it names amiss", function (N)
+	{ "a move the mesh lacks is impassable (the engine's mesh runs ahead of it while links are laid); a Told refuses what it names amiss", function (N)
 		local cost = Calculator (N)
 		local mesh = Mesh (N)
 		local unsealed = N.Mesh ()
-		return { (pcall (cost, EngineArea (4), EngineArea (1))), (pcall (N.Told, mesh, { closed = { [9] = true } })),
+		return { cost (EngineArea (4), EngineArea (1)), cost (EngineArea (9), EngineArea (1)), cost (EngineArea (9), EngineArea (1), EngineLadder (50)),
+			(pcall (N.Told, mesh, { closed = { [9] = true } })),
 			(pcall (N.Told, mesh, { uncrossable = { [1] = { [4] = true } } })), (pcall (N.Told, unsealed)),
 			(pcall (N.Calculator, {}, TFBot, HL2.SOLDIER_LIMITS, Bot ())) }
 	end },
-	{ "a calculator that refused a move still prices the next (the engine's mesh may hold a link the snapshot lacks)", function (N)
-		local cost = Calculator (N)
-		local refused = pcall (cost, EngineArea (4), EngineArea (1))
-		local ok, price = pcall (cost, EngineArea (2), EngineArea (1), nil, nil, -1)
-		return { refused, ok, ok and price or "" }
-	end },
+
 	{ "distances walk from the nearest start, up to the limit", function (N)
 		local mesh = Mesh (N)
 		return { Walks (N.Distances (mesh, { 1 }, math.huge, HL2.SOLDIER_LIMITS)), Walks (N.Distances (mesh, { 1, 4 }, math.huge, HL2.SOLDIER_LIMITS)),
@@ -423,7 +419,9 @@ T.test ("the Lua implementation's answers are the expected ones", function ()
 	T.eq (seen ["a calculator prices a climb, a jump and a fall by the mesh's rise"].lua, "200 | -1 | -1", "rise")
 	T.eq (seen ["a ladder move is priced by its length, whatever the engine's height change"].lua, "260 | 260", "ladder")
 	T.eq (seen ["a walker that climbs no ladders is refused a ladder move"].lua, "-1", "no ladders")
-	T.eq (seen ["a calculator refuses a move the mesh lacks, and a Told what it names amiss"].lua, "false | false | false | false | false", "refused moves")
+	local impassable = tostring (wetsands.path.IMPASSABLE)
+	T.eq (seen ["a move the mesh lacks is impassable (the engine's mesh runs ahead of it while links are laid); a Told refuses what it names amiss"].lua,
+		impassable .. " | " .. impassable .. " | " .. impassable .. " | false | false | false | false", "impassable moves, refused Tolds")
 	T.eq (seen ["distances walk from the nearest start, up to the limit"].lua,
 		"1=0.000000 2=100.000000 3=200.000000 4=300.000000 5=200.000000"
 			.. " | 1=0.000000 2=100.000000 3=100.000000 4=0.000000 5=200.000000"
