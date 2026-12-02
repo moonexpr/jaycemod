@@ -6,12 +6,9 @@ local T = dofile ("tests/harness.lua")
 local LUA = T.ADDON_TREES.nextbot2
 local TREES = { LUA .. "nextbot2/", LUA .. "entities/base_nextbot2/" }
 
--- The crossings left, each until the phase that ends it: the binary is still NextSoldier's
--- (gmsv_nextsoldier, which publishes its tables at nextsoldier.*) until the crate is split.
-local PENDING =
-{
-	["nextbot2/sh_init.lua"] = { 'BINARY = "nextsoldier"' }
-}
+-- The crossings left, each until the phase that ends it: none since the crate was split, its
+-- binary gmsv_nextbot2 publishing at nextbot2.* itself.
+local PENDING = {}
 
 local function Files ()
 	local files = {}
@@ -41,6 +38,7 @@ T.test ("NextBot2 reads nothing of NextSoldier, but for the binary's pending cro
 		for _, allowed in ipairs (PENDING [path:sub (#LUA + 1)] or {}) do code = code:gsub (allowed, "") end
 		T.eq (code:match ("nextsoldier[%.%w_/]*"), nil, path .. " reads NextSoldier")
 		T.eq (code:match ("base_nextsoldier"),     nil, path .. " names NextSoldier's soldier")
+		T.eq (code:match ("CreateNextSoldier"),    nil, path .. " makes its bot players by NextSoldier's name")
 	end
 end)
 

@@ -32,15 +32,17 @@ CARGO_HOME = REPO / ".workbench" / "artifacts" / "docker" / "cargo"
 
 
 def crates() -> List[Path]:
-    """The crates whose linux64 builds the server links, in the config's order:
-    each output is <crate>/target/<target>/release/lib<name>.so."""
-    return [path.parents[3] for path in LINUX_NATIVE_BINARIES.values() if LINUX_TARGET in path.parts]
+    """The crates whose linux64 builds the server links, in the config's order, each once: each
+    output is <crate>/target/<target>/release/lib<name>.so, and a workspace building several
+    (NextBot2's engine and NextSoldier's kinds) is one crate folder."""
+    found = [path.parents[3] for path in LINUX_NATIVE_BINARIES.values() if LINUX_TARGET in path.parts]
+    return list(dict.fromkeys(found))
 
 
 def build_command(crate: Path, uid: int, gid: int) -> List[str]:
     return ["docker", "run", "--rm", "--user", f"{uid}:{gid}", "-e", f"CARGO_HOME={CARGO_HOME}",
             "-v", f"{REPO}:{REPO}", "-w", str(crate), IMAGE,
-            "cargo", "build", "--release", "--target", LINUX_TARGET]
+            "cargo", "build", "--release", "--workspace", "--target", LINUX_TARGET]
 
 
 Run = Callable[..., subprocess.CompletedProcess]

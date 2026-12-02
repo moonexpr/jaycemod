@@ -91,7 +91,9 @@ CHUNK_ENV.require = T.require
 -- (check_lua.sh builds them), as the table its luaopen_<crate> returns: what
 -- the game's module sets in foundation.native.
 -- Unbuilt, the test errors naming the build.
-local CRATES = { foundation = "addons/foundation/native", nextsoldier = "addons/nextsoldier/native" }
+-- NextBot2's engine is a workspace beside NextSoldier's binary, which has no luaopen (no Lua
+-- twin of its own): the open tests load it as GMod does (gmod13_open).
+local CRATES = { foundation = "addons/foundation/native", nextbot2 = "addons/nextsoldier/native" }
 local natives = {}
 function T.native (crate)
 	if natives [crate] then return natives [crate] end
@@ -102,24 +104,10 @@ function T.native (crate)
 		if file then
 			file:close ()
 			natives [crate] = assert (package.loadlib (base .. extension, "luaopen_" .. crate)) ()
-			-- NextBot2's binary is still gmsv_nextsoldier, publishing at nextsoldier.* until its
-			-- crate is split: taken over as nextbot2/sh_init.lua takes it over on a server
-			if crate == "nextsoldier" then
-				local native = rawget (_G, "nextsoldier") or {}
-				nextbot2 = nextbot2 or {}
-				for _, path in ipairs ({ { "body", "attention" }, { "locomotion", "path_cost" } }) do
-					local collection, key = path [1], path [2]
-					if native [collection] and native [collection] [key] then
-						nextbot2 [collection] = nextbot2 [collection] or {}
-						nextbot2 [collection] [key], native [collection] [key] = native [collection] [key], nil
-						if next (native [collection]) == nil then native [collection] = nil end
-					end
-				end
-			end
 			return natives [crate]
 		end
 	end
-	error (folder .. " is not built: cargo build --release in " .. folder, 2)
+	error (folder .. " is not built: cargo build --release --workspace in " .. folder, 2)
 end
 
 local function ReadFile (path)
@@ -197,7 +185,7 @@ T.NATIVE = os.getenv ("WS_NATIVE") == "1"
 T.GMOD_SERVER_LUA = (os.getenv ("GMOD_PLUGIN") or (os.getenv ("HOME") .. "/.local/bin/devtools/../../plugins/gmod"))
 	.. "/bin/server_root/"
 if T.NATIVE then
-	for _, crate in ipairs ({ "foundation", "nextsoldier" }) do
+	for _, crate in ipairs ({ "foundation", "nextbot2" }) do
 		local loaded = T.native (crate)
 		for global in pairs (T.Published.module) do
 			local value = loaded
@@ -304,7 +292,7 @@ end
 -- native twin to: every key of the Lua twin's, or the harness refuses it.
 if T.NATIVE then
 	local MODULE_KEYS = { _M = true, _NAME = true, _PACKAGE = true }
-	for _, crate in ipairs ({ "foundation", "nextsoldier" }) do
+	for _, crate in ipairs ({ "foundation", "nextbot2" }) do
 		for name, part in pairs (T.native (crate).preload or {}) do
 			local chunk = assert (loadfile (Path (name)))
 			setfenv (chunk, CHUNK_ENV) ("ws_native_check." .. name)

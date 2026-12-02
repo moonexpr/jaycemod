@@ -1,15 +1,19 @@
 -- What the engine does with Actions addons/nextsoldier/native builds, checked on a live
--- server with its binary in lua/bin (`gmsv_<module>_win64.dll`), as returned data:
+-- server with its binaries in lua/bin (`gmsv_<module>_win64.dll`: NextBot2's engine, and
+-- NextSoldier's for its NextLegs), as returned data:
 --   dt gmod/mcp lua_run instance=N code='return dev.probe("nextsoldier_engine_check")'
 --   (wait five seconds)
 --   dt gmod lua_run instance=N code='return NSEngineCheck.Finish()'
 -- Finish returns every check with whether it held and removes its bots; half a
 -- second on, NSEngineCheck.removal says whether the removed one's actions ended,
 -- and how many the engine deleted (the Doomed bot's 2 and the soldier's).
-local MODULE = NS_ENGINE_MODULE or "nextsoldier"
+local MODULE = NS_ENGINE_MODULE or "nextbot2"
 require (MODULE)
 local E = nextbot2.engine
 if E.refused then return "refused: " .. E.refused end
+require ("nextsoldier")
+local KINDS = nextsoldier.engine
+if KINDS.refused then return "nextsoldier refused: " .. KINDS.refused end
 
 local CONTINUE, CHANGE_TO, SUSPEND_FOR, DONE = 0, 1, 2, 3
 local CLASS = "ns_engine_check"
@@ -245,7 +249,7 @@ local InnerP =
 	OnInjured = function () Note ("P Inner injured") return { type = CHANGE_TO, action = Action ("Hurt", HurtP), reason = "ow", priority = 2 } end,
 	ShouldHurry = function () return NO end
 }
-NSEngineSoldier = player.CreateNextSoldier ("NSEngineSoldier")
+NSEngineSoldier = player.CreateNextBot2 ("NSEngineSoldier")
 -- A dead body runs no actions: once a game is on, a new player unassigned to a team dies
 -- and stays so, and every soldier_ check after this one fails for that reason.
 E.Insert (NSEngineSoldier, Action ("Outer",
@@ -257,7 +261,7 @@ E.Insert (NSEngineSoldier, Action ("Outer",
 	}
 ))
 -- The tree beside its main one, on the same soldier: updated, and hearing what it hears.
-E.InsertGroup (NSEngineSoldier, E.NextLegs (
+E.InsertGroup (NSEngineSoldier, KINDS.NextLegs (
 	{
 		initial = Action ("Legs",
 			{
@@ -272,9 +276,9 @@ E.InsertGroup (NSEngineSoldier, E.NextLegs (
 timer.Simple (3, function () E.Event (NSEngineSoldier, "OnThing", "both") end)
 -- A paced soldier's main tree runs only when told, and its group's tree goes on.
 local pacedUpdates, pacedGroup, pacedAlive = 0, 0, nil
-NSEnginePaced = player.CreateNextSoldier ("NSEnginePaced")
+NSEnginePaced = player.CreateNextBot2 ("NSEnginePaced")
 E.Insert (NSEnginePaced, Action ("PacedMain", { Update = function () pacedUpdates = pacedUpdates + 1 return { type = CONTINUE } end }))
-E.InsertGroup (NSEnginePaced, E.NextLegs (
+E.InsertGroup (NSEnginePaced, KINDS.NextLegs (
 	{
 		initial = Action ("PacedLegs", { Update = function () pacedGroup = pacedGroup + 1 return { type = CONTINUE } end })
 	}

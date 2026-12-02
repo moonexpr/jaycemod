@@ -7,7 +7,7 @@
 -- simplest path follower), spawned in sight of each other, and a NextSoldier bot player. Start
 -- returns the checks that need no time; Finish what their visions came to know, then whether a
 -- removed actor is refused rather than read, and removes everything it made.
-require ("nextsoldier")
+require ("nextbot2")
 local E = nextbot2.engine
 if E.refused then return "refused: " .. E.refused end
 if not E.Components then return "components refused: " .. tostring (E.componentsRefused) end
@@ -82,7 +82,7 @@ if not here then return "no two nav areas in sight of each other on " .. game.Ge
 local a, b = Spawn (here), Spawn (there)
 a:SetAngles ((there - here):Angle ())
 b:SetAngles ((here - there):Angle ())
-local soldier = player.CreateNextSoldier ("NextSoldierComponentsCheck")
+local soldier = player.CreateNextBot2 ("NextSoldierComponentsCheck")
 
 -- what each object is
 for _, bot in ipairs ({ a, soldier }) do
