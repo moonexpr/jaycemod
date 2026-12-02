@@ -32,7 +32,16 @@ nextbot2.host.Install (
 		Movement = function () return 18, 56 end,
 		PathClearance = function () return nil end,
 		PathDebug = function () return nil end,
-		Marksmanship = function () return { track = { alpha = 1 }, pan = {} } end,
+		-- what NextBot2 reads of it, at Wetsands' NORMAL (features/aiwar/marksmanship.lua): the
+		-- port holds the method, not its shape
+		Marksmanship = function ()
+			return
+			{
+				reaction = 0.6,
+				track = { alpha = 0.5, beta = 0.2, gamma = 0.02 },
+				pan = { frequency = 1.8, damping = 0.6, pursuit = 0.7 }
+			}
+		end,
 		SolidMask = function () return MASK_NPCSOLID end,
 		TeamOf = function (_, ent) return IsValid (ent) and ent.Team and ent:Team () or 0 end
 	}
