@@ -41,7 +41,7 @@
 | `bin/tf2_server_content.py` | Extract the TF2 models a dedicated GMod server needs, for the in-game harness. |
 | `bin/vendor_source_sdk.sh` | Copies the Source SDK 2013 files foundation's crate builds against from a local clone |
 
-## Experiments (11)
+## Experiments (12)
 
 Each folder holds its scripts, a README and its results (`results/`, ignored by git).
 
@@ -58,3 +58,4 @@ Each folder holds its scripts, a README and its results (`results/`, ignored by 
 | `experiments/ns-bench/` | where do soldiers fail to walk on real geometry? | open |
 | `experiments/routes/` | what do the server's route searches cost, and do they answer the same when told the blockers and spawn rooms as data up front instead of asking Lua rules area by area? | open, but `record_routes |
 | `experiments/stranding-ab/` | how often do the AI war's soldiers get stuck, one checkout's gamemode against another's? | open |
+| `experiments/vbsp-build/` | can a dev map be compiled with no Hammer, no Steam login and no Windows machine: Valve's vbsp built from the public Source SDK 2013 on Linux and run under Wine? | answered, yes |
