@@ -54,4 +54,15 @@ T.test ("one source's noises reach the others at most once an interval, unless l
 	T.eq (listener.heard, 3, "and a step once the interval is out")
 end)
 
+T.test ("a bot on base_nextbot2 alone (a path follower: no soldier's AI to switch off) hears it too", function ()
+	local listener = Listener ()
+	listener.IsAIDisabled = nil
+	local ENT = SoldierClass ({ [listener] = true })
+	local soldier = setmetatable ({}, { __index = ENT })
+	function soldier:GetPos () return { x = 0, y = 0, z = 0 } end
+	now = 20
+	soldier:NoticeNoise (75, 1)
+	T.eq (listener.heard, 1, "heard")
+end)
+
 T.finish ()
