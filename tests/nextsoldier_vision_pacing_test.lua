@@ -65,9 +65,11 @@ T.test ("its vision is made to be paced by what it is set", function ()
 	bot.NextBotDefaults = {}
 	local ok, err = pcall (bot.SetupVision, bot)
 	nextsoldier.engine, nextsoldier.host.current = engine, host
-	T.eq (ok and "made" or err, "made",   "made")
-	T.eq (made.pacing,          "set",    "paced as it is set")
-	T.eq (made.threats,         "ranked", "its threats ranked in Rust")
+	T.eq (ok and "made" or err, "made",      "made")
+	T.eq (made.hostility,       "relations", "hostile by its relations")
+	T.eq (made.pacing,          nil,         "paced as it is set, always: no mode to say")
+	T.eq (made.threats,         nil,         "its threats ranked in Rust, always")
+	T.eq (made.opinion,         nil,         "no opinion: the vision never calls into Lua")
 end)
 
 T.test ("the threat its orders keep to is pinned once a think; none, and it is let go", function ()

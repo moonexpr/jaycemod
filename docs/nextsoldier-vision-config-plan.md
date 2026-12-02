@@ -39,7 +39,7 @@ three columns are done and the opinion method it replaces is gone (step 6).
 | 3. Relations in Rust | done `ab5c2e7`; `opinion.Disposition`, its cache and hostility `"opinion"` removed `7bbc452` | done `9bcbabf`: base_nextbot2's relations methods ask the vision (`hostility = "relations"`), the vision interface and the blind stand-in gain them, sight puts others' factions in the book. `Behavior.Relations` and `NativeOpinion.Disposition` gone `1834a85` | checked: a soldier hates its foe and likes its mate at the war's priority 99, and finds enemies |
 | 4. Ranked threats, pin | done `9363924` | done `1834a85` (NextSoldier), `5e80fd6` (wartactics), `57cfee5` (Wetsands): every host `threats = "ranked"`; a NextSoldier query, `ThreatToKeep` (Chase: its target; SquadMember: its leader's enemy), asked once a think before the look and pinned (`VisionPin`, the war's `KeepThreat`); `OnFetchEnemy`, `IsMoreDangerous`, `intention.Better`, `SelectMoreDangerousThreat`, `soldier.better` and `BotOpinion.MoreDangerous` gone | checked on `7bbc452`+: the NPC war fights (37 deaths in 3 min, soldiers pinned to their chase), bot players find enemies (34 of 405 samples) and die; no Lua errors |
 | 5. Urgency set, looks as events | done `6f02efa` | done `b9e87e8` (NextSoldier), `a10d5e6` (Wetsands): every host `pacing = "set"`; a NextBot2 sets its urgency once a think (`VisionPace`) and spends its battery on `OnLooked`; the war's bot players set `BotSoldier.URGENCY` once and pass `OnLooked` over. `NativeOpinion.Urgency`/`Looked` and `BotOpinion` stay only as the opinion host step 6 removes | checked with step 4 |
-| 6. Opinion port gone | ready: 3–5 Lua done | Rust session writes both halves in one change (sight.lua's `Vision` and `sv_vision.lua`'s `NativeOpinion`, the war's `BotOpinion`) | after the change, a restart and a round |
+| 6. Opinion port gone | done `15df9a5`: the `Opinion` trait and `LuaOpinion` gone with the threats and pacing modes; `opinion`, `threats`, `pacing` refused as unknown keys, hostility `"opinion"` by name | done in the same change: `15df9a5` (NextSoldier: `Sight.Vision(bot, sight)`, `NativeOpinion` gone), `fa33707` (Wetsands: `BotOpinion` gone), the tests here | after a restart, a round |
 
 The native module loads only when srcds starts; restarting the dev server is the operator's
 call (cleared for steps 4–6 on 2026-12-01). Instance 2 runs `1834a85` (Rust `7bbc452`); step 6 needs another restart.
@@ -110,9 +110,14 @@ say so to the Rust side and the contract changes; do not work around it in Lua.
 - `features/aiwar/sv_bots.lua`: `BotOpinion.Urgency`/`Looked` go; `SetUrgency(URGENCY)` once.
 - `pacing = "set"` in every host.
 
-**Step 6, the port gone (Rust, once every host is on 3–5).** `host.opinion` is refused, the
-`"opinion"` modes and `LuaOpinion` removed, and a test holds that no vision path calls Lua.
-The Lua side then drops `opinion` from `sight.lua`'s `Vision` and `NativeOpinion`.
+**Step 6, the port gone (both halves in one change, `15df9a5`).** `host.opinion` is refused, the
+`"opinion"` modes and `LuaOpinion` removed; `sight.lua`'s `Vision` takes no opinion and
+`NativeOpinion` and `BotOpinion` are gone. No test is needed to hold that the vision never
+calls Lua for its decisions: it has no port to do so through, which the types hold.
+
+What still crosses into Lua is the `World` port's, read for the engine's bodies: the snapshot
+of bodies once a game tick for every bot (`engine.SightKeep`), and `CullsByPVS` (a convar's
+value) once a look. The latter is configuration, and a candidate to be set rather than asked.
 
 ## Checks
 

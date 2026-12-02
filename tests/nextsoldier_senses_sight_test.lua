@@ -116,13 +116,13 @@ T.test ("a vision is made of every key its host's sight gives, so Rust refuses o
 	local made
 	nextsoldier.engine.NextBotVision = function (bot, host) made = host return "vision" end
 	local Sight = nextsoldier.senses.sight
-	local ok = pcall (Sight.Vision, "bot", "opinion", { range = 100, defaultDisposition = 1, colour = 2 })
+	local ok = pcall (Sight.Vision, "bot", { range = 100, defaultDisposition = 1, colour = 2 })
 	restore ()
-	T.eq (ok,                      true,      "made")
-	T.eq (made.range,              100,       "range")
-	T.eq (made.defaultDisposition, 1,         "a disposition")
-	T.eq (made.colour,             2,         "and one it does not know, for Rust to refuse")
-	T.eq (made.opinion,            "opinion", "its opinion")
+	T.eq (ok,                      true, "made")
+	T.eq (made.range,              100,  "range")
+	T.eq (made.defaultDisposition, 1,    "a disposition")
+	T.eq (made.colour,             2,    "and one it does not know, for Rust to refuse")
+	T.eq (made.opinion,            nil,  "no opinion: the vision never calls into Lua")
 end)
 
 T.finish ()

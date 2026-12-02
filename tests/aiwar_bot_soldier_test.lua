@@ -650,17 +650,17 @@ end)
 
 T.test ("its vision is paced as it is set, always in a hurry, never asking the war during a look", function ()
 	local made, set
-	environment.nextsoldier.senses.sight.Vision = function (_, _, host)
+	environment.nextsoldier.senses.sight.Vision = function (_, host)
 		made = host
 		return { SetUrgency = function (_, urgency) set = urgency end }
 	end
 	environment.nextsoldier.body.player_body.New = function () return {} end
-	BotSoldier.New ({}, { BotOpinion = {} }, 2, { track = {}, reaction = 0 })
+	BotSoldier.New ({}, {}, 2, { track = {}, reaction = 0 })
 	environment.nextsoldier.senses.sight.Vision, environment.nextsoldier.body.player_body.New = nil, nil
-	T.eq (made and made.pacing,  "set",    "paced as it is set")
-	T.eq (made and made.threats, "ranked", "its threats ranked in Rust")
-	T.eq (set and set.hurry,     1,        "in a hurry")
-	T.eq (set and set.exhausted, false,    "never exhausted")
+	T.eq (made and made.hostility, "teams", "hostile by the teams")
+	T.eq (made and made.opinion,   nil,     "no opinion: the vision never calls into Lua")
+	T.eq (set and set.hurry,       1,       "in a hurry")
+	T.eq (set and set.exhausted,   false,   "never exhausted")
 end)
 
 T.test ("the threat its orders keep to is pinned on its vision; an answer that is no body lets go", function ()
