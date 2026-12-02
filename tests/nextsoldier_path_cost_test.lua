@@ -155,6 +155,30 @@ T.test ("the class adds to a move, or refuses it below 0", function ()
 	Same ("nothing", Spec ({ extra = function () return nil end }), A, B, nil, nil, 150)
 end)
 
+T.test ("the annotations close an area, or scale a step into it, the class's extra too", function ()
+	local function Annotated (closed, factors, fields)
+		local spec = Spec (fields)
+		spec.annotations = { closed = closed, factors = factors }
+		return spec
+	end
+	Same ("closed",                             Annotated ({ [1] = true }, {}), A, B, nil, nil, -1)
+	Same ("avoided: twice",                     Annotated ({}, { [1] = 2 }), A, B, nil, nil, 250)
+	Same ("preferred: half",                    Annotated ({}, { [1] = 0.5 }), A, B, nil, nil, 100)
+	Same ("the extra scaled too",               Annotated ({}, { [1] = 2 }, { extra = function () return 25 end }), A, B, nil, nil, 300)
+	Same ("another area's factor",              Annotated ({ [9] = true }, { [9] = 4 }), A, B, nil, nil, 150)
+	Same ("the first area still costs nothing", Annotated ({ [1] = true }, {}), A, nil, nil, nil, 0)
+end)
+
+T.test ("annotations are the base rule's: a spec whose strategy prices its own is refused", function ()
+	local spec = Spec ({ cost = function () return 1 end, annotations = { closed = {}, factors = {} } })
+	local ok, why = pcall (Native.New, spec)
+	T.eq (ok,                                                       false, "the native")
+	T.eq (tostring (why):find ("spec.annotations", 1, true) ~= nil, true,  tostring (why))
+	ok, why = pcall (Locomotion.PricedInLua, spec)
+	T.eq (ok,                                                       false, "its twin")
+	T.eq (tostring (why):find ("spec.annotations", 1, true) ~= nil, true,  tostring (why))
+end)
+
 T.test ("the native asks no Lua for a clearance already known", function ()
 	local clearance = Clearance ({}, {})
 	local cost = Native.New (Spec ({ clearance = clearance }))
