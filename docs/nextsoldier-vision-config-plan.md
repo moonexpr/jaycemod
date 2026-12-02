@@ -33,7 +33,7 @@ Lua has moved.
 | Step | Lua sets | Replaces |
 |---|---|---|
 | 2 | `engine.NextBotVision(bot, host)`: `reaction`, `memory` (seconds, 0 or more), `range` (units, more than 0), `noticeNear` (units, 0 or more), `fieldOfView` (degrees, more than 0 up to 360), `hostility` (`"opinion"`, `"teams"`), `track`, `cullByPVS`; any other key, or a bad value, is an error naming it | `Settings::with` dropping what sight cannot be |
-| 3 | `vision:SetRelation(ent, disposition, priority)`, `vision:SetFactionRelation(faction, disposition, priority)`, `vision:Join(faction)`, `vision:Leave(faction)`, `vision:SetAlly(disposition)`; `engine.SetFactions(ent, { faction, ... })` (whose factions an entity is in, every vision's, cleared when it is removed) | `opinion.Disposition` (`nextsoldier.behavior`'s `Dispositions` and its `FactionsOf`) |
+| 3 | host `hostility = "relations"`, `defaultDisposition`, `allyDisposition` (D_ numbers; D_NU and D_LI when none); `vision:SetRelation(ent, disposition \| nil[, priority])`, `vision:SetFactionRelation(faction, disposition \| nil[, priority])` (a whole priority, 0 when none), `vision:Join(faction)`, `vision:Leave(faction)`, `vision:Factions()`, `vision:Disposition(ent)` -> disposition, priority; `engine.SetFactions(ent, { faction, ... } \| nil)` (whose factions a non-soldier is in; a soldier's are its `Join`/`Leave`; every vision's one book; an entity's relations and factions forgotten when it is removed) | `opinion.Disposition` (`nextsoldier.behavior`'s `Dispositions` and its `FactionsOf`) |
 | 4 | `vision:Pin(ent)` / `vision:Pin(nil)`: the threat its orders keep to; the worse of two is the pinned, then the higher priority (step 3's), then the nearer | `opinion.MoreDangerous` (`SelectMoreDangerousThreat`'s answers: `Chase` keeps its target) |
 | 5 | `vision:SetUrgency{ hurry, violence, adherence, exhausted }` when they change; a look's cost is an event, `{ "Looked", interval, quickness }`, which the battery spends on | `opinion.Urgency`, `opinion.Looked` |
 | 6 | nothing new: `host.opinion` is refused; a test holds that no vision path calls Lua | the `opinion` port |
@@ -58,7 +58,7 @@ a round has run on the dev server with no Lua errors.
 
 1. **Done (NextSoldier `fb7143f`).** No borrow held while Lua is asked; `Estimate`,
    `Sighting`, `FieldOfView` as values.
-2. The host's sight parsed once (Rust only; Lua checks no host passes a bad value).
+2. **Done (NextSoldier `95116ce`).** The host's sight parsed once (`nextbot/sight_host.rs`).
 3. Relations in Rust.
 4. Threat ranking in Rust, a pinned target.
 5. Urgency set, a look's cost as an event.
