@@ -237,7 +237,8 @@ def entities():
 
     corners = Case("case_corners", "A serpentine of tight turns", (3456, 1344, 8), 90,
                    [(3780, 1480, 8), (3130, 1610, 8), (3780, 1740, 8), (3130, 1870, 8), (3780, 2000, 8),
-                    (3130, 2130, 8), (3780, 2260, 8), (3130, 2390, 8), (3780, 2520, 8), (3456, 2750, 8)])
+                    (3130, 2130, 8), (3780, 2260, 8), (3130, 2390, 8), (3780, 2520, 8), (3456, 2750, 8)],
+                   timeout=180)  # ten legs at about 8 s each (the first run: 60 s was too short)
     corners.goal((3072, 2720, 0), (3840, 2816, 96))
     out.append(corners.entities((3456, 1300, 64)))
 

@@ -33,4 +33,24 @@ neither from ladder-contents world brushes nor from `func_simpleladder` (`CNavMe
 reads only `func_simpleladder` in the SDK's source; GMod's branch made none of it), so the ladder
 cases' routes have no nav ladder until one is authored.
 
-Results: `results/` (ignored by git): the VMF, BSP and vbsp's log.
+**On a plain NextBot2** (`run_plain.sh`: the `nb2_plain` gamemode, NextBot2's own files and
+`gmsv_nextbot2` alone, the case walker `nb2_case_walker`; 2026-12-02, first full run):
+
+| Case | Result |
+|---|---|
+| `case_swim` | passed, 22.5 s (in the water at 8.7 s) |
+| `case_corners` | timed out at 60 s, still going: 7 of its 10 waypoints, about 8 s a leg (its timeout raised to 180 s) |
+| `case_sprint` | failed at 11 s: fell into the first gap (96), no sprint jump |
+| `case_crouchjump` | failed: stood against the obstacle (x 630, it at 640), never crouch-jumped |
+| `case_ladder_crouch` | failed: under the overhang, its first waypoint, then round the plateau: no nav ladder to climb |
+| `case_ladder_jump` | failed: at the ladder's foot |
+| `case_ladder_swim` | failed: sank to the lake's bed and stayed |
+
+Getting there found two of NextBot2's dependencies its stands-alone test does not: a host's
+`Marksmanship` must give `track` (alpha, beta, gamma) and `pan` (the port holds only that the
+method exists), and base_nextbot2's speech reads `ResponseRules`, published only by the response
+rules' autorun, now NextBot2's (nextbot2-split-plan.md §2). The one Lua error left is the rules'
+engine saying it cannot read `responserules/response_rules.txt` (a plain server ships no talker
+scripts): an absence it reports as an error.
+
+Results: `results/` (ignored by git): the VMF, BSP, vbsp's and srcds's logs, the bench's output.
