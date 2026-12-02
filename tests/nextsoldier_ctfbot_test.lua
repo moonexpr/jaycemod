@@ -1,7 +1,7 @@
 -- nextsoldier.behavior.ctfbot: TF2's bomb carrier as the engine's Actions. The engine
 -- runs them on a server (addons/nextsoldier/native); here each answers a fake soldier.
 local T = dofile ("tests/harness.lua")
-local Action = nextsoldier.behavior.action
+local Action = nextbot2.behavior.action
 local CTFBot = nextsoldier.behavior.ctfbot
 
 local ZONE, INTEL = { x = 900 }, { x = 200 }
@@ -153,8 +153,8 @@ end)
 
 T.test ("what walks the body itself holds its legs while it runs, and lets go as it ends or is covered", function ()
 	local sent = {}
-	local engine = nextsoldier.engine
-	nextsoldier.engine = { Event = function (bot, name, holder) sent [#sent + 1] = { bot = bot, name = name, holder = holder } end }
+	local engine = nextbot2.engine
+	nextbot2.engine = { Event = function (bot, name, holder) sent [#sent + 1] = { bot = bot, name = name, holder = holder } end }
 	local me = Me ({ ent = "bot", tend = { x = 5 } })
 	for _, class in ipairs ({ CTFBot.Taunt, CTFBot.TendBuildings, CTFBot.DeliverFlag, CTFBot.FetchFlag }) do
 		sent = {}
@@ -174,7 +174,7 @@ T.test ("what walks the body itself holds its legs while it runs, and lets go as
 	local taunt = CTFBot.Taunt:New ()
 	taunt:OnStart (me)
 	T.eq (taunt.endsAt, CTFBot.TAUNT_SECONDS, "its own OnStart runs after")
-	nextsoldier.engine = engine
+	nextbot2.engine = engine
 end)
 
 T.finish ()

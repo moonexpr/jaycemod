@@ -9,7 +9,7 @@ local function Shape(frames)
 end
 
 hook.Add("ULXLuaDevDescribe", "sandcastle_dev", function(ent, lines)
-	local engine = nextsoldier.engine
+	local engine = nextbot2.engine
 	local group = engine.GroupStack(ent)
 	if not (ent:IsNextBot() or #group > 0) then return end
 	lines[#lines + 1] = "behavior: " .. Shape(engine.Stack(ent))

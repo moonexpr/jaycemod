@@ -116,7 +116,7 @@ function E.Start (opts)
 	order:SetMode (Legs.MODE.STATIONARY)
 	order:SetRoom (room)
 	local admit = function (around) return E.engineers [1]:LegsAdmit (around) end
-	E.places = order:Places (positions, nextsoldier.engine.GroupSpacing (), admit (E.cap), admit)
+	E.places = order:Places (positions, nextbot2.engine.GroupSpacing (), admit (E.cap), admit)
 	for i, f in ipairs (E.engineers) do f:LegsGive (order, E.places [i]) end
 	order:Lead (E.engineers [1])
 	E.order = order

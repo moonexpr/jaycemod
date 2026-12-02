@@ -3,7 +3,7 @@
 -- partway, and watched to the capture.
 --   dt gmod/mcp lua_run instance=N code='return dev.probe("ctfbot_check")'
 --   dt gmod lua_run instance=N code='return NSCtfbotCheck.Report()'
-local E = nextsoldier.engine
+local E = nextbot2.engine
 local flagEnt = ents.FindByClass ("item_teamflag") [1]
 local zoneEnt = ents.FindByClass ("func_capturezone") [1]
 local flagFeature = flagEnt.flag

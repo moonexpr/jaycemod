@@ -1,7 +1,7 @@
 local T = dofile ("tests/harness.lua")
 
 -- What the debug layer sees of a soldier the engine runs.
-local Action = nextsoldier.behavior.action
+local Action = nextbot2.behavior.action
 
 local frames
 local function Stack () return frames end

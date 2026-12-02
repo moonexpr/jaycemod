@@ -1,9 +1,9 @@
--- Clip brushes (nextsoldier.world): the AI war's soldiers stand in for
+-- Clip brushes (nextbot2.world): the AI war's soldiers stand in for
 -- players, so on a map made for players (TF2's, CS:S's) they stand on the
 -- player clips players stand on (arena_well's gap round its point,
 -- pl_goldrush's second stage), and on any other map they keep the NPC's.
 local T = dofile ("tests/harness.lua")
-local World = nextsoldier.world
+local World = nextbot2.world
 
 T.test ("a map with TF2's gamerules is a players' map", function ()
 	T.eq (World.ClipFor ({ "worldspawn", "tf_gamerules", "team_control_point" }), World.CLIP_PLAYER)

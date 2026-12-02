@@ -8,7 +8,7 @@
 -- and how many the engine deleted (the Doomed bot's 2 and the soldier's).
 local MODULE = NS_ENGINE_MODULE or "nextsoldier"
 require (MODULE)
-local E = nextsoldier.engine
+local E = nextbot2.engine
 if E.refused then return "refused: " .. E.refused end
 
 local CONTINUE, CHANGE_TO, SUSPEND_FOR, DONE = 0, 1, 2, 3

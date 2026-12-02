@@ -1,7 +1,7 @@
 -- nextsoldier.behavior.group_identity: the tree beside a soldier's main one, as L4D2's legs
 -- beside its survivors' behaviour. The engine runs it on a server (addons/nextsoldier/native).
 local T = dofile ("tests/harness.lua")
-local Action = nextsoldier.behavior.action
+local Action = nextbot2.behavior.action
 local GroupIdentity = nextsoldier.behavior.group_identity
 
 T.test ("its root is the engine's own, holding what it does first", function ()

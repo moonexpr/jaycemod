@@ -35,7 +35,7 @@ end
 
 local function Terminal (bot)
 	local name = "?"
-	local ok, frames = pcall (nextsoldier.engine.Stack, bot)
+	local ok, frames = pcall (nextbot2.engine.Stack, bot)
 	if ok then
 		for _, frame in ipairs (frames) do
 			if not frame.suspended then name = frame.name end

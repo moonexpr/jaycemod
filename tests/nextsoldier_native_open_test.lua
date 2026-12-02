@@ -2,7 +2,7 @@
 -- server its engine binding cannot read: every build but win64's, whose
 -- binding reads server.dll's MSVC classes (addons/nextsoldier/native). It
 -- still loads, as the Linux server in a container loads it (srcds.py
--- --runtime docker): nextsoldier.engine says why it is not bound, as a
+-- --runtime docker): its engine says why it is not bound, as a
 -- binding a GMod update broke says, and the native scenarios are published.
 local T = dofile ("tests/harness.lua")
 
@@ -32,6 +32,8 @@ local function Opened ()
 end
 
 T.test ("the engine is published refused, saying it binds only win64's server", function ()
+	-- the binary is still gmsv_nextsoldier, publishing at nextsoldier.* until its crate is split
+	-- (addons/nextsoldier/docs/nextbot2-split-plan.md); nextbot2/sh_init.lua takes it over
 	local engine = Opened ().nextsoldier.engine
 	T.eq (type (engine),         "table",  "nextsoldier.engine")
 	T.eq (type (engine.refused), "string", "refused")

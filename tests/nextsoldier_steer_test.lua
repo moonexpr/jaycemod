@@ -1,7 +1,7 @@
 -- base_nextbot2's locomotion model (locomotion/sv_model.lua): Steering, how a body steers along
 -- a route by its locomotion's rules, the traces behind them its own hull's. A path delegate's
--- walker steers by it (nextsoldier.locomotion.path_delegate), and so does a bot player's
--- locomotion (nextsoldier.player.actors).
+-- walker steers by it (nextbot2.locomotion.path_delegate), and so does a bot player's
+-- locomotion (nextbot2.player.actors).
 local T = dofile ("tests/harness.lua")
 local Model = dofile ("addons/nextsoldier/lua/entities/base_nextbot2/locomotion/sv_model.lua")
 

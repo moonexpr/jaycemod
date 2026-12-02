@@ -1,7 +1,8 @@
--- What Wetsands reads of NextSoldier's collections is there: each `nextsoldier.<collection>.<name>`
--- its code names (comments aside) is a member NextSoldier publishes as it loads, so a module
--- NextSoldier moves or retires fails here, not as a soldier first lands in game. The binary's
--- engine (nextsoldier.engine, set by its module on a server) is left out: the harness has none.
+-- What Wetsands reads of NextBot2's and NextSoldier's collections is there: each
+-- `nextbot2.<collection>.<name>` or `nextsoldier.<collection>.<name>` its code names (comments
+-- aside) is a member the library publishes as it loads, so a module either moves or retires fails
+-- here, not as a soldier first lands in game. The binary's engine (nextbot2.engine, set by its
+-- module on a server) is left out: the harness has none.
 local T = dofile ("tests/harness.lua")
 
 local ROOT = "addons/sandcastle/gamemodes/wetsands/gamemode"
@@ -14,9 +15,11 @@ local function Reads ()
 	for path in files:lines () do
 		for line in io.lines (path) do
 			local code = line:gsub ("%-%-.*$", "")
-			for collection, name in code:gmatch ("nextsoldier%.([%w_]+)%.([%w_]+)") do
-				local key = collection .. "." .. name
-				if not BINARY [collection] and not reads [key] then reads [key] = path end
+			for _, library in ipairs ({ "nextbot2", "nextsoldier" }) do
+				for collection, name in code:gmatch ("%f[%w_]" .. library .. "%.([%w_]+)%.([%w_]+)") do
+					local key = library .. "." .. collection .. "." .. name
+					if not BINARY [collection] and not reads [key] then reads [key] = path end
+				end
 			end
 		end
 	end
@@ -24,13 +27,13 @@ local function Reads ()
 	return reads
 end
 
-T.test ("every member of NextSoldier's collections Wetsands reads is published", function ()
+T.test ("every member of the libraries' collections Wetsands reads is published", function ()
 	local missing = {}
 	for key, path in pairs (Reads ()) do
-		local collection, name = key:match ("([%w_]+)%.([%w_]+)")
-		local published = nextsoldier [collection]
+		local library, collection, name = key:match ("([%w_]+)%.([%w_]+)%.([%w_]+)")
+		local published = _G [library] [collection]
 		if type (published) ~= "table" or published [name] == nil then
-			missing [#missing + 1] = "nextsoldier." .. key .. " (" .. path .. ")"
+			missing [#missing + 1] = key .. " (" .. path .. ")"
 		end
 	end
 	table.sort (missing)
@@ -38,7 +41,8 @@ T.test ("every member of NextSoldier's collections Wetsands reads is published",
 end)
 
 T.test ("it finds what it is to check", function ()
-	T.eq (Reads () ["locomotion.path_delegate"] ~= nil, true, "the path delegate the bot players walk by")
+	T.eq (Reads () ["nextbot2.locomotion.path_delegate"] ~= nil,   true, "the path delegate the bot players walk by")
+	T.eq (Reads () ["nextsoldier.behavior.group_identity"] ~= nil, true, "the legs the war's soldiers stand by")
 end)
 
 T.finish ()

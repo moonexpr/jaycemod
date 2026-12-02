@@ -44,7 +44,7 @@ end
 -- One member as its legs stand: its trees, its order, its place and spot, how far it moved.
 local function Line (member, i)
 	local names = {}
-	for j, frame in ipairs (nextsoldier.engine.Stack (member)) do names [j] = frame.name end
+	for j, frame in ipairs (nextbot2.engine.Stack (member)) do names [j] = frame.name end
 	local push = member:GetNW2Vector ("LegsPush", vector_origin)
 	local place = member:GetNW2Vector ("LegsPlace", vector_origin)
 	local spot = member:GetNW2Vector ("LegsSpot", vector_origin)
@@ -70,7 +70,7 @@ local function Tell (order)
 	current = order
 	local positions = {}
 	for i, member in ipairs (members) do positions [i] = Point (member:GetPos ()) end
-	local places = order:Places (positions, nextsoldier.engine.GroupSpacing (), members [1]:LegsAdmit (Vector (order.point.x, order.point.y, order.point.z)))
+	local places = order:Places (positions, nextbot2.engine.GroupSpacing (), members [1]:LegsAdmit (Vector (order.point.x, order.point.y, order.point.z)))
 	for i, member in ipairs (members) do member:LegsGive (order, places [i]) end
 	order:Lead (members [1])
 end

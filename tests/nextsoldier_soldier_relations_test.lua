@@ -96,13 +96,13 @@ end)
 T.test ("its vision is made hostile by its own relations: neutral by default, liking who shares a faction", function ()
 	local ENT, _, Restore = Load ()
 	local made
-	local engine, host = nextsoldier.engine, nextsoldier.host.current
-	nextsoldier.engine = { NextBotVision = function (_, given) made = given return Vision () end }
-	nextsoldier.host.current = { Marksmanship = function () return { track = { alpha = 1 } } end }
+	local engine, host = nextbot2.engine, nextbot2.host.current
+	nextbot2.engine = { NextBotVision = function (_, given) made = given return Vision () end }
+	nextbot2.host.current = { Marksmanship = function () return { track = { alpha = 1 } } end }
 	local bot = Bot (ENT)
 	bot.Sight = { fieldOfView = 120 }
 	local ok, err = pcall (bot.SetupVision, bot)
-	nextsoldier.engine, nextsoldier.host.current = engine, host
+	nextbot2.engine, nextbot2.host.current = engine, host
 	Restore ()
 	T.eq (ok and "made" or err,    "made",      "made")
 	T.eq (made.hostility,          "relations", "its relations decide")

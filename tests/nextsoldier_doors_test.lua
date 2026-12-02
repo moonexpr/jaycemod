@@ -1,7 +1,7 @@
--- nextsoldier.world.doors: TF2's rule for which doors close the nav mesh to
+-- nextbot2.world.doors: TF2's rule for which doors close the nav mesh to
 -- whom (CTFNavMesh::ComputeBlockedAreas).
 local T = dofile ("tests/harness.lua")
-local Doors = nextsoldier.world.doors
+local Doors = nextbot2.world.doors
 
 local RED, BLUE = 2, 3
 

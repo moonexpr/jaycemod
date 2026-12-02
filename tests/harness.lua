@@ -38,6 +38,7 @@ for i = #T.MODULE_DIRS, 1, -1 do package.path = T.MODULE_DIRS [i] .. "?.lua;" ..
 T.ADDON_TREES =
 {
 	foundation  = "addons/foundation/lua/",
+	nextbot2    = "addons/nextsoldier/lua/",
 	nextsoldier = "addons/nextsoldier/lua/",
 	wartactics  = "addons/wartactics/lua/"
 }
@@ -101,6 +102,20 @@ function T.native (crate)
 		if file then
 			file:close ()
 			natives [crate] = assert (package.loadlib (base .. extension, "luaopen_" .. crate)) ()
+			-- NextBot2's binary is still gmsv_nextsoldier, publishing at nextsoldier.* until its
+			-- crate is split: taken over as nextbot2/sh_init.lua takes it over on a server
+			if crate == "nextsoldier" then
+				local native = rawget (_G, "nextsoldier") or {}
+				nextbot2 = nextbot2 or {}
+				for _, path in ipairs ({ { "body", "attention" }, { "locomotion", "path_cost" } }) do
+					local collection, key = path [1], path [2]
+					if native [collection] and native [collection] [key] then
+						nextbot2 [collection] = nextbot2 [collection] or {}
+						nextbot2 [collection] [key], native [collection] [key] = native [collection] [key], nil
+						if next (native [collection]) == nil then native [collection] = nil end
+					end
+				end
+			end
 			return natives [crate]
 		end
 	end
@@ -114,8 +129,9 @@ local function ReadFile (path)
 	return text
 end
 
--- The index and init files shared_loader.lua runs, in its order. NextSoldier's
--- loads itself: T.NEXTSOLDIER_INIT, whose Load lines name its files.
+-- The index and init files shared_loader.lua runs, in its order. NextBot2's and
+-- NextSoldier's load themselves: T.NEXTBOT2_INIT and T.NEXTSOLDIER_INIT, whose Load lines
+-- name their files.
 function T.Indexes ()
 	local paths = {}
 	for path in ReadFile (T.ROOT .. "shared_loader.lua"):gmatch ('Index%s*%(%s*"([%w_/.]+)"%s*%)') do
@@ -123,6 +139,7 @@ function T.Indexes ()
 	end
 	return paths
 end
+T.NEXTBOT2_INIT = "nextbot2/sh_init.lua"
 T.NEXTSOLDIER_INIT = "nextsoldier/sh_init.lua"
 
 -- Every published module: T.Published.global[module name] -> its global
@@ -141,9 +158,11 @@ for _, path in ipairs (T.Indexes ()) do
 	for var, key, module in text:gmatch ('Twin%s*%(%s*([%w_]+)%s*,%s*"([%w_]+)"%s*,%s*require%s*%(%s*"([%w_.]+)"%s*%)%s*%)') do Publish (var, key, module) end
 	for var, key, module in text:gmatch ('Defer%s*%(%s*([%w_]+)%s*,%s*"([%w_]+)"%s*,%s*"([%w_.]+)"%s*%)') do Publish (var, key, module) end
 end
-for path in ReadFile (T.File (T.NEXTSOLDIER_INIT)):gmatch ('Load%s*%(%s*"([%w_/.]+)%.lua"%s*%)') do
-	local module = path:gsub ("/", ".")
-	T.Published.global [module], T.Published.module [module] = module, module
+for _, init in ipairs ({ T.NEXTBOT2_INIT, T.NEXTSOLDIER_INIT }) do
+	for path in ReadFile (T.File (init)):gmatch ('Load%s*%(%s*"([%w_/.]+)%.lua"%s*%)') do
+		local module = path:gsub ("/", ".")
+		T.Published.global [module], T.Published.module [module] = module, module
+	end
 end
 
 -- The modules a source text uses, each once: every require of one, and
@@ -263,16 +282,19 @@ do
 		setfenv (chunk, env) ()
 	end
 	for _, path in ipairs (T.Indexes ()) do
-		-- where shared_loader.lua includes NextSoldier: after games, before the tactics engine
+		-- where shared_loader.lua includes NextBot2 and NextSoldier: after games, before the
+		-- tactics engine
 		if path == "wartactics/sh_init.lua" then
-			local init = assert (loadfile (T.File (T.NEXTSOLDIER_INIT)))
-			setfenv (init, setmetatable (
-				{
-					include = function (file) return dofile (T.File (file)) end,
-					-- GMod's: a module by its bare name, from an addon's includes/modules (action_registry)
-					require = T.require
-				}, { __index = _G, __newindex = _G }))
-			WhileLoading (init)
+			for _, file in ipairs ({ T.NEXTBOT2_INIT, T.NEXTSOLDIER_INIT }) do
+				local init = assert (loadfile (T.File (file)))
+				setfenv (init, setmetatable (
+					{
+						include = function (file) return dofile (T.File (file)) end,
+						-- GMod's: a module by its bare name, from an addon's includes/modules (action_registry)
+						require = T.require
+					}, { __index = _G, __newindex = _G }))
+				WhileLoading (init)
+			end
 		end
 		RunIndex (path)
 	end

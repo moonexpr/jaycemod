@@ -4,7 +4,7 @@ local SOURCE = T.ROOT .. "features/aiwar/sv_bot_soldier.lua"
 local goal = { x = 1000, y = 0, z = 400 }
 local position = { x = 0, y = 0, z = 0 }
 
-local PathDelegate = nextsoldier.locomotion.path_delegate
+local PathDelegate = nextbot2.locomotion.path_delegate
 
 -- The convars the bot soldier reads, by name: the cases below that plan through a navigator
 -- have it use the engine's search, as ns_bots_routes_engine 1 does.
@@ -39,13 +39,13 @@ local environment = setmetatable (
 			require = T.require,
 			Feature = function () return npcFeature end
 		},
-		nextsoldier =
-		{
-			senses = { sight = {} },
-			body = { player_body = {} },
-			locomotion = { path_delegate = PathDelegate },
-			player = nextsoldier.player
-		},
+		nextbot2 = setmetatable (
+			{
+				senses = { sight = {} },
+				body = { player_body = {} },
+				locomotion = { path_delegate = PathDelegate },
+				player = nextbot2.player
+			}, { __index = nextbot2 }),
 		gameplay = { movement = gameplay.movement, teams = {} }
 	}, { __index = _G })
 
@@ -59,7 +59,7 @@ local Map =
 	WALK_MAX_RISE = 18
 }
 local BotSoldier = setfenv (assert (loadfile (SOURCE)), environment) (Map, {})
--- The realm its locomotion steers and cleans its routes up in (nextsoldier.player.actors' traces
+-- The realm its locomotion steers and cleans its routes up in (nextbot2.player.actors' traces
 -- are the server's own): the same world as the soldier's.
 util, Vector, MASK_PLAYERSOLID = environment.util, Vec, 1
 
@@ -222,8 +222,8 @@ T.test ("a nearby clear goal still uses the direct walk", function ()
 end)
 
 T.test ("with nowhere to be it steps aside from a teammate, unless it has a fight to see to", function ()
-	local engine = nextsoldier.engine
-	nextsoldier.engine = { GroupPush = function () return 1, 0 end }
+	local engine = nextbot2.engine
+	nextbot2.engine = { GroupPush = function () return 1, 0 end }
 	local soldier = NewSoldier (nil)
 	soldier.moveTarget = nil
 	soldier.ent.GetPos = function () return Vec (0, 0, 0) end
@@ -233,7 +233,7 @@ T.test ("with nowhere to be it steps aside from a teammate, unless it has a figh
 	soldier.HasEnemy = function () return true end
 	soldier:Steer (2)
 	T.eq (soldier.steer, nil, "the fight is its body's to steer")
-	nextsoldier.engine = engine
+	nextbot2.engine = engine
 end)
 
 -- Its routes' price: the npc controller's EngineCost, a fake here that keeps what it was asked and
@@ -650,13 +650,13 @@ end)
 
 T.test ("its vision is paced as it is set, always in a hurry, never asking the war during a look", function ()
 	local made, set
-	environment.nextsoldier.senses.sight.Vision = function (_, host)
+	environment.nextbot2.senses.sight.Vision = function (_, host)
 		made = host
 		return { SetUrgency = function (_, urgency) set = urgency end }
 	end
-	environment.nextsoldier.body.player_body.New = function () return {} end
+	environment.nextbot2.body.player_body.New = function () return {} end
 	BotSoldier.New ({}, {}, 2, { track = {}, reaction = 0 })
-	environment.nextsoldier.senses.sight.Vision, environment.nextsoldier.body.player_body.New = nil, nil
+	environment.nextbot2.senses.sight.Vision, environment.nextbot2.body.player_body.New = nil, nil
 	T.eq (made and made.hostility, "teams", "hostile by the teams")
 	T.eq (made and made.opinion,   nil,     "no opinion: the vision never calls into Lua")
 	T.eq (set and set.hurry,       1,       "in a hurry")

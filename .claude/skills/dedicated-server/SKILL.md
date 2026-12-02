@@ -64,7 +64,7 @@ Before `dt gmod/srcds start --runtime docker`, build the repo's modules for
 Linux (once, and after a change to a crate): `python3 .workbench/bin/native_linux.py`
 (each crate's `target/x86_64-unknown-linux-gnu/release/`, which `gmod.toml`'s
 `[native.linux64]` links). NextSoldier's engine binding does not run there yet
-(`nextsoldier.engine.refused` says why: it reads win64's `server.dll`).
+(`nextbot2.engine.refused` says why: it reads win64's `server.dll`).
 
 ## In-game checks
 

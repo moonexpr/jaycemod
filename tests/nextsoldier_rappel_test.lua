@@ -1,10 +1,10 @@
 -- base_nextbot2's locomotion model: a soldier falls as a player falls, but a drop it
--- would land from at a speed that kills a player (nextsoldier.body.noise's
+-- would land from at a speed that kills a player (nextbot2.body.noise's
 -- FATAL_FALL_SPEED) it rappels: it comes down no faster than RAPPEL_SPEED.
 local T = dofile ("tests/harness.lua")
 -- base_nextbot2's locomotion model (locomotion/sv_model.lua), whose rules these are
 local Locomotion = dofile ("addons/nextsoldier/lua/entities/base_nextbot2/locomotion/sv_model.lua")
-local Noise = nextsoldier.body.noise
+local Noise = nextbot2.body.noise
 
 local GRAVITY = 600
 

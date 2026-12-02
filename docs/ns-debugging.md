@@ -114,7 +114,7 @@ they reach the goal. Scout and Headless Hatman use their `Run_MELEE`
 animation while moving.
 
 The panel's query checkboxes are what followers on their bench answer the
-yes-or-no queries (`nextsoldier.behavior.Responder`), yes when checked and no
+yes-or-no queries (`nextbot2.behavior.Responder`), yes when checked and no
 when not, a change at once. **Should hurry?** picks its gait: checked it
 runs, unchecked it walks. A follower asks only that and **Should attack?**,
 and has no weapon to attack with; the others are shown but change nothing, as

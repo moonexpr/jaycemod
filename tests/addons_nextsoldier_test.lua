@@ -109,11 +109,11 @@ end)
 -- The debugger's realm controllers (nb2_*, the debug layer's wire and menus): files, not modules.
 local DEBUGGER =
 {
-	["nextsoldier/debug/cl.lua"] = true,
-	["nextsoldier/debug/cl_menu.lua"] = true,
-	["nextsoldier/debug/sv.lua"] = true,
-	["nextsoldier/debug/sv_trace.lua"] = true,
-	["nextsoldier/debug/wire.lua"] = true
+	["nextbot2/debug/cl.lua"] = true,
+	["nextbot2/debug/cl_menu.lua"] = true,
+	["nextbot2/debug/sv.lua"] = true,
+	["nextbot2/debug/sv_trace.lua"] = true,
+	["nextbot2/debug/wire.lua"] = true
 }
 
 T.test ("NextSoldier loads by plain includes, a line a file, each its own module's name", function ()
@@ -135,7 +135,7 @@ T.test ("NextSoldier loads by plain includes, a line a file, each its own module
 			-- an extension inserts into GMod's own objects (CNavArea, navmesh, Path) and publishes
 			-- no module at its path (the nav gaps it keeps are the world collection's part), and
 			-- the debugger's controllers run as files
-			if not (path:match ("^nextsoldier/extensions/") or DEBUGGER [path]) then
+			if not (path:match ("^nextbot2/extensions/") or DEBUGGER [path]) then
 				local name = path:gsub ("%.lua$", ""):gsub ("/", ".")
 				T.eq (Code (full):match ('module%s*%("([%w_.]+)"%)'), name, path .. " names its module")
 			end
@@ -145,29 +145,34 @@ T.test ("NextSoldier loads by plain includes, a line a file, each its own module
 end)
 
 T.test ("the collections are the addon's only exports, each file a part at its path", function ()
-	local keys = {}
-	for key in pairs (nextsoldier) do keys [#keys + 1] = key end
-	table.sort (keys)
-	T.eq (table.concat (keys, ","), "behavior,body,bots,components,debug,extensions,host,locomotion,player,senses,squad,world")
-	T.eq (nextsoldier.world.doors,             package.loaded ["nextsoldier.world.doors"], "a part is its module")
-	T.eq (type (nextsoldier.world.BrushSweep), "function", "a single export is a function of its collection")
+	local function Keys (library)
+		local keys = {}
+		for key in pairs (library) do keys [#keys + 1] = key end
+		table.sort (keys)
+		return table.concat (keys, ",")
+	end
+	T.eq (Keys (nextbot2),    "behavior,body,bots,components,debug,extensions,host,locomotion,player,senses,world")
+	T.eq (Keys (nextsoldier), "behavior,body,host,squad")
+	T.eq (nextbot2.world.doors,             package.loaded ["nextbot2.world.doors"], "a part is its module")
+	T.eq (type (nextbot2.world.BrushSweep), "function", "a single export is a function of its collection")
 end)
 
 T.test ("a host is held to the port before a soldier reads it", function ()
-	local Host = nextsoldier.host
+	local Host, NextBotHost = nextsoldier.host, nextbot2.host
 	T.eq (pcall (Host.Install, {}), false, "a host lacking the port's methods is refused")
-	local kept, keptSoldier = Host.current, Host.soldier
+	local kept, keptSoldier = NextBotHost.current, Host.soldier
 	local host = {}
 	for _, method in ipairs (Host.PORT:Methods ()) do host [method] = function () end end
-	T.eq (Host.Install (host), host)
-	T.eq (Host.current,        host)
+	T.eq (Host.Install (host),  host)
+	T.eq (NextBotHost.current, host, "NextBot2's host too")
 	T.eq (Host.Soldier (), host, "a soldier's mode answers both ports")
 	local nextbot = {}
-	for _, method in ipairs (Host.NEXTBOT:Methods ()) do nextbot [method] = function () end end
-	T.eq (Host.Install (nextbot),   nextbot, "a plain NextBot's host needs NEXTBOT alone")
-	T.eq (#Host.NEXTBOT:Methods (), 6,       "Movement, PathClearance, PathDebug, Marksmanship, SolidMask, TeamOf")
-	T.eq (pcall (Host.Soldier),     false,   "a soldier asks for the rest, and is refused naming it")
-	Host.current, Host.soldier = kept, keptSoldier
+	for _, method in ipairs (NextBotHost.NEXTBOT:Methods ()) do nextbot [method] = function () end end
+	T.eq (NextBotHost.Install (nextbot),   nextbot, "a plain NextBot's host needs NEXTBOT alone")
+	T.eq (#NextBotHost.NEXTBOT:Methods (), 6,       "Movement, PathClearance, PathDebug, Marksmanship, SolidMask, TeamOf")
+	T.eq (Host.Install (nextbot),          nextbot, "a soldier's library takes a plain NextBot's host")
+	T.eq (pcall (Host.Soldier),            false,   "a soldier asks for the rest, and is refused naming it")
+	NextBotHost.current, Host.soldier = kept, keptSoldier
 end)
 
 T.test ("jumping is the base's, whatever class asks it to", function ()

@@ -1,8 +1,8 @@
--- nextsoldier.player.usercmd: the user command a CLuaNextBotPlayer is given,
+-- nextbot2.player.usercmd: the user command a CLuaNextBotPlayer is given,
 -- a player's keys as a value: parsed once from a table, refused whole when
 -- any field is not one, and written onto the engine's CUserCmd.
 local T = dofile ("tests/harness.lua")
-local Usercmd = nextsoldier.player.usercmd
+local Usercmd = nextbot2.player.usercmd
 
 local function Refused (fields)
 	local ok, err = pcall (Usercmd.New, fields)

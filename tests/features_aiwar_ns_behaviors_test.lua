@@ -7,7 +7,7 @@ local Debug = T.require ("features.nbdebug.model")
 local AiWar = T.require ("features.aiwar.model")
 local Orders = T.require ("features.aiwar.ns_behaviors")
 -- what the war registered, compiled as the controller compiles it
-local BEHAVIORS = nextsoldier.behavior.action.Registered ()
+local BEHAVIORS = nextbot2.behavior.action.Registered ()
 
 -- The registered behaviours with these over them (name -> class), as a mode's own would be.
 local function Behaviors (over)
@@ -103,7 +103,7 @@ end
 -- has ScenarioMonitor run it in place of the doctrine's side.
 T.test ("a registered scenario's own monitor runs under ScenarioMonitor, and leaves with its scenario", function ()
 	local HoldLine = N.Action:Extend ("HoldLine")
-	local Holdout = nextsoldier.behavior.action.Monitor ("Holdout", function (state) return HoldLine:New (state) end)
+	local Holdout = nextbot2.behavior.action.Monitor ("Holdout", function (state) return HoldLine:New (state) end)
 	local field = Field ({})
 	field.scenario = { name = "holdout", monitor = "Holdout" }
 	local me, npc, war = Enlist ({ field = field, behaviors = Behaviors ({ Holdout = Holdout }) })

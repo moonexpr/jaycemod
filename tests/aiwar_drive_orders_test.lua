@@ -1,5 +1,5 @@
 -- features.aiwar.drive_orders: what a bot soldier's look sends its native drive
--- (nextsoldier.engine.Drive), which makes its keys every tick until the next look.
+-- (nextbot2.engine.Drive), which makes its keys every tick until the next look.
 local T = dofile ("tests/harness.lua")
 local Orders = T.require ("features.aiwar.drive_orders")
 

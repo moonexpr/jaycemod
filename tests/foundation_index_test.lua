@@ -159,7 +159,7 @@ T.test ("the lazy trees' inits publish each module of their folder, loaded on fi
 end)
 
 -- nextsoldier/'s and wartactics/' module names are their globals'
--- (nextsoldier.locomotion.leap, wartactics.lanes), so module(...) builds each module's
+-- (nextbot2.locomotion.leap, wartactics.lanes), so module(...) builds each module's
 -- table at its key in the namespace as it loads, before the deferred load
 -- keeps it there: the same table.
 T.test ("a nextsoldier or wartactics module required by name is the one at its global", function ()

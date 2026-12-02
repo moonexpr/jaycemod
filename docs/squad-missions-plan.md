@@ -41,7 +41,7 @@ Leading ──the engine replaces the mission──▶ Halt (signal) ──▶ L
   transaction on the slow lane, and a leader has at most one in flight.
 - **Waiting.** It holds at the muster spot, its members gathering on it in
   their battle stance (`Pose`). Its head looks down each lane's first leg
-  in turn (the soldier port's new `LookAt`, through `nextsoldier.body.gaze`'s
+  in turn (the soldier port's new `LookAt`, through `nextbot2.body.gaze`'s
   hint). It aims at nothing. It waits until the mission has come and either
   the squad is the size the mission asks or the wait has elapsed.
 - **Leading.** It signals forward (`nextsoldier.body.gestures`' `SIGNAL_FORWARD`)

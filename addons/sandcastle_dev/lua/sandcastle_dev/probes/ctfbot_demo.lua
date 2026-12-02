@@ -7,7 +7,7 @@
 if NSCtfbotDemo then NSCtfbotDemo.Stop () end
 local PAUSE = 6
 local HOOK = "ns_ctfbot_demo"
-local E = nextsoldier.engine
+local E = nextbot2.engine
 RunConsoleCommand ("sv_gameplay_enabled", "0")
 RunConsoleCommand ("mp_timelimit",        "0")
 RunConsoleCommand ("mp_winlimit",         "0")

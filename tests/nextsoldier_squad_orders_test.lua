@@ -5,7 +5,7 @@ local T = dofile ("tests/harness.lua")
 local Orders = nextsoldier.squad.orders
 local GroupIdentity = nextsoldier.behavior.group_identity
 local GIB = nextsoldier.behavior.gib_behaviors
-local Action = nextsoldier.behavior.action
+local Action = nextbot2.behavior.action
 local F = dofile ("tests/fake_legs.lua")
 
 local LegsTest = Action.Extend ("LegsTest")

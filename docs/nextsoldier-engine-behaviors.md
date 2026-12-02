@@ -46,7 +46,7 @@ decoded once at the boundary.
 - **An entity:** `base_nextsoldier`. A class's `ENT:InitialAction()` returns its first
   action, inserted in `BehaveStart`, which is the first moment a link holds: the root's
   `InvokeOnStart` sets its child from `InitialContainedAction` just before calling it.
-- **A player bot:** `player.CreateNextSoldier(botName)`, then `nextsoldier.engine.Insert`.
+- **A player bot:** `player.CreateNextSoldier(botName)`, then `nextbot2.engine.Insert`.
   A `NextBotPlayer<CGMOD_Player>` has a plain `IIntention` and no statechart, so it gets
   one: the engine's `Behavior`, updated by `CLuaNextBotIntention::Update` on a shadow of
   its intention, whose vtable pointer is swapped for a copy answering
@@ -93,7 +93,7 @@ looks. Until then a path is the straight line the engine falls back on.
 `WS.AddNextSoldier(team, name)` (`gamemode/sv_next_soldiers.lua`) is a bot player on the
 same tree, `TacticalMonitor > ScenarioMonitor > FetchFlag`, with `DeliverFlag` over them
 while it has the flag. GMod has no `PlayerLocomotion`, so its body is keys from
-`nextsoldier.body.player_body` through `StartCommand`, and its routes are planned on a
+`nextbot2.body.player_body` through `StartCommand`, and its routes are planned on a
 `ws_bot_navigator`.
 
 `.workbench/bin/next_soldier_round_check.lua` is the assessment: `mp_winlimit 1`, one
@@ -177,7 +177,7 @@ only the `nb_head_aim_*` convars and the `LOOK_AT` debug category.
 
 `ws_nb_debug LOOK_AT` shows the requests, in the words of the engine's own debug line. Only bot
 players on NextSoldier have a head so far; a threat's source waits for combat, and an NPC's head
-for where it turns (the clients', `nextsoldier.body.gaze`).
+for where it turns (the clients', `nextbot2.body.gaze`).
 
 ## NextLegs: the tree beside the main one
 
@@ -276,7 +276,7 @@ have not been touched yet.
 
 As GMod gives a NextBot `loco`, an actor (a `CLuaNextBot`, or a NextSoldier bot player) gets
 its other components as Lua objects: `actor.body` (`CLuaBody`), `actor.vision` (`CLuaVision`)
-and `actor.intention` (`CLuaIntention`). `nextsoldier.engine.Components(actor)` sets them;
+and `actor.intention` (`CLuaIntention`). `nextbot2.engine.Components(actor)` sets them;
 `base_nextsoldier` calls it in `Initialize`, and `player.CreateNextSoldier` does it itself.
 `native/src/actor.rs` holds what was read from the binary and checks it at bind;
 `actor_bind.rs` is the binding.
@@ -308,7 +308,7 @@ A component slot that moves in a GMod update refuses only `Components` (the reas
 `engine.componentsRefused`), never the rest of the binding.
 
 **Not yet.** The AI war's bot players see through the binary's CLuaNextBotVision, as
-`base_nextbot2`'s NextBots do (`nextsoldier.senses.sight`), not through `actor.vision`, the
+`base_nextbot2`'s NextBots do (`nextbot2.senses.sight`), not through `actor.vision`, the
 engine's own IVision, which reads no enemy's motion for the war's aim. `GetPrimaryKnownThreat` takes its enemies
 from the engine's `IsEnemy` (teams), not a soldier's relations. A head's `AimHeadTowards` at an
 entity looks at where its eyes are when asked, not as it moves.

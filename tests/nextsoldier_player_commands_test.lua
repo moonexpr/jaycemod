@@ -1,9 +1,9 @@
--- nextsoldier.player.commands: the console commands a CLuaNextBotPlayer runs,
+-- nextbot2.player.commands: the console commands a CLuaNextBotPlayer runs,
 -- split as Source's CCommand splits a line, and the +/- commands that hold a
 -- player's keys.
 local T = dofile ("tests/harness.lua")
-local Commands = nextsoldier.player.commands
-local Usercmd = nextsoldier.player.usercmd
+local Commands = nextbot2.player.commands
+local Usercmd = nextbot2.player.usercmd
 
 T.test ("a line is its commands, split at semicolons and line ends", function ()
 	local parsed = Commands.Parse ("say hello there; kill\nuse weapon_crowbar")

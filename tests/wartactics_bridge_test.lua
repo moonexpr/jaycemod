@@ -17,7 +17,7 @@ T.test ("the monitors are NextSoldier's actions, on the chart's Action", functio
 end)
 
 T.test ("the registry gives the classes themselves, with no wrapper", function ()
-	local registered = nextsoldier.behavior.action.Registered ()
+	local registered = nextbot2.behavior.action.Registered ()
 	for _, name in ipairs (MONITORS) do T.eq (registered:Get (name), Bridge [name], name) end
 end)
 

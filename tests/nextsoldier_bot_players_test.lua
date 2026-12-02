@@ -75,7 +75,7 @@ local environment = setmetatable (
 				}
 			end
 		},
-		nextsoldier = setmetatable (
+		nextbot2 = setmetatable (
 			{
 				engine =
 				{
@@ -83,10 +83,12 @@ local environment = setmetatable (
 					End = function (ent) ended [#ended + 1] = ent end,
 					EndGroup = function (ent) ended [#ended + 1] = ent end,
 					Stack = function () return { { name = "TacticalMonitor", depth = 1 } } end
-				},
+				}
+			}, { __index = nextbot2 }),
+		nextsoldier = setmetatable (
+			{
 				behavior =
 				{
-					action = nextsoldier.behavior.action,
 					group_identity = { Give = function (ent) givenGroup = ent return true end },
 					ctfbot = { Compile = function () return {} end, InitialAction = function () return {} end }
 				}
@@ -94,7 +96,7 @@ local environment = setmetatable (
 	}, { __index = _G })
 
 setfenv (assert (loadfile (T.ROOT .. "sv_next_soldiers.lua")), environment) ()
--- The realm its locomotion steers in (nextsoldier.player.actors' Steer traces the server's own):
+-- The realm its locomotion steers in (nextbot2.player.actors' Steer traces the server's own):
 -- the same world as the soldier's.
 util, Vector, MASK_PLAYERSOLID = environment.util, Vec, 1
 
@@ -280,7 +282,7 @@ end)
 
 T.test ("a soldier's head is given its config as it is added", function ()
 	local given
-	environment.nextsoldier.engine.Look = function (_, config) given = config end
+	environment.nextbot2.engine.Look = function (_, config) given = config end
 	environment.GetConVar = function () return { GetFloat = function () return 0.5 end } end
 	environment.engine = { TickInterval = function () return 0.015 end }
 	local soldier = New ()
@@ -288,7 +290,7 @@ T.test ("a soldier's head is given its config as it is added", function ()
 	T.eq (given.interval,         0.015,        "ticked at the server's rate")
 	T.eq (given.settle,           0.5,          "the engine's own convars")
 	T.eq (given.sources [1].kind, "BodyFacing", "what makes it look")
-	environment.nextsoldier.engine.Look = nil
+	environment.nextbot2.engine.Look = nil
 end)
 
 T.test ("the debug layer reads its head's lines, only when it has one", function ()
@@ -297,7 +299,7 @@ T.test ("the debug layer reads its head's lines, only when it has one", function
 	hooks.WSNbDebugNpcs (found)
 	T.eq (found [soldier.ent].LookLines, nil, "no head, no lines")
 	soldier.head, soldier.debug = true, nil
-	environment.nextsoldier.engine.LookLines = function (_, name, now) return { name .. " " .. now } end
+	environment.nextbot2.engine.LookLines = function (_, name, now) return { name .. " " .. now } end
 	function soldier.ent:Nick () return "bot" end
 	hooks.WSNbDebugNpcs (found)
 	T.eq (found [soldier.ent]:LookLines (7) [1], "bot 7", "its name and the game's time")

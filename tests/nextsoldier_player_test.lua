@@ -1,12 +1,12 @@
--- nextsoldier.player: the CLuaNextBotPlayer, a bot player (NextBotPlayer<CGMOD_Player>) run
+-- nextbot2.player: the CLuaNextBotPlayer, a bot player (NextBotPlayer<CGMOD_Player>) run
 -- by a Lua class as a CLuaNextBot is by its ENT, base_nextbot2's interface on a player: its
 -- profile, its root in the engine's Behavior, its life; and what a player has besides: the
 -- console commands it runs and the user command it is given. Its components (locomotion,
--- body, vision) answer the engine from Lua puppets (nextsoldier.engine.Actor). Over fakes of
+-- body, vision) answer the engine from Lua puppets (nextbot2.engine.Actor). Over fakes of
 -- the engine and of the player.
 local T = dofile ("tests/harness.lua")
-local Player = nextsoldier.player
-local Usercmd = nextsoldier.player.usercmd
+local Player = nextbot2.player
+local Usercmd = nextbot2.player.usercmd
 
 local Vec
 local VecMeta = {}
@@ -131,7 +131,7 @@ T.test ("a bot of a class gets its root and its puppets, and its health is the g
 	for _, kind in ipairs ({ "locomotion", "body", "vision" }) do
 		T.eq (engine.puppeted [kind] and engine.puppeted [kind].bot, ply, kind .. " puppeted")
 	end
-	T.eq (engine.puppeted.locomotion.puppet, nextsoldier.player.actors.Locomotion, "the base's locomotion")
+	T.eq (engine.puppeted.locomotion.puppet, nextbot2.player.actors.Locomotion, "the base's locomotion")
 end)
 
 T.test ("each bot's profile is its own, read through to its class's", function ()
@@ -190,7 +190,7 @@ T.test ("a kind the binary does not puppet is driven from Lua alone and says why
 end)
 
 T.test ("its root sets its pace each update: its run, held to its walk while its battery is spent (batteries on)", function ()
-	nextsoldier.behavior.battery.Enable (true)
+	nextbot2.behavior.battery.Enable (true)
 	local ply, engine = Made ("test_player")
 	local root = engine.inserted [1].action
 	root:Update (ply, 0.1)
@@ -199,9 +199,9 @@ T.test ("its root sets its pace each update: its run, held to its walk while its
 	ply:SpendBattery (ply.BatteryDefaults.Capacity)
 	T.eq (ply:IsExhausted (), true, "spent")
 	root:Update (ply, 0.1)
-	T.eq (ply.state.loco.pace,      ply.LocomotionDefaults.WalkSpeed,       "held to its walk")
-	T.eq (root:ShouldRetreat (ply), nextsoldier.behavior.action.ANSWER_YES, "it would rather retreat")
-	nextsoldier.player.actors.Locomotion:Approach (ply, Vec (1000, 0, 0), 1)
+	T.eq (ply.state.loco.pace,      ply.LocomotionDefaults.WalkSpeed,    "held to its walk")
+	T.eq (root:ShouldRetreat (ply), nextbot2.behavior.action.ANSWER_YES, "it would rather retreat")
+	nextbot2.player.actors.Locomotion:Approach (ply, Vec (1000, 0, 0), 1)
 	local cmd = {}
 	local set = {}
 	for _, name in ipairs ({ "ClearMovement", "ClearButtons", "SetButtons", "SetSideMove", "SetUpMove", "SetImpulse" }) do
@@ -211,7 +211,7 @@ T.test ("its root sets its pace each update: its run, held to its walk while its
 	function cmd:SetViewAngles () end
 	ply:StartCommand (cmd)
 	T.near (set.forward, ply.LocomotionDefaults.WalkSpeed, 1e-6, "its command at that pace")
-	nextsoldier.behavior.battery.Enable (false)
+	nextbot2.behavior.battery.Enable (false)
 end)
 
 T.test ("batteries off (the default), its run is never held to its walk however it sprints", function ()
@@ -220,8 +220,8 @@ T.test ("batteries off (the default), its run is never held to its walk however 
 	ply:SpendBattery (ply.BatteryDefaults.Capacity)
 	T.eq (ply:IsExhausted (), false, "never spent")
 	root:Update (ply, 0.1)
-	T.eq (ply.state.loco.pace,                                                300,   "its run")
-	T.eq (root:ShouldRetreat (ply) == nextsoldier.behavior.action.ANSWER_YES, false, "no retreat for want of charge")
+	T.eq (ply.state.loco.pace,                                             300,   "its run")
+	T.eq (root:ShouldRetreat (ply) == nextbot2.behavior.action.ANSWER_YES, false, "no retreat for want of charge")
 end)
 
 T.test ("its legs, when it names them, go in beside its behaviour", function ()
@@ -282,7 +282,7 @@ end
 
 T.test ("sent somewhere through its locomotion, it runs at it, looking where it goes", function ()
 	local ply = Made ("test_player")
-	local Loco = nextsoldier.player.actors.Locomotion
+	local Loco = nextbot2.player.actors.Locomotion
 	T.eq (Loco:Approach (ply, Vec (0, 1000, 0), 1), true, "the engine's call handled")
 	T.eq (Loco:IsAttemptingToMove (ply),            true, "moving")
 	local set = Pressed (ply)
@@ -296,7 +296,7 @@ end)
 
 T.test ("it walks at a walk, and jumps once when asked", function ()
 	local ply = Made ("test_player")
-	local Loco = nextsoldier.player.actors.Locomotion
+	local Loco = nextbot2.player.actors.Locomotion
 	Loco:Walk (ply)
 	T.eq (Loco:IsRunning (ply), false, "walking")
 	Loco:Approach (ply, Vec (1000, 0, 0), 1)
@@ -309,8 +309,8 @@ end)
 
 T.test ("its goal reached, it stands and is let go", function ()
 	local ply = Made ("test_player")
-	local Loco = nextsoldier.player.actors.Locomotion
-	Loco:Approach (ply, Vec (nextsoldier.player.base_nextbot_player.ARRIVE - 1, 0, 0), 1)
+	local Loco = nextbot2.player.actors.Locomotion
+	Loco:Approach (ply, Vec (nextbot2.player.base_nextbot_player.ARRIVE - 1, 0, 0), 1)
 	local set = Pressed (ply)
 	T.eq (set.forward,                   0,     "stands")
 	T.eq (Loco:IsAttemptingToMove (ply), false, "let go")
@@ -318,25 +318,25 @@ end)
 
 T.test ("turned by its locomotion, it looks level that way, this tick only", function ()
 	local ply = Made ("test_player")
-	nextsoldier.player.actors.Locomotion:FaceTowards (ply, Vec (0, 1000, -500))
+	nextbot2.player.actors.Locomotion:FaceTowards (ply, Vec (0, 1000, -500))
 	local set = Pressed (ply)
 	T.near (set.angles.y, 90, 1e-6, "that way")
-	T.eq (set.angles.p,                                              0,     "level")
-	T.eq (nextsoldier.player.actors.Body:IsHeadAimingOnTarget (ply), false, "not an aim")
-	T.eq (Pressed (ply).angles,                                      nil,   "once")
+	T.eq (set.angles.p,                                           0,     "level")
+	T.eq (nextbot2.player.actors.Body:IsHeadAimingOnTarget (ply), false, "not an aim")
+	T.eq (Pressed (ply).angles,                                   nil,   "once")
 end)
 
 T.test ("aimed at an entity, it looks at its centre", function ()
 	local ply = Made ("test_player")
 	local target = { WorldSpaceCenter = function () return Vec (-1000, 0, 64) end }
-	nextsoldier.player.actors.Body:AimHeadTowardsEntity (ply, target, 1, 1, "test")
+	nextbot2.player.actors.Body:AimHeadTowardsEntity (ply, target, 1, 1, "test")
 	T.near (math.abs (Pressed (ply).angles.y), 180, 1e-6, "-x")
 end)
 
 T.test ("its head aims where its body is told, over where it goes", function ()
 	local ply = Made ("test_player")
-	local Body = nextsoldier.player.actors.Body
-	nextsoldier.player.actors.Locomotion:Approach (ply, Vec (1000, 0, 0), 1)
+	local Body = nextbot2.player.actors.Body
+	nextbot2.player.actors.Locomotion:Approach (ply, Vec (1000, 0, 0), 1)
 	T.eq (Body:AimHeadTowards (ply, Vec (0, -1000, 64), 1, 1, "test"), true, "handled")
 	local set = Pressed (ply)
 	T.near (set.angles.y, -90,                              1e-6, "looks at it")
@@ -346,7 +346,7 @@ end)
 
 T.test ("an aim lasts its duration; a lower priority does not take it before", function ()
 	local ply, _, services = Made ("test_player")
-	local Body = nextsoldier.player.actors.Body
+	local Body = nextbot2.player.actors.Body
 	Body:AimHeadTowards (ply, Vec (0, 1000, 64),  2, 1, "important")
 	Body:AimHeadTowards (ply, Vec (0, -1000, 64), 1, 1, "boring")
 	T.near (Pressed (ply).angles.y, 90, 1e-6, "the important one")
@@ -356,7 +356,7 @@ end)
 
 T.test ("crouched by its body's posture, it ducks", function ()
 	local ply = Made ("test_player")
-	local Body = nextsoldier.player.actors.Body
+	local Body = nextbot2.player.actors.Body
 	Body:SetDesiredPosture (ply, Body.CROUCH)
 	T.eq (Body:GetDesiredPosture (ply),                Body.CROUCH, "desired")
 	T.eq (Usercmd.Has (Pressed (ply).buttons, "duck"), true,        "ducks")
@@ -394,7 +394,7 @@ end)
 
 T.test ("its puppets answer the engine from its profile", function ()
 	local ply = Made ("test_player")
-	local Puppets = nextsoldier.player.actors
+	local Puppets = nextbot2.player.actors
 	T.eq (Puppets.Locomotion:GetRunSpeed (ply),   300,                               "run")
 	T.eq (Puppets.Locomotion:GetWalkSpeed (ply),  ply.LocomotionDefaults.WalkSpeed,  "walk")
 	T.eq (Puppets.Locomotion:GetStepHeight (ply), ply.LocomotionDefaults.StepHeight, "step")

@@ -119,7 +119,7 @@ local steps =
 		Note (string.format ("all to their legs: war %s, drivers %s, stacks %s", tostring (Controller.war ~= nil),
 			followers [1]:Driver (), (function ()
 				local names = {}
-				for i, frame in ipairs (nextsoldier.engine.Stack (followers [1])) do names [i] = frame.name end
+				for i, frame in ipairs (nextbot2.engine.Stack (followers [1])) do names [i] = frame.name end
 				return table.concat (names, " > ")
 			end) ()))
 		for _, ent in ipairs (followers) do ent:Remove () end

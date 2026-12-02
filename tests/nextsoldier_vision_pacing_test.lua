@@ -66,13 +66,13 @@ end)
 T.test ("its vision is made to be paced by what it is set", function ()
 	local ENT = Load ()
 	local made
-	local engine, host = nextsoldier.engine, nextsoldier.host.current
-	nextsoldier.engine = { NextBotVision = function (_, given) made = given return Vision () end }
-	nextsoldier.host.current = { Marksmanship = function () return { track = { alpha = 1 } } end }
+	local engine, host = nextbot2.engine, nextbot2.host.current
+	nextbot2.engine = { NextBotVision = function (_, given) made = given return Vision () end }
+	nextbot2.host.current = { Marksmanship = function () return { track = { alpha = 1 } } end }
 	local bot = Bot (ENT, {})
 	bot.NextBotDefaults = {}
 	local ok, err = pcall (bot.SetupVision, bot)
-	nextsoldier.engine, nextsoldier.host.current = engine, host
+	nextbot2.engine, nextbot2.host.current = engine, host
 	T.eq (ok and "made" or err, "made",      "made")
 	T.eq (made.hostility,       "relations", "hostile by its relations")
 	T.eq (made.pacing,          nil,         "paced as it is set, always: no mode to say")
@@ -81,16 +81,16 @@ T.test ("its vision is made to be paced by what it is set", function ()
 end)
 
 T.test ("nextbot2_vision_pvs is told to the binary as it loads and as it changes; with no binary, nothing", function ()
-	local engine, told = nextsoldier.engine, {}
-	nextsoldier.engine = { SetCullByPVS = function (cull) told [#told + 1] = cull end }
+	local engine, told = nextbot2.engine, {}
+	nextbot2.engine = { SetCullByPVS = function (cull) told [#told + 1] = cull end }
 	pvs = false
 	Load ()
 	pvs = true
 	changed.nextbot2_vision_pvs ("nextbot2_vision_pvs", "0", "1")
 	changed.nextbot2_vision_pvs ("nextbot2_vision_pvs", "1", "0")
-	nextsoldier.engine = nil
+	nextbot2.engine = nil
 	local ok = pcall (changed.nextbot2_vision_pvs, "nextbot2_vision_pvs", "0", "1")
-	nextsoldier.engine = engine
+	nextbot2.engine = engine
 	T.eq (#told,    3,     "told as it loaded and at each change")
 	T.eq (told [1], false, "as it loads: the convar's 0")
 	T.eq (told [2], true,  "changed to 1: cull")
@@ -104,16 +104,16 @@ T.test ("the threat its orders keep to is pinned once a think; none, and it is l
 	local pinned = "unset"
 	function bot.vision:Pin (ent) pinned = ent end
 	local target = setmetatable ({}, { __index = { IsValid = function () return true end } })
-	local engine = nextsoldier.engine
+	local engine = nextbot2.engine
 	local answer = target
-	nextsoldier.engine = { Query = function (_, name) return name == "ThreatToKeep" and answer or nil end }
+	nextbot2.engine = { Query = function (_, name) return name == "ThreatToKeep" and answer or nil end }
 	local saved = { isentity = isentity, IsValid = IsValid }
 	isentity, IsValid = function (v) return v == target end, function (v) return v == target end
 	bot:VisionPin ()
 	local kept = pinned
 	answer = 0 -- ANSWER_UNDEFINED
 	bot:VisionPin ()
-	nextsoldier.engine, isentity, IsValid = engine, saved.isentity, saved.IsValid
+	nextbot2.engine, isentity, IsValid = engine, saved.isentity, saved.IsValid
 	T.eq (kept,   target, "its orders' threat")
 	T.eq (pinned, nil,    "none: let go")
 end)

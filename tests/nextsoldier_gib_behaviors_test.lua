@@ -1,7 +1,7 @@
 -- nextsoldier.behavior.gib_behaviors: what NextLegs does under its root, as L4D2's
 -- legs do beside its survivors' behaviour: an order's action, and under it its squad's mode's.
 local T = dofile ("tests/harness.lua")
-local Action = nextsoldier.behavior.action
+local Action = nextbot2.behavior.action
 local GroupIdentity = nextsoldier.behavior.group_identity
 local GIB = nextsoldier.behavior.gib_behaviors
 local MODE, GAIT = GroupIdentity.MODE, GIB.GAIT

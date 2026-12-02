@@ -1,8 +1,8 @@
--- nextsoldier.behavior.battery: off by default, a battery spends and recharges nothing and is
+-- nextbot2.behavior.battery: off by default, a battery spends and recharges nothing and is
 -- never exhausted, so nothing it forces happens (an actor's walk, retreat, slowest look, refused
 -- jump and backing off; a squad's muster). On, it is drawn, exhausted, and recovers as before.
 local T = dofile ("tests/harness.lua")
-local Battery = nextsoldier.behavior.battery
+local Battery = nextbot2.behavior.battery
 
 local function Spec () return { capacity = 100, recharge = 10, empty = 0, recovered = 50 } end
 

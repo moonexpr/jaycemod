@@ -16,7 +16,7 @@ local function SoldierClass (bots)
 			IsValid = function (value) return value ~= nil end,
 			FindMetaTable = function () return {} end,
 			include = T.Include,
-			nextsoldier = setmetatable ({ bots = bots }, { __index = nextsoldier }),
+			nextbot2 = setmetatable ({ bots = bots }, { __index = nextbot2 }),
 			WS = { require = function (name) return T.require (name) end }
 		}, { __index = _G })
 	setfenv (assert (loadfile (T.ROOT .. "sh_war_soldier.lua")), env) ()

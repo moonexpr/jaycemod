@@ -1,7 +1,7 @@
--- Hearing gunfire (nextsoldier.senses): where a soldier who hears a
+-- Hearing gunfire (nextbot2.senses): where a soldier who hears a
 -- shot turns to look, so its own sight can find the shooter or the fight.
 local T = dofile ("tests/harness.lua")
-local Senses = nextsoldier.senses
+local Senses = nextbot2.senses
 
 local function P (x, y, z) return { x = x, y = y, z = z or 0 } end
 

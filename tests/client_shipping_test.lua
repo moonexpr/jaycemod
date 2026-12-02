@@ -144,9 +144,12 @@ T.test ("every module a shipped file or an entity uses is shipped", function ()
 	for _, path in ipairs (LuaFilesUnder (ADDON_ENTITIES, ADDON_ENTITIES)) do
 		sources [#sources + 1] = { "entities/" .. path, ADDON_ENTITIES .. path }
 	end
-	-- NextSoldier sends its own, a Load line a file (nextsoldier/sh_init.lua)
+	-- NextBot2 and NextSoldier send their own, a Load line a file (nextbot2/sh_init.lua,
+	-- nextsoldier/sh_init.lua)
 	for module in pairs (T.Published.global) do
-		if module:match ("^nextsoldier%.") then ships [module:gsub ("%.", "/") .. ".lua"] = true end
+		if module:match ("^nextbot2%.") or module:match ("^nextsoldier%.") then
+			ships [module:gsub ("%.", "/") .. ".lua"] = true
+		end
 	end
 	local unshipped = {}
 	for _, source in ipairs (sources) do

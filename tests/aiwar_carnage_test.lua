@@ -158,7 +158,7 @@ local function Enlist (war, t)
 		{
 			war = war,
 			member = member,
-			behaviors = nextsoldier.behavior.action.Registered ()
+			behaviors = nextbot2.behavior.action.Registered ()
 		}, me)
 	npc:Update (TICK)
 	return me, npc, member

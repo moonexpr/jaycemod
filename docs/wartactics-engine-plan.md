@@ -105,7 +105,7 @@ On `main`, pushed. Each has its tests, written first.
 
    The map to check it on is gm_construct_13_beta (the operator, 2026-11-12):
    it has ladders, and some need a crouch to get on or off. That is the
-   body's to handle (`nextsoldier.body.player_body`), not the war's. Today
+   body's to handle (`nextbot2.body.player_body`), not the war's. Today
    the body ducks only on a nav crouch area under its feet
    (`sense.crouchArea`), under a lintel it senses ahead, or in a crouch jump.
    On a ladder it stands on no area, so none of those fire. A climb wants
@@ -116,7 +116,7 @@ On `main`, pushed. Each has its tests, written first.
    run-jump model of its own). The case is cp_steel's last point, which the
    attackers can capture and the defenders cannot reach: their routes run
    into its glass instead. What exists to build it from:
-   - `nextsoldier.world.nav_gaps` finds pairs of areas a seam apart (up to
+   - `nextbot2.world.nav_gaps` finds pairs of areas a seam apart (up to
      `GAP_MAX`, a sample step or two) with where to cross, and the server
      sweeps a walker across before it links them (`ws/sv_nav.lua`). A
      run-jump is the same candidate at a run's reach, its sweep an arc, its
@@ -124,7 +124,7 @@ On `main`, pushed. Each has its tests, written first.
    - the path costs already price a jump (`wetsands.path`'s
      `JUMP_PENALTY`, the walker's own in `native/wetsands`), so a marked
      link is priced without a new rule;
-   - `nextsoldier.body.player_body` jumps when its orders ask (`sense.hop`)
+   - `nextbot2.body.player_body` jumps when its orders ask (`sense.hop`)
      and crouches in the air after (`CROUCH_JUMP_TIME`). What it lacks is
      arriving at the lip at a run: not at a walk, facing the landing, the
      hop pressed at the lip's edge and not before.
@@ -613,7 +613,7 @@ The questions this section held, answered in conversation. Each is now the
 plan's direction; its details are still to be written where it is built.
 
 1. **`Drive` is NextSoldier's.** The tactics engine decides what a bot is
-   to do; driving its keys is the body's (`nextsoldier.body.player_body`
+   to do; driving its keys is the body's (`nextbot2.body.player_body`
    already holds a bot player's moves, aim and fire as keys). The cost stays
    the largest steady one, so NextSoldier's driving takes a share of the
    tick's calendar as a system of its own (point 3), or its peaks land in

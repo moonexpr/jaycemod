@@ -149,7 +149,7 @@ function Battle:Start (field)
 			{
 				war = self.war,
 				member = s.member,
-				behaviors = nextsoldier.behavior.action.Registered ()
+				behaviors = nextbot2.behavior.action.Registered ()
 			}, s.me)
 		s.npc:Update (FP.TICK)
 	end

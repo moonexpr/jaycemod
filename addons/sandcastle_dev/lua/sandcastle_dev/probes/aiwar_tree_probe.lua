@@ -5,7 +5,7 @@
 --   dt lua 'return TreeProbe.Start(15)'             every registered action's methods timed 15 s
 --   dt lua 'return TreeProbe.Report(25)'            the most demanding, and the engine's share
 --
--- The engine (nextsoldier.engine) calls an action's methods one after another, never one inside
+-- The engine (nextbot2.engine) calls an action's methods one after another, never one inside
 -- another, so each method's time is its own. engine.Update is timed around them all: what it
 -- spends beyond them is the engine's walk of the stacks.
 TreeProbe = TreeProbe or {}
@@ -38,7 +38,7 @@ function P.Start (seconds)
 			end
 		end
 	end
-	local engine = nextsoldier.engine
+	local engine = nextbot2.engine
 	local update = engine.Update
 	P.engineStat = Stat ()
 	engine.Update = Timed (update, P.engineStat)

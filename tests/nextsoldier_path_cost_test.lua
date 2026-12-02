@@ -1,15 +1,15 @@
--- nextsoldier.locomotion.path_cost: a NextBot's path cost as one native function, held to its
+-- nextbot2.locomotion.path_cost: a NextBot's path cost as one native function, held to its
 -- Lua twin (base_nextbot2's locomotion model, PricedInLua) move by move: the bound, the hull's clearance,
 -- the mode's strategy, the base rule (walkable rise, sprint jumps, the class's extra, a link's
 -- length). And what only the native does: no Lua asked where the clearance and the sprint
 -- jumps are already known.
 local T = dofile ("tests/harness.lua")
 T.native ("nextsoldier")
-local Native = nextsoldier.locomotion.path_cost
+local Native = nextbot2.locomotion.path_cost
 -- base_nextbot2's locomotion model (locomotion/sv_model.lua), whose rules these are
 local Locomotion = dofile ("addons/nextsoldier/lua/entities/base_nextbot2/locomotion/sv_model.lua")
 
-assert (type (Native) == "table", "nextsoldier.locomotion.path_cost, published by the binary")
+assert (type (Native) == "table", "nextbot2.locomotion.path_cost, published by the binary")
 
 -- A vector as GMod's answers Distance.
 local function Vec (x, y, z)

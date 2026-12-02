@@ -1,8 +1,8 @@
--- A bot player's locomotion (nextsoldier.player.actors' Locomotion) steers along a route by
+-- A bot player's locomotion (nextbot2.player.actors' Locomotion) steers along a route by
 -- base_nextbot2's locomotion model (Steering), the same rules every body walking a route has:
--- what a path delegate's walker asks of it (nextsoldier.locomotion.path_delegate).
+-- what a path delegate's walker asks of it (nextbot2.locomotion.path_delegate).
 local T = dofile ("tests/harness.lua")
-local Locomotion = nextsoldier.player.actors.Locomotion
+local Locomotion = nextbot2.player.actors.Locomotion
 
 local Vec
 local Meta =

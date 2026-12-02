@@ -1,4 +1,4 @@
--- foundation/, includes/, nextsoldier/ and wartactics/ layers
+-- foundation/, includes/, nextbot2/, nextsoldier/ and wartactics/ layers
 -- (docs/research/foundation-admission-rule.md): every module is in one of
 -- six categories, ranked bottom-up, or is pending a move out of
 -- foundation. A category may require only itself and the categories below
@@ -14,9 +14,10 @@ local RANK =
 	structures = 1,
 	formalisms = 2,
 	gameplay = 3,
-	nextsoldier = 4,
-	wartactics = 4,
-	bridge = 5
+	nextbot2 = 4,
+	nextsoldier = 5,
+	wartactics = 5,
+	bridge = 6
 }
 
 -- The modules that stay, by category.
@@ -81,13 +82,14 @@ local CATEGORY =
 	["timer/interval"] = "structures",
 
 	-- foundation.wetsands: systems moved out of games/ for native backing
-	-- (docs/native-foundation-plan.md), the one part that names game things.
-	["wetsands/path"] = "nextsoldier",
-	["wetsands/path/ground"] = "nextsoldier",
+	-- (docs/native-foundation-plan.md), the one part that names game things:
+	-- a NextBot's paths, at NextBot2's rank.
+	["wetsands/path"] = "nextbot2",
+	["wetsands/path/ground"] = "nextbot2",
 	["wetsands/path/hl2"] = "nextsoldier",
-	["wetsands/path/scatter"] = "nextsoldier",
-	["wetsands/path/tfbot"] = "nextsoldier",
-	["wetsands/navsearch"] = "nextsoldier"
+	["wetsands/path/scatter"] = "nextbot2",
+	["wetsands/path/tfbot"] = "nextbot2",
+	["wetsands/navsearch"] = "nextbot2"
 }
 
 -- games/'s modules, by the same categories (docs/foundation-game-split-plan.md).
@@ -172,30 +174,10 @@ local GAMES =
 local NEXTSOLDIER =
 {
 	["host"]                        = "nextsoldier",
-	["world"]                       = "nextsoldier",
-	["world/doors"]                 = "nextsoldier",
-	["world/portal"]                = "nextsoldier",
-	["world/nav_stairs"]            = "nextsoldier",
-	["player"]                      = "nextsoldier",
-	["player/base_nextbot_player"]  = "nextsoldier",
-	["player/commands"]             = "nextsoldier",
-	["player/usercmd"]              = "nextsoldier",
-	["player/actors"]               = "nextsoldier",
-	["body/attention"]              = "nextsoldier",
-	["body/gaze"]                   = "nextsoldier",
 	["body/gestures"]               = "nextsoldier",
-	["body/noise"]                  = "nextsoldier",
-	["body/player_body"]            = "nextsoldier",
 	["body/responserules"]          = "nextsoldier",
 	["body/weapons"]                = "nextsoldier",
-	["body/melee_interval"]         = "nextsoldier",
-	["body/sentences"]              = "nextsoldier",
-	["body/watching"]               = "nextsoldier",
-	["senses"]                      = "nextsoldier",
-	["senses/sight"]                = "nextsoldier",
 	["behavior"]                    = "nextsoldier",
-	["behavior/action"]             = "nextsoldier",
-	["behavior/battery"]            = "nextsoldier",
 	["behavior/ctfbot"]             = "nextsoldier",
 	["behavior/group_identity"]     = "nextsoldier",
 	["behavior/gib_behaviors"]      = "nextsoldier",
@@ -208,25 +190,54 @@ local NEXTSOLDIER =
 	["squad/behaviors/ambush"]      = "nextsoldier",
 	["squad/behaviors/occupy"]      = "nextsoldier",
 	["squad/behaviors/fortify"]     = "nextsoldier",
-	["squad/behaviors/member"]      = "nextsoldier",
-	["behavior/intention"]          = "nextsoldier",
-	["components"]                  = "nextsoldier",
-	["components/standins"]         = "nextsoldier",
-	["debug/cl"]                    = "nextsoldier",
-	["debug/cl_menu"]               = "nextsoldier",
-	["debug/model"]                 = "nextsoldier",
-	["debug/route_record"]          = "nextsoldier",
-	["debug/sv"]                    = "nextsoldier",
-	["debug/sv_trace"]              = "nextsoldier",
-	["debug/trace"]                 = "nextsoldier",
-	["debug/wire"]                  = "nextsoldier",
-	["extensions/nav_area"]         = "nextsoldier",
-	["extensions/nav_gaps"]         = "nextsoldier",
-	["extensions/nav_ladder"]       = "nextsoldier",
-	["extensions/navmesh"]          = "nextsoldier",
-	["extensions/path"]             = "nextsoldier",
-	["extensions/pursuit"]          = "nextsoldier",
-	["locomotion/path_delegate"]    = "nextsoldier"
+	["squad/behaviors/member"]      = "nextsoldier"
+}
+
+-- nextbot2/'s modules: NextBot2, the NextBot base NextSoldier stands on
+-- (base_nextbot2's library), which reads nothing of NextSoldier, so a plain
+-- NextBot2 runs without it (addons/nextsoldier/docs/nextbot2-split-plan.md).
+local NEXTBOT2 =
+{
+	["host"]                       = "nextbot2",
+	["world"]                      = "nextbot2",
+	["world/doors"]                = "nextbot2",
+	["world/portal"]               = "nextbot2",
+	["world/nav_stairs"]           = "nextbot2",
+	["player"]                     = "nextbot2",
+	["player/base_nextbot_player"] = "nextbot2",
+	["player/commands"]            = "nextbot2",
+	["player/usercmd"]             = "nextbot2",
+	["player/actors"]              = "nextbot2",
+	["body/attention"]             = "nextbot2",
+	["body/gaze"]                  = "nextbot2",
+	["body/noise"]                 = "nextbot2",
+	["body/player_body"]           = "nextbot2",
+	["body/melee_interval"]        = "nextbot2",
+	["body/sentences"]             = "nextbot2",
+	["body/watching"]              = "nextbot2",
+	["senses"]                     = "nextbot2",
+	["senses/sight"]               = "nextbot2",
+	["behavior"]                   = "nextbot2",
+	["behavior/action"]            = "nextbot2",
+	["behavior/battery"]           = "nextbot2",
+	["behavior/intention"]         = "nextbot2",
+	["components"]                 = "nextbot2",
+	["components/standins"]        = "nextbot2",
+	["debug/cl"]                   = "nextbot2",
+	["debug/cl_menu"]              = "nextbot2",
+	["debug/model"]                = "nextbot2",
+	["debug/route_record"]         = "nextbot2",
+	["debug/sv"]                   = "nextbot2",
+	["debug/sv_trace"]             = "nextbot2",
+	["debug/trace"]                = "nextbot2",
+	["debug/wire"]                 = "nextbot2",
+	["extensions/nav_area"]        = "nextbot2",
+	["extensions/nav_gaps"]        = "nextbot2",
+	["extensions/nav_ladder"]      = "nextbot2",
+	["extensions/navmesh"]         = "nextbot2",
+	["extensions/path"]            = "nextbot2",
+	["extensions/pursuit"]         = "nextbot2",
+	["locomotion/path_delegate"]   = "nextbot2"
 }
 
 -- wartactics/'s modules: the AI war's tactics engine, the strategy its
@@ -280,6 +291,7 @@ local TREES =
 {
 	{ dir = FOUNDATION, prefix = FOUNDATION_PREFIX, category = CATEGORY, pending = PENDING },
 	{ dir = T.ROOT .. "includes/", prefix = "^games%.", category = GAMES, pending = {} },
+	{ dir = T.File ("nextbot2/"), prefix = "^nextbot2%.", category = NEXTBOT2, pending = {} },
 	{ dir = T.File ("nextsoldier/"), prefix = "^nextsoldier%.", category = NEXTSOLDIER, pending = {} },
 	{ dir = T.File ("wartactics/"), prefix = "^wartactics%.", category = WARTACTICS, pending = {} }
 }
@@ -360,11 +372,10 @@ end)
 -- NextSoldier and the tactics engine are siblings, on what is below them and
 -- reading nothing of each other; only the bridge knows both.
 T.test ("nextsoldier and wartactics read nothing of each other", function ()
-	local APART = { nextsoldier = "^wartactics%.", wartactics = "^nextsoldier%." }
+	local APART = { nextsoldier = { "^wartactics%." }, wartactics = { "^nextsoldier%.", "^nextbot2%." } }
 	for _, tree in ipairs (TREES) do
 		for module, category in pairs (tree.category) do
-			local other = APART [category]
-			if other then
+			for _, other in ipairs (APART [category] or {}) do
 				for _, name in ipairs (Requires (tree, module)) do
 					T.eq (name:match (other), nil, module .. " (" .. category .. ") reads " .. name)
 				end

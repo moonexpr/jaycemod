@@ -85,7 +85,7 @@ T.test ("every command the realm file registers has a handler in the controller"
 end)
 
 T.test ("the debug controller includes every live base_nextsoldier not already registered", function ()
-	T.eq (controller:find ("nextsoldier.bots", 1, true) ~= nil,     true, "base registry")
+	T.eq (controller:find ("nextbot2.bots", 1, true) ~= nil,     true, "base registry")
 	T.eq (controller:find ("found [ent] == nil", 1, true) ~= nil,   true, "preserves richer providers")
 	T.eq (controller:find ("ent:DebugStack ()", 1, true) ~= nil,    true, "generic behavior stack")
 	T.eq (controller:find ("ent:DebugWatch (log)", 1, true) ~= nil, true, "generic behavior watch")

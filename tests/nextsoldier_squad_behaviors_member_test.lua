@@ -2,7 +2,7 @@
 -- engine runs it on a server (addons/nextsoldier/native); here each action answers a fake soldier on an
 -- order.
 local T = dofile ("tests/harness.lua")
-local Action = nextsoldier.behavior.action
+local Action = nextbot2.behavior.action
 local Member = nextsoldier.squad.behaviors.member
 local Command = nextsoldier.squad.interactions.command
 local GroupIdentity = nextsoldier.behavior.group_identity

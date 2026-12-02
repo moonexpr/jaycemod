@@ -8,7 +8,7 @@
 -- returns the checks that need no time; Finish what their visions came to know, then whether a
 -- removed actor is refused rather than read, and removes everything it made.
 require ("nextsoldier")
-local E = nextsoldier.engine
+local E = nextbot2.engine
 if E.refused then return "refused: " .. E.refused end
 if not E.Components then return "components refused: " .. tostring (E.componentsRefused) end
 

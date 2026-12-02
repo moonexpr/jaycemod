@@ -1,4 +1,4 @@
--- nextsoldier.senses.sight: the bodies every bot's vision may look at, kept as they come and go
+-- nextbot2.senses.sight: the bodies every bot's vision may look at, kept as they come and go
 -- and told to Rust (engine.SightKeep) with their team. What the engine marks no one's target
 -- (FL_NOTARGET: a bot player's hidden navigator, a NextBot that plans its routes) is no body
 -- to look at, so its mode is never asked its team.
@@ -27,17 +27,17 @@ end
 -- each is in as the one book every vision reads (engine.SetFactions) holds them.
 local kept, asked, book = {}, {}, {}
 local function Load ()
-	local saved = { timer = timer, IsValid = IsValid, FL_NOTARGET = FL_NOTARGET, engine = nextsoldier.engine,
-		host = nextsoldier.host.current }
+	local saved = { timer = timer, IsValid = IsValid, FL_NOTARGET = FL_NOTARGET, engine = nextbot2.engine,
+		host = nextbot2.host.current }
 	timer = { Simple = function (_, fn) fn () end }
 	IsValid = function (ent) return ent ~= nil end
 	FL_NOTARGET = FLAGS.FL_NOTARGET
-	nextsoldier.engine =
+	nextbot2.engine =
 	{
 		SightKeep = function (ent) kept [#kept + 1] = ent end,
 		SetFactions = function (ent, factions) book [ent] = factions end
 	}
-	nextsoldier.host.current =
+	nextbot2.host.current =
 	{
 		TeamOf = function (_, ent)
 			asked [#asked + 1] = ent
@@ -45,15 +45,15 @@ local function Load ()
 		end,
 		PlayerFactions = function () return { "red" } end
 	}
-	T.WhileLoading (function () T.Include ("nextsoldier/senses/sight.lua") end)
+	T.WhileLoading (function () T.Include ("nextbot2/senses/sight.lua") end)
 	return function ()
 		timer, IsValid, FL_NOTARGET = saved.timer, saved.IsValid, saved.FL_NOTARGET
-		nextsoldier.engine, nextsoldier.host.current = saved.engine, saved.host
+		nextbot2.engine, nextbot2.host.current = saved.engine, saved.host
 	end
 end
 
 local function Create (ent)
-	T.Hooks.OnEntityCreated ["nextsoldier.senses.sight"] (ent)
+	T.Hooks.OnEntityCreated ["nextbot2.senses.sight"] (ent)
 end
 
 T.test ("a player, an NPC and a NextBot are each kept as they appear, with their team", function ()
@@ -104,9 +104,9 @@ T.test ("a bot on base_nextbot2 writes its own factions (its vision's Join), so 
 	local restore = Load ()
 	local bot = Body ("nextbot")
 	function bot:GetFactions () return { "combine" } end
-	nextsoldier.bots [bot] = true
+	nextbot2.bots [bot] = true
 	Create (bot)
-	nextsoldier.bots [bot] = nil
+	nextbot2.bots [bot] = nil
 	restore ()
 	T.eq (book [bot], nil, "left to its vision")
 end)
@@ -114,8 +114,8 @@ end)
 T.test ("a vision is made of every key its host's sight gives, so Rust refuses one it does not know", function ()
 	local restore = Load ()
 	local made
-	nextsoldier.engine.NextBotVision = function (bot, host) made = host return "vision" end
-	local Sight = nextsoldier.senses.sight
+	nextbot2.engine.NextBotVision = function (bot, host) made = host return "vision" end
+	local Sight = nextbot2.senses.sight
 	local ok = pcall (Sight.Vision, "bot", { range = 100, defaultDisposition = 1, colour = 2 })
 	restore ()
 	T.eq (ok,                      true, "made")
