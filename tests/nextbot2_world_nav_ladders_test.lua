@@ -102,4 +102,71 @@ T.test ("a mark without a side is climbed from the side with an area at its foot
 	T.eq (made.created [1].spec.normal.y,                                   1, "facing +y")
 end)
 
+-- func_simpleladder, NextBot2's mark: its keyvalues, and the build waiting for the mesh to load
+local function Mark (loadedAfter)
+	local world = { hooks = {}, timers = {}, ensured = 0, checks = 0 }
+	local env = setmetatable (
+		{
+			hook = { Add = function (name, id, fn) world.hooks [name] = fn end },
+			timer =
+			{
+				Create = function (id, delay, reps, fn) world.timers [id] = fn end,
+				Remove = function (id) world.timers [id] = nil end
+			},
+			nextbot2 =
+			{
+				world =
+				{
+					nav_ladders =
+					{
+						Ensure = function ()
+							world.checks = world.checks + 1
+							if world.checks <= loadedAfter then return nil end
+							world.ensured = world.ensured + 1
+							return 3
+						end
+					}
+				}
+			},
+			print = function () end,
+			ENT = {}
+		},
+		{ __index = _G }
+	)
+	setfenv (assert (loadfile ("addons/nextsoldier/lua/entities/func_simpleladder.lua")), env) ()
+	world.ENT = env.ENT
+	return world
+end
+
+T.test ("a mark's climbed side is read whatever case its key comes in", function ()
+	local ENT = Mark (0).ENT
+	for _, key in ipairs ({ "Open", "open", "OPEN" }) do
+		local ent = setmetatable ({}, { __index = ENT })
+		ent:KeyValue (key, "-1")
+		T.eq (ent:Open (), -1, key)
+	end
+end)
+
+T.test ("the build waits for the mesh to load, then runs once", function ()
+	local world = Mark (2)
+	world.hooks.InitPostEntity ()
+	T.eq (world.ensured, 0, "not loaded at InitPostEntity")
+	local retry = world.timers ["nextbot2.world.nav_ladders"]
+	T.eq (retry ~= nil, true, "retried")
+	retry ()
+	T.eq (world.ensured, 0, "still not loaded")
+	retry ()
+	T.eq (world.ensured,                               1,   "built once loaded")
+	T.eq (world.timers ["nextbot2.world.nav_ladders"], nil, "and stops retrying")
+end)
+
+T.test ("Ensure answers nil while no mesh is loaded, not 0", function ()
+	local saved = navmesh
+	navmesh = { IsLoaded = function () return false end }
+	local ok, result = pcall (Ladders.Ensure)
+	navmesh = saved
+	T.eq (ok,     true, "no error")
+	T.eq (result, nil,  "nothing known yet")
+end)
+
 T.finish ()
