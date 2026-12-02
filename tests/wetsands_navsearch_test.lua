@@ -292,6 +292,12 @@ local CASES =
 			(pcall (N.Told, mesh, { uncrossable = { [1] = { [4] = true } } })), (pcall (N.Told, unsealed)),
 			(pcall (N.Calculator, {}, TFBot, HL2.SOLDIER_LIMITS, Bot ())) }
 	end },
+	{ "a calculator that refused a move still prices the next (the engine's mesh may hold a link the snapshot lacks)", function (N)
+		local cost = Calculator (N)
+		local refused = pcall (cost, EngineArea (4), EngineArea (1))
+		local ok, price = pcall (cost, EngineArea (2), EngineArea (1), nil, nil, -1)
+		return { refused, ok, ok and price or "" }
+	end },
 	{ "distances walk from the nearest start, up to the limit", function (N)
 		local mesh = Mesh (N)
 		return { Walks (N.Distances (mesh, { 1 }, math.huge, HL2.SOLDIER_LIMITS)), Walks (N.Distances (mesh, { 1, 4 }, math.huge, HL2.SOLDIER_LIMITS)),
