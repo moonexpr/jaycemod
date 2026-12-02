@@ -51,7 +51,7 @@ argument is parsed where it comes in; a bad one is a Lua error naming it.
 
 | Step | Host keys (`engine.NextBotVision(bot, host)`) | Calls | Replaces |
 |---|---|---|---|
-| 2 | `world`, `opinion`, `track`, `cullByPVS`; `reaction`, `memory` (seconds, 0 or more), `range` (units, more than 0), `noticeNear` (units, 0 or more), `fieldOfView` (degrees, more than 0 up to 360). Absent is the base's; any other key is refused | | `Settings::with` dropping what sight cannot be |
+| 2 | `track`, `cullByPVS` (`world` and `opinion` until steps 6 and after); `reaction`, `memory` (seconds, 0 or more), `range` (units, more than 0), `noticeNear` (units, 0 or more), `fieldOfView` (degrees, more than 0 up to 360). Absent is the base's; any other key is refused | | `Settings::with` dropping what sight cannot be |
 | 3 | `hostility = "relations"`; `defaultDisposition`, `allyDisposition` (D_ numbers; D_NU and D_LI when absent) | `vision:SetRelation(ent, D_x \| nil[, priority])`, `vision:SetFactionRelation(faction, D_x \| nil[, priority])` (a whole priority, 0 when absent; nil clears), `vision:Join(faction)`, `vision:Leave(faction)`, `vision:Factions()` (sorted), `vision:Disposition(ent)` → D_x, priority; `engine.SetFactions(ent, { faction, ... } \| nil)` | `opinion.Disposition`, `Dispositions`, `FactionsOf` |
 | 4 | `threats = "ranked"` | `vision:Pin(ent \| nil)`: the threat its orders keep to. The worse of two is the pinned, then the higher relation priority, then the nearer (one with no body is the farthest) | `opinion.MoreDangerous`, `SelectMoreDangerousThreat`'s "keep this one" |
 | 5 | `pacing = "set"` | `vision:SetUrgency{ hurry, violence, adherence[, exhausted] }` (finite numbers, held to 0..1 where read; at ease until set); `vision:Events()` starts with `{ kind = "OnLooked", interval, quickness }` for each look taken | `opinion.Urgency`, `opinion.Looked` |
@@ -115,9 +115,11 @@ say so to the Rust side and the contract changes; do not work around it in Lua.
 `NativeOpinion` and `BotOpinion` are gone. No test is needed to hold that the vision never
 calls Lua for its decisions: it has no port to do so through, which the types hold.
 
-What still crosses into Lua is the `World` port's, read for the engine's bodies: the snapshot
-of bodies once a game tick for every bot (`engine.SightKeep`), and `CullsByPVS` (a convar's
-value) once a look. The latter is configuration, and a candidate to be set rather than asked.
+After it, the PVS cull went the same way (NextSoldier `791a920`): `engine.SetCullByPVS`, one
+setting for every bot, told by `nextbot2_vision_pvs` as `sv_vision.lua` loads and from its
+change callback, so no look asks Lua. The world host had nothing left to answer, and its `world`
+key is refused. The bodies a vision looks at are the engine's roster, which Lua keeps as
+entities come and go (`engine.SightKeep`).
 
 ## Checks
 

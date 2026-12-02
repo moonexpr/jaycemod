@@ -123,6 +123,7 @@ T.test ("a vision is made of every key its host's sight gives, so Rust refuses o
 	T.eq (made.defaultDisposition, 1,    "a disposition")
 	T.eq (made.colour,             2,    "and one it does not know, for Rust to refuse")
 	T.eq (made.opinion,            nil,  "no opinion: the vision never calls into Lua")
+	T.eq (made.world,              nil,  "no world: the bodies are the engine's roster")
 end)
 
 T.finish ()

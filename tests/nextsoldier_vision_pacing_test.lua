@@ -12,10 +12,18 @@ local function Vision (events)
 	return vision
 end
 
+-- The convar change callbacks sv_vision.lua adds, by convar; and nextbot2_vision_pvs's value as
+-- it loads.
+local changed, pvs = {}, true
+
 -- vision/sv_vision.lua loaded over its own ENT.
 local function Load ()
 	local ENT = {}
-	local env = setmetatable ({ ENT = ENT, CreateConVar = function () end, FCVAR_ARCHIVE = 128 }, { __index = _G })
+	local cvars = { AddChangeCallback = function (name, fn) changed [name] = fn end }
+	local convar = { GetBool = function () return pvs end }
+	local env = setmetatable (
+		{ ENT = ENT, CreateConVar = function () return convar end, FCVAR_ARCHIVE = 128, cvars = cvars },
+		{ __index = _G })
 	setfenv (assert (loadfile ("addons/nextsoldier/lua/entities/base_nextbot2/vision/sv_vision.lua")), env) ()
 	return ENT
 end
@@ -70,6 +78,24 @@ T.test ("its vision is made to be paced by what it is set", function ()
 	T.eq (made.pacing,          nil,         "paced as it is set, always: no mode to say")
 	T.eq (made.threats,         nil,         "its threats ranked in Rust, always")
 	T.eq (made.opinion,         nil,         "no opinion: the vision never calls into Lua")
+end)
+
+T.test ("nextbot2_vision_pvs is told to the binary as it loads and as it changes; with no binary, nothing", function ()
+	local engine, told = nextsoldier.engine, {}
+	nextsoldier.engine = { SetCullByPVS = function (cull) told [#told + 1] = cull end }
+	pvs = false
+	Load ()
+	pvs = true
+	changed.nextbot2_vision_pvs ("nextbot2_vision_pvs", "0", "1")
+	changed.nextbot2_vision_pvs ("nextbot2_vision_pvs", "1", "0")
+	nextsoldier.engine = nil
+	local ok = pcall (changed.nextbot2_vision_pvs, "nextbot2_vision_pvs", "0", "1")
+	nextsoldier.engine = engine
+	T.eq (#told,    3,     "told as it loaded and at each change")
+	T.eq (told [1], false, "as it loads: the convar's 0")
+	T.eq (told [2], true,  "changed to 1: cull")
+	T.eq (told [3], false, "changed to 0: trace for all")
+	T.eq (ok,       true,  "no binary: no vision to tell")
 end)
 
 T.test ("the threat its orders keep to is pinned once a think; none, and it is let go", function ()

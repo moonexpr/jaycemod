@@ -21,8 +21,13 @@ end
 -- The file loaded over its own ENT, with a host whose soldiers hate their faction's enemy.
 local function Load ()
 	local ENT = {}
+	local convar = { GetBool = function () return true end }
 	local env = setmetatable (
-		{ ENT = ENT, D_HT = D_HT, D_FR = D_FR, D_LI = D_LI, D_NU = D_NU, CreateConVar = function () end, FCVAR_ARCHIVE = 128 },
+		{
+			ENT = ENT, D_HT = D_HT, D_FR = D_FR, D_LI = D_LI, D_NU = D_NU, FCVAR_ARCHIVE = 128,
+			CreateConVar = function () return convar end,
+			cvars = { AddChangeCallback = function () end }
+		},
 		{ __index = _G })
 	local Host = nextsoldier.host
 	local soldier = Host.Soldier
