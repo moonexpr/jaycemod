@@ -165,7 +165,7 @@ def world():
     s.append(ramp(hi - 512, hi, 1920, 2176, LAKE_BOTTOM, 0 - LAKE_BOTTOM))
     # the north plateau, its overhang and its three ladders: ladder-contents world brushes, which
     # bodies climb; GMod's nav generator builds no nav ladder from them, nor from func_simpleladder
-    # (tried 2026-12-02: none either way), so their cases' routes have no nav ladder yet
+    # (its server names the class but spawns none): NextBot2 does, from the marks in entities()
     s.append(box((1600, 3200, 0), (2400, 3600, 256)))
     s.append(box((1640, 3072, 48), (1760, 3200, 64)))                  # the overhang: 48 under it
     s.append(box((1680, 3184, 0), (1720, 3200, 256), LADDER))         # ladder_crouch
@@ -203,6 +203,11 @@ def entities():
         out.append(point("info_player_start", at, angles="0 0 0"))
     out.append(point("info_annotator", (64, 64, 64), targetname="annotator"))
     out.append(point("light", (2048, 2048, 700), _light="255 255 255 800"))
+    # a func_simpleladder over each ladder brush: NextBot2 builds its nav ladder from it (GMod's
+    # generator builds none), climbed from -y, toward the lake
+    for mins, maxs in (((1680, 3184, 0), (1720, 3200, 256)), ((1980, 3184, 72), (2020, 3200, 256)),
+                       ((2380, hi - 16, LAKE_BOTTOM), (2420, hi, 0))):
+        out.append(brushes("func_simpleladder", [box(mins, maxs, TRIGGER)], Open="-1"))
 
     swim = Case("case_swim", "Swim the lake", (1024, 2048, 8), 0,
                 [(1400, 2048, -160), (2048, 2048, -200), (2700, 2048, -160), (3000, 2048, 8)])
