@@ -201,6 +201,7 @@ local NEXTBOT2 =
 	["host"]                       = "nextbot2",
 	["world"]                      = "nextbot2",
 	["world/doors"]                = "nextbot2",
+	["world/annotations"]          = "nextbot2",
 	["world/portal"]               = "nextbot2",
 	["world/nav_stairs"]           = "nextbot2",
 	["player"]                     = "nextbot2",
