@@ -46,6 +46,18 @@ cases' routes have no nav ladder until one is authored.
 | `case_ladder_jump` | failed: at the ladder's foot |
 | `case_ladder_swim` | failed: sank to the lake's bed and stayed |
 
+**With NextBot2's nav ladders** (`func_simpleladder` marks, `nextbot2.world.nav_ladders`: built
+once the mesh loads, saved; 2026-12-02, second full run): the other cases as above, and
+
+| Case | Result |
+|---|---|
+| `case_ladder_crouch` | passed, 11.5 s |
+| `case_ladder_jump` | passed, 4.4 s (on the ladder at 3.0 s) |
+| `case_ladder_swim` | failed: sank to the lake's bed at its start and stayed |
+
+The saved mesh came back with ladders 1 and 3 (ladder_crouch and ladder_swim) joined at their
+foot alone, no top area; ladder_jump's whole. The swim ladder has no route up; being looked into.
+
 Getting there found two of NextBot2's dependencies its stands-alone test does not: a host's
 `Marksmanship` must give `track` (alpha, beta, gamma) and `pan` (the port holds only that the
 method exists), and base_nextbot2's speech reads `ResponseRules`, published only by the response
