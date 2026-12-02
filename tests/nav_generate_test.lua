@@ -243,6 +243,7 @@ local function load (t)
 					{
 						Hit = t.wall ~= nil and t.wall (tr.start),
 						StartSolid = false,
+						AllSolid = t.allSolid == true,
 						HitPos = t.floorZ and V (tr.start.x, tr.start.y, t.floorZ) or tr.endpos
 					}
 				end
@@ -268,7 +269,7 @@ local function load (t)
 			IsValid = function (p) return p ~= nil end,
 			print = function (...) s.printed [#s.printed + 1] = table.concat ({ ... }, " ") end
 		}, { __index = _G })
-	setfenv (assert (loadfile ("addons/sandcastle/gamemodes/sandcastle/gamemode/sv_nav.lua")), env) ()
+	setfenv (assert (loadfile ("addons/sandcastle/gamemodes/wetsands/gamemode/sv_nav.lua")), env) ()
 	-- one poll of its timer, a second on, the doors moving meanwhile
 	function s.Poll ()
 		s.now = s.now + 1
@@ -306,6 +307,26 @@ T.test ("an admin's mp_nav_generate seeds every spawn and control point, facing 
 	for _, seed in ipairs (s.seeds) do T.eq (seed.normal.z, 1, "facing up") end
 	T.eq (s.nav.began,      1,    "generation began")
 	T.eq (#admin.said >= 1, true, "told it began")
+end)
+
+-- TF2's spawns stand 16 units over their floor: a seed left there is a node in
+-- the air, the corner of the four areas round it raised into a spike.
+T.test ("each map seed is dropped to the floor under it, as the engine's own seed is", function ()
+	local s = load ({ entities = { Ent ("info_player_teamspawn", 1200, 3900, -440) }, floorZ = -456 })
+	s.commands.mp_nav_generate (Player (true))
+	s.Poll ()
+	T.eq (#s.seeds, 1)
+	local seed = s.seeds [1].pos
+	T.eq (seed.x, 1200)
+	T.eq (seed.y, 3900)
+	T.eq (seed.z, -456, "on the floor, not at the spawn's origin")
+end)
+
+T.test ("a map seed inside solid is not seeded, as the engine skips one", function ()
+	local s = load ({ entities = { Ent ("info_player_teamspawn", 1, 2, 3) }, allSolid = true })
+	s.commands.mp_nav_generate (Player (true))
+	s.Poll ()
+	T.eq (#s.seeds, 0)
 end)
 
 T.test ("nav generation seeds existing hiding spots and BSP ladder endpoints, then saves connected ladders", function ()
@@ -783,7 +804,7 @@ T.test ("a mesh is usable once it has areas", function ()
 	T.eq (load ({ areas = 12 }).ws.NavMeshUsable (), true)
 end)
 
--- Seams (nextsoldier.world.nav_gaps) -------------------------------------------------------
+-- Seams (nextbot2.world.nav_gaps) -------------------------------------------------------
 
 -- A flat nav area over x0..x1, y0..y1 at height z.
 local function NavArea (id, x0, y0, x1, y1, z)
@@ -812,7 +833,7 @@ local function ClippedStair ()
 	local ROOT2 = math.sqrt (2) / 2
 	return
 	{
-		contents = nextsoldier.world.nav_stairs.PLAYER_CLIP,
+		contents = nextbot2.world.nav_stairs.PLAYER_CLIP,
 		sides =
 		{
 			Side (1, 0, 0, 100), Side (-1, 0, 0, 0), Side (0, 1, 0, 1000), Side (0, -1, 0, -800),
