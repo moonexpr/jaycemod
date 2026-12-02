@@ -647,4 +647,18 @@ T.test ("a search that never answers is given up, and its late answer is not wal
 	Done ()
 end)
 
+T.test ("its vision is paced as it is set, always in a hurry, never asking the war during a look", function ()
+	local made, set
+	environment.nextsoldier.senses.sight.Vision = function (_, _, host)
+		made = host
+		return { SetUrgency = function (_, urgency) set = urgency end }
+	end
+	environment.nextsoldier.body.player_body.New = function () return {} end
+	BotSoldier.New ({}, { BotOpinion = {} }, 2, { track = {}, reaction = 0 })
+	environment.nextsoldier.senses.sight.Vision, environment.nextsoldier.body.player_body.New = nil, nil
+	T.eq (made and made.pacing,  "set", "paced as it is set")
+	T.eq (set and set.hurry,     1,     "in a hurry")
+	T.eq (set and set.exhausted, false, "never exhausted")
+end)
+
 T.finish ()
