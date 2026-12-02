@@ -307,6 +307,14 @@ local RECIPES =
 	},
 	["foundation.timer.countdown"] = { Make = function (M) return { countdown = M.New (Clock ()) } end },
 	["foundation.timer.interval"] = { Make = function (M) return { interval = M.New (Clock ()) } end },
+	["foundation.timer.cooldowns"] = { Make = function (M) return { cooldowns = M.New (Clock ()) } end },
+	["foundation.math.curve"] =
+	{
+		Make = function (M)
+			local from, lip = { x = 0, y = 0, z = 0 }, { x = 10, y = 0, z = 20 }
+			return { curve = M.New (function (t) return { x = t, y = 0, z = 0 } end), arc = M.Arc (from, lip, 4, 8) }
+		end
+	},
 	["foundation.transaction"] = { Make = function (M) return { transaction = M.New (), ledger = M.Ledger () } end },
 	["foundation.analysis.analytics"] =
 	{
@@ -336,6 +344,7 @@ local LIBRARIES =
 	["foundation.math.interval"] = true,
 	["foundation.math.box"] = true,
 	["foundation.math.choice"] = true,
+	["foundation.math.trajectory"] = true,
 	["foundation.list.select"] = true,
 	["foundation.math.stats"] = true,
 	["foundation.math.weighted"] = true,

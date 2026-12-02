@@ -1,0 +1,50 @@
+-- math.trajectory: a body's flight under constant gravity, the curve it flies, and the reach of
+-- the farthest such flight.
+local T = dofile ("tests/harness.lua")
+local Trajectory = math.trajectory
+
+local GRAVITY = 800
+
+local function Point (x, y, z) return { x = x, y = y, z = z } end
+
+T.test ("a flight across the flat takes as long as its speed allows, up as gravity needs", function ()
+	local flight = Trajectory.Flight (Point (0, 0, 0), Point (60, 80, 0), 50, 1000, GRAVITY)
+	T.near (flight.duration, 2,   1e-9, "100 units at 50")
+	T.near (flight.across,   50,  1e-9, "as fast across as its speed")
+	T.near (flight.up,       800, 1e-9, "up enough to land level: g t / 2")
+end)
+
+T.test ("a flight onto a rise takes no less than its peak there", function ()
+	local flight = Trajectory.Flight (Point (0, 0, 0), Point (10, 0, 100), 500, 1000, GRAVITY)
+	T.near (flight.duration, 0.5, 1e-9, "sqrt (2 rise / g), not 10 units at 500")
+	T.near (flight.up,       400, 1e-9, "it peaks as it lands")
+end)
+
+T.test ("no flight where it would fall short, cannot move, or goes nowhere", function ()
+	T.eq (Trajectory.Flight (Point (0, 0, 0), Point (100, 0, 0), 50, 799, GRAVITY), nil, "too little launch")
+	T.eq (Trajectory.Flight (Point (0, 0, 0), Point (100, 0, 0), 0, 1000, GRAVITY), nil, "no speed")
+	T.eq (Trajectory.Flight (Point (5, 5, 5), Point (5, 5, 0), 50, 1000, GRAVITY),  nil, "straight down: no time")
+end)
+
+T.test ("the curve of a flight leaves from its start and lands on its end", function ()
+	local from, to = Point (0, 0, 0), Point (60, 80, 20)
+	local flight = Trajectory.Flight (from, to, 50, 1000, GRAVITY)
+	local curve = Trajectory.New (from, to, flight, GRAVITY)
+	local start, land = curve:At (0), curve:At (1)
+	T.near (start.z, 0,  1e-9, "from")
+	T.near (land.x,  60, 1e-9, "to: x")
+	T.near (land.y,  80, 1e-9, "to: y")
+	T.near (land.z,  20, 1e-6, "to: z")
+	T.eq (curve:At (0.5).z > 20, true, "above both ends midway")
+end)
+
+T.test ("its reach is as far as the flight carries, landing at a rise; none above its apex", function ()
+	T.near (Trajectory.Reach (100, 400, GRAVITY, 0), 100, 1e-9, "level: speed 2 launch / g")
+	local apex = 400 * 400 / (2 * GRAVITY)
+	T.near (Trajectory.Reach (100, 400, GRAVITY, apex), 50, 1e-6, "at its apex: speed launch / g")
+	T.eq (Trajectory.Reach (100, 400, GRAVITY, apex + 1), nil, "above its apex")
+	T.near (Trajectory.Reach (100, 400, GRAVITY, apex * (1 + 1e-12)), 50, 1e-6, "a hair above: rounding, the apex")
+	T.eq (Trajectory.Reach (100, 400, GRAVITY, -100) > 100, true, "a drop carries farther")
+end)
+
+T.finish ()
