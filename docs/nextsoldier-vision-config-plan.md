@@ -36,13 +36,13 @@ three columns are done and the opinion method it replaces is gone (step 6).
 |---|---|---|---|
 | 1. No borrow across Lua; values | done `fb7143f` | nothing to do | checked: the NPC war on cp_dustbowl, no Lua errors |
 | 2. Host parsed once | done `95116ce` | checked: every host passes; a host is now every key of its sight (`9bcbabf`), so a class's unknown `ENT.Sight` key reaches Rust | checked: `fieldOfView` 400, `range` 0, `reaction` -1 refused by name; 0 reaction and 120° spawn |
-| 3. Relations in Rust | done `ab5c2e7`; `opinion.Disposition`, its cache and hostility `"opinion"` removed `7bbc452` | done `9bcbabf`: base_nextbot2's relations methods ask the vision (`hostility = "relations"`), the vision interface and the blind stand-in gain them, sight puts others' factions in the book. `Behavior.Relations` goes in step 6 | checked: a soldier hates its foe and likes its mate at the war's priority 99, and finds enemies |
-| 4. Ranked threats, pin | done `9363924` | | |
-| 5. Urgency set, looks as events | done `6f02efa` | | |
-| 6. Opinion port gone | waits on 3–5 Lua | | |
+| 3. Relations in Rust | done `ab5c2e7`; `opinion.Disposition`, its cache and hostility `"opinion"` removed `7bbc452` | done `9bcbabf`: base_nextbot2's relations methods ask the vision (`hostility = "relations"`), the vision interface and the blind stand-in gain them, sight puts others' factions in the book. `Behavior.Relations` and `NativeOpinion.Disposition` gone `1834a85` | checked: a soldier hates its foe and likes its mate at the war's priority 99, and finds enemies |
+| 4. Ranked threats, pin | done `9363924` | done `1834a85` (NextSoldier), `5e80fd6` (wartactics), `57cfee5` (Wetsands): every host `threats = "ranked"`; a NextSoldier query, `ThreatToKeep` (Chase: its target; SquadMember: its leader's enemy), asked once a think before the look and pinned (`VisionPin`, the war's `KeepThreat`); `OnFetchEnemy`, `IsMoreDangerous`, `intention.Better`, `SelectMoreDangerousThreat`, `soldier.better` and `BotOpinion.MoreDangerous` gone | checked on `7bbc452`+: the NPC war fights (37 deaths in 3 min, soldiers pinned to their chase), bot players find enemies (34 of 405 samples) and die; no Lua errors |
+| 5. Urgency set, looks as events | done `6f02efa` | done `b9e87e8` (NextSoldier), `a10d5e6` (Wetsands): every host `pacing = "set"`; a NextBot2 sets its urgency once a think (`VisionPace`) and spends its battery on `OnLooked`; the war's bot players set `BotSoldier.URGENCY` once and pass `OnLooked` over. `NativeOpinion.Urgency`/`Looked` and `BotOpinion` stay only as the opinion host step 6 removes | checked with step 4 |
+| 6. Opinion port gone | ready: 3–5 Lua done | Rust session writes both halves in one change (sight.lua's `Vision` and `sv_vision.lua`'s `NativeOpinion`, the war's `BotOpinion`) | after the change, a restart and a round |
 
 The native module loads only when srcds starts; restarting the dev server is the operator's
-call. Instance 2 was restarted on `6f02efa` (2026-12-01); later Rust needs another restart.
+call (cleared for steps 4–6 on 2026-12-01). Instance 2 runs `1834a85` (Rust `7bbc452`); step 6 needs another restart.
 
 ## The contract (what Lua calls)
 
