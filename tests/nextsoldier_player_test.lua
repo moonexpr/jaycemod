@@ -444,7 +444,7 @@ T.test ("its default hooks are base_nextbot2's", function ()
 	for _, name in ipairs ({ "SetupProfile", "OnProfile", "RootAction", "InitialAction", "Reset", "IsAlive", "IsDead",
 		"OnInjured", "OnKilled", "OnDeath", "OnRemove", "BehaveStart", "BehaveUpdate", "CalcDesiredSpeed", "Think",
 		"BodyUpdate", "DebugStack", "DebugWatch", "DebugBehaviorChanged", "LegsAction", "Battery", "IsExhausted",
-		"SpendBattery", "RewardBattery", "OnNewEnemy", "OnEnemyChange", "OnLastEnemy", "OnFetchEnemy",
+		"SpendBattery", "RewardBattery", "OnNewEnemy", "OnEnemyChange", "OnLastEnemy",
 		"OnSpotted", "OnLost", "OnComputePath", "OnUpdateAnimation" }) do
 			T.eq (type (base [name]), "function", name)
 		end

@@ -65,8 +65,29 @@ T.test ("its vision is made to be paced by what it is set", function ()
 	bot.NextBotDefaults = {}
 	local ok, err = pcall (bot.SetupVision, bot)
 	nextsoldier.engine, nextsoldier.host.current = engine, host
-	T.eq (ok and "made" or err, "made", "made")
-	T.eq (made.pacing,          "set",  "paced as it is set")
+	T.eq (ok and "made" or err, "made",   "made")
+	T.eq (made.pacing,          "set",    "paced as it is set")
+	T.eq (made.threats,         "ranked", "its threats ranked in Rust")
+end)
+
+T.test ("the threat its orders keep to is pinned once a think; none, and it is let go", function ()
+	local ENT = Load ()
+	local bot = Bot (ENT, {})
+	local pinned = "unset"
+	function bot.vision:Pin (ent) pinned = ent end
+	local target = setmetatable ({}, { __index = { IsValid = function () return true end } })
+	local engine = nextsoldier.engine
+	local answer = target
+	nextsoldier.engine = { Query = function (_, name) return name == "ThreatToKeep" and answer or nil end }
+	local saved = { isentity = isentity, IsValid = IsValid }
+	isentity, IsValid = function (v) return v == target end, function (v) return v == target end
+	bot:VisionPin ()
+	local kept = pinned
+	answer = 0 -- ANSWER_UNDEFINED
+	bot:VisionPin ()
+	nextsoldier.engine, isentity, IsValid = engine, saved.isentity, saved.IsValid
+	T.eq (kept,   target, "its orders' threat")
+	T.eq (pinned, nil,    "none: let go")
 end)
 
 T.finish ()

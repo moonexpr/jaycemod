@@ -37,7 +37,7 @@ T.test ("a responder takes the query's arguments as a soldier asks it", function
 end)
 
 T.test ("what is no yes-or-no question stays undefined", function ()
-	T.eq (Behavior.Responder ():Query ("SelectMoreDangerousThreat", {}, {}), UNDEFINED)
+	T.eq (Behavior.Responder ():Query ("ThreatToKeep"), UNDEFINED)
 end)
 
 T.test ("a responder refuses a query no soldier asks", function ()

@@ -14,7 +14,7 @@ local Chart = generator.state_chart.Chart (
 		name = "Monitors under test",
 		port = core.port.New ("a soldier under test", { "Now" }),
 		events = { "OnInjured" },
-		queries = { "ShouldRetreat", "SelectMoreDangerousThreat" },
+		queries = { "ShouldRetreat", "ThreatToKeep" },
 		initial = function (first) return first end
 	}
 )

@@ -32,6 +32,7 @@ local environment = setmetatable (
 			return { GetBool = function () return searches [name] == true end }
 		end,
 		IsValid = function (ent) return ent ~= nil and ent.gone ~= true end,
+		isentity = function (value) return type (value) == "table" end,
 		CurTime = function () return 1 end,
 		WS =
 		{
@@ -656,9 +657,21 @@ T.test ("its vision is paced as it is set, always in a hurry, never asking the w
 	environment.nextsoldier.body.player_body.New = function () return {} end
 	BotSoldier.New ({}, { BotOpinion = {} }, 2, { track = {}, reaction = 0 })
 	environment.nextsoldier.senses.sight.Vision, environment.nextsoldier.body.player_body.New = nil, nil
-	T.eq (made and made.pacing,  "set", "paced as it is set")
-	T.eq (set and set.hurry,     1,     "in a hurry")
-	T.eq (set and set.exhausted, false, "never exhausted")
+	T.eq (made and made.pacing,  "set",    "paced as it is set")
+	T.eq (made and made.threats, "ranked", "its threats ranked in Rust")
+	T.eq (set and set.hurry,     1,        "in a hurry")
+	T.eq (set and set.exhausted, false,    "never exhausted")
+end)
+
+T.test ("the threat its orders keep to is pinned on its vision; an answer that is no body lets go", function ()
+	local pinned = "unset"
+	local soldier = setmetatable ({ vision = { Pin = function (_, ent) pinned = ent end } }, BotSoldier)
+	local target = { gone = false }
+	soldier:KeepThreat (target)
+	local kept = pinned
+	soldier:KeepThreat (0)
+	T.eq (kept,   target, "its orders' threat")
+	T.eq (pinned, nil,    "none: let go")
 end)
 
 T.finish ()

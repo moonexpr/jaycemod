@@ -26,22 +26,6 @@ T.test ("it attacks only an enemy it sees: in melee reach with a melee weapon, e
 	T.eq (Intention.Attack (900, RANGES, true, true),   nil, "a melee weapon out of reach")
 end)
 
-T.test ("the more dangerous threat: the class's answer first", function ()
-	local ask = function (a, b) return a == "b" end
-	T.eq (Intention.Better ("b", "a", ask, function () return 0 end, function () return 0 end), true)
-	T.eq (Intention.Better ("a", "b", ask, function () return 0 end, function () return 0 end), false)
-end)
-
-T.test ("no answer: the higher priority, then the nearer", function ()
-	local none = function () return nil end
-	local priority = { a = 1, b = 5, c = 5 }
-	local distance = { a = 10, b = 900, c = 300 }
-	local P, D = function (x) return priority [x] end, function (x) return distance [x] end
-	T.eq (Intention.Better ("b", "a", none, P, D), true, "priority")
-	T.eq (Intention.Better ("c", "b", none, P, D), true, "equal priority: nearer")
-	T.eq (Intention.Better ("b", "c", none, P, D), false)
-end)
-
 T.test ("ranges are made once, refused missing a part or not a number", function ()
 	T.eq (pcall (Intention.Ranges, { reach = 600 }),                                       false)
 	T.eq (pcall (Intention.Ranges, { reach = 600, avoid = 0, range = "far", melee = 60 }), false)

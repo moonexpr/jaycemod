@@ -568,8 +568,8 @@ T.test ("a blocker goes after a weakened enemy to finish it, and back to work wh
 	Tick (me, npc, 2)
 	T.eq (Orders.JobOf (npc:Describe ()), "Chase", "chasing")
 	Near (me.moving, P (1800, 200), "to it")
-	T.eq (npc:Query ("ShouldHurry"),                                  N.ANSWER_YES, "running")
-	T.eq (npc:Query ("SelectMoreDangerousThreat", "other", "pusher"), "pusher",     "shooting the one it chases")
+	T.eq (npc:Query ("ShouldHurry"),  N.ANSWER_YES, "running")
+	T.eq (npc:Query ("ThreatToKeep"), "pusher",     "keeping to the one it chases")
 	me.enemyHealth = nil
 	Tick (me, npc, 2)
 	T.eq (Orders.JobOf (npc:Describe ()) ~= "Chase", true, "killed: back to blocking")
@@ -686,9 +686,8 @@ T.test ("a squad member fights the enemy its leader fights", function ()
 	local s = Squadmates ({ role = AiWar.ESCORT, a = { enemy = true, enemyPos = P (1500, 0) } })
 	s.meA.enemyHandle = "e1"
 	s.Tick ()
-	T.eq (s.npcB:Query ("SelectMoreDangerousThreat", "e2", "e1"), "e1",               "the leader's enemy")
-	T.eq (s.npcB:Query ("SelectMoreDangerousThreat", "e2", "e3"), N.ANSWER_UNDEFINED, "neither: DrGBase decides")
-	T.eq (s.npcA:Query ("SelectMoreDangerousThreat", "e2", "e1"), N.ANSWER_UNDEFINED, "the leader chooses for itself")
+	T.eq (s.npcB:Query ("ThreatToKeep"), "e1",               "the leader's enemy")
+	T.eq (s.npcA:Query ("ThreatToKeep"), N.ANSWER_UNDEFINED, "the leader chooses for itself")
 end)
 
 T.test ("a squad member far from its leader in a fight regroups on it first", function ()
