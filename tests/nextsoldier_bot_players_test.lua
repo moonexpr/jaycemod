@@ -43,7 +43,7 @@ local environment = setmetatable (
 		navmesh = { GetNearestNavArea = function () return nil end },
 		hook = { Add = function (name, _, run) hooks [name] = run end },
 		concommand = { Add = function () end },
-		player = { CreateNextSoldier = function () return added end },
+		player = { CreateNextBot2 = function () return added end },
 		wartactics = { scenarios = {} },
 		WS =
 		{
@@ -87,6 +87,8 @@ local environment = setmetatable (
 			}, { __index = nextbot2 }),
 		nextsoldier = setmetatable (
 			{
+				-- the soldier's kinds, which gmsv_nextsoldier adds to NextBot2's engine
+				engine = { TacticalMonitor = function (config) return config end },
 				behavior =
 				{
 					group_identity = { Give = function (ent) givenGroup = ent return true end },
@@ -113,6 +115,17 @@ end
 local function Route (points)
 	navigator.PlanRoute = function (_, _, cost) planned = cost return points end
 end
+
+T.test ("no soldier is added where NextSoldier's binary has not added its kinds", function ()
+	local kinds = environment.nextsoldier.engine
+	for _, unbound in ipairs ({ { refused = "no NextBot2 engine in the registry" }, false }) do
+		environment.nextsoldier.engine = unbound or nil
+		added = ValidPlayer ()
+		T.eq (environment.WS.AddNextSoldier (3, "bot"), nil, "none added")
+		T.eq (environment.WS.NextSoldierOf (added),     nil, "nor kept")
+	end
+	environment.nextsoldier.engine = kinds
+end)
 
 T.test ("its walks are swept with its own width, not a narrower box", function ()
 	local soldier = New ()

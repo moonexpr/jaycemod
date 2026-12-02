@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """The Source SDK's NextBot classes laid out by a compiler, for both of GMod's ABIs, to
-check NextSoldier's engine layout (addons/nextsoldier/native/src/layout.rs and
+check NextSoldier's engine layout (addons/nextsoldier/native/src/memory/layout.rs and
 native/layout/linux64.json) against the compiler's own rules rather than a reading of
 the binaries.
 

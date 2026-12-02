@@ -4,7 +4,7 @@
 -- shot at a new enemy (reaction), how quickly their eyes read where it is
 -- going (track: the gains of their vision, the engine's CLuaNextBotVision,
 -- whose reading of a turn by its gains is held by the binary's own tests,
--- native/src/nextbot/known.rs) and how their hands pan onto it (pan,
+-- native/src/nb_vision/known.rs) and how their hands pan onto it (pan,
 -- nextbot2.body.player_body's Pan).
 local T = dofile ("tests/harness.lua")
 local M = T.require ("features.aiwar.marksmanship")

@@ -28,8 +28,17 @@ def test_every_crate_server_root_links_a_linux_build_of_is_built():
 def test_each_build_lands_where_server_root_links_it_from():
     for crate in crates():
         outputs = [path for path in LINUX_NATIVE_BINARIES.values() if path.is_relative_to(crate)]
-        assert len(outputs) == 1, crate
-        assert outputs[0].parent == crate / "target" / LINUX_TARGET / "release"
+        assert outputs, crate
+        for output in outputs:
+            assert output.parent == crate / "target" / LINUX_TARGET / "release", output
+
+
+def test_a_workspace_with_several_modules_is_built_once_for_all_of_them():
+    # NextBot2's engine and NextSoldier's kinds: two binaries, one workspace (nextbot2-split-plan.md)
+    nextsoldier = REPO / "addons/nextsoldier/native"
+    outputs = {path.name for path in LINUX_NATIVE_BINARIES.values() if path.is_relative_to(nextsoldier)}
+    assert outputs == {"libnextbot2.so", "libnextsoldier.so"}
+    assert crates().count(nextsoldier) == 1
 
 
 def test_the_profilers_library_is_named_for_its_crate():
@@ -45,7 +54,8 @@ def test_a_crate_is_built_for_linux_in_the_image_with_the_repo_at_its_own_path()
     assert command[:3] == ["docker", "run", "--rm"]
     assert command[command.index("-v") + 1] == f"{REPO}:{REPO}", "nextsoldier's crate reads foundation's by path"
     assert command[command.index("-w") + 1] == str(crate)
-    assert command[command.index(IMAGE) + 1:] == ["cargo", "build", "--release", "--target", LINUX_TARGET]
+    assert command[command.index(IMAGE) + 1:] == ["cargo", "build", "--release", "--workspace", "--target",
+                                                  LINUX_TARGET], "every binary of a workspace"
 
 
 def test_the_build_writes_as_the_operator_and_keeps_cargos_downloads_in_artifacts():

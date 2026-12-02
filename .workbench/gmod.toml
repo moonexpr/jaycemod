@@ -53,14 +53,16 @@ gm_bigmaze = "119710404"  # the path follower's bench (ns_bench_run.py), not in 
 [packs]  # the hostages' voice (features/hostage/voice.lua): TF2 Classic's Civilian, by Benjamoose
 hostage_civilian_voice = ["1840", "584658549"]
 
-[native.win64]  # cargo xwin build --release --target x86_64-pc-windows-msvc
+[native.win64]  # cargo xwin build --release --workspace --target x86_64-pc-windows-msvc
 "gmsv_wsprofile_win64.dll" = "native/ws_profile/target/x86_64-pc-windows-msvc/release/wsprofile.dll"
 "gmsv_foundation_win64.dll" = "addons/foundation/native/target/x86_64-pc-windows-msvc/release/foundation.dll"
+"gmsv_nextbot2_win64.dll" = "addons/nextsoldier/native/target/x86_64-pc-windows-msvc/release/nextbot2.dll"
 "gmsv_nextsoldier_win64.dll" = "addons/nextsoldier/native/target/x86_64-pc-windows-msvc/release/nextsoldier.dll"
 
 [native.linux64]  # native_linux.py builds them
 "gmsv_wsprofile_linux64.dll" = "native/ws_profile/target/x86_64-unknown-linux-gnu/release/libwsprofile.so"
 "gmsv_foundation_linux64.dll" = "addons/foundation/native/target/x86_64-unknown-linux-gnu/release/libfoundation.so"
+"gmsv_nextbot2_linux64.dll" = "addons/nextsoldier/native/target/x86_64-unknown-linux-gnu/release/libnextbot2.so"
 "gmsv_nextsoldier_linux64.dll" = "addons/nextsoldier/native/target/x86_64-unknown-linux-gnu/release/libnextsoldier.so"
 
 [tf_scripts]  # TF2's sound scripts GMod's own hide on a server; ws/sh_soundscripts.lua reads them

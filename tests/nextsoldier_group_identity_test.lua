@@ -4,36 +4,37 @@ local T = dofile ("tests/harness.lua")
 local Action = nextbot2.behavior.action
 local GroupIdentity = nextsoldier.behavior.group_identity
 
-T.test ("its root is the engine's own, holding what it does first", function ()
+T.test ("its root is the soldier's binary's own kind, holding what it does first", function ()
 	local given
-	local engine = { NextLegs = function (config) given = config return { name = "root" } end }
-	local root = GroupIdentity.InitialAction (engine)
-	T.eq (root.name,          "root",     "what the engine made")
+	local kinds = { NextLegs = function (config) given = config return { name = "root" } end }
+	local root = GroupIdentity.InitialAction (kinds)
+	T.eq (root.name,          "root",     "what the soldier's binary made")
 	T.eq (given.initial.name, "LegsWait", "it starts by waiting")
 end)
 
-T.test ("it is given to a soldier beside its main tree", function ()
+T.test ("it is given to a soldier beside its main tree, by NextBot2's engine", function ()
 	local placed
-	local engine =
-	{
-		NextLegs = function () return "root" end,
-		InsertGroup = function (ent, action, me) placed = { ent, action, me } end
-	}
-	GroupIdentity.Give ("ent", engine, "me")
-	T.eq (placed [1], "ent",  "on it")
-	T.eq (placed [2], "root", "its root")
-	T.eq (placed [3], "me",   "told to whoever it is told to")
+	local engine = { InsertGroup = function (ent, action, me) placed = { ent, action, me } end }
+	local kinds = { NextLegs = function () return "root" end }
+	T.eq (GroupIdentity.Give ("ent", engine, kinds, "me"), true,   "given")
+	T.eq (placed [1],                                      "ent",  "on it")
+	T.eq (placed [2],                                      "root", "its root")
+	T.eq (placed [3],                                      "me",   "told to whoever it is told to")
 end)
 
-T.test ("where the binary lacks it, a soldier goes without", function ()
-	T.eq (GroupIdentity.Give ("ent", {}, "me"),  false, "nothing given")
-	T.eq (GroupIdentity.Give ("ent", nil, "me"), false, "nor with no engine")
+T.test ("where either binary lacks its part, a soldier goes without", function ()
+	local engine = { InsertGroup = function () error ("nothing is inserted") end }
+	local kinds = { NextLegs = function () return "root" end }
+	T.eq (GroupIdentity.Give ("ent", {}, kinds, "me"),   false, "an engine with no second tree")
+	T.eq (GroupIdentity.Give ("ent", nil, kinds, "me"),  false, "no engine")
+	T.eq (GroupIdentity.Give ("ent", engine, {}, "me"),  false, "a soldier's binary with no NextLegs")
+	T.eq (GroupIdentity.Give ("ent", engine, nil, "me"), false, "no soldier's binary")
 end)
 
 T.test ("it can be started on what it is given, for a soldier with no other tree", function ()
 	local given
-	local engine = { NextLegs = function (config) given = config return "root" end }
-	GroupIdentity.InitialAction (engine, nextsoldier.behavior.gib_behaviors.LegsAtEase:New ())
+	local kinds = { NextLegs = function (config) given = config return "root" end }
+	GroupIdentity.InitialAction (kinds, nextsoldier.behavior.gib_behaviors.LegsAtEase:New ())
 	T.eq (given.initial.name, "LegsAtEase", "what it was given")
 end)
 

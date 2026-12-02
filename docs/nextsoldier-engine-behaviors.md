@@ -46,7 +46,7 @@ decoded once at the boundary.
 - **An entity:** `base_nextsoldier`. A class's `ENT:InitialAction()` returns its first
   action, inserted in `BehaveStart`, which is the first moment a link holds: the root's
   `InvokeOnStart` sets its child from `InitialContainedAction` just before calling it.
-- **A player bot:** `player.CreateNextSoldier(botName)`, then `nextbot2.engine.Insert`.
+- **A player bot:** `player.CreateNextBot2(botName)`, then `nextbot2.engine.Insert`.
   A `NextBotPlayer<CGMOD_Player>` has a plain `IIntention` and no statechart, so it gets
   one: the engine's `Behavior`, updated by `CLuaNextBotIntention::Update` on a shadow of
   its intention, whose vtable pointer is swapped for a copy answering
@@ -71,8 +71,8 @@ CLuaBehaviour                 GMod's, calling BehaveUpdate
 ```
 
 `npc_ctfbot`, on `base_nextsoldier`, is the running entity. Each monitor is one native
-action: `engine.TacticalMonitor{ scenario, never_retreats, retreat, commands }` is its
-config, as `engine.ScenarioMonitor{ scenarios, context, behaviors, interrupts }` is the
+action: `nextsoldier.engine.TacticalMonitor{ scenario, never_retreats, retreat, commands }` is its
+config, as `nextsoldier.engine.ScenarioMonitor{ scenarios, context, behaviors, interrupts }` is the
 other's, and only what they run and suspend for is Lua. Its `Update` asks the engine's
 query walk `ShouldRetreat`, and its `OnCommandString` suspends for what `commands` names,
 over everything it runs (`engine.Command(bot, "taunt")`, or the engine's `nb_command`).
@@ -191,7 +191,7 @@ NextLegs > LegsWait         who it is with, and where that puts its feet
 `engine.InsertGroup(soldier, action[, me])` gives it the second: another `Behavior` and shadow on
 the same soldier. `soldier_update` runs both; `NextContainedResponder` (slot 2 of its intention)
 hands events on from the first to the second, so it hears what the main tree hears. Its root is
-native (`behavior/main_nextlegs.rs`, `engine.NextLegs{ initial }`), and `nextsoldier.behavior.group_identity`
+native (`native/nextsoldier/src/nb_intention/main_nextlegs.rs`, `nextsoldier.engine.NextLegs{ initial }`), and `nextsoldier.behavior.group_identity`
 gives it to NextSoldiers and war bots for the player's whole life, not each spawn. `engine.GroupStack`
 shows it, and the debug layer lists it after the main tree. A `CLuaNextBot`'s intention is the
 engine's own, so its second tree is kept apart (`engine.InsertGroup` on one), run when Lua says
@@ -277,8 +277,8 @@ have not been touched yet.
 As GMod gives a NextBot `loco`, an actor (a `CLuaNextBot`, or a NextSoldier bot player) gets
 its other components as Lua objects: `actor.body` (`CLuaBody`), `actor.vision` (`CLuaVision`)
 and `actor.intention` (`CLuaIntention`). `nextbot2.engine.Components(actor)` sets them;
-`base_nextsoldier` calls it in `Initialize`, and `player.CreateNextSoldier` does it itself.
-`native/src/actor.rs` holds what was read from the binary and checks it at bind;
+`base_nextsoldier` calls it in `Initialize`, and `player.CreateNextBot2` does it itself.
+`native/src/memory/actor_layout.rs` holds what was read from the binary and checks it at bind;
 `actor_bind.rs` is the binding.
 
 **What the binary showed** (`.workbench/bin/vtable_dis.py` disassembles a class's slots):
