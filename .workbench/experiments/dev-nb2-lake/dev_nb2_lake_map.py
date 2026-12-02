@@ -113,7 +113,7 @@ class Case:
     def __init__(self, name, title, start, angle, waypoints, timeout=60):
         self.name, self.out = name, []
         self.out.append(point("info_test_playerstart", start, targetname=f"{name}_start", angles=f"0 {angle} 0",
-                              **{"class": "npc_pathfollower"}))
+                              **{"class": "nb2_case_walker"}))
         names = [f"{name}_wp{i}" for i in range(len(waypoints))]
         for i, at in enumerate(waypoints):
             keys = {"targetname": names[i]}

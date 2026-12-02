@@ -25,8 +25,8 @@ ENT.Ports =
 		bot:Spawn ()
 		return bot
 	end,
-	-- a path follower walks the points it is given (npc_pathfollower's GiveProbe)
-	Drive = function (bot, points) if bot.GiveProbe then bot:GiveProbe (points) end end,
+	-- the case walker walks the points it is given (nb2_case_walker's WalkPoints)
+	Drive = function (bot, points) if bot.WalkPoints then bot:WalkPoints (points) end end,
 	Report = function (name, result)
 		file.CreateDir ("sandcastle_dev/test_cases")
 		file.Write ("sandcastle_dev/test_cases/" .. name .. ".json", util.TableToJSON (result, true))
