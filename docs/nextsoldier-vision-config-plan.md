@@ -72,6 +72,7 @@ Each a task for the Lua side. Where a step's contract cannot express what a call
 say so to the Rust side and the contract changes; do not work around it in Lua.
 
 **Step 3, relations.**
+
 - `base_nextsoldier/sv_intention.lua`: `Intention.New` joins its factions and sets its faction
   enemies on the vision (`vision:Join`, `vision:SetFactionRelation`) in place of
   `Behavior.Relations`; `ENT:Disposition`, `GetFactions`, `AddEntityRelationship`,
@@ -88,6 +89,7 @@ say so to the Rust side and the contract changes; do not work around it in Lua.
 - The war's bot players keep `hostility = "teams"`.
 
 **Step 4, ranked threats.**
+
 - `features/aiwar/ns_behaviors.lua`: `Chase` pins its target (`vision:Pin(self.target)` on
   start, `vision:Pin(nil)` on end) in place of `SelectMoreDangerousThreat`.
 - `features/aiwar/sv_bots.lua`: `soldier.better` and `BotOpinion.MoreDangerous` go (the
@@ -99,6 +101,7 @@ say so to the Rust side and the contract changes; do not work around it in Lua.
   one", tell the Rust side what, and the ranking grows a rule for it.
 
 **Step 5, urgency.**
+
 - `base_nextbot2/vision/sv_vision.lua` and `base_nextsoldier/init.lua` (`ScanFactors`):
   `vision:SetUrgency{...}` where hurry, violence, adherence or exhaustion change (once a think
   if they cannot be followed by change: still no call inside a look); `OnLooked` in the events
