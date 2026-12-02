@@ -7,7 +7,7 @@ here, not restate it.
 
 ## Why
 
-A NextBot's vision (`CLuaNextBotVision`, `addons/nextsoldier/native/src/nextbot/vision.rs`)
+A NextBot's vision (`CLuaNextBotVision`, `addons/nextsoldier/native/src/nb_vision/nextbot_vision.rs`)
 asked Lua in the middle of its own work: its `opinion` port (`Disposition`, `MoreDangerous`,
 `Urgency`, `Looked`) is a Lua table called while a look runs. That makes Lua part of the
 plumbing: each answer is a crossing, a Lua bug becomes a quiet default (`Neutral`, `false`),

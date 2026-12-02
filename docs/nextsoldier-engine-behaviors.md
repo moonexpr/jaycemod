@@ -191,7 +191,7 @@ NextLegs > LegsWait         who it is with, and where that puts its feet
 `engine.InsertGroup(soldier, action[, me])` gives it the second: another `Behavior` and shadow on
 the same soldier. `soldier_update` runs both; `NextContainedResponder` (slot 2 of its intention)
 hands events on from the first to the second, so it hears what the main tree hears. Its root is
-native (`native/nextsoldier/src/behavior/main_nextlegs.rs`, `nextsoldier.engine.NextLegs{ initial }`), and `nextsoldier.behavior.group_identity`
+native (`native/nextsoldier/src/nb_intention/main_nextlegs.rs`, `nextsoldier.engine.NextLegs{ initial }`), and `nextsoldier.behavior.group_identity`
 gives it to NextSoldiers and war bots for the player's whole life, not each spawn. `engine.GroupStack`
 shows it, and the debug layer lists it after the main tree. A `CLuaNextBot`'s intention is the
 engine's own, so its second tree is kept apart (`engine.InsertGroup` on one), run when Lua says
@@ -278,7 +278,7 @@ As GMod gives a NextBot `loco`, an actor (a `CLuaNextBot`, or a NextSoldier bot 
 its other components as Lua objects: `actor.body` (`CLuaBody`), `actor.vision` (`CLuaVision`)
 and `actor.intention` (`CLuaIntention`). `nextbot2.engine.Components(actor)` sets them;
 `base_nextsoldier` calls it in `Initialize`, and `player.CreateNextBot2` does it itself.
-`native/src/actor.rs` holds what was read from the binary and checks it at bind;
+`native/src/memory/actor_layout.rs` holds what was read from the binary and checks it at bind;
 `actor_bind.rs` is the binding.
 
 **What the binary showed** (`.workbench/bin/vtable_dis.py` disassembles a class's slots):

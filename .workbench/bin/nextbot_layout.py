@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """NextSoldier's engine layout, read and checked offline: the vtable slots and field offsets
-its binding uses (addons/nextsoldier/native/src/layout.rs), for linux64 and win64.
+its binding uses (addons/nextsoldier/native/src/memory/layout.rs), for linux64 and win64.
 
 GMod's linux64 server.so is stripped of its C++ symbols but keeps its RTTI, so each class's
 tables are found by their typeinfo (elf_vtables.rtti_vtable). Its slots are named from TF2's
@@ -42,7 +42,7 @@ import elf_vtables  # noqa: E402
 import pe_rtti  # noqa: E402
 
 REPO = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
-LAYOUT_RS = os.path.join(REPO, "addons", "nextsoldier", "native", "src", "layout.rs")
+LAYOUT_RS = os.path.join(REPO, "addons", "nextsoldier", "native", "src", "memory", "layout.rs")
 
 # Each class: GMod's Itanium name, MSVC's RTTI name, TF2's class whose table names its
 # slots (its actor CTFBot read as CLuaNextBot), and its primary base (None at a root).
