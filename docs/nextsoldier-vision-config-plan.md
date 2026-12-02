@@ -120,6 +120,8 @@ setting for every bot, told by `nextbot2_vision_pvs` as `sv_vision.lua` loads an
 change callback, so no look asks Lua. The world host had nothing left to answer, and its `world`
 key is refused. The bodies a vision looks at are the engine's roster, which Lua keeps as
 entities come and go (`engine.SightKeep`).
+Checked live on `791a920` (instance 2, 2026-12-01): `nextbot2_vision_pvs` set to 0 then 1 mid-war told
+the engine `false` then `true`, and the NPC war fought on (18 deaths in 2 minutes) with no Lua errors.
 
 ## Checks
 
