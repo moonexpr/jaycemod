@@ -227,6 +227,7 @@ local NEXTBOT2 =
 	["debug/cl_menu"]              = "nextbot2",
 	["debug/model"]                = "nextbot2",
 	["debug/route_record"]         = "nextbot2",
+	["debug/subjects"]             = "nextbot2",
 	["debug/sv"]                   = "nextbot2",
 	["debug/sv_trace"]             = "nextbot2",
 	["debug/trace"]                = "nextbot2",
