@@ -81,6 +81,17 @@ T.test ("an annotation's areas are found once, as it is dropped", function ()
 	T.eq (#note.areas, 3, "the areas its radius covers")
 end)
 
+T.test ("a drop given its areas (a brush's) takes them as they are, and finds none", function ()
+	local set = Set ()
+	finds = 0
+	local note = set:Drop ({ kind = "must_pass", pos = { x = 0 }, radius = 64, areas = { 11, 12 } }, 0)
+	T.eq (finds,          0,  "found none")
+	T.eq (note.areas [2], 12, "its own")
+	local ok, err = pcall (set.Drop, set, { kind = "no_pass", pos = { x = 0 }, radius = 64, areas = 3 }, 0)
+	T.eq (ok, false, "areas not a list")
+	assert (tostring (err):find ("annotation", 1, true), tostring (err))
+end)
+
 T.test ("the annotator's defaults are a drop's factor when it gives none", function ()
 	local set = Set ({ avoid = 5, prefer = 3 })
 	set:Drop ({ kind = "avoid_pass", pos = { x = 1 }, radius = 100 },  0)
