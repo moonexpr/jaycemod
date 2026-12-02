@@ -36,13 +36,13 @@ three columns are done and the opinion method it replaces is gone (step 6).
 |---|---|---|---|
 | 1. No borrow across Lua; values | done `fb7143f` | nothing to do | checked: the NPC war on cp_dustbowl, no Lua errors |
 | 2. Host parsed once | done `95116ce` | checked: every host passes; a host is now every key of its sight (`9bcbabf`), so a class's unknown `ENT.Sight` key reaches Rust | checked: `fieldOfView` 400, `range` 0, `reaction` -1 refused by name; 0 reaction and 120° spawn |
-| 3. Relations in Rust | done `ab5c2e7` | done `9bcbabf`: base_nextbot2's relations methods ask the vision (`hostility = "relations"`), the vision interface and the blind stand-in gain them, sight puts others' factions in the book. `Behavior.Relations` goes in step 6 | checked: a soldier hates its foe and likes its mate at the war's priority 99, and finds enemies |
+| 3. Relations in Rust | done `ab5c2e7`; `opinion.Disposition`, its cache and hostility `"opinion"` removed `7bbc452` | done `9bcbabf`: base_nextbot2's relations methods ask the vision (`hostility = "relations"`), the vision interface and the blind stand-in gain them, sight puts others' factions in the book. `Behavior.Relations` goes in step 6 | checked: a soldier hates its foe and likes its mate at the war's priority 99, and finds enemies |
 | 4. Ranked threats, pin | done `9363924` | | |
 | 5. Urgency set, looks as events | done `6f02efa` | | |
 | 6. Opinion port gone | waits on 3–5 Lua | | |
 
 The native module loads only when srcds starts; restarting the dev server is the operator's
-call (asked 2026-12-01; foundation's `d972661` waits on it too).
+call. Instance 2 was restarted on `6f02efa` (2026-12-01); later Rust needs another restart.
 
 ## The contract (what Lua calls)
 
