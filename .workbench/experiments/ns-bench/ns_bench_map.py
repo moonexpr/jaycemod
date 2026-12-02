@@ -76,6 +76,18 @@ def column(team: int, x: float, z: float, yaw: float) -> Tuple[Spawn, ...]:
     return tuple(Spawn(team, (x, y, z), yaw) for y in (-96, -32, 32, 96))
 
 
+# cp_gravelpit's spawn room at its west (its floor at z -512, walls x -5372 to
+# -4666, y 1030 to 1632, ceiling -288): the generator, seeded at a spawn's
+# origin, raised a corner of the areas round one 16 over the floor (RED's, by
+# A) and left a hole under one 32 over (this room's). Its sixteen spawns
+# stand where the map's do, the first eight at 32 over, the rest at 16.
+GRAVELPIT_SPAWN_FLOOR = -512
+GRAVELPIT_SPAWN_XY = ((-4896, 1312), (-4960, 1248), (-4960, 1152), (-4960, 1376), (-4960, 1472), (-5056, 1408),
+                      (-5056, 1312), (-5056, 1184), (-5136, 1152), (-5136, 1248), (-5136, 1376), (-5136, 1472),
+                      (-5216, 1408), (-5216, 1312), (-5216, 1184), (-5280, 1264))
+GRAVELPIT_SPAWNS = tuple(Spawn(RED, (x, y, GRAVELPIT_SPAWN_FLOOR + (32 if i < 8 else 16)), 0)
+                         for i, (x, y) in enumerate(GRAVELPIT_SPAWN_XY))
+
 # arena_watchtower's middle: both sides' high ground (the pipes and the
 # health packs on them, the log ramps up, the drops), the stairways and the
 # point's platform; the spawn buildings (y beyond +-2000) are left out.
@@ -86,6 +98,12 @@ BENCHES = {
         mins=(-1600, -1100, -192),
         maxs=(1600, 1100, 1344),
         spawns=column(RED, -1213, 16, 0) + column(BLU, 1212, 24, 180),
+    ),
+    "dev_gravelpit_nav_seeds": Bench(
+        source=TF_MAPS / "cp_gravelpit.bsp",
+        mins=(-5420, 980, -560),
+        maxs=(-4620, 1680, -240),
+        spawns=GRAVELPIT_SPAWNS,
     ),
 }
 

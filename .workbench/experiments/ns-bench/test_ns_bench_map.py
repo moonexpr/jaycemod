@@ -104,6 +104,21 @@ class NamesTest(unittest.TestCase):
             self.assertIn(words[1], bench.source.stem, f"{name}: its second word names the map it comes from")
             self.assertGreater(len(words), 2, f"{name}: what it tests follows")
 
+    def test_every_benchs_spawns_stand_in_its_box(self):
+        for name, bench in M.BENCHES.items():
+            for spawn in bench.spawns:
+                self.assertTrue(bench.contains(spawn.origin), f"{name}: {spawn}")
+
+
+class NavSeedsBenchTest(unittest.TestCase):
+    """dev_gravelpit_nav_seeds holds gravelpit's spawns at the two heights that
+    marred its mesh: 16 over the floor (a raised corner) and 32 (a hole)."""
+
+    def test_its_spawns_stand_16_and_32_over_the_floor(self):
+        bench = M.BENCHES["dev_gravelpit_nav_seeds"]
+        heights = sorted({spawn.origin[2] - M.GRAVELPIT_SPAWN_FLOOR for spawn in bench.spawns})
+        self.assertEqual(heights, [16, 32])
+
 
 if __name__ == "__main__":
     unittest.main()
