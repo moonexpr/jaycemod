@@ -51,4 +51,32 @@ T.test ("roots beyond a cubic are refused", function ()
 	T.eq (pcall (Polynomial.Roots, { 1, 0, 0, 0, 1 }), false, "quartic")
 end)
 
+-- The Lua twin (the oracle, by its index's name: the global is the native one in the native
+-- pass) and the native one, which a server runs, give the same doubles for a cubic's roots.
+local LUA = T.require (T.Published.module ["math.polynomial"])
+local NATIVE = T.native ("foundation").math.polynomial
+
+T.test ("the Lua and native twins agree exactly on a cubic's roots", function ()
+	local compared = 0
+	for _, c3 in ipairs ({ 1, -2.5, 0.3 }) do
+		for _, c2 in ipairs ({ -7, 0, 1.25, 6.6 }) do
+			for _, c1 in ipairs ({ -11.5, -1, 0, 3.75 }) do
+				for _, c0 in ipairs ({ -9.1, -0.5, 0, 2, 13.3 }) do
+					local coefficients = { c0, c1, c2, c3 }
+					local lua, native = LUA.Roots (coefficients), NATIVE.Roots (coefficients)
+					local what = table.concat (coefficients, ", ")
+					T.eq (#native, #lua, what .. ": as many roots")
+					for i = 1, #lua do T.eq (native [i], lua [i], what .. ": root " .. i) end
+					compared = compared + 1
+				end
+			end
+		end
+	end
+	T.eq (compared, 240, "every cubic compared")
+	-- one whose (p / 3) ^ 3 by pow () rounds apart from the product
+	local lua, native = LUA.Roots ({ -9, 2.75, -7, 1 }), NATIVE.Roots ({ -9, 2.75, -7, 1 })
+	T.eq (#native, #lua, "a cube pow () rounds apart: as many roots")
+	for i = 1, #lua do T.eq (native [i], lua [i], "a cube pow () rounds apart: root " .. i) end
+end)
+
 T.finish ()

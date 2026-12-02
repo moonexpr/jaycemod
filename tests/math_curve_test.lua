@@ -54,4 +54,31 @@ T.test ("a vault goes up, across past the top, then on to its landing", function
 	T.eq (falling.z > -16 and falling.z < 38, true, "on its way down")
 end)
 
+-- The Lua twin (the oracle) and the native one, which a server runs, give the same doubles for
+-- the shapes a walker is moved along, at every share of them, and their lengths.
+-- (the Lua twin by its index's name, as the parity test reads it: the global is the native one
+-- in the native pass)
+local LUA = T.require (T.Published.module ["math.curve"])
+local NATIVE = T.native ("foundation").math.curve
+
+T.test ("the Lua and native twins agree exactly on arcs and vaults", function ()
+	local function Agree (lua, native, what)
+		for step = -1, 21 do
+			local t = step / 20
+			local a, b = lua:At (t), native:At (t)
+			T.eq (b.x == a.x and b.y == a.y and b.z == a.z, true, what .. " at " .. t)
+		end
+		T.eq (native:Length (),  lua:Length (),  what .. ": its length")
+		T.eq (native:Length (5), lua:Length (5), what .. ": its length in 5")
+	end
+	for _, lip in ipairs ({ Point (30, 40, 64), Point (0, 0, 40), Point (-12.5, 7.75, 18) }) do
+		local from = Point (0, 0, 0)
+		Agree (LUA.Arc (from, lip, 8, 10), NATIVE.Arc (from, lip, 8, 10), "an arc onto " .. lip.x .. " " .. lip.y)
+	end
+	local from, top, land = Point (3, 4, 0), Point (40, 9, 32.5), Point (100, 21, -16)
+	Agree (LUA.Vault (from, top, land, 6, 12, 0.3, 0.6), NATIVE.Vault (from, top, land, 6, 12, 0.3, 0.6), "a vault")
+	local line = function (t) return Point (3 * t, 4 * t, t * t) end
+	Agree (LUA.New (line), NATIVE.New (line), "a curve of a function")
+end)
+
 T.finish ()
