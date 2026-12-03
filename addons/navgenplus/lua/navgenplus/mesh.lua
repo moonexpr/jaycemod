@@ -21,7 +21,8 @@
 --
 -- Once a mesh is loaded, and after a generation, the mesh is repaired where the generator left
 -- it short: the map's ladders it lacks built (GMod's generator changes level once it has saved,
--- so a run's work after it is lost: they are built here), broken stairs made ramps (navgenplus.stairs),
+-- so a run's work after it is lost: they are built here), the mesh smoothed (Smooth: spiked corners,
+-- wall notches, slivers), broken stairs made ramps (navgenplus.stairs),
 -- the seams between areas linked where a walker crosses and sprint jumps laid across gaps a
 -- running jump clears (navgenplus.gaps). A repair that changes the links runs the hook
 -- NavGenPlusLinked: routes planned before may lack the ways just linked.
@@ -32,20 +33,23 @@
 -- LinkCrossable(a, b[, hullMins, hullMaxs]) -> whether a walker crosses the link from a into b
 -- Bridge() -> sweeps the seams and the sprint jumps afresh
 -- RepairStairs(done) -> the broken flights made ramps, then done()
+-- Smooth(done) -> spiked corners, wall notches and slivers smoothed once for each nav file
+--   saved, then done(); Smoothed() -> whether this nav file was
 -- BuildLadders() -> the map's ladders the mesh lacks built, saved; how many
 -- Generate(ply) -> generates for ply (nil: the console) when the host allows; whether it started
 -- Idle() -> generates for an idle server on a map with no mesh; whether it started
 -- RebuildLadders(ply) -> the map's ladders built again over the mesh as it stands
 -- OPENING, GENERATING, DONE: the stages the host's Progress is told
 local Clearance, NavGaps, NavStairs = navgenplus.clearance, navgenplus.gaps, navgenplus.stairs
+local Corners, Merge, Notches = navgenplus.corners, navgenplus.merge, navgenplus.notches
 local Host = navgenplus.host
 local PairMap, Trajectory = world.pairmap, math.trajectory
 local CurTime, GetConVar, IsValid, Vector = CurTime, GetConVar, IsValid, Vector
-local ipairs, pairs, print, setmetatable, tonumber = ipairs, pairs, print, setmetatable, tonumber
+local ipairs, pairs, print, setmetatable, tonumber, tostring = ipairs, pairs, print, setmetatable, tonumber, tostring
 local abs, huge, max, min, sqrt = math.abs, math.huge, math.max, math.min, math.sqrt
 local format, match, lower = string.format, string.match, string.lower
 local HasValue = table.HasValue
-local cleanup, ents, game, hook, navmesh, timer, util = cleanup, ents, game, hook, navmesh, timer, util
+local cleanup, ents, file, game, hook, navmesh, timer, util = cleanup, ents, file, game, hook, navmesh, timer, util
 local MASK_NPCSOLID_BRUSHONLY, NAV_MESH_STAIRS = MASK_NPCSOLID_BRUSHONLY, NAV_MESH_STAIRS
 module ("navgenplus.mesh")
 
@@ -869,6 +873,139 @@ function RebuildLadders (ply)
 	end)
 end
 
+-- The mesh smoothed, as the generator should have left it: spiked corners put back onto the
+-- floor (navgenplus.corners), flat areas grown out to the walls they stop short of
+-- (navgenplus.notches: the floor beside a pillar the generator left none of), then the slivers
+-- merged into rectangles (navgenplus.merge). Traced once for each mesh saved: the nav file's
+-- time after the save is kept in data/navgenplus/<map>.txt, and a mesh saved since (a new
+-- generation, an editor's) is smoothed again.
+local SMOOTHED_DIR = "navgenplus"
+local CORNER_NAMES = { nw = 0, ne = 1, se = 2, sw = 3 }
+-- how far above and below a point its floor is looked for: a step
+local FLOOR_REACH = 18
+-- a strip's floor this far off the area's height, or nearer, is the area's floor
+local STRIP_FLOOR = 4
+-- the height a walker needs over a strip, from a step up
+local HEADROOM = 72
+local STANDABLE = 0.7
+
+local function NavFile () return "maps/" .. game.GetMap () .. ".nav" end
+local function Marker () return SMOOTHED_DIR .. "/" .. game.GetMap () .. ".txt" end
+
+function Smoothed ()
+	return file.Read (Marker (), "DATA") == tostring (file.Time (NavFile (), "GAME"))
+end
+
+local function Model (area)
+	local extent, links = area:GetExtentInfo (), {}
+	for i, other in ipairs (area:GetAdjacentAreas ()) do links [i] = other:GetID () end
+	return
+	{
+		id = area:GetID (), lo = Point (extent.lo), hi = Point (extent.hi), links = links,
+		attributes = area:GetAttributes (), ladders = #area:GetLadders () > 0,
+		z =
+		{
+			nw = area:GetCorner (0).z, ne = area:GetCorner (1).z,
+			se = area:GetCorner (2).z, sw = area:GetCorner (3).z
+		}
+	}
+end
+
+local function Models ()
+	local models = {}
+	for i, area in ipairs (navmesh.GetAllNavAreas ()) do models [i] = Model (area) end
+	return models
+end
+
+local function Floor (x, y, z, mask)
+	local tr = util.TraceLine ({ start = Vector (x, y, z + FLOOR_REACH), endpos = Vector (x, y, z - FLOOR_REACH), mask = mask })
+	if not tr.Hit or tr.StartSolid or tr.HitNormal.z < STANDABLE then return nil end
+	return tr.HitPos.z
+end
+
+-- Whether a walker stands all over the strip: floor at the area's height at its corners and
+-- middle, and nothing in the way above a step.
+local function Clear (lo, hi, z, mask)
+	local inset = 1
+	local points = { { lo.x + inset, lo.y + inset }, { hi.x - inset, lo.y + inset }, { hi.x - inset, hi.y - inset },
+		{ lo.x + inset, hi.y - inset }, { (lo.x + hi.x) / 2, (lo.y + hi.y) / 2 } }
+	for _, p in ipairs (points) do
+		local floor = Floor (p [1], p [2], z, mask)
+		if not floor or abs (floor - z) > STRIP_FLOOR then return false end
+	end
+	local middle = Vector ((lo.x + hi.x) / 2, (lo.y + hi.y) / 2, z)
+	local half = Vector ((hi.x - lo.x) / 2, (hi.y - lo.y) / 2, 0)
+	local tr = util.TraceHull (
+		{
+			start = middle, endpos = middle, mask = mask,
+			mins = Vector (-half.x, -half.y, NavGaps.STEP_HEIGHT), maxs = Vector (half.x, half.y, HEADROOM)
+		}
+	)
+	return not (tr.Hit or tr.StartSolid)
+end
+
+local function Reshape (area, lo, hi, z)
+	area:SetCorner (CORNER_NAMES.nw, Vector (lo.x, lo.y, z.nw))
+	area:SetCorner (CORNER_NAMES.se, Vector (hi.x, hi.y, z.se))
+	area:SetCorner (CORNER_NAMES.ne, Vector (hi.x, lo.y, z.ne))
+	area:SetCorner (CORNER_NAMES.sw, Vector (lo.x, hi.y, z.sw))
+end
+
+local function Link (a, b)
+	if not a:IsConnected (b) then a:ConnectTo (b) end
+	if not b:IsConnected (a) then b:ConnectTo (a) end
+end
+
+-- Smooths the mesh unless it was for this nav file, then done(); saved when anything changed.
+-- An area removed leaves the mesh a tick later, so the save and done wait for it.
+function Smooth (done)
+	if Smoothed () then return done () end
+	local mask = Masks ().brushes
+	local corners = Corners.Plan (Models (), function (x, y, z) return Floor (x, y, z, mask) end)
+	for _, plan in ipairs (corners) do
+		local area = navmesh.GetNavAreaByID (plan.id)
+		for name, index in pairs (CORNER_NAMES) do
+			local corner = area:GetCorner (index)
+			area:SetCorner (index, Vector (corner.x, corner.y, plan.z [name]))
+		end
+	end
+	local models = {}
+	for _, model in ipairs (Models ()) do
+		if not model.ladders then models [#models + 1] = model end
+	end
+	local grown = Notches.Plan (models, function (lo, hi, z) return Clear (lo, hi, z, mask) end)
+	for _, plan in ipairs (grown) do
+		local area = navmesh.GetNavAreaByID (plan.id)
+		Reshape (area, plan.lo, plan.hi, plan.z)
+		for _, id in ipairs (plan.links) do Link (area, navmesh.GetNavAreaByID (id)) end
+	end
+	local merged, absorbed = Merge.Plan (Models ()), 0
+	for _, plan in ipairs (merged) do
+		local keep, gone = navmesh.GetNavAreaByID (plan.keep), {}
+		for _, id in ipairs (plan.absorb) do gone [id] = true end
+		Reshape (keep, plan.lo, plan.hi, plan.z)
+		for _, id in ipairs (plan.absorb) do
+			local area = navmesh.GetNavAreaByID (id)
+			for _, other in ipairs (area:GetAdjacentAreas ()) do
+				if other ~= keep and not gone [other:GetID ()] and not keep:IsConnected (other) then keep:ConnectTo (other) end
+			end
+			for _, other in ipairs (area:GetIncomingConnections ()) do
+				if other ~= keep and not gone [other:GetID ()] and not other:IsConnected (keep) then other:ConnectTo (keep) end
+			end
+			area:Remove ()
+			absorbed = absorbed + 1
+		end
+	end
+	print (format ("Navigation mesh: smoothed: %d corners put back, %d areas grown to the walls, %d merged into %d",
+		#corners, #grown, absorbed + #merged, #merged))
+	timer.Simple (0, function ()
+		if #corners + #grown + #merged > 0 then navmesh.Save () end
+		file.CreateDir (SMOOTHED_DIR)
+		file.Write (Marker (), tostring (file.Time (NavFile (), "GAME")))
+		done ()
+	end)
+end
+
 -- GMod loads the mesh after the map's entities: the repairs wait for it, a
 -- second at a time, up to NAV_LOAD_WAIT (a map without one never has it).
 local NAV_LOAD_WAIT = 60
@@ -878,7 +1015,7 @@ hook.Add ("InitPostEntity", "navgenplus_repair", function ()
 		if Usable () then
 			timer.Remove (GAP_TIMER)
 			BuildLadders ()
-			RepairStairs (Bridge)
+			Smooth (function () RepairStairs (Bridge) end)
 		end
 	end)
 end)

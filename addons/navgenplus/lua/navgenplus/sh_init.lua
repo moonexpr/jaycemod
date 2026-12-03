@@ -8,6 +8,9 @@
 --   gaps       the seams between areas and the sprint jumps across gaps: where to cross, what fits
 --   stairs     a map's slanted player clips read as stairs, and the ramp replacing a broken flight
 --   clearance  whether an agent's hull fits an area and crosses a link, traced and kept
+--   corners    a corner raised off its area's plane put back onto the floor
+--   notches    a flat area grown up to the wall, pillar or area it stopped short of
+--   merge      linked slivers on one plane joined into one rectangle
 --   mesh       the pipeline on GMod's navmesh: generation, ladders, seams, sprint jumps, stairs
 -- Server only: clients walk no mesh. One line a file, never a loop.
 navgenplus = navgenplus or {}
@@ -27,4 +30,7 @@ Load ("navgenplus/host.lua")
 Load ("navgenplus/gaps.lua")
 Load ("navgenplus/stairs.lua")
 Load ("navgenplus/clearance.lua")
+Load ("navgenplus/corners.lua")
+Load ("navgenplus/notches.lua")
+Load ("navgenplus/merge.lua")
 LoadGMod ("navgenplus/mesh.lua")

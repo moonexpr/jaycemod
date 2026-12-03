@@ -278,6 +278,12 @@ local function load (t)
 				GetMap = function () return "cp_steel" end,
 				CleanUpMap = function () s.cleaned = s.cleaned + 1 s.lifecycle [#s.lifecycle + 1] = "cleanup" end
 			},
+			-- the mesh smoothed for this nav file already (navgenplus.mesh's Smooth)
+			file =
+			{
+				Read = function () return "1" end, Time = function () return 1 end,
+				Write = function () end, CreateDir = function () end
+			},
 			CurTime = function () return s.now end,
 			Vector = V,
 			IsValid = function (p) return p ~= nil end,

@@ -249,6 +249,9 @@ local NAVGENPLUS =
 	["gaps"]      = "navgenplus",
 	["stairs"]    = "navgenplus",
 	["clearance"] = "navgenplus",
+	["corners"]   = "navgenplus",
+	["notches"]   = "navgenplus",
+	["merge"]     = "navgenplus",
 	["mesh"]      = "navgenplus"
 }
 

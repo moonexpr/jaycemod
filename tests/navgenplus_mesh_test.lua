@@ -47,6 +47,7 @@ local function load (t)
 	local s = { hooks = {}, timers = {}, ladders = {}, saved = 0, seeds = {}, told = {}, begun = {}, finished = {} }
 	s.areas = t.areas or { FOOT, TOP }
 	s.loaded = t.loaded ~= false
+	s.marker = not t.unsmoothed and "5" or nil
 	s.host =
 	{
 		Allowed = function () return true end,
@@ -67,6 +68,14 @@ local function load (t)
 			Vector = V,
 			IsValid = function (x) return x ~= nil end,
 			CurTime = function () return 0 end,
+			-- data/navgenplus/<map>.txt, and the nav file's time: smoothed for it unless t.unsmoothed
+			file =
+			{
+				Read = function () return s.marker end,
+				Write = function (_, text) s.marker = text end,
+				Time = function () return 5 end,
+				CreateDir = function () end
+			},
 			GetConVar = function () return { GetFloat = function () return 800 end } end,
 			print = function () end,
 			MASK_NPCSOLID_BRUSHONLY = 4, NAV_MESH_STAIRS = 4096,
@@ -110,6 +119,9 @@ local function load (t)
 				ClearSprintJumps = function () end,
 				GetSprintJump = function () end,
 				Save = function () s.saved = s.saved + 1 end,
+				GetNavAreaByID = function (id)
+					for _, area in ipairs (s.areas) do if area:GetID () == id then return area end end
+				end,
 				GetNearestNavArea = function (pos, _, reach)
 					local best, distance
 					for _, area in ipairs (s.areas) do
@@ -197,10 +209,10 @@ T.test ("a map file's ladder the mesh lacks is built as the mesh loads, too", fu
 	local ladder =
 	{
 		{ key = "classname", value = "func_useableladder" },
-		{ key = "point0",    value = "1700 3180 8" },
-		{ key = "point1",    value = "1700 3180 256" },
-		{ key = "normal",    value = "0 -1 0" },
-		{ key = "hammerid",  value = "7" }
+		{ key = "point0", value = "1700 3180 8" },
+		{ key = "point1", value = "1700 3180 256" },
+		{ key = "normal", value = "0 -1 0" },
+		{ key = "hammerid", value = "7" }
 	}
 	local s = load ({ mapEntities = { ladder } })
 	s.Load ()
@@ -218,6 +230,55 @@ T.test ("a generation seeds a func_simpleladder's ends and builds it after", fun
 	s.generating, s.loaded = false, true
 	s.timers.navgenplus_generate ()
 	T.eq (#s.ladders, 1, "built after the generation")
+end)
+
+-- A nav area by its corners, as the smoothing reads and reshapes it.
+local function Sliver (id, x0, x1)
+	local a = { id = id, out = {}, removed = false }
+	a.corners = { [0] = V (x0, 0, 0), [1] = V (x1, 0, 0), [2] = V (x1, 100, 0), [3] = V (x0, 100, 0) }
+	function a:GetID () return self.id end
+	function a:GetCorner (i) return self.corners [i] end
+	function a:SetCorner (i, p) self.corners [i] = p end
+	function a:GetExtentInfo () return { lo = self.corners [0], hi = self.corners [2] } end
+	function a:GetCenter () return (self.corners [0] + self.corners [2]) / 2 end
+	function a:GetZ () return 0 end
+	function a:GetAttributes () return 0 end
+	function a:GetLadders () return {} end
+	function a:GetHidingSpots () return {} end
+	function a:GetAdjacentAreas () return self.out end
+	function a:IsConnected (o) for _, x in ipairs (self.out) do if x == o then return true end end return false end
+	function a:ConnectTo (o) if not self:IsConnected (o) then self.out [#self.out + 1] = o end end
+	function a:Remove () self.removed = true end
+	return a
+end
+
+local function Slivers ()
+	local a, b, c = Sliver (1, 0, 50), Sliver (2, 50, 100), Sliver (3, 100, 150)
+	a:ConnectTo (b) b:ConnectTo (a) c:ConnectTo (b)
+	function a:GetIncomingConnections () return { b } end
+	function b:GetIncomingConnections () return { a, c } end
+	function c:GetIncomingConnections () return {} end
+	return { a, b, c }
+end
+
+T.test ("a mesh not yet smoothed has its slivers merged as it loads, saved, and is marked", function ()
+	local areas = Slivers ()
+	-- the floor ends at the slivers' ends: nothing to grow into
+	local s = load ({ areas = areas, unsmoothed = true, wall = function () return false end })
+	s.Load ()
+	T.eq (areas [2].removed, true, "the second taken into the first")
+	T.eq (areas [1]:GetCorner (2).x, 100)
+	T.eq (areas [3]:IsConnected (areas [1]), true, "what led into the one taken in leads into the merged")
+	T.eq (s.saved >= 1, true)
+	T.eq (s.marker, "5", "marked smoothed for this nav file")
+end)
+
+T.test ("a mesh smoothed for this nav file is left as it is", function ()
+	local areas = Slivers ()
+	local s = load ({ areas = areas })
+	s.Load ()
+	T.eq (areas [2].removed, false)
+	T.eq (s.saved,           0)
 end)
 
 T.test ("a run the host's Begin refuses tells why and generates nothing", function ()
