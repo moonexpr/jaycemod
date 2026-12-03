@@ -12,11 +12,12 @@ and drives the server `.workbench/gmod.toml` describes.
 
 ## What the server runs
 
-`.workbench/gmod.toml`: the `sandcastle` gamemode (the shared install's
-`garrysmod/gamemodes/sandcastle`, which points to the main checkout; a worktree's
-runs with `GMOD_GAMEMODE_DIR` naming its folder), the repo's addons
-(foundation, NextSoldier, wartactics, the CS:S weapons, Model Viewer, the dev
-workbench, ULX luadev), the workbench's scenarios as `data/sandcastle_dev/scenarios`,
+`.workbench/gmod.toml`: the `wetsands` gamemode on Sandcastle, both from the
+`addons/sandcastle` addon's `gamemodes/` (Sandcastle alone stands without
+foundation or `WS`, so the workbench, foundation's globals and NextSoldier load
+only under Wetsands; `GMOD_GAMEMODE_DIR` is not needed for either), the repo's
+addons (foundation, NextSoldier, wartactics, the CS:S weapons, Model Viewer,
+the dev workbench, ULX luadev), the workbench's scenarios as `data/sandcastle_dev/scenarios`,
 this repo's server Lua (`.workbench/server_lua/`: `hotswap.lua`, and
 `sandcastle_dev.lua`, which sets `DEBUG` and loads the workbench), the Workshop
 addons and the map pool, the hostages' voice pack, the native modules once

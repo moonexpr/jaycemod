@@ -2,9 +2,10 @@
 # (claude-config2/plugins/gmod/README.md). `dt gmod/srcds start` in this repo
 # builds the instance's root from it.
 
-gamemode = "sandcastle"
+gamemode = "wetsands"  # on Sandcastle, its base; both come from addons/sandcastle
 
 [addons]  # the repo's addons, linked into the server's addons/
+sandcastle = "addons/sandcastle"            # the gamemodes: Sandcastle and Wetsands on it, from its gamemodes/
 foundation = "addons/foundation"            # the structures and algorithms every other addon stands on
 cstrike_weapons = "addons/cstrike_weapons"  # CS:S weapons and grenade effects
 nextsoldier = "addons/nextsoldier"          # NextSoldier: the soldier's modules, base entities, response rules
