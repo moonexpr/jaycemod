@@ -1,12 +1,17 @@
 #!/usr/bin/env bash
 # gravgun-probe: start a plain GMod dedicated server, run gg_probe over RCON, keep its report in results/.
-# Usage: run.sh GMOD_DS_DIR   (a steamcmd install of app 4020)
+# Usage: run.sh GMOD_DS_DIR [SCRIPT COMMAND REPORT]   (GMOD_DS_DIR: a steamcmd install of app 4020)
+#   default: probe.lua gg_probe ggprobe.json; the shadow probe: shadow_probe.lua gg_shadow_probe ggshadow.json
 set -euo pipefail
-ds=${1:?usage: run.sh GMOD_DS_DIR}
+ds=${1:?usage: run.sh GMOD_DS_DIR [SCRIPT COMMAND REPORT]}
+script=${2:-probe.lua}
+command=${3:-gg_probe}
+report=${4:-ggprobe.json}
 here=$(cd "$(dirname "$0")" && pwd)
 mkdir -p "$here/results" "$ds/garrysmod/lua/autorun/server"
-cp "$here/probe.lua" "$ds/garrysmod/lua/autorun/server/gg_probe.lua"
-rm -f "$ds/garrysmod/data/ggprobe.json" "$ds/garrysmod/console.log"
+rm -f "$ds/garrysmod/lua/autorun/server/"gg_*.lua
+cp "$here/$script" "$ds/garrysmod/lua/autorun/server/gg_$script"
+rm -f "$ds/garrysmod/data/$report" "$ds/garrysmod/console.log"
 
 cd "$ds"
 export LD_LIBRARY_PATH=".:bin:${LD_LIBRARY_PATH:-}"
@@ -21,11 +26,11 @@ for _ in $(seq 1 60); do
 	rcon status >/dev/null 2>&1 && break
 	sleep 1
 done
-rcon "sv_hibernate_think 1" "gg_probe"
+rcon "sv_hibernate_think 1" "$command"
 for _ in $(seq 1 90); do
-	[ -f "$ds/garrysmod/data/ggprobe.json" ] && break
+	[ -f "$ds/garrysmod/data/$report" ] && break
 	sleep 1
 done
 sleep 1
-cp "$ds/garrysmod/data/ggprobe.json" "$here/results/" 2>/dev/null || echo "no report: see results/"
+cp "$ds/garrysmod/data/$report" "$here/results/" 2>/dev/null || echo "no report: see results/"
 cp "$ds/garrysmod/console.log" "$here/results/console.log" 2>/dev/null || true

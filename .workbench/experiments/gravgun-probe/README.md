@@ -25,7 +25,8 @@ game-server login is reachable there), drives it over RCON (`rcon.py`; without a
 server reads no console input), and sets `sv_hibernate_think 1` (an empty server stops ticking).
 The server needs 32-bit glibc and libstdc++.
 
-**Status:** partly answered (2026-12-03, GMod 2026.09.17, `gm_flatgrass`, 30 kg oil drums).
+**Status:** partly answered (2026-12-03, GMod 2026.09.17, `gm_flatgrass`, 30 kg oil drums); the
+shadow question answered, the shove left open.
 
 **Findings:**
 
@@ -47,6 +48,37 @@ The server needs 32-bit glibc and libstdc++.
   A punted 30 kg drum left at 1050 u/s.
 - **Hooks seen:** `GravGunPickupAllowed(ply, ent)` every tick while something is in the cone
   (a poll, not an event), `GravGunPunt(ply, ent)` once a punt. A punt needs no pickup.
+
+**Shadow probe** (`shadow_probe.lua`, `gg_shadow_probe`, report `ggshadow.json`; run with
+`run.sh DS shadow_probe.lua gg_shadow_probe ggshadow.json`). Question: does a prop striking a
+NextBot's physics shadow reach Source's impact damage (`CBaseCombatCharacter::
+VPhysicsShadowCollision`, the NPC impact table), as it does a classic NPC's? Drums at 600, 1200,
+2000 u/s, health lost:
+
+| Target | Shadow | Mass | 600 | 1200 | 2000 |
+|---|---|---|---|---|---|
+| `npc_citizen` (control) | its own (`SetupVPhysicsHull`) | 70 | 5 | 60 | 170 |
+| NextBot | Lua box, `MakePhysicsObjectAShadow (false, false)` | 50000 | 0 | 0 | 0 |
+| NextBot | `PhysicsInitShadow (false, false)` | 50000 | 0 | 0 | 0 |
+| NextBot | `PhysicsInitShadow (false, false)`, one-convex model | 50000 | 0 | 0 | 0 |
+| NextBot | `PhysicsInitShadow (true, false)` | 12.8 | 30 | 385 | 1750 |
+| NextBot | `PhysicsInitShadow (true, false)`, `SetMass (85)` | 85 | 5 | 25 | 175 |
+
+- **The shadow must allow physics movement**, as an NPC's does (`VPhysicsInitShadow (true,
+  false)` in `CAI_BaseNPC::SetupVPhysicsHull`). Every shadow made with `(false, false)` collided
+  (the Lua `PhysicsCollide` callback ran, the drums stopped) but took no damage: such a shadow
+  is created at 50000 kg and evidently never takes the shadow-collision path. The SDK calls
+  `VPhysicsShadowCollision` only for an object flagged `CALLBACK_SHADOW_COLLISION`, which no
+  game code sets for NPCs (players set it, `player.cpp:8220`), so vphysics sets it, closed
+  source; that it does so for movable shadows alone is inferred, not read.
+- **The mass must be a body's.** At the player model's own 12.8 kg the drum knocks the shadow
+  about and strikes it again and again, ten times the damage; at 85 kg it matches the citizen
+  within the table's steps. NPCs set it from the model (`Studio_GetMass`).
+- Damage arrives as `DMG_CRUSH` with the prop as attacker and inflictor, through `OnInjured`
+  and `EntityTakeDamage`; nothing in Lua computes it.
+- **Unexplained:** the 85 kg and the one-convex variants were found 110-267 units from where they
+  were set half a second earlier, the others 0-2. Whether the body was shoved through its shadow,
+  or something else moved it, is not known; the next probe records position every tick.
 
 **Not answered:** the bot's pickup and throw failed (no `GravGunOnPickedUp` fired; the drum was
 pulled from 80 units and flew past), so the held distance and `GravGunOnPickedUp`/
