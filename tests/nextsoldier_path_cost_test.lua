@@ -60,7 +60,7 @@ local function Clearance (areaFits, linkFits)
 	return clearance
 end
 
--- The laid sprint jumps as nav_gaps' SprintLinks keeps them: links [from] [to] = true, from
+-- The laid sprint jumps as navmesh.GetSprintLinks keeps them: links [from] [to] = true, from
 -- "from>to" keys.
 local function Sprints (laid)
 	local links = {}

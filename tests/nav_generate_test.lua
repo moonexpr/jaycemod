@@ -104,6 +104,7 @@ local function load (t)
 	s.requests, s.sent, s.created = {}, {}, {}
 	s.ramps, s.stairAreas = {}, t.stairAreas
 	s.stages = {}
+	s.sprints = {}
 	s.locks = {}
 	s.ws =
 	{
@@ -220,7 +221,15 @@ local function load (t)
 				IsGenerating = function () return s.nav.generating end,
 				IsLoaded = function () return s.nav.areas > 0 end,
 				GetNavAreaCount = function () return s.nav.areas end,
-				GetAllNavAreas = function () return s.navAreas end
+				GetAllNavAreas = function () return s.navAreas end,
+				-- NextBot2's registry of the sprint jumps laid (its navmesh extension)
+				LaySprintJump = function (jump) s.sprints [#s.sprints + 1] = jump end,
+				GetSprintJump = function (a, b)
+					for _, jump in ipairs (s.sprints) do
+						if jump.a == a and jump.b == b then return jump end
+					end
+				end,
+				ClearSprintJumps = function () s.sprints = {} end
 			},
 			hook =
 			{
@@ -804,7 +813,7 @@ T.test ("a mesh is usable once it has areas", function ()
 	T.eq (load ({ areas = 12 }).ws.NavMeshUsable (), true)
 end)
 
--- Seams (nextbot2.world.nav_gaps) -------------------------------------------------------
+-- Seams (navgenplus.gaps) -----------------------------------------------------------
 
 -- A flat nav area over x0..x1, y0..y1 at height z.
 local function NavArea (id, x0, y0, x1, y1, z)
@@ -833,7 +842,7 @@ local function ClippedStair ()
 	local ROOT2 = math.sqrt (2) / 2
 	return
 	{
-		contents = nextbot2.world.nav_stairs.PLAYER_CLIP,
+		contents = navgenplus.stairs.PLAYER_CLIP,
 		sides =
 		{
 			Side (1, 0, 0, 100), Side (-1, 0, 0, 0), Side (0, 1, 0, 1000), Side (0, -1, 0, -800),

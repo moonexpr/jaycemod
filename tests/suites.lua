@@ -50,6 +50,12 @@ return
 		}
 	},
 	{
+		name = "navgenplus",
+		about = "NavGen+, the nav mesh's generation improved (its addon): seams, sprint jumps, stairs",
+		tests = { "navgenplus_*" },
+		sources = { "addons/navgenplus/" }
+	},
+	{
 		name = "war",
 		about = "the AI war: the tactics engine (its addon) and features/aiwar",
 		tests = { "wartactics_*", "addons_wartactics", "aiwar_*", "features_aiwar_*" },
