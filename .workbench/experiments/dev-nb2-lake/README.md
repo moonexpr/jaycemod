@@ -74,6 +74,16 @@ fresh mesh): "5 laid in holes", no Lua error of it. `case_corners` **passes**, a
 waypoints in 71.2 s; swim, sprint and the three ladders pass as before; `case_crouchjump` fails as
 before (its obstacle is an entity the mesh does not know).
 
+**With pass-beside** (NextBot2's `PassBeside` on the case walker, `case_pillar` added; 2026-12-03,
+fresh mesh): all pass but `case_crouchjump`, as before: `case_pillar` in 6.2 s ("round a top"),
+`case_sprint` in 30.4 s (46.6 before), `case_corners` in 70.6 s. `case_pillar`'s corridor is meshed
+by the bench (`plain_bench.lua`'s `PillarMesh`: west, east and the pillar's top, joined only over
+the top), so it proves the fallback, not that the generator leaves such a hole. Adding its
+corridor moved the generator's grid and with it `case_sprint`'s 160 gap, laid from inside the
+areas as 191 and past the walker's run: sprint jumps are now laid from ledge to ledge
+(`navgenplus.gaps`' `SprintCandidates`, a floor's reach). `BENCH_CASES="case_a case_b"` runs
+named cases alone; the traced cases log each second's path goal and their `beside` steps.
+
 **Why `case_corners` failed** (before the holes pass) (2026-12-03, probed live): not the walker. At bend 7 GMod's generator
 laid no floor beside the pillar by the east gap: the gap's area (143) and wp7's corridor (775 and
 on) join only through area 718, 25 square on the pillar's top (z 128), which the path cost refuses.
