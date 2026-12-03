@@ -4,7 +4,8 @@
 -- bot comes within reach of, in order, fires that waypoint's OnReached and is noted. The map's
 -- triggers judge it, their activator its bot (another's touch is not its): Objective notes one
 -- met, Pass passes it, Fail fails it; past `timeout` seconds (default 60) it fails. Each result
--- is reported (data/sandcastle_dev/test_cases/<name>.json) and kept for Result().
+-- is reported (data/sandcastle_dev/test_cases/<name>.json) and kept for Result(). Players are
+-- shown each step at the centre of the screen, with a sound as it starts and ends.
 --   Inputs   Start, Objective (a name), Pass, Fail (a reason)
 --   Outputs  OnStart, OnPass, OnFail, OnTimeout
 ENT.Type = "point"
@@ -13,6 +14,8 @@ ENT.Base = "base_point"
 local DEFAULT_TIMEOUT = 60
 -- how often a running case looks at its bot
 local THINK = 0.1
+-- what each cue plays to every player
+local SOUNDS = { start = "buttons/blip1.wav", pass = "buttons/bell1.wav", fail = "buttons/button10.wav" }
 
 -- What it does in the world, apart from its rules: a test replaces them.
 ENT.Ports =
@@ -30,6 +33,11 @@ ENT.Ports =
 	Report = function (name, result)
 		file.CreateDir ("sandcastle_dev/test_cases")
 		file.Write ("sandcastle_dev/test_cases/" .. name .. ".json", util.TableToJSON (result, true))
+	end,
+	-- text at the centre of every player's screen, and the cue's sound (start, pass, fail) if any
+	Announce = function (text, cue)
+		PrintMessage (HUD_PRINTCENTER, text)
+		if cue then BroadcastLua (string.format ("surface.PlaySound (%q)", SOUNDS [cue])) end
 	end
 }
 
@@ -64,6 +72,12 @@ function ENT:Route ()
 	return route
 end
 
+-- What players are shown of it: its title, else its name, then what happened.
+function ENT:Announce (text, cue)
+	local title = self.title ~= nil and self.title ~= "" and self.title or self:GetName ()
+	self.Ports.Announce (title .. ": " .. text, cue)
+end
+
 function ENT:Settle (status, reason, output)
 	if self.result.status ~= "running" then return end
 	self.result.status = status
@@ -72,6 +86,11 @@ function ENT:Settle (status, reason, output)
 	if output then self:TriggerOutput (output, self.bot, reason) end
 	self:TriggerOutput (status == "passed" and "OnPass" or "OnFail", self.bot, reason)
 	self.Ports.Report (self:GetName (), self:Result ())
+	if status == "passed" then
+		self:Announce (string.format ("PASSED in %.1f s", self.result.elapsed), "pass")
+	else
+		self:Announce ("FAILED" .. (reason and " (" .. reason .. ")" or ""), "fail")
+	end
 end
 
 function ENT:Start ()
@@ -79,6 +98,7 @@ function ENT:Start ()
 	self.bot = nil
 	self.result = { status = "running", objectives = {}, title = self.title }
 	self.startedAt = CurTime ()
+	self:Announce ("started", "start")
 	local start = Named (self.start)
 	if not IsValid (start) then return self:Settle ("failed", "no info_test_playerstart '" .. tostring (self.start) .. "'") end
 	local route, missing = self:Route ()
@@ -109,6 +129,7 @@ function ENT:Think ()
 				if dx * dx + dy * dy + dz * dz <= reach * reach then
 					waypoint:Reached (self.bot)
 					self:Note ("waypoint " .. waypoint:GetName ())
+					self:Announce (string.format ("waypoint %s (%d/%d)", waypoint:GetName (), self.next, #self.route))
 					self.next = self.next + 1
 				end
 			end
@@ -127,7 +148,10 @@ function ENT:AcceptInput (name, activator, caller, value)
 	if name == "Start" then
 		self:Start ()
 	elseif name == "Objective" then
-		if self.result.status == "running" and self:IsMine (activator) then self:Note (value) end
+		if self.result.status == "running" and self:IsMine (activator) then
+			self:Note (value)
+			self:Announce (value)
+		end
 	elseif name == "Pass" then
 		if self:IsMine (activator) then self:Settle ("passed") end
 	elseif name == "Fail" then

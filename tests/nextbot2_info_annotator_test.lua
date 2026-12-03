@@ -117,6 +117,22 @@ T.test ("a bot is told by its class, its team and whether it is a player", funct
 	T.eq (annotator:For (Bot ("npc_x", 2, false)).closed [1], nil,  "another team")
 end)
 
+-- The mode's host says the team a bot fights for, as the port's other methods are called: a method
+-- on the host (WetSands' Host:TeamOf, which once was handed the bot as its self).
+T.test ("a bot's team is the host's to say, asked as a method of the host", function ()
+	local world = World ()
+	local host = { teams = { npc_x = 3 } }
+	function host:TeamOf (ent) return self.teams [ent:GetClass ()] end
+	local saved = nextbot2.host.current
+	nextbot2.host.current = host
+	local annotator = world.env.nextbot2.world.Annotator ()
+	annotator:Drop ({ kind = "no_pass", pos = { x = 1 }, radius = 100, filter = { teams = { 3 } } })
+	local ok, told = pcall (annotator.For, annotator, Bot ("npc_x", 2, false))
+	nextbot2.host.current = saved
+	T.eq (ok,                                  true, tostring (told))
+	T.eq (ok and told.closed [1] or "unbound", true, "the host's team, not the bot's own")
+end)
+
 T.test ("a drop fires OnDropped and an expiry OnExpired, each with the annotation's name", function ()
 	local world = World ()
 	local annotator = world.env.nextbot2.world.Annotator ()

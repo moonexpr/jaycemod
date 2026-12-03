@@ -7,7 +7,7 @@ local T = dofile ("tests/harness.lua")
 local ENTITIES = "addons/sandcastle_dev/lua/entities/"
 
 local function World ()
-	local world = { now = 0, named = {}, fired = {}, spawned = {}, driven = {}, reports = {} }
+	local world = { now = 0, named = {}, fired = {}, spawned = {}, driven = {}, reports = {}, announced = {}, cues = {} }
 	world.NULL = { removed = true }
 	local classes = {}
 	local env = setmetatable (
@@ -37,7 +37,11 @@ local function World ()
 			return bot
 		end,
 		Drive = function (bot, points) world.driven [#world.driven + 1] = { bot = bot, points = points } end,
-		Report = function (name, result) world.reports [name] = result end
+		Report = function (name, result) world.reports [name] = result end,
+		Announce = function (text, cue)
+			world.announced [#world.announced + 1] = text
+			world.cues [#world.announced] = cue or "none"
+		end
 	}
 	function world.New (class, name, pos, keyvalues)
 		local ent = setmetatable ({ name = name, pos = pos }, { __index = classes [class] })
@@ -199,6 +203,38 @@ T.test ("a case naming no start, or a waypoint not there, fails as it starts, sa
 	case = Case (World (), { waypoint = "lost" })
 	case:AcceptInput ("Start", nil, nil, "")
 	assert (case:Result ().reason:find ("lost", 1, true), case:Result ().reason)
+end)
+
+-- What it shows players, at the centre of their screens, as it runs: each message names the case.
+T.test ("it announces its start, each waypoint and objective, and how it ended, by its title", function ()
+	local world = World ()
+	local case = Case (world)
+	case:AcceptInput ("Start", nil, nil, "")
+	T.eq (world.announced [1], "Swim the lake: started", "started")
+	world.spawned [1].pos = Pos (100, 0)
+	case:Think ()
+	T.eq (world.announced [2], "Swim the lake: waypoint swim_a (1/3)", "a waypoint, and how far along")
+	world.now = 4
+	case:AcceptInput ("Objective", world.spawned [1], nil, "in the water")
+	T.eq (world.announced [3], "Swim the lake: in the water", "an objective")
+	world.now = 12.3
+	case:AcceptInput ("Pass", world.spawned [1], nil, "")
+	T.eq (world.announced [4],            "Swim the lake: PASSED in 12.3 s", "passed, in how long")
+	T.eq (#world.announced,               4, "nothing else")
+	T.eq (table.concat (world.cues, " "), "start none none pass", "a sound as it starts and ends, none between")
+end)
+
+T.test ("a failure is announced with its reason; a case with no title by its name", function ()
+	local world = World ()
+	local case = Case (world, { title = "" })
+	case:AcceptInput ("Start", nil,               nil, "")
+	case:AcceptInput ("Fail",  world.spawned [1], nil, "fell in")
+	T.eq (world.announced [2], "case_swim: FAILED (fell in)", "the name, and why")
+	T.eq (world.cues [2],      "fail",                        "a failure's sound")
+	world = World ()
+	case = Case (world, { start = "nowhere" })
+	case:AcceptInput ("Start", nil, nil, "")
+	T.eq (table.concat (world.cues, " "), "start fail", "one that cannot start starts and fails")
 end)
 
 T.finish ()
