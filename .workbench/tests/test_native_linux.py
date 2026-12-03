@@ -6,7 +6,7 @@ from pathlib import Path
 
 import native_linux
 from native_linux import DOCKERFILE_DIR, IMAGE, LINUX_NATIVE_BINARIES, LINUX_TARGET, REPO, build_command, crates, \
-    ensure_image
+    declared_features, ensure_image, features_by_crate
 from srcds_docker import CONTAINER_CA, Egress
 
 
@@ -126,3 +126,42 @@ def test_behind_a_proxy_cargo_fetches_through_it_trusting_its_ca():
 def test_with_no_proxy_the_build_takes_nothing_of_it():
     command = build_command(REPO / "native/ws_profile", 0, 0)
     assert "--network" not in command and not any(arg.startswith("SSL_CERT_FILE") for arg in command)
+
+
+# Features (--features): a build for the live smoke runs, never shipped ---------------------------
+# A feature goes to each crate whose root package declares it, and to no other: cargo refuses a
+# --workspace build a feature its root package lacks ("does not contain this feature").
+
+NEXTSOLDIER = REPO / "addons/nextsoldier/native"
+
+
+def test_a_crate_declares_the_features_its_root_manifest_lists():
+    assert "probe" in declared_features(NEXTSOLDIER), "EventProbe, nextbot2-linux-plan.md's slice 1"
+    assert "probe" not in declared_features(REPO / "addons/foundation/native")
+
+
+def test_a_feature_is_built_only_into_the_crates_that_declare_it():
+    by_crate = features_by_crate(["probe"])
+    assert by_crate[NEXTSOLDIER] == ["probe"]
+    assert all(features == [] for crate, features in by_crate.items() if crate != NEXTSOLDIER)
+    assert list(by_crate) == crates()
+
+
+def test_a_feature_no_crate_declares_is_refused_naming_it():
+    try:
+        features_by_crate(["probe", "nonesuch"])
+    except ValueError as refused:
+        assert "nonesuch" in str(refused) and "probe" not in str(refused)
+    else:
+        raise AssertionError("a feature no crate declares was built into none")
+
+
+def test_with_features_cargo_is_given_them_after_its_target():
+    command = build_command(NEXTSOLDIER, 0, 0, features=["probe"])
+    assert command[command.index(IMAGE) + 1:] == ["cargo", "build", "--release", "--workspace", "--target",
+                                                  LINUX_TARGET, "--features", "probe"]
+
+
+def test_with_no_features_cargo_is_given_no_features_option():
+    assert "--features" not in build_command(NEXTSOLDIER, 0, 0)
+    assert "--features" not in build_command(NEXTSOLDIER, 0, 0, features=[])

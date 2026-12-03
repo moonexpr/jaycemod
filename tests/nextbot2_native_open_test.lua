@@ -1,9 +1,9 @@
 -- NextBot2's binary (gmsv_nextbot2, addons/nextsoldier/native) opened as GMod opens it
--- (gmod13_open), built for a server its engine binding cannot read: every build but win64's,
--- whose binding reads server.dll's MSVC classes. It still loads, as the Linux server in a
--- container loads it (srcds.py --runtime docker): its engine says why it is not bound, as a
--- binding a GMod update broke says, and its native modules are published, all at nextbot2.*
--- and none at NextSoldier's (addons/nextsoldier/docs/nextbot2-split-plan.md).
+-- (gmod13_open) outside a server: LuaJIT has no server.so (nor server.dll) loaded, so the
+-- binding a linux64 build makes (addons/nextsoldier/docs/nextbot2-linux-plan.md) refuses, naming
+-- it, as a binding a GMod update broke says; any other build (no binding at all) names win64.
+-- Its native modules are published all the same, all at nextbot2.* and none at NextSoldier's
+-- (addons/nextsoldier/docs/nextbot2-split-plan.md).
 local T = dofile ("tests/harness.lua")
 
 local CRATE = "addons/nextsoldier/native/target/release/libnextbot2"
@@ -31,18 +31,24 @@ local function Opened ()
 	return opened
 end
 
-T.test ("the engine is published at nextbot2.engine, refused, saying it binds only win64's server", function ()
+T.test ("the engine is published at nextbot2.engine, refused, with nothing bound", function ()
 	local engine = Opened ().nextbot2.engine
 	T.eq (type (engine),         "table",  "nextbot2.engine")
 	T.eq (type (engine.refused), "string", "refused")
-	assert (engine.refused:find ("win64", 1, true), engine.refused)
-	T.eq (engine.Insert, nil, "Insert, which needs the binding")
+	T.eq (engine.Insert,         nil,      "Insert, which needs the binding")
+	T.eq (engine.Adopt,          nil,      "Adopt, which needs the binding")
 end)
 
-T.test ("on Linux its refusal says the Linux binding is not built yet", function ()
+T.test ("on Linux the binding refuses, saying server.so is not loaded", function ()
 	if not Built ():find ("%.so$") then return end
 	local refused = Opened ().nextbot2.engine.refused
-	assert (refused:find ("the Linux binding is not built yet", 1, true), refused)
+	assert (refused:find ("server.so is not loaded", 1, true), refused)
+end)
+
+T.test ("elsewhere its refusal says it binds only win64's server", function ()
+	if Built ():find ("%.so$") then return end
+	local refused = Opened ().nextbot2.engine.refused
+	assert (refused:find ("win64", 1, true), refused)
 end)
 
 T.test ("its native modules are published at nextbot2.*", function ()

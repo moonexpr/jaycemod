@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
 """Build the repo's binary modules for GMod's Linux server (srcds.py --runtime docker).
 
-  native_linux.py        build every crate the server links a linux64 build of (gmod.toml's [native.linux64])
+  native_linux.py                   build every crate the server links a linux64 build of (gmod.toml's [native.linux64])
+  native_linux.py --features probe  the same, each crate whose root package declares a feature named built with it
+                                    (probe: NextBot2's EventProbe, for the live smoke runs; never shipped)
 
 Each crate is built in a container (DOCKERFILE_DIR, made the first time it is
 missing) on Ubuntu 22.04, the server image's: a module linked against a newer
@@ -13,11 +15,13 @@ where the server's root links it from (.workbench/gmod.toml's [native.linux64]).
 """
 from __future__ import annotations
 
+import argparse
 import os
 import subprocess
+import tomllib
 import sys
 from pathlib import Path
-from typing import Callable, List
+from typing import Callable, Dict, List, Sequence, Set
 
 import gmod_plugin  # noqa: F401  (the gmod plugin's tools on sys.path)
 from project import Project
@@ -40,12 +44,31 @@ def crates() -> List[Path]:
     return list(dict.fromkeys(found))
 
 
-def build_command(crate: Path, uid: int, gid: int, egress: Egress = Egress()) -> List[str]:
-    """cargo's build of crate in IMAGE; behind a proxy (egress) through it, trusting its CA
-    (cargo's curl reads the SSL_CERT_FILE egress sets)."""
+def declared_features(crate: Path) -> Set[str]:
+    """The features crate's root package declares ([features] of its Cargo.toml)."""
+    with open(crate / "Cargo.toml", "rb") as manifest:
+        return set(tomllib.load(manifest).get("features", {}))
+
+
+def features_by_crate(features: Sequence[str]) -> Dict[Path, List[str]]:
+    """Each crate built, in crates()' order, with the features asked for that its root package
+    declares (cargo refuses a workspace build one it lacks). A feature no crate declares is a
+    mistake, refused naming it, rather than built into none."""
+    declared = {crate: declared_features(crate) for crate in crates()}
+    unknown = [feature for feature in features if not any(feature in names for names in declared.values())]
+    if unknown:
+        raise ValueError(f"no crate declares the feature(s) {', '.join(unknown)}")
+    return {crate: [feature for feature in features if feature in names] for crate, names in declared.items()}
+
+
+def build_command(crate: Path, uid: int, gid: int, egress: Egress = Egress(),
+                  features: Sequence[str] = ()) -> List[str]:
+    """cargo's build of crate in IMAGE, with features if any; behind a proxy (egress) through it,
+    trusting its CA (cargo's curl reads the SSL_CERT_FILE egress sets)."""
+    wanted = ["--features", ",".join(features)] if features else []
     return ["docker", "run", "--rm", "--user", f"{uid}:{gid}", "-e", f"CARGO_HOME={CARGO_HOME}"] \
         + egress.run_args() + ["-v", f"{REPO}:{REPO}", "-w", str(crate), IMAGE,
-                               "cargo", "build", "--release", "--workspace", "--target", LINUX_TARGET]
+                               "cargo", "build", "--release", "--workspace", "--target", LINUX_TARGET] + wanted
 
 
 Run = Callable[..., subprocess.CompletedProcess]
@@ -58,13 +81,22 @@ def ensure_image(run: Run = subprocess.run, egress: Egress = Egress()) -> None:
         run(["docker", "build", "-t", IMAGE] + egress.build_args() + [str(DOCKERFILE_DIR)], check=True)
 
 
-def main() -> int:
+def main(argv: Sequence[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description="Build the binary modules for GMod's Linux server.")
+    parser.add_argument("--features", default="",
+                        help="comma-separated cargo features, each built into the crates that declare it")
+    args = parser.parse_args(argv)
+    try:
+        by_crate = features_by_crate([feature for feature in args.features.split(",") if feature])
+    except ValueError as refused:
+        parser.error(str(refused))
     egress = Egress.of_host()
     ensure_image(egress=egress)
     CARGO_HOME.mkdir(parents=True, exist_ok=True)
-    for crate in crates():
-        print(f"native_linux: {crate.relative_to(REPO)}", flush=True)
-        subprocess.run(build_command(crate, os.getuid(), os.getgid(), egress), check=True)
+    for crate, features in by_crate.items():
+        shown = f" (features: {', '.join(features)})" if features else ""
+        print(f"native_linux: {crate.relative_to(REPO)}{shown}", flush=True)
+        subprocess.run(build_command(crate, os.getuid(), os.getgid(), egress, features), check=True)
     return 0
 
 
