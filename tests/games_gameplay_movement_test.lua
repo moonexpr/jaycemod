@@ -58,6 +58,37 @@ T.test ("the TF2 layer moves as TF2, Sandbox as GMod", function ()
 	T.eq (Movement.For (false), Movement.GMOD, "Sandbox")
 end)
 
+-- Surfing is the engine's own: a ramp steeper than ground (normal z under 0.7) slides a player
+-- along it airborne, and strafing in the air steers. What makes it playable is air
+-- acceleration: surf servers run 150, TF2 10, at which a player on a ramp barely turns. A map
+-- named surf_ moves as a surf body: the layer's own, its air acceleration raised.
+T.test ("a surf_ map moves as the layer's body with surf's air acceleration", function ()
+	local surf = Movement.For (true, "surf_beginner")
+	T.eq (surf, Movement.TF2_SURF, "the TF2 layer's")
+	T.eq (surf.convars.sv_airaccelerate, "150")
+	T.eq (surf.hullMax,   Movement.TF2.hullMax,   "its hull")
+	T.eq (surf.jumpSpeed, Movement.TF2.jumpSpeed, "its jump")
+	for name, value in pairs (Movement.TF2.convars) do
+		if name ~= "sv_airaccelerate" then T.eq (surf.convars [name], value, "its " .. name) end
+	end
+	T.eq (Movement.For (false, "surf_beginner"), Movement.GMOD_SURF, "Sandbox's")
+	T.eq (Movement.GMOD_SURF.convars.sv_gravity, Movement.GMOD.convars.sv_gravity)
+end)
+
+T.test ("a surf map is named surf_, in any case; any other map moves as its layer's", function ()
+	T.eq (Movement.For (true, "SURF_Utopia_v3"), Movement.TF2_SURF)
+	T.eq (Movement.For (true, "cp_surfside"), Movement.TF2, "surf further in is no surf map")
+	T.eq (Movement.For (true, "surf"),        Movement.TF2, "the prefix with its underscore")
+	T.eq (Movement.For (true, "cp_dustbowl"), Movement.TF2)
+	T.eq (Movement.For (true), Movement.TF2, "no map")
+end)
+
+T.test ("a surf body is one value, kept, so a body changed is a map or layer changed", function ()
+	T.eq (Movement.For (true, "surf_a"), Movement.For (true, "surf_b"))
+	for name in pairs (Movement.TF2.convars) do T.eq (Movement.TF2_SURF.convars [name] ~= nil, true, name) end
+	for name in pairs (Movement.TF2_SURF.convars) do T.eq (Movement.TF2.convars [name] ~= nil, true, name) end
+end)
+
 -- A walk is swept with the body that walks it: a TF2 player is 48 wide, and a
 -- line a narrower sweep finds clear catches its shoulders on a door frame.
 T.test ("a walk's sweep is the body's own width, to the height asked", function ()
