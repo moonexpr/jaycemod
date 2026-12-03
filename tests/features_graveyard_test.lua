@@ -85,7 +85,7 @@ local function LogicScript(loaded)
 			return { RunScriptCode = function(_, code) loaded.code = code end }
 		end },
 	}, { __index = _G })
-	setfenv(assert(loadfile("addons/sandcastle/gamemodes/sandcastle/entities/entities/logic_script.lua")), env)()
+	setfenv(assert(loadfile("addons/sandcastle/gamemodes/wetsands/entities/entities/logic_script.lua")), env)()
 	return ENT
 end
 

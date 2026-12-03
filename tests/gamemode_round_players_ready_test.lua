@@ -1,11 +1,12 @@
 -- RoundPlayersReady: the gamemode controller (features/gamemode/sv.lua)
 -- runs the hook once as a game is set to begin with its players, whichever
--- way it came to: a request for Gameplay mode (the Begin Game button, the
--- console's sv_gameplay_enabled, the AI war), a wait for players that ends
--- (MvM's ready-up), or a map's load countdown opening (cut short by Hurry
--- as the expected players come in, or reaching its last stretch without
--- them). Late addons register what they bring (a NextSoldier scenario)
--- before it runs.
+-- way it came to: a request for Gameplay mode on a map without rounds (the
+-- Begin Game button, the AI war), a wait for players that ends (MvM's
+-- ready-up), or a map's load countdown opening (cut short by Hurry as the
+-- expected players come in, or reaching its last stretch without them).
+-- Late addons register what they bring (a NextSoldier scenario) before it
+-- runs. Wetsands is always in Gameplay mode: a map with rounds loads in it,
+-- and only a map without them sits in Sandbox mode until a game begins.
 --
 -- The controller is loaded in a fake GMod: a hook library that runs its
 -- listeners as GMod's does, a clock, convars, players and a rounds feature
@@ -50,15 +51,16 @@ local function Player (team)
 	}
 end
 
--- A game world: w.now, w.enabled (sv_gameplay_enabled at load), w.waiting
--- (mp_waitingforplayers), w.mvm, w.needed (the rounds mode's
+-- A game world: w.now, w.rounds (the map has rounds, WS.Active: it loads in
+-- Gameplay mode; a game begun loads them), w.waiting (mp_waitingforplayers),
+-- w.mvm, w.needed (the rounds mode's
 -- PLAYERS_NEEDED), w.players, w.expectedIn (WS.ExpectedPlayersIn); w.ready,
 -- how many times RoundPlayersReady ran, and w.heard, the hooks heard in order.
 local function World (over)
 	local w =
 	{
 		now = 100,
-		enabled = false,
+		rounds = false,
 		waiting = false,
 		mvm = false,
 		needed = Rounds.Mode.PLAYERS_NEEDED,
@@ -99,12 +101,8 @@ local function Load (w)
 	{
 		Mode = function ()
 			return { PLAYERS_NEEDED = w.needed, OBJECTIVE = true }
-		end
-	}
-	local convars =
-	{
-		sv_gameplay_enabled = Convar (w.enabled),
-		sv_gameplay_disable_sandbox = Convar (false)
+		end,
+		EnsureRules = function () w.rounds = true end
 	}
 	local ws = setmetatable (
 		{
@@ -113,7 +111,7 @@ local function Load (w)
 			TEAM_BLUE = Teams.BLUE,
 			TEAM_UNASSIGNED = Teams.UNASSIGNED,
 			TEAM_SPECTATOR = Teams.SPECTATOR,
-			Active = function () return true end,
+			Active = function () return w.rounds end,
 			Feature = function (name)
 				if name == "rounds" then return rounds end
 				return Inert
@@ -135,7 +133,6 @@ local function Load (w)
 			hook = hook,
 			IsValid = function (value) return value ~= nil end,
 			CurTime = function () return w.now end,
-			GetConVar = function (name) return convars [name] end,
 			CreateConVar = function () return Convar (w.waiting) end,
 			GetGlobal2Bool = function (name, default)
 				if name == "ws_mvm" then return w.mvm end
@@ -161,7 +158,7 @@ local function Load (w)
 	return setfenv (assert (loadfile (SOURCE)), env) ()
 end
 
-T.test ("an admin's Begin Game, in Sandbox mode with the players there, runs it once", function ()
+T.test ("an admin's Begin Game, on a map without rounds with the players there, runs it once", function ()
 	local w = World ()
 	local controller = Load (w)
 	T.eq (controller:Request (Gamemode.GAMEPLAY, Gamemode.SOURCE_BUTTON, nil), true, "granted")
@@ -189,14 +186,6 @@ T.test ("Begin Game only shortens its long countdown after the bots are ready", 
 	controller:Tick ()
 	T.eq (controller.mode:TransitionEnd (), w.now + Gamemode.HURRIED_COUNTDOWN, "shortened after bots spawn")
 	T.eq (w.ready,                          1,                                  "announced once")
-end)
-
-T.test ("an admin setting sv_gameplay_enabled 1 in the console runs it", function ()
-	local w = World ()
-	local controller = Load (w)
-	controller:SettingChanged (true, nil)
-	controller:Tick ()
-	T.eq (w.ready, 1, "ran once")
 end)
 
 T.test ("the AI war's request for Gameplay mode runs it", function ()
@@ -236,7 +225,7 @@ T.test ("a game waiting for players runs it once they come", function ()
 end)
 
 T.test ("a map loading in Gameplay mode runs it as the expected players hurry its countdown, not at load", function ()
-	local w = World ({ enabled = true, botsReady = false })
+	local w = World ({ rounds = true, botsReady = false })
 	local controller = Load (w)
 	controller:StartAtLoad ()
 	T.eq (w.ready, 0, "not as the load's countdown starts")
@@ -259,7 +248,7 @@ T.test ("a map loading in Gameplay mode runs it as the expected players hurry it
 end)
 
 T.test ("a load's countdown its expected players hurry is told so once (MatchTimerHurried)", function ()
-	local w = World ({ enabled = true })
+	local w = World ({ rounds = true })
 	local controller = Load (w)
 	controller:StartAtLoad ()
 	w.now = w.now + 1
@@ -297,7 +286,7 @@ T.test ("a game's countdown runs MatchStart once, at its first pre-round, before
 end)
 
 T.test ("a load's countdown its expected players never cut short runs it at its last stretch", function ()
-	local w = World ({ enabled = true })
+	local w = World ({ rounds = true })
 	local controller = Load (w)
 	controller:StartAtLoad ()
 	w.now = w.now + Gamemode.LOAD_COUNTDOWN - Gamemode.HURRIED_COUNTDOWN
@@ -306,7 +295,7 @@ T.test ("a load's countdown its expected players never cut short runs it at its 
 end)
 
 T.test ("a request in Gameplay mode, or for Sandbox mode, does not run it", function ()
-	local w = World ({ enabled = true })
+	local w = World ({ rounds = true })
 	local controller = Load (w)
 	controller:Request (Gamemode.GAMEPLAY, Gamemode.SOURCE_BUTTON, nil)
 	controller:Request (Gamemode.SANDBOX,  Gamemode.SOURCE_BUTTON, nil)

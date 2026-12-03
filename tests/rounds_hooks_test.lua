@@ -13,6 +13,11 @@ local FakeObjective = dofile ("tests/fake_objective.lua")
 local Teams = gameplay.teams
 local Rounds = gameplay.rounds
 local STATE = T.require ("games.gameplay.rounds.state")
+-- the games being played (game_manager, the harness's) hear the round too: on a map with no
+-- controller of theirs, none is played
+GetGlobal2String = function (_, default) return default end
+GetGlobal2Bool = function (_, default) return default end
+GAMEMODE = { HasController = function () return false end }
 
 local SOURCE = T.ROOT .. "features/rounds/sv.lua"
 local RED, NOBODY = Teams.RED, Teams.UNASSIGNED

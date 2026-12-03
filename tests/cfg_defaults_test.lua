@@ -1,10 +1,20 @@
--- addons/sandcastle/cfg/sandcastle_defaults.cfg holds every convar the
--- addon creates, each at the default its code gives it (commented out where
--- it needs sv_cheats), and only those.
+-- addons/sandcastle/cfg/sandcastle_defaults.cfg holds every convar Wetsands
+-- creates, each at the default its code gives it (commented out where it
+-- needs sv_cheats), and only those. Wetsands' code is its gamemode's, and of
+-- Sandcastle's the games it plays (gamerules/), the libraries it stands on
+-- (includes/modules/: net2, hit_audit) and the payload's train watcher;
+-- the rest of Sandcastle is Sandbox's and its TF2 rules' proxies, whose
+-- convars (its tools', its spawn menu's, mp_waitingforplayers_*) no cfg resets.
 local T = dofile ("tests/harness.lua")
 
-local ADDON = "addons/sandcastle"
-local CFG = ADDON .. "/cfg/sandcastle_defaults.cfg"
+local CFG = "addons/sandcastle/cfg/sandcastle_defaults.cfg"
+local CODE =
+{
+	"addons/sandcastle/gamemodes/wetsands",
+	"addons/sandcastle/gamemodes/sandcastle/gamemode/gamerules",
+	"addons/sandcastle/gamemodes/sandcastle/gamemode/includes/modules",
+	"addons/sandcastle/gamemodes/sandcastle/entities/entities/team_train_watcher"
+}
 
 local function ReadFile (path)
 	local f = assert (io.open (path, "r"))
@@ -30,7 +40,7 @@ end
 -- And how many convars are created from anything else.
 local function CodeDefaults ()
 	local defaults, indirect = {}, 0
-	local list = assert (io.popen ("find " .. ADDON .. " -name '*.lua'"))
+	local list = assert (io.popen ("find " .. table.concat (CODE, " ") .. " -name '*.lua'"))
 	for path in list:lines () do
 		local text = ReadFile (path)
 		for call in text:gmatch ("[%w_]*ConVar%w*%s*%b()") do
@@ -65,8 +75,10 @@ end
 -- the overlay's parts;
 -- the rounds' helper ConVarOrCreate, its definition and its CreateConVar;
 -- and sh_core's replicating CreateConVar and the client's copy of a server
--- convar (system_server_convars), which create none of their own.
-local INDIRECT_CALLS = 12
+-- convar (system_server_convars), and shared.lua's wrapper of CreateConVar
+-- (which keeps Sandcastle's own gameplay mode off), which create none of
+-- their own.
+local INDIRECT_CALLS = 13
 
 T.test ("every convar the code creates is in the cfg at its default", function ()
 	local defaults, indirect = CodeDefaults ()

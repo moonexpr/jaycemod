@@ -1510,7 +1510,7 @@ T.test ("the merasmus binding defines his port and forwards the props' events", 
 	for _, name in ipairs ({ "OnPropKilled", "OnPropTouched" }) do
 		T.eq (text:find ("function ENT:" .. name .. "%s*%(") ~= nil, true, "merasmus " .. name)
 	end
-	T.eq (text:find ("Removed(", 1, true) ~= nil, true, "tells the model he is removed")
+	T.eq (text:find ("Removed%s*%(") ~= nil, true, "tells the model he is removed")
 end)
 
 -- An entity file loads nothing at top level.

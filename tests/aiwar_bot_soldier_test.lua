@@ -59,6 +59,8 @@ local Map =
 	WALK_MAX_RISE = 18
 }
 local BotSoldier = setfenv (assert (loadfile (SOURCE)), environment) (Map, {})
+-- its walks and hops, a part of their own
+setfenv (assert (loadfile (T.ROOT .. "features/aiwar/sv_bot_walk.lua")), environment) (Map, BotSoldier)
 -- The realm its locomotion steers and cleans its routes up in (nextbot2.player.actors' traces
 -- are the server's own): the same world as the soldier's.
 util, Vector, MASK_PLAYERSOLID = environment.util, Vec, 1

@@ -6,9 +6,11 @@
 --   sources: the paths a group covers (a folder ending in /, or a path
 --            prefix), which `check_lua.sh --changed` maps a changed file
 --            through; the closest claim wins
-local G = "addons/sandcastle/gamemodes/sandcastle/gamemode/"
-local E = "addons/sandcastle/gamemodes/sandcastle/entities/"
-local W = "addons/sandcastle/gamemodes/wetsands/entities/"
+-- Wetsands' gamemode and entities, and Sandcastle's, the base it derives from
+local G  = "addons/sandcastle/gamemodes/wetsands/gamemode/"
+local E  = "addons/sandcastle/gamemodes/wetsands/entities/"
+local S  = "addons/sandcastle/gamemodes/sandcastle/gamemode/"
+local SE = "addons/sandcastle/gamemodes/sandcastle/entities/"
 
 return
 {
@@ -34,8 +36,7 @@ return
 		sources =
 		{
 			G .. "includes/gameplay/", G .. "includes/npc/", G .. "includes/system/",
-			G .. "includes/extensions/", E .. "entities/tf_projectile_", E .. "entities/ent_projectile_",
-			W .. "entities/tf_projectile_", W .. "entities/ent_projectile_"
+			G .. "includes/extensions/", S .. "includes/extensions/", E .. "entities/tf_projectile_", E .. "entities/ent_projectile_"
 		}
 	},
 	{
@@ -45,7 +46,7 @@ return
 		sources =
 		{
 			"addons/nextsoldier/", G .. "sh_nextsoldier_host.lua", "tests/fake_soldier.lua", "tests/fake_room.lua", "tests/fake_legs.lua",
-			E .. "entities/base_nextsoldier", E .. "entities/npc_nextsoldier", E .. "entities/npc_path", E .. "entities/npc_ctfbot",
+			E .. "entities/base_nextsoldier", E .. "entities/npc_nextsoldier", E .. "entities/npc_ctfbot",
 			E .. "entities/ws_bot_navigator"
 		}
 	},
@@ -76,19 +77,19 @@ return
 		{
 			G .. "includes/gameplay/rounds", G .. "includes/gameplay/capture", G .. "includes/gameplay/spawn",
 			G .. "includes/gameplay/teams",
-			G .. "init.lua", G .. "shared.lua", G .. "player_class/",
+			G .. "init.lua", S .. "init.lua", G .. "shared.lua", S .. "shared.lua", G .. "player_class/", S .. "player_class/",
 			G .. "sv_spawn_manager.lua", G .. "sv_teams.lua",
 			G .. "features/rounds/", G .. "features/world/", G .. "features/capture/", G .. "features/koth/", G .. "features/flag/",
 			G .. "features/payload/", G .. "features/arena/", G .. "features/mvm/", G .. "features/gamemode/",
 			"tests/fake_objective.lua", "tests/fake_points.lua",
-			E .. "entities/team_", E .. "entities/tf_logic_", E .. "entities/game_", E .. "entities/func_respawnroom",
-			W .. "entities/tf_logic_", W .. "entities/game_",
-			E .. "entities/func_capturezone", E .. "entities/trigger_capture_area", E .. "entities/item_teamflag",
-			E .. "entities/info_observer_point", G .. "hud/", G .. "includes/modules/round_manager.lua", G .. "includes/modules/game_timer.lua",
-			G .. "includes/modules/net2.lua", G .. "includes/modules/game_events.lua", G .. "includes/modules/hit_audit.lua", G .. "includes/modules/gesture.lua", G .. "gestures/",
-			E .. "entities/sc_gamerules", E .. "entities/logic_sc_", E .. "entities/edit_",
-			W .. "entities/tf_gamerules", W .. "entities/ws_gamerules", W .. "entities/team_",
-			W .. "entities/trigger_capture_area"
+			E .. "entities/team_", E .. "entities/tf_logic_", E .. "entities/game_", E .. "entities/trigger_capture_area",
+			E .. "entities/tf_gamerules", E .. "entities/ws_gamerules", E .. "entities/edit_",
+			SE .. "entities/team_", SE .. "entities/tf_logic_", SE .. "entities/game_", SE .. "entities/func_respawnroom",
+			SE .. "entities/func_capturezone", SE .. "entities/trigger_capture_area", SE .. "entities/item_teamflag",
+			SE .. "entities/info_observer_point", SE .. "entities/sc_gamerules", SE .. "entities/logic_sc_", SE .. "entities/edit_",
+			S .. "hud/", S .. "includes/modules/round_manager.lua", S .. "includes/modules/game_timer.lua",
+			S .. "includes/modules/net2.lua", S .. "includes/modules/game_events.lua", S .. "includes/modules/hit_audit.lua",
+			S .. "includes/modules/gesture.lua", S .. "gestures/"
 		}
 	},
 	{
@@ -100,11 +101,11 @@ return
 			"zombie", "fortune", "holiday_on_holiday", "spells_cast", "tag", "wheel", "trigger_ignite", "npc_*",
 			"ns_debug_panel", "nbdebug_contract", "fgd_sandcastle"
 		},
-		sources = { G .. "features/", G .. "vendor/", E, "tests/fake_actor.lua", "tests/fake_builder.lua", "tests/fake_combatant.lua", "tests/fake_caster.lua" }
+		sources = { G .. "features/", G .. "vendor/", E, SE, "tests/fake_actor.lua", "tests/fake_builder.lua", "tests/fake_combatant.lua", "tests/fake_caster.lua" }
 	},
 	{
 		name = "ws",
-		about = "the gamemode's root modules: always-loaded glue, the HUD, menus, editors and admin tools",
+		about = "the gamemodes' root modules: always-loaded glue, the HUD, menus, editors and admin tools; Sandcastle's Sandbox",
 		tests =
 		{
 			"ws_*", "proxy", "proxy_registry", "radio_gesture", "match_control", "match_tab", "players_menu", "ui",
@@ -114,7 +115,7 @@ return
 		},
 		sources =
 		{
-			G .. "cl_", G .. "sh_", G .. "sv_", G .. "logging.lua", G .. "gamerules/", G .. "includes/game_manager.lua",
+			G .. "cl_", G .. "sh_", G .. "sv_", G .. "logging.lua", G .. "gamerules/", S,
 			G .. "includes/admin_notices.lua", G .. "includes/demo_autorecord.lua", G .. "includes/factions.lua", G .. "includes/friendly_id.lua",
 			G .. "includes/kill_icons_sheet.lua", G .. "includes/localization.lua",
 			G .. "includes/nav_progress.lua",
@@ -144,7 +145,7 @@ return
 		sources =
 		{
 			"tests/harness.lua", "tests/suites.lua", "tests/fixtures/", "addons/sandcastle_dev/", "addons/ulx_luadev/", ".workbench/bin/", ".workbench/server_lua/", ".workbench/gmod.toml",
-			"addons/sandcastle/cfg/", G .. "cl_init.lua"
+			"addons/sandcastle/cfg/", G .. "cl_init.lua", S .. "cl_init.lua"
 		}
 	}
 }

@@ -6,7 +6,7 @@
 -- on disk: every module once, none missing, none that is not there.
 local T = dofile ("tests/harness.lua")
 
-local ROOT = "addons/sandcastle/gamemodes/sandcastle/gamemode/"
+local ROOT = "addons/sandcastle/gamemodes/wetsands/gamemode/"
 
 local function Source (path)
 	local f = assert (io.open (ROOT .. path))
@@ -31,7 +31,7 @@ local function Named (text, fn)
 	local names = {}
 	for line in text:gmatch ("[^\n]+") do
 		local code = line:gsub ("%-%-.*$", "")
-		for name in code:gmatch (fn .. '%("([%w_/%.]+)"%)') do names [#names + 1] = name end
+		for name in code:gmatch (fn .. ' ?%("([%w_/%.]+)"%)') do names [#names + 1] = name end
 	end
 	return names
 end

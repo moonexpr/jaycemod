@@ -8,7 +8,7 @@
 local T = dofile ("tests/harness.lua")
 local Features = system.features
 
-local FEATURES = "addons/sandcastle/gamemodes/sandcastle/gamemode/features"
+local FEATURES = "addons/sandcastle/gamemodes/wetsands/gamemode/features"
 
 local function LastLine (path)
 	local last
@@ -34,7 +34,10 @@ end)
 local REALMS = { Features.SERVER, Features.CLIENT, Features.SHARED }
 local MAX_LINES = 600 -- a realm file's longest; past it, split into parts
 -- Realm files still over MAX_LINES; a split that lands removes its entry.
-local PENDING_SPLIT = {}
+local PENDING_SPLIT =
+{
+	"nbdebug/cl.lua" -- the ws_nb_* views it draws retire for nb2_debug's (docs/nb2-debug-retire-ws-nb-plan.md)
+}
 
 local function Lines (command)
 	local list = assert (io.popen (command))

@@ -27,6 +27,7 @@ local WIRING =
 	"hook PostCleanupMap ws_rounds_proxy",
 	"hook Think ws_rounds",
 	"hook WSMoneyEarned ws_rounds_limits",
+	"hook WSRoundWin ws_game_manager",
 	"hook WSTeamFrag ws_rounds_limits"
 }
 

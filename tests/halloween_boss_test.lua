@@ -318,7 +318,7 @@ local function ReadFile(path)
 end
 
 local function Defines(file, name)
-	return ReadFile(ENTITIES .. file):find("function ENT:" .. name .. "(", 1, true) ~= nil
+	return ReadFile(ENTITIES .. file):find("function ENT:" .. name .. "%s*%(") ~= nil
 end
 
 -- An entity file loads nothing at top level: every WS.require and

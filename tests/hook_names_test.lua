@@ -19,7 +19,12 @@ for _, name in ipairs({
 	"PostPlayerDraw", "PostRender", "PreCleanupMap", "PrePlayerDraw", "PreDrawHalos", "PreDrawHUD", "PreDrawViewModel", "PreRender",
 	"RenderScreenspaceEffects", "SetupMove", "SetupPlayerVisibility", "ShouldCollide", "ShowSpare2",
 	"ShowTeam", "ShutDown", "SpawnmenuIconMenuOpen", "StartCommand", "Think", "Tick", "TranslateActivity",
+	-- and Sandbox's (Sandcastle's tree is Sandbox's own)
+	"GameContentChanged", "InputMouseApply", "LoadGModSave", "OnGamemodeLoaded", "OnTextEntryLoseFocus",
+	"PlayerCanJoinTeam", "PlayerSay", "PlayerSelectSpawn", "PlayerShouldTakeDamage", "PlayerSilentDeath",
+	"PlayerSpawnedSENT", "PreRegisterSWEP", "SetupSkyboxFog", "SetupWorldFog", "ShouldDrawLocalPlayer", "WeaponEquip",
 	"UCLAuthed", -- ULib
+	"ULXLuaDevDescribe", -- luadev_overlay runs it through its HOOK constant
 	"player_disconnect", -- a game event (gameevent.Listen)
 }) do
 	FIRED_ELSEWHERE[name] = true
@@ -44,9 +49,12 @@ end
 local listened, run = {}, {}
 for _, path in ipairs(Lines("find addons -name '*.lua' -not -path '*/vendor/*'")) do
 	local text = Read(path)
-	for name in text:gmatch('hook%.Add%(%s*"([^"]+)"') do listened[name] = listened[name] or path end
-	for name in text:gmatch('hook%.Run%(%s*"([^"]+)"') do run[name] = true end
-	for name in text:gmatch('hook%.Call%(%s*"([^"]+)"') do run[name] = true end
+	for name in text:gmatch('hook%.Add%s*%(%s*"([^"]+)"') do listened[name] = listened[name] or path end
+	for name in text:gmatch('hook%.Run%s*%(%s*"([^"]+)"') do run[name] = true end
+	for name in text:gmatch('hook%.Call%s*%(%s*"([^"]+)"') do run[name] = true end
+	-- a client told to run one (SendLua), and Sandbox's spawn menu running its Populate hooks
+	for name in text:gmatch("hook%.Run%s*%(%s*'([^']+)'") do run[name] = true end
+	for name in text:gmatch('CallPopulateHook%s*%(%s*"([^"]+)"') do run[name] = true end
 end
 
 local function Fired(name)

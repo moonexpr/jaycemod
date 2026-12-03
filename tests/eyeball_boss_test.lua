@@ -1069,7 +1069,7 @@ local function Defines(file, name)
 	local f = assert(io.open("addons/sandcastle/gamemodes/wetsands/entities/entities/" .. file, "r"))
 	local text = f:read("*a")
 	f:close()
-	return text:find("function ENT:" .. name .. "(", 1, true) ~= nil
+	return text:find("function ENT:" .. name .. "%s*%(") ~= nil
 end
 
 T.test("the eyeball_boss binding defines the eyeball's port", function()

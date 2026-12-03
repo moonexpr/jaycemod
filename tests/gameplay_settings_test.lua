@@ -6,7 +6,7 @@
 -- feature's methods.
 local T = dofile ("tests/harness.lua")
 
-local DIR = "addons/sandcastle/gamemodes/sandcastle/entities/entities/"
+local DIR = "addons/sandcastle/gamemodes/wetsands/entities/entities/"
 local RED, BLUE = 2, 3
 
 local function Load (file, convars)
@@ -101,7 +101,7 @@ local function Controller (convars)
 				}
 			end
 		}, { __index = _G })
-	return setfenv (assert (loadfile ("addons/sandcastle/gamemodes/sandcastle/gamemode/features/editors/sv.lua")), env) ()
+	return setfenv (assert (loadfile ("addons/sandcastle/gamemodes/wetsands/gamemode/features/editors/sv.lua")), env) ()
 end
 
 T.test ("a win condition reads and writes its convar", function ()
