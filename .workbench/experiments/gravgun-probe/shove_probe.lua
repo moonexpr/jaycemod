@@ -146,16 +146,22 @@ local function Launch (ent, speed, lead)
 	return drum
 end
 
+-- The floor under a point, a little above it: gm_flatgrass's floor is not one height (it drops
+-- 512 units off the spawn platform round the origin), so each target is set on its own, out on
+-- the open floor at x 3000.
+function FloorUnder (at)
+	local tr = util.TraceLine ({ start = at + Vector (0, 0, 1000), endpos = at - Vector (0, 0, 20000), mask = MASK_NPCSOLID })
+	return tr.HitPos + Vector (0, 0, 2)
+end
+
 local function Run ()
-	local tr = util.TraceLine ({ start = Vector (0, 0, 1000), endpos = Vector (0, 0, -20000) })
-	local floor = tr.HitPos + Vector (0, 0, 2)
 	local classes = {
 		"npc_citizen", "gg_shove_plain", "gg_shove_static", "gg_shove_movable", "gg_shove_bbox", "gg_shove_synced"
 	}
 	local targets = {}
 	for i, class in ipairs (classes) do
 		local ent = ents.Create (class)
-		local home = floor + Vector (0, (i - 1) * 900, 0)
+		local home = FloorUnder (Vector (3000, -4000 + (i - 1) * 900, 0))
 		ent:SetPos (home)
 		ent:Spawn ()
 		ent:Activate ()

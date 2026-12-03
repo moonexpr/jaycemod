@@ -20,13 +20,16 @@ gun or the physgun is logged with its arguments. The report is written to
 **Limits:** no client, so nothing about what a player's screen shows against the server (the
 lag question), and the physgun's hammer (phase 2) is not driven.
 
+Each probe sets its targets on the floor traced under each, out on the open floor: `gm_flatgrass`
+is at -12800 but for a raised spawn platform round the origin.
+
 **Running it in a cloud container:** `run.sh` starts `srcds_linux` with `-insecure` (no Steam
 game-server login is reachable there), drives it over RCON (`rcon.py`; without a terminal the
 server reads no console input), and sets `sv_hibernate_think 1` (an empty server stops ticking).
 The server needs 32-bit glibc and libstdc++.
 
 **Status:** partly answered (2026-12-03, GMod 2026.09.17, `gm_flatgrass`, 30 kg oil drums); the
-shadow gives impact damage, but a physics object on a NextBot makes it fall through the world.
+the shadow gives impact damage when made as an NPC's and kept on the body each tick.
 
 **Findings:**
 
@@ -76,25 +79,25 @@ VPhysicsShadowCollision`, the NPC impact table), as it does a classic NPC's? Dru
   within the table's steps. NPCs set it from the model (`Studio_GetMass`).
 - Damage arrives as `DMG_CRUSH` with the prop as attacker and inflictor, through `OnInjured`
   and `EntityTakeDamage`; nothing in Lua computes it.
-- **Explained by the shove probe, and it undoes the recipe:** those variants were falling
-  through the floor (below). The shadow the drums struck sat where the body had been set, not
-  on the body: the damage path is real, the geometry was not.
+- These numbers hold with every target on the open floor (rerun 2026-12-03; an earlier run had
+  set targets past the spawn platform's edge, in the air).
 
 **Shove probe** (`shove_probe.lua`, `gg_shove_probe`, report `ggshove.json`). Question: does a
 movable shadow move the NextBot, at rest, struck, or walking; does the shadow keep up with the
-body? Body and shadow sampled every third tick from spawn.
+body? Body and shadow sampled every third tick; each target on the open floor at x 3000.
 
-- **Any physics object on a stock NextBot makes it fall through the world.** Every shadowed
-  variant (`(false, false)`, `(true, false)` at 85 kg, with its solid set back to `SOLID_BBOX`,
-  with its shadow moved onto it every tick) sinks from the floor (z -12288) to about -12814 within
-  seconds of spawning, and walks on down there; the plain NextBot and the citizen stay on the
-  floor. Its solid reads `SOLID_BBOX` throughout, so the solid type is not the cause. Why the
-  ground locomotion stops finding the floor once the entity has a VPhysics object is not known.
-- **Nothing keeps the shadow on the body.** Untouched, the shadow stays where it was made while
-  the body moves (a gap of 520-620 units, the fall). `UpdateShadow` each tick closes it (14-99
-  units, chasing a falling body), so syncing is the NextBot's own job, as `CAI_BaseNPC` does it for
-  NPCs.
-- The plain NextBot is not moved by a drum (2 units); the citizen not at all, its shadow on it.
+- **The shadow does not move the body.** Struck at 1200 u/s at rest, every NextBot, plain or
+  shadowed, moved at most 2 units; walking, none strayed from its line.
+- **Nothing keeps the shadow on the body.** At rest they coincide (0-2 units); walking, the
+  shadow is left where it was made, 214 units behind after 2 s and 429-467 by the end.
+  `PhysObj:UpdateShadow (pos, angles, FrameTime ())` each tick holds it within 12.8 units at
+  120 u/s. Syncing is the NextBot's own job, as `CAI_BaseNPC` does it for NPCs.
+- **A physics object does not make a NextBot fall** (`fall_probe.lua`, `gg_fall_probe`): with a
+  shadow, with its collisions off, or made and destroyed, a NextBot stands on the floor, its
+  ground trace clean, its collision group, solid, solid flags, solid mask and move type unchanged.
+  The fall seen earlier was the probe's: `gm_flatgrass`'s floor is at -12800 but for a raised
+  spawn platform (-12288) about 2000 units across round the origin, and targets set at the
+  platform's height past its edge dropped 512 units to the floor.
 
 **Not answered:** the bot's pickup and throw failed (no `GravGunOnPickedUp` fired; the drum was
 pulled from 80 units and flew past), so the held distance and `GravGunOnPickedUp`/

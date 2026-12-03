@@ -112,7 +112,9 @@ local function Run ()
 	}
 	local targets = {}
 	for i, class in ipairs (classes) do
-		local home = floor + Vector (0, (i - 1) * 300, 0)
+		local at = Vector (3000, (i - 1) * 300, 0)
+		local below = util.TraceLine ({ start = at + Vector (0, 0, 1000), endpos = at - Vector (0, 0, 20000), mask = MASK_NPCSOLID })
+		local home = below.HitPos + Vector (0, 0, 2)
 		local ent = ents.Create (class)
 		ent:SetPos (home)
 		ent:Spawn ()
