@@ -51,13 +51,34 @@ end)
 -- A pillar 32 square at (100, 0), the floor beyond it at (200, 0).
 local TOP = { center = P (100, 0, 128), extent = 16 }
 
-T.test ("the way round goes by the side nearer the floor beyond, when its hull clears it", function ()
+-- Whether a walker of radius 16 swept from a to b keeps clear of the pillar (32 square about
+-- (100, 0)) and of walls at y -40 - 16 and 40 + 16 (a corridor 40 clear either side of it).
+local function Corridor (a, b)
+	for i = 0, 32 do
+		local t = i / 32
+		local x, y = a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t
+		if x + 16 > 84 and x - 16 < 116 and y + 16 > -16 and y - 16 < 16 then return false end
+		if y - 16 < -56 or y + 16 > 56 then return false end
+	end
+	return true
+end
+
+T.test ("the way round goes by the side nearer the floor beyond, past the whole top", function ()
 	local route = Locomotion.PassBeside (P (0, 10), P (200, 10), TOP, 16, function () return true end)
-	T.eq (route ~= nil, true)
-	T.eq (#route,                            3,    "from, beside, the floor beyond")
-	T.eq (route [2].y > 0,                   true, "the side the floor beyond lies toward")
-	T.eq (route [2].z,                       0,    "beside it on the floor, not its top")
+	T.eq (route ~= nil,        true)
+	T.eq (#route,              4, "from, beside its near face, beside its far face, the floor beyond")
+	T.eq (route [2].y > 0,     true, "the side the floor beyond lies toward")
+	T.eq (route [3].y,         route [2].y, "along it")
+	T.eq (route [2].x <= 100 - 16 - 16, true, "before its near face by the walker's width")
+	T.eq (route [3].x >= 100 + 16 + 16, true, "past its far face by the walker's width")
+	T.eq (route [2].z,         0, "beside it on the floor, not its top")
 	T.eq (math.abs (route [2].y) >= 16 + 16, true, "clear of it by the walker's width")
+end)
+
+T.test ("a walker close to the top, in a corridor 40 clear beside it, is led round its corners", function ()
+	-- dev_nb2_lake's case_pillar: it turns beside the top 28 short of its face
+	local route = Locomotion.PassBeside (P (56, 0), P (132, 0), TOP, 16, Corridor)
+	T.eq (route ~= nil, true)
 end)
 
 T.test ("a side its hull does not clear is passed by for the other", function ()

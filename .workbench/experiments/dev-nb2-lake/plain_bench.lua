@@ -19,7 +19,9 @@ hook.Add ("OnLuaError", "nb2_plain_bench", function (err) Say ("LUA ERROR", tost
 -- corridor's areas taken out, then west, east and the pillar's top alone, joined only over the
 -- top (a hole beside a pillar no repair found). Not saved.
 local CORRIDOR = { lo = Vector (448, 2400, -8), hi = Vector (1088, 2512, 8) }
+local pillarTop
 local function PillarMesh (ready)
+	local before = navmesh.GetNavAreaCount ()
 	for _, area in ipairs (navmesh.GetAllNavAreas ()) do
 		local c = area:GetCenter ()
 		if c:WithinAABox (CORRIDOR.lo, CORRIDOR.hi) then area:Remove () end
@@ -33,7 +35,9 @@ local function PillarMesh (ready)
 			pair [1]:ConnectTo (pair [2])
 			pair [2]:ConnectTo (pair [1])
 		end
-		Say ("case_pillar mesh: west", west:GetID (), "top", top:GetID (), "east", east:GetID ())
+		pillarTop = top:GetID ()
+		Say ("case_pillar mesh: west", west:GetID (), "top", top:GetID (), "east", east:GetID (), "areas", before, "->",
+			navmesh.GetNavAreaCount ())
 		ready ()
 	end)
 end
@@ -42,14 +46,41 @@ end
 local TRACE = { case_pillar = true, case_sprint = true }
 local TYPES = { [0] = "ground", "drop", "climb_up", "gap", "ladder_up", "ladder_down" }
 
+-- case_pillar's way round, swept as the walker sweeps it from where it stands: each leg's hit
+local function Legs (bot)
+	local mins, maxs = bot:GetCollisionBounds ()
+	mins = Vector (mins.x + 2, mins.y + 2, bot.loco:GetStepHeight ())
+	maxs = maxs - Vector (2, 2, 2)
+	local pos, out = bot:GetPos (), {}
+	for _, y in ipairs ({ 2416, 2496 }) do
+		local points = { pos, Vector (736, y, 0), Vector (800, y, 0), Vector (800, 2456, 0) }
+		for i = 1, 3 do
+			local a, b = points [i] + Vector (0, 0, 1), points [i + 1]
+			local tr = util.TraceHull ({ start = a, endpos = b, mins = mins, maxs = maxs, mask = bot:GetSolidMask (), filter = bot })
+			out [#out + 1] = string.format ("y%d leg%d %s%s", y, i, tostring (tr.Hit),
+				tr.Hit and string.format (" at %.0f %.0f %.0f %s", tr.HitPos.x, tr.HitPos.y, tr.HitPos.z, tostring (tr.Entity)) or "")
+		end
+	end
+	return string.format ("bounds %s %s | ", tostring (mins), tostring (maxs)) .. table.concat (out, ", ")
+end
+
 local function Trace (name, case)
 	local bot = case.bot
 	if not IsValid (bot) then return end
-	bot.DebugTraced = true
+	-- its steps traced through the console's debug session (nextbot2's sv_trace sets DebugTraced)
+	if not bot.benchTraced then
+		bot.benchTraced = true
+		game.ConsoleCommand ("nb2_select nb2_case_walker\n")
+		game.ConsoleCommand ("nb2_track start locomotion\n")
+	end
 	local loco = bot.state and bot.state.loco
 	local path = loco and loco.path
 	local goal = path and path:IsValid () and path:GetCurrentGoal ()
 	local p = bot:GetPos ()
+	if name == "case_pillar" and not bot.legsTold and p.x > 690 then
+		bot.legsTold = true
+		Say (name, "legs", Legs (bot))
+	end
 	local born = path and path:IsValid () and math.floor ((CurTime () - path:GetAge ()) * 10)
 	if born and loco.traced ~= born then
 		loco.traced = born
@@ -63,7 +94,8 @@ local function Trace (name, case)
 	Say (name, "trace", string.format ("%.0f %.0f %.0f", p.x, p.y, p.z),
 		goal and TYPES [goal.type] or "-", goal and IsValid (goal.area) and goal.area:GetID () or "-",
 		goal and string.format ("%.0f", (p - goal.pos):Length2D ()) or "-",
-		"beside", tostring (loco and loco.traits and loco.traits.beside), "climbing", tostring (bot:IsClimbing ()))
+		"beside", tostring (loco and loco.traits and loco.traits.beside), "climbing", tostring (bot:IsClimbing ()),
+		"top", tostring (pillarTop and bot.BesideTops and (bot:BesideTops () or {}) [pillarTop]))
 end
 
 hook.Add ("NextBot2DebugStep", "nb2_plain_bench", function (bot, component, kind, detail)
