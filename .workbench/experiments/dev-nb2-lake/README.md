@@ -63,6 +63,12 @@ through `EntityKeyValue`; `CNavLadder:ConnectTo` puts a top area in the slot its
 water (200 over the bed) has no nav area near enough for a path to end at (the swim case's first
 point, now on the bed at the ladder's foot).
 
+**With NavGen+'s smoothing** (corners, notches, merge as the mesh loads; 2026-12-03, fresh mesh):
+"3 corners put back, 10 areas grown to the walls, 47 merged into 13", no Lua error of it. Five
+pass as before (swim, sprint, the three ladders); `case_crouchjump` fails as before;
+`case_corners` still stops after wp6, at the bend below: the notch pass grows a side only when
+the whole side's strip is clear, and the side running past the pillar is not.
+
 **Why `case_corners` fails** (2026-12-03, probed live): not the walker. At bend 7 GMod's generator
 laid no floor beside the pillar by the east gap: the gap's area (143) and wp7's corridor (775 and
 on) join only through area 718, 25 square on the pillar's top (z 128), which the path cost refuses.
