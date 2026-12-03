@@ -69,7 +69,12 @@ pass as before (swim, sprint, the three ladders); `case_crouchjump` fails as bef
 `case_corners` still stops after wp6, at the bend below: the notch pass grows a side only when
 the whole side's strip is clear, and the side running past the pillar is not.
 
-**Why `case_corners` fails** (2026-12-03, probed live): not the walker. At bend 7 GMod's generator
+**With NavGen+'s holes** (`navgenplus.holes`, the plain host's body the walker's ±16; 2026-12-03,
+fresh mesh): "5 laid in holes", no Lua error of it. `case_corners` **passes**, all ten
+waypoints in 71.2 s; swim, sprint and the three ladders pass as before; `case_crouchjump` fails as
+before (its obstacle is an entity the mesh does not know).
+
+**Why `case_corners` failed** (before the holes pass) (2026-12-03, probed live): not the walker. At bend 7 GMod's generator
 laid no floor beside the pillar by the east gap: the gap's area (143) and wp7's corridor (775 and
 on) join only through area 718, 25 square on the pillar's top (z 128), which the path cost refuses.
 A standing player hull fits north of the pillar (48 clear), so it is the generator's miss; the
