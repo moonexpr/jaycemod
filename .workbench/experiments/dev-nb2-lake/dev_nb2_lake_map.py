@@ -228,7 +228,9 @@ def entities():
     out.append(jump.entities((2000, 2950, 64)))
 
     swimup = Case("case_ladder_swim", "A ladder out of the lake", (2400, 2600, WATER_TOP - 40), 90,
-                  [(2400, hi - 40, -120), (2400, 2900, 8)])
+                  # its first point on the lake's bed at the ladder's foot: a point in open water
+                  # (200 over the bed) has no nav area near enough for a path to end at
+                  [(2400, hi - 40, LAKE_BOTTOM + 8), (2400, 2900, 8)])
     swimup.objective("on_ladder", (2360, hi - 56, -280), (2440, hi, -16))
     swimup.goal((2320, 2860, 0), (2480, 2980, 96))
     out.append(swimup.entities((2400, 2650, 64)))
