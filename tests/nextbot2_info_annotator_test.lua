@@ -1,0 +1,176 @@
+-- info_annotator: the map's controller of NextBot2's ephemeral nav annotations, as tf_gamerules
+-- is TF2's rules (addons/nextsoldier/docs/nav-annotations-plan.md): one a map holds, else one
+-- NextBot2 makes; its keyvalues, inputs and outputs; what it tells a bot.
+local T = dofile ("tests/harness.lua")
+
+local FILE = T.ADDON_TREES.nextbot2 .. "entities/info_annotator.lua"
+
+-- A world of fakes the entity file runs in: the clock, the nav mesh, the entity factory,
+-- the hooks, and the map's named entities.
+local function World ()
+	local world = { now = 0, hooks = {}, made = {}, named = {}, fired = {} }
+	local function Valid (ent) return ent ~= nil and ent ~= world.NULL and not ent.removed end
+	world.NULL = { removed = true }
+	world.env = setmetatable (
+		{
+			ENT = {},
+			SERVER = true,
+			NULL = world.NULL,
+			IsValid = Valid,
+			CurTime = function () return world.now end,
+			tonumber = tonumber,
+			navmesh =
+			{
+				Find = function (pos, radius)
+					local areas = {}
+					for i = 0, math.floor (radius / 100) - 1 do
+						local id = pos.x + i
+						areas [#areas + 1] = { GetID = function () return id end }
+					end
+					return areas
+				end
+			},
+			ents =
+			{
+				Create = function (class)
+					local ent = world.New ()
+					world.made [#world.made + 1] = { class = class, ent = ent }
+					return ent
+				end,
+				FindByName = function (name) return { world.named [name] } end
+			},
+			hook = { Add = function (event, id, fn) world.hooks [event] = fn end },
+			nextbot2 = nextbot2
+		},
+		{ __index = _G }
+	)
+	local chunk = assert (loadfile (FILE))
+	setfenv (chunk, world.env) ()
+	world.ENT = world.env.ENT
+	-- an entity of the class, as GMod makes one: its table's methods, Spawn running Initialize
+	function world.New ()
+		local ent = setmetatable ({}, { __index = world.ENT })
+		function ent:Spawn () self:Initialize () end
+		function ent:Remove () self.removed = true end
+		function ent:NextThink () end
+		function ent:SetNotSolid () end
+		function ent:TriggerOutput (output, activator, data) world.fired [#world.fired + 1] = { output, data } end
+		function ent:StoreOutput () end
+		return ent
+	end
+	return world
+end
+
+local function Bot (class, team, player)
+	return
+	{
+		GetClass = function () return class end,
+		Team = function () return team end,
+		IsPlayer = function () return player end
+	}
+end
+
+T.test ("a map without one is given one, and every caller gets that one", function ()
+	local world = World ()
+	local annotator = world.env.nextbot2.world.Annotator ()
+	T.eq (#world.made,                           1,                "made once")
+	T.eq (world.made [1].class,                  "info_annotator", "of its class")
+	T.eq (world.env.nextbot2.world.Annotator (), annotator,        "the same thereafter")
+end)
+
+T.test ("a map's own annotator is the one, with its keyvalues", function ()
+	local world = World ()
+	local placed = world.New ()
+	placed:KeyValue ("avoidfactor",  "5")
+	placed:KeyValue ("preferfactor", "3")
+	placed:Spawn ()
+	T.eq (world.env.nextbot2.world.Annotator (), placed, "the map's")
+	T.eq (#world.made,                           0,      "none made")
+	placed:Drop ({ kind = "avoid_pass", pos = { x = 1 }, radius = 100 })
+	T.eq (placed:For (Bot ("npc_x", 2, false)).factors [1], 5, "its avoid factor the default")
+end)
+
+T.test ("a map's annotator that starts disabled binds no bot until enabled", function ()
+	local world = World ()
+	local placed = world.New ()
+	placed:KeyValue ("startdisabled", "1")
+	placed:Spawn ()
+	placed:Drop ({ kind = "no_pass", pos = { x = 1 }, radius = 100 })
+	T.eq (placed:For (Bot ("npc_x", 2, false)).closed [1], nil, "disabled")
+	placed:AcceptInput ("Enable", nil, nil, "")
+	T.eq (placed:For (Bot ("npc_x", 2, false)).closed [1], true, "enabled")
+	placed:AcceptInput ("Disable", nil, nil, "")
+	T.eq (placed:For (Bot ("npc_x", 2, false)).closed [1], nil, "disabled again")
+end)
+
+T.test ("a bot is told by its class, its team and whether it is a player", function ()
+	local world = World ()
+	local annotator = world.env.nextbot2.world.Annotator ()
+	annotator:Drop ({ kind = "no_pass", pos = { x = 1 }, radius = 100, filter = { teams = { 3 } } })
+	annotator:Drop ({ kind = "no_pass", pos = { x = 2 }, radius = 100, filter = { players = true } })
+	local bot = Bot ("player", 3, true)
+	annotator:Drop ({ kind = "no_pass", pos = { x = 4 }, radius = 100, filter = { entities = { bot } } })
+	local told = annotator:For (bot)
+	T.eq (told.closed [1],                                    true, "its team")
+	T.eq (told.closed [2],                                    true, "a player")
+	T.eq (told.closed [4],                                    true, "itself")
+	T.eq (annotator:For (Bot ("npc_x", 2, false)).closed [1], nil,  "another team")
+end)
+
+T.test ("a drop fires OnDropped and an expiry OnExpired, each with the annotation's name", function ()
+	local world = World ()
+	local annotator = world.env.nextbot2.world.Annotator ()
+	annotator:Drop ({ kind = "no_pass", pos = { x = 1 }, radius = 100, life = 5, name = "smoke" })
+	T.eq (world.fired [1] [1], "OnDropped", "dropped")
+	T.eq (world.fired [1] [2], "smoke",     "its name")
+	world.now = 4
+	annotator:Think ()
+	T.eq (#world.fired, 1, "not yet")
+	world.now = 5
+	annotator:Think ()
+	T.eq (world.fired [2] [1],                                "OnExpired", "expired")
+	T.eq (world.fired [2] [2],                                "smoke",     "its name")
+	T.eq (annotator:For (Bot ("npc_x", 2, false)).closed [1], nil,         "gone")
+end)
+
+T.test ("the map drops one at a named entity, every bot bound, and removes it by name", function ()
+	local world = World ()
+	local annotator = world.env.nextbot2.world.Annotator ()
+	world.named.lane_north = { GetPos = function () return { x = 20, y = 0, z = 0 } end }
+	annotator:AcceptInput ("Drop", nil, nil, "avoid_pass lane_north 200 30")
+	local told = annotator:For (Bot ("npc_x", 2, false))
+	T.eq (told.factors [20], 8, "at the entity, avoid's default")
+	T.eq (told.factors [21], 8, "its radius")
+	annotator:AcceptInput ("Remove", nil, nil, "lane_north")
+	T.eq (annotator:For (Bot ("npc_x", 2, false)).factors [20], nil, "removed by its target's name")
+	annotator:AcceptInput ("Drop",      nil, nil, "no_pass lane_north 100")
+	annotator:AcceptInput ("RemoveAll", nil, nil, "")
+	T.eq (annotator:For (Bot ("npc_x", 2, false)).closed [20], nil, "all removed")
+end)
+
+T.test ("a map's Drop naming no entity, or not one, drops nothing and says so", function ()
+	local world = World ()
+	local annotator = world.env.nextbot2.world.Annotator ()
+	local said
+	world.env.ErrorNoHalt = function (text) said = text end
+	annotator:AcceptInput ("Drop", nil, nil, "no_pass nowhere 100")
+	T.eq (annotator.set:Count (), 0, "nothing dropped")
+	assert (said and said:find ("nowhere", 1, true), tostring (said))
+	said = nil
+	world.named.here = { GetPos = function () return { x = 1 } end }
+	annotator:AcceptInput ("Drop", nil, nil, "maybe_pass here 100")
+	T.eq (annotator.set:Count (), 0, "nothing dropped")
+	assert (said and said:find ("annotation", 1, true), tostring (said))
+end)
+
+T.test ("after a cleanup, a made annotator is made again", function ()
+	local world = World ()
+	local first = world.env.nextbot2.world.Annotator ()
+	first:Remove ()
+	world.hooks.PostCleanupMap ()
+	local again = world.env.nextbot2.world.Annotator ()
+	T.eq (again ~= first, true, "a new one")
+	T.eq (#world.made,    2,    "made again")
+end)
+
+T.finish ()

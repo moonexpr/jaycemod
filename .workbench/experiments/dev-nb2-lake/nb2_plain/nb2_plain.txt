@@ -1,0 +1,7 @@
+"nb2_plain"
+{
+	"base"		"base"
+	"title"		"NextBot2, plain"
+	"maps"		"^dev_nb2_"
+	"menusystem"	"0"
+}

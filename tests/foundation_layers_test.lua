@@ -1,4 +1,4 @@
--- foundation/, includes/, nextbot2/, nextsoldier/ and wartactics/ layers
+-- foundation/, includes/, nextbot2/, navgenplus/, nextsoldier/ and wartactics/ layers
 -- (docs/research/foundation-admission-rule.md): every module is in one of
 -- six categories, ranked bottom-up, or is pending a move out of
 -- foundation. A category may require only itself and the categories below
@@ -15,6 +15,7 @@ local RANK =
 	formalisms = 2,
 	gameplay = 3,
 	nextbot2 = 4,
+	navgenplus = 4,
 	nextsoldier = 5,
 	wartactics = 5,
 	bridge = 6
@@ -201,8 +202,8 @@ local NEXTBOT2 =
 	["host"]                       = "nextbot2",
 	["world"]                      = "nextbot2",
 	["world/doors"]                = "nextbot2",
+	["world/annotations"]          = "nextbot2",
 	["world/portal"]               = "nextbot2",
-	["world/nav_stairs"]           = "nextbot2",
 	["player"]                     = "nextbot2",
 	["player/base_nextbot_player"] = "nextbot2",
 	["player/commands"]            = "nextbot2",
@@ -233,12 +234,26 @@ local NEXTBOT2 =
 	["debug/trace"]                = "nextbot2",
 	["debug/wire"]                 = "nextbot2",
 	["extensions/nav_area"]        = "nextbot2",
-	["extensions/nav_gaps"]        = "nextbot2",
 	["extensions/nav_ladder"]      = "nextbot2",
 	["extensions/navmesh"]         = "nextbot2",
 	["extensions/path"]            = "nextbot2",
 	["extensions/pursuit"]         = "nextbot2",
 	["locomotion/path_delegate"]   = "nextbot2"
+}
+
+-- navgenplus/'s modules: NavGen+, the nav mesh's generation improved, its own addon on
+-- foundation alone, beside NextBot2: neither reads the other (addons/navgenplus).
+local NAVGENPLUS =
+{
+	["host"]      = "navgenplus",
+	["gaps"]      = "navgenplus",
+	["stairs"]    = "navgenplus",
+	["clearance"] = "navgenplus",
+	["corners"]   = "navgenplus",
+	["notches"]   = "navgenplus",
+	["holes"]     = "navgenplus",
+	["merge"]     = "navgenplus",
+	["mesh"]      = "navgenplus"
 }
 
 -- wartactics/'s modules: the AI war's tactics engine, the strategy its
@@ -293,6 +308,7 @@ local TREES =
 	{ dir = FOUNDATION, prefix = FOUNDATION_PREFIX, category = CATEGORY, pending = PENDING },
 	{ dir = T.ROOT .. "includes/", prefix = "^games%.", category = GAMES, pending = {} },
 	{ dir = T.File ("nextbot2/"), prefix = "^nextbot2%.", category = NEXTBOT2, pending = {} },
+	{ dir = T.File ("navgenplus/"), prefix = "^navgenplus%.", category = NAVGENPLUS, pending = {} },
 	{ dir = T.File ("nextsoldier/"), prefix = "^nextsoldier%.", category = NEXTSOLDIER, pending = {} },
 	{ dir = T.File ("wartactics/"), prefix = "^wartactics%.", category = WARTACTICS, pending = {} }
 }
@@ -372,8 +388,14 @@ end)
 
 -- NextSoldier and the tactics engine are siblings, on what is below them and
 -- reading nothing of each other; only the bridge knows both.
-T.test ("nextsoldier and wartactics read nothing of each other", function ()
-	local APART = { nextsoldier = { "^wartactics%." }, wartactics = { "^nextsoldier%.", "^nextbot2%." } }
+T.test ("nextsoldier and wartactics read nothing of each other, nor nextbot2 and navgenplus", function ()
+	local APART =
+	{
+		nextsoldier = { "^wartactics%.", "^navgenplus%." },
+		wartactics = { "^nextsoldier%.", "^nextbot2%." },
+		nextbot2 = { "^navgenplus%." },
+		navgenplus = { "^nextbot2%.", "^nextsoldier%.", "^wartactics%." }
+	}
 	for _, tree in ipairs (TREES) do
 		for module, category in pairs (tree.category) do
 			for _, other in ipairs (APART [category] or {}) do

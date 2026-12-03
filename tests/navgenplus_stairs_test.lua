@@ -1,9 +1,9 @@
--- nextbot2.world.nav_stairs: a map's slanted player clips read as stairs, and
+-- navgenplus.stairs: a map's slanted player clips read as stairs, and
 -- the ramp that replaces what the nav generator left of one. The fixture is
 -- cp_5gorge's staircase: treads of 16 by 16 under a 45 degree clip, on which the
 -- generator's 25-unit samples leave fragments and a gap.
 local T = dofile ("tests/harness.lua")
-local NavStairs = nextbot2.world.nav_stairs
+local NavStairs = navgenplus.stairs
 
 local ROOT2 = math.sqrt (2) / 2
 local CLIP = NavStairs.PLAYER_CLIP

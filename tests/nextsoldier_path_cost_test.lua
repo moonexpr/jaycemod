@@ -60,7 +60,7 @@ local function Clearance (areaFits, linkFits)
 	return clearance
 end
 
--- The laid sprint jumps as nav_gaps' SprintLinks keeps them: links [from] [to] = true, from
+-- The laid sprint jumps as navmesh.GetSprintLinks keeps them: links [from] [to] = true, from
 -- "from>to" keys.
 local function Sprints (laid)
 	local links = {}
@@ -113,6 +113,17 @@ T.test ("a rise past the jump or a drop past death is refused", function ()
 	Same ("too deep", Spec (), D, B, nil, nil, -1)
 end)
 
+T.test ("a rise past the jump onto a top the spec passes beside costs the way round it", function ()
+	-- spec.passBeside [id]: an obstacle's top the walker goes round, not over, and the way
+	-- round's length past the link's
+	Same ("passed beside",                  Spec ({ passBeside = { [3] = 30 } }), C, B, nil, nil, 130)
+	Same ("another top named",              Spec ({ passBeside = { [9] = 30 } }), C, B, nil, nil, -1)
+	Same ("a deadly drop is no top",        Spec ({ passBeside = { [4] = 30 } }), D, B, nil, nil, -1)
+	Same ("a walkable rise costs no more",  Spec ({ passBeside = { [1] = 30 } }), A, B, nil, nil, 150)
+	Same ("the class's extra added too",    Spec ({ passBeside = { [3] = 30 }, extra = function () return 5 end }), C, B, nil, nil, 135)
+	Same ("the hull's refusal still holds", Spec ({ passBeside = { [3] = 30 }, clearance = Clearance ({ [3] = false }, {}) }), C, B, nil, nil, -1)
+end)
+
 T.test ("a route past the bound is refused", function ()
 	Same ("past",  Spec ({ bound = 40 }), A, B, nil, nil, -1)
 	Same ("at it", Spec ({ bound = 50 }), A, B, nil, nil, 150)
@@ -153,6 +164,30 @@ T.test ("the class adds to a move, or refuses it below 0", function ()
 	Same ("adds",    Spec ({ extra = function () return 25 end }),  A, B, nil, nil, 175)
 	Same ("refuses", Spec ({ extra = function () return -1 end }),  A, B, nil, nil, -1)
 	Same ("nothing", Spec ({ extra = function () return nil end }), A, B, nil, nil, 150)
+end)
+
+T.test ("the annotations close an area, or scale a step into it, the class's extra too", function ()
+	local function Annotated (closed, factors, fields)
+		local spec = Spec (fields)
+		spec.annotations = { closed = closed, factors = factors }
+		return spec
+	end
+	Same ("closed",                             Annotated ({ [1] = true }, {}), A, B, nil, nil, -1)
+	Same ("avoided: twice",                     Annotated ({}, { [1] = 2 }), A, B, nil, nil, 250)
+	Same ("preferred: half",                    Annotated ({}, { [1] = 0.5 }), A, B, nil, nil, 100)
+	Same ("the extra scaled too",               Annotated ({}, { [1] = 2 }, { extra = function () return 25 end }), A, B, nil, nil, 300)
+	Same ("another area's factor",              Annotated ({ [9] = true }, { [9] = 4 }), A, B, nil, nil, 150)
+	Same ("the first area still costs nothing", Annotated ({ [1] = true }, {}), A, nil, nil, nil, 0)
+end)
+
+T.test ("annotations are the base rule's: a spec whose strategy prices its own is refused", function ()
+	local spec = Spec ({ cost = function () return 1 end, annotations = { closed = {}, factors = {} } })
+	local ok, why = pcall (Native.New, spec)
+	T.eq (ok,                                                       false, "the native")
+	T.eq (tostring (why):find ("spec.annotations", 1, true) ~= nil, true,  tostring (why))
+	ok, why = pcall (Locomotion.PricedInLua, spec)
+	T.eq (ok,                                                       false, "its twin")
+	T.eq (tostring (why):find ("spec.annotations", 1, true) ~= nil, true,  tostring (why))
 end)
 
 T.test ("the native asks no Lua for a clearance already known", function ()
@@ -214,6 +249,8 @@ T.test ("a spec it cannot price is refused, naming the field", function ()
 	T.eq (tostring (why):find ("spec.cost is a function", 1, true) ~= nil, true, tostring (why))
 	ok, why = pcall (Native.New, Spec ({ bound = "far" }))
 	T.eq (tostring (why):find ("spec.bound is a number", 1, true) ~= nil, true, tostring (why))
+	ok, why = pcall (Native.New, Spec ({ passBeside = 30 }))
+	T.eq (tostring (why):find ("spec.passBeside is a table", 1, true) ~= nil, true, tostring (why))
 end)
 
 T.finish ()

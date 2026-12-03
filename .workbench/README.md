@@ -41,7 +41,7 @@
 | `bin/tf2_server_content.py` | Extract the TF2 models a dedicated GMod server needs, for the in-game harness. |
 | `bin/vendor_source_sdk.sh` | Copies the Source SDK 2013 files foundation's crate builds against from a local clone |
 
-## Experiments (11)
+## Experiments (13)
 
 Each folder holds its scripts, a README and its results (`results/`, ignored by git).
 
@@ -49,6 +49,7 @@ Each folder holds its scripts, a README and its results (`results/`, ignored by 
 |---|---|---|
 | `experiments/aiwar-bench/` | what does a change cost or gain the AI war, measured on the same fight: native foundation against the Lua twins, NPC soldiers against bot players, before against after, and how much the soldiers actually fight. | open |
 | `experiments/dev-3house/` | do squads carry out room operations (muster, stage, assault, clear, evacuate) on a small known map, a stage at a time, and how do armed assaults on a held building go? | open |
+| `experiments/dev-nb2-lake/` | does NextBot2 walk what TF2's bots walk: sprint jumps, tight corners, ladders from non-standing states (crouched, jumping, swimming), swimming, and an obstacle its nav mesh does not know, crouch-jumped? | ? |
 | `experiments/devtools-audit/` | what lives in `.workbench/bin` and `.claude`, how the harness came to be this way, and whether it earns its keep. The answer is the report of 2026-11-13 (`.workbench/artifacts/devtools-report-2026-11-13.pdf`; a copy in iCloud), whose Section 10 the cleanup follows. | answered; kept until the cleanup it ordered is done, then deleted |
 | `experiments/dustbowl-stage2/` | on cp_dustbowl's second stage, does BLU take its second point on its own? | open; likely answered, so close it when you agree |
 | `experiments/foundation-bench/` | are the foundation modules the hand-rolled-code epic (#12) built faster than the code they replaced, as Lua twins and as native twins? | open |
@@ -58,3 +59,4 @@ Each folder holds its scripts, a README and its results (`results/`, ignored by 
 | `experiments/ns-bench/` | where do soldiers fail to walk on real geometry? | open |
 | `experiments/routes/` | what do the server's route searches cost, and do they answer the same when told the blockers and spawn rooms as data up front instead of asking Lua rules area by area? | open, but `record_routes |
 | `experiments/stranding-ab/` | how often do the AI war's soldiers get stuck, one checkout's gamemode against another's? | open |
+| `experiments/vbsp-build/` | can a dev map be compiled with no Hammer, no Steam login and no Windows machine: Valve's vbsp built from the public Source SDK 2013 on Linux and run under Wine? | answered, yes |

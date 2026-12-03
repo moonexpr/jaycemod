@@ -1,4 +1,4 @@
--- Nav gaps (nextbot2.world.nav_gaps): GMod's generator leaves seams between
+-- Nav gaps (navgenplus.gaps): GMod's generator leaves seams between
 -- areas at the same height (a crack a player walks over, often covered by a
 -- clip brush), so routes cannot cross them: arena_well's point was one-way
 -- out. Candidates are the pairs of areas a narrow seam apart, side by side
@@ -6,7 +6,7 @@
 -- each comes with where to cross, from just inside one to just inside the
 -- other, for the server to sweep a walker across before it links them.
 local T = dofile ("tests/harness.lua")
-local Gaps = nextbot2.world.nav_gaps
+local Gaps = navgenplus.gaps
 
 -- An area from its extent, flat at z.
 local function Area (id, x0, y0, x1, y1, z)
@@ -200,6 +200,59 @@ T.test ("across a strip between the areas, a crossing runs on INSIDE into the ar
 	-- touching: as before, INSIDE past the shared edge
 	_, finish = Gaps.CrossingLine (Pt (0, 0), Pt (200, 200), 1, Pt (200, 0), Pt (400, 200), 0)
 	T.eq (finish.x, 200 + Gaps.INSIDE, "past the shared edge")
+end)
+
+-- Sprint jumps measured at the ledges. The generator's areas stop up to a sample short of a
+-- ledge, wherever its grid fell (dev_nb2_lake's case_sprint: a gap of 160 laid as 191, past a
+-- 220 run's reach, after a change to the map far from it): a take-off and landing inside the
+-- areas' edges measure the areas, not the gap. reach(point, direction) says how far the floor
+-- goes on at the point's level that way, and each is moved out to its ledge.
+local SPRINT = { run = 220, height = 56, gravity = 600, drop = 200 }
+
+-- A walkway's two ends, a gap of 160 between their ledges at x 100 and 260, the areas short of
+-- them; the floor's reach from a point toward the gap.
+local function Walkway ()
+	local a, b = Area (1, 0, 0, 89, 100, 128), Area (2, 272, 0, 400, 100, 128)
+	local function reach (p, dir)
+		if dir.x > 0 then return math.max (0, 100 - p.x) end
+		return math.max (0, p.x - 260)
+	end
+	return { a, b }, reach
+end
+
+local function Jump (list, a, b)
+	for _, c in ipairs (list) do
+		if c.a == a and c.b == b then return c end
+	end
+end
+
+T.test ("a sprint jump takes off and lands at the ledges the floor reaches, not the areas' edges", function ()
+	local areas, reach = Walkway ()
+	local c = Jump (Gaps.SprintCandidates (areas, Flat (areas), Never, SPRINT, reach), 1, 2)
+	T.eq (c ~= nil, true,                    "the gap of 160 is jumped")
+	T.eq (c.from.x, 100 - Gaps.LEDGE_MARGIN, "off the ledge")
+	T.eq (c.to.x,   260 + Gaps.LEDGE_MARGIN, "onto the far ledge")
+	T.eq (c.from.z, 128)
+	T.eq (c.to.z,   128)
+end)
+
+T.test ("measured at the areas, the same gap is past the run: the ledges decide it", function ()
+	local areas = Walkway ()
+	T.eq (Jump (Gaps.SprintCandidates (areas, Flat (areas), Never, SPRINT), 1, 2), nil)
+end)
+
+T.test ("floor reaching most of the way across leaves the take-off and landing where they were", function ()
+	-- uncovered floor, not a gap: no jump made shorter than a seam
+	local areas = Walkway ()
+	local function reach (p, dir)
+		if dir.x > 0 then return math.max (0, 250 - p.x) end
+		return math.max (0, p.x - 260)
+	end
+	local fast = { run = 400, height = 56, gravity = 600, drop = 200 }
+	local c = Jump (Gaps.SprintCandidates (areas, Flat (areas), Never, fast, reach), 1, 2)
+	T.eq (c ~= nil, true)
+	T.eq (c.from.x, 89 - Gaps.INSIDE)
+	T.eq (c.to.x,   272 + Gaps.INSIDE)
 end)
 
 T.finish ()

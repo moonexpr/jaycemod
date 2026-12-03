@@ -1,5 +1,5 @@
 local T = dofile ("tests/harness.lua")
-local Clearance = T.require ("includes.nav_clearance")
+local Clearance = navgenplus.clearance
 
 local Vec = {}
 Vec.__index = Vec
@@ -62,7 +62,7 @@ T.test ("nav clearance sweeps an opening with the supplied agent hull", function
 		-- a sole dropped to the floor finds it clear
 		if data.endpos.z < data.start.z then return { Hit = false, StartSolid = false } end
 		heights [#heights + 1] = data.start.z
-		T.eq (data.mins.z, nextbot2.world.nav_gaps.STEP_HEIGHT)
+		T.eq (data.mins.z, navgenplus.gaps.STEP_HEIGHT)
 		T.eq (data.maxs.z, 72)
 		return { Hit = data.mins.x < -15, StartSolid = false }
 	end
@@ -74,7 +74,7 @@ T.test ("nav clearance sweeps an opening with the supplied agent hull", function
 end)
 
 T.test ("an opening on a stair is swept a step up too, with room for the head", function ()
-	local STEP = nextbot2.world.nav_gaps.STEP_HEIGHT
+	local STEP = navgenplus.gaps.STEP_HEIGHT
 	local lines = { { start = V (0, 0, 0), finish = V (100, 0, 0) } }
 	local mins, maxs = V (-24, -24, 0), V (24, 24, 82)
 	T.eq (Clearance.FitsLines (lines, mins, maxs, 7, Room (STEP + 8, 1000), V), true, "over the next steps")
@@ -93,7 +93,7 @@ T.test ("nav clearance accepts an ordinary entity and checks its collision hull"
 	T.eq (#calls,           1)
 	T.eq (calls [1].mask,   7)
 	T.eq (calls [1].mins.x, -10)
-	T.eq (calls [1].mins.z, nextbot2.world.nav_gaps.STEP_HEIGHT)
+	T.eq (calls [1].mins.z, navgenplus.gaps.STEP_HEIGHT)
 	T.eq (calls [1].maxs.y, 8)
 	T.eq (calls [1].maxs.z, 64)
 	local world = { IsWorld = function () return true end }
@@ -238,7 +238,7 @@ end)
 -- A stair's next steps stand within a wide hull's reach of a point on it or at
 -- its foot; the body rides up on them, its feet and head a step higher.
 do
-	local STEP = nextbot2.world.nav_gaps.STEP_HEIGHT
+	local STEP = navgenplus.gaps.STEP_HEIGHT
 	local TF2_MINS, TF2_MAXS = V (-24, -24, 0), V (24, 24, 82)
 
 	-- Two areas a link joins, side by side.
@@ -364,7 +364,7 @@ do
 	local SOLDIER = { x = 24, y = 24, z = 82 }
 
 	T.test ("a body stops at what rises more than a step ahead of it", function ()
-		local STEP = nextbot2.world.nav_gaps.STEP_HEIGHT
+		local STEP = navgenplus.gaps.STEP_HEIGHT
 		local crate = 2 * STEP + 8
 		local clearance = NewClearance (Body (SOLDIER), CrateFloor (112, crate))
 		local from, to = Linked ()
@@ -373,7 +373,7 @@ do
 	end)
 
 	T.test ("a body steps up what rises no more than a step ahead of it", function ()
-		local STEP = nextbot2.world.nav_gaps.STEP_HEIGHT
+		local STEP = navgenplus.gaps.STEP_HEIGHT
 		local clearance = NewClearance (Body (SOLDIER), CrateFloor (112, STEP))
 		T.eq (clearance:Link (Linked ()), true)
 	end)

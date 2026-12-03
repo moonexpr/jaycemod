@@ -38,6 +38,7 @@ for i = #T.MODULE_DIRS, 1, -1 do package.path = T.MODULE_DIRS [i] .. "?.lua;" ..
 T.ADDON_TREES =
 {
 	foundation  = "addons/foundation/lua/",
+	navgenplus  = "addons/navgenplus/lua/",
 	nextbot2    = "addons/nextsoldier/lua/",
 	nextsoldier = "addons/nextsoldier/lua/",
 	wartactics  = "addons/wartactics/lua/"
@@ -117,9 +118,9 @@ local function ReadFile (path)
 	return text
 end
 
--- The index and init files shared_loader.lua runs, in its order. NextBot2's and
--- NextSoldier's load themselves: T.NEXTBOT2_INIT and T.NEXTSOLDIER_INIT, whose Load lines
--- name their files.
+-- The index and init files shared_loader.lua runs, in its order. NextBot2's,
+-- NextSoldier's and NavGen+'s load themselves: T.NEXTBOT2_INIT, T.NEXTSOLDIER_INIT and
+-- T.NAVGENPLUS_INIT, whose Load lines name their files.
 function T.Indexes ()
 	local paths = {}
 	for path in ReadFile (T.ROOT .. "shared_loader.lua"):gmatch ('Index%s*%(%s*"([%w_/.]+)"%s*%)') do
@@ -129,6 +130,7 @@ function T.Indexes ()
 end
 T.NEXTBOT2_INIT = "nextbot2/sh_init.lua"
 T.NEXTSOLDIER_INIT = "nextsoldier/sh_init.lua"
+T.NAVGENPLUS_INIT = "navgenplus/sh_init.lua"
 
 -- Every published module: T.Published.global[module name] -> its global
 -- ("math.geometry", or "transaction" at foundation's root), and
@@ -146,7 +148,7 @@ for _, path in ipairs (T.Indexes ()) do
 	for var, key, module in text:gmatch ('Twin%s*%(%s*([%w_]+)%s*,%s*"([%w_]+)"%s*,%s*require%s*%(%s*"([%w_.]+)"%s*%)%s*%)') do Publish (var, key, module) end
 	for var, key, module in text:gmatch ('Defer%s*%(%s*([%w_]+)%s*,%s*"([%w_]+)"%s*,%s*"([%w_.]+)"%s*%)') do Publish (var, key, module) end
 end
-for _, init in ipairs ({ T.NEXTBOT2_INIT, T.NEXTSOLDIER_INIT }) do
+for _, init in ipairs ({ T.NEXTBOT2_INIT, T.NEXTSOLDIER_INIT, T.NAVGENPLUS_INIT }) do
 	for path in ReadFile (T.File (init)):gmatch ('Load%s*%(%s*"([%w_/.]+)%.lua"%s*%)') do
 		local module = path:gsub ("/", ".")
 		T.Published.global [module], T.Published.module [module] = module, module
@@ -270,10 +272,10 @@ do
 		setfenv (chunk, env) ()
 	end
 	for _, path in ipairs (T.Indexes ()) do
-		-- where shared_loader.lua includes NextBot2 and NextSoldier: after games, before the
-		-- tactics engine
+		-- where shared_loader.lua includes NextBot2, NextSoldier and NavGen+: after games,
+		-- before the tactics engine
 		if path == "wartactics/sh_init.lua" then
-			for _, file in ipairs ({ T.NEXTBOT2_INIT, T.NEXTSOLDIER_INIT }) do
+			for _, file in ipairs ({ T.NEXTBOT2_INIT, T.NEXTSOLDIER_INIT, T.NAVGENPLUS_INIT }) do
 				local init = assert (loadfile (T.File (file)))
 				setfenv (init, setmetatable (
 					{

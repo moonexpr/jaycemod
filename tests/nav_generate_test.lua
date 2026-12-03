@@ -1,4 +1,4 @@
--- mp_nav_generate (sv_nav.lua): an admin, or the server console,
+-- mp_nav_generate (sv_nav.lua, WetSands' host for NavGen+'s navgenplus.mesh): an admin, or the server console,
 -- builds the map's navigation mesh. GMod's generator walks out from seeds,
 -- and TF2 maps spawn players at info_player_teamspawn, which it does not
 -- seed from: every spawn point and control point is a seed. It walks only
@@ -82,7 +82,7 @@ Vec.__add = function (a, b) return V (a.x + b.x, a.y + b.y, a.z + b.z) end
 Vec.__sub = function (a, b) return V (a.x - b.x, a.y - b.y, a.z - b.z) end
 Vec.__div = function (a, n) return V (a.x / n, a.y / n, a.z / n) end
 
-local GENERATE_POLL = "ws_nav_generate"
+local GENERATE_POLL = "navgenplus_generate"
 
 local function load (t)
 	local s = { commands = {}, seeds = {}, timers = {}, delays = {}, cleaned = 0, now = 0, hooks = {}, sweeps = {}, ran = {} }
@@ -98,12 +98,14 @@ local function load (t)
 	s.convars =
 	{
 		sv_gameplay_enabled = t.gameplay and "1" or "0",
-		sv_gameplay_disable_sandbox = t.noSandbox and "1" or "0"
+		sv_gameplay_disable_sandbox = t.noSandbox and "1" or "0",
+		sv_gravity = "800"
 	}
 	for name, value in pairs (t.limits or {}) do s.convars [name] = value end
 	s.requests, s.sent, s.created = {}, {}, {}
 	s.ramps, s.stairAreas = {}, t.stairAreas
 	s.stages = {}
+	s.sprints = {}
 	s.locks = {}
 	s.ws =
 	{
@@ -139,6 +141,7 @@ local function load (t)
 				return
 				{
 					GetBool = function () return s.convars [name] ~= "0" end,
+					GetFloat = function () return tonumber (s.convars [name]) end,
 					GetString = function () return s.convars [name] end,
 					SetString = function (_, v) s.convars [name] = v end
 				}
@@ -220,7 +223,15 @@ local function load (t)
 				IsGenerating = function () return s.nav.generating end,
 				IsLoaded = function () return s.nav.areas > 0 end,
 				GetNavAreaCount = function () return s.nav.areas end,
-				GetAllNavAreas = function () return s.navAreas end
+				GetAllNavAreas = function () return s.navAreas end,
+				-- NextBot2's registry of the sprint jumps laid (its navmesh extension)
+				LaySprintJump = function (jump) s.sprints [#s.sprints + 1] = jump end,
+				GetSprintJump = function (a, b)
+					for _, jump in ipairs (s.sprints) do
+						if jump.a == a and jump.b == b then return jump end
+					end
+				end,
+				ClearSprintJumps = function () s.sprints = {} end
 			},
 			hook =
 			{
@@ -233,7 +244,10 @@ local function load (t)
 						return fn (...)
 					end
 				end,
-				Run = function (event) s.ran [#s.ran + 1] = event end
+				Run = function (event, ...)
+					s.ran [#s.ran + 1] = event
+					if s.hooks [event] then return s.hooks [event] (...) end
+				end
 			},
 			util =
 			{
@@ -264,11 +278,19 @@ local function load (t)
 				GetMap = function () return "cp_steel" end,
 				CleanUpMap = function () s.cleaned = s.cleaned + 1 s.lifecycle [#s.lifecycle + 1] = "cleanup" end
 			},
+			-- the mesh smoothed for this nav file already (navgenplus.mesh's Smooth)
+			file =
+			{
+				Read = function () return "1" end, Time = function () return 1 end,
+				Write = function () end, CreateDir = function () end
+			},
 			CurTime = function () return s.now end,
 			Vector = V,
 			IsValid = function (p) return p ~= nil end,
 			print = function (...) s.printed [#s.printed + 1] = table.concat ({ ... }, " ") end
 		}, { __index = _G })
+	-- NavGen+'s pipeline, then WetSands' host for it
+	setfenv (assert (loadfile (T.ADDON_TREES.navgenplus .. "navgenplus/mesh.lua")), env) ()
 	setfenv (assert (loadfile ("addons/sandcastle/gamemodes/wetsands/gamemode/sv_nav.lua")), env) ()
 	-- one poll of its timer, a second on, the doors moving meanwhile
 	function s.Poll ()
@@ -593,10 +615,10 @@ T.test ("mp_nav_ladders builds the ladders again over the mesh, with no generati
 		}
 	)
 	s.commands.mp_nav_ladders (nil)
-	T.eq (old.removed,                 true, "the old ladder goes")
-	T.eq (#s.ladders,                  0,    "a ladder removed does not go at once, so its areas still hold it now")
-	T.eq (s.delays.ws_nav_ladders > 0, true, "a timer of 0 runs before the removal, and would save the old beside the new")
-	s.timers.ws_nav_ladders ()
+	T.eq (old.removed,                     true, "the old ladder goes")
+	T.eq (#s.ladders,                      0,    "a ladder removed does not go at once, so its areas still hold it now")
+	T.eq (s.delays.navgenplus_ladders > 0, true, "a timer of 0 runs before the removal, and would save the old beside the new")
+	s.timers.navgenplus_ladders ()
 	T.eq (#s.ladders,            1)
 	T.eq (s.ladders [1].removed, nil)
 	T.eq (table.concat (s.lifecycle, ","), "ladder,save", "saved; the map is not reset")
@@ -608,12 +630,12 @@ T.test ("mp_nav_ladders refuses a player who is not an admin, and a mesh being g
 	local s = load ({ entities = SPAWNS, areas = 20, mapEntities = { PlainLadder ("plain") } })
 	local ply = Player (false)
 	s.commands.mp_nav_ladders (ply)
-	T.eq (s.timers.ws_nav_ladders, nil)
+	T.eq (s.timers.navgenplus_ladders, nil)
 	T.eq (ply.said [1] ~= nil, true, "told why")
 	s.commands.mp_nav_generate (nil)
 	local admin = Player (true)
 	s.commands.mp_nav_ladders (admin)
-	T.eq (s.timers.ws_nav_ladders, nil)
+	T.eq (s.timers.navgenplus_ladders, nil)
 	T.eq (admin.said [1]:find ("under way") ~= nil, true, admin.said [1] or "")
 end)
 
@@ -804,7 +826,7 @@ T.test ("a mesh is usable once it has areas", function ()
 	T.eq (load ({ areas = 12 }).ws.NavMeshUsable (), true)
 end)
 
--- Seams (nextbot2.world.nav_gaps) -------------------------------------------------------
+-- Seams (navgenplus.gaps) -----------------------------------------------------------
 
 -- A flat nav area over x0..x1, y0..y1 at height z.
 local function NavArea (id, x0, y0, x1, y1, z)
@@ -820,7 +842,7 @@ end
 
 -- Runs the seam sweep's timer until it is done.
 local function Sweep (s)
-	while s.timers.ws_nav_gaps do s.timers.ws_nav_gaps () end
+	while s.timers.navgenplus_gaps do s.timers.navgenplus_gaps () end
 end
 
 local function TwoAcrossASeam ()
@@ -833,7 +855,7 @@ local function ClippedStair ()
 	local ROOT2 = math.sqrt (2) / 2
 	return
 	{
-		contents = nextbot2.world.nav_stairs.PLAYER_CLIP,
+		contents = navgenplus.stairs.PLAYER_CLIP,
 		sides =
 		{
 			Side (1, 0, 0, 100), Side (-1, 0, 0, 0), Side (0, 1, 0, 1000), Side (0, -1, 0, -800),
@@ -861,22 +883,22 @@ T.test ("a broken flight is laid as a ramp, saved once its fragments are gone, t
 	}
 	local s = load ({ areas = 3, navAreas = {}, brushes = { ClippedStair () }, stairAreas = areas })
 	s.hooks.InitPostEntity ()
-	s.timers.ws_nav_gaps ()
+	s.timers.navgenplus_gaps ()
 	T.eq (table.concat (s.lifecycle, ","),                                 "ramp", "not saved in the tick an area is removed, which lingers until the next")
 	T.eq (table.concat (log, ","),                                         "remove 2", "the fragment")
 	T.eq (s.ramps [1].attributes,                                          4096, "marked as stairs")
 	T.eq (s.ramps [1].links [areas [1]] and s.ramps [1].links [areas [3]], true, "joined to the floor and the landing")
 	T.eq (areas [1].links [s.ramps [1]] and areas [3].links [s.ramps [1]], true, "both ways")
-	T.eq (s.timers.ws_nav_gaps,                                            nil, "the seams wait for the save")
+	T.eq (s.timers.navgenplus_gaps,                                        nil, "the seams wait for the save")
 	s.nextTick ()
 	T.eq (table.concat (s.lifecycle, ","), "ramp,save")
-	T.eq (s.timers.ws_nav_gaps ~= nil, true, "then the seams")
+	T.eq (s.timers.navgenplus_gaps ~= nil, true, "then the seams")
 end)
 
 T.test ("a flight's floors are looked for past the clip's ends, where the mesh's areas stop short", function ()
 	local s = load ({ areas = 2, navAreas = {}, brushes = { ClippedStair () }, stairAreas = {} })
 	s.hooks.InitPostEntity ()
-	s.timers.ws_nav_gaps ()
+	s.timers.navgenplus_gaps ()
 	T.eq (s.stairBox.mins.y < 800,                           true, "beyond the top")
 	T.eq (s.stairBox.maxs.y > 1000,                          true, "and beyond the foot")
 	T.eq (s.stairBox.mins.x < 0 and s.stairBox.maxs.x > 100, true, "and to either side")
@@ -885,10 +907,10 @@ end)
 T.test ("a map with no broken flight is not saved", function ()
 	local s = load ({ areas = 2, navAreas = {}, brushes = { ClippedStair () }, stairAreas = {} })
 	s.hooks.InitPostEntity ()
-	s.timers.ws_nav_gaps ()
+	s.timers.navgenplus_gaps ()
 	T.eq (table.concat (s.lifecycle, ","), "", "nothing laid, nothing saved")
 	T.eq (s.nextTick, nil)
-	T.eq (s.timers.ws_nav_gaps ~= nil, true, "the seams go on at once")
+	T.eq (s.timers.navgenplus_gaps ~= nil, true, "the seams go on at once")
 end)
 
 T.test ("once the map has loaded, a seam a walker crosses is linked both ways", function ()
@@ -896,16 +918,16 @@ T.test ("once the map has loaded, a seam a walker crosses is linked both ways", 
 	local s = load ({ areas = 2, navAreas = { a, b } })
 	s.hooks.InitPostEntity ()
 	Sweep (s)
-	T.eq (a:IsConnected (b),         true,          "one way")
-	T.eq (b:IsConnected (a),         true,          "and back")
-	T.eq (table.concat (s.ran, ","), "WSNavLinked", "routes planned before are told the mesh changed")
+	T.eq (a:IsConnected (b),         true,                           "one way")
+	T.eq (b:IsConnected (a),         true,                           "and back")
+	T.eq (table.concat (s.ran, ","), "NavGenPlusLinked,WSNavLinked", "routes planned before are told the mesh changed")
 end)
 
 T.test ("the mesh loads after the map's entities: the sweep waits for it", function ()
 	local a, b = TwoAcrossASeam ()
 	local s = load ({ areas = 0, navAreas = { a, b } })
 	s.hooks.InitPostEntity ()
-	s.timers.ws_nav_gaps ()
+	s.timers.navgenplus_gaps ()
 	T.eq (a:IsConnected (b), false, "no mesh yet")
 	s.nav.areas = 2
 	Sweep (s)
