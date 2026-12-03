@@ -80,8 +80,8 @@ function Candidates (areas, zAt, linked)
 	return found
 end
 
--- A link a walker crosses (a lane over it, ws/sv_nav.lua's
--- NavLinkCrossable): the line it walks along across the side of the area
+-- A link a walker crosses (a lane over it, navgenplus.mesh's
+-- LinkCrossable): the line it walks along across the side of the area
 -- it leaves (lo, hi: its extent) that the link is on (0 north, -y; 1 east,
 -- +x; 2 south, +y; 3 west, -x: GMod's sides), where the area it enters
 -- (otherLo, otherHi) borders that side, at the middle of their overlap (a
@@ -195,7 +195,7 @@ end
 -- time, a jump up not always one back down. limits = { run, height (its jump), gravity, drop
 -- (the fall it survives) }. Each { a, b (ids: from a into b), from, to (the take-off INSIDE
 -- a's edge, the landing INSIDE b's), flight }. A server sweeps a walker's hull along the arc
--- before it links them (navgenplus.generate), and lays each it links (Lay), so a walker reaching one
+-- before it links them (navgenplus.mesh), and lays each it links (navmesh.LaySprintJump), so a walker reaching one
 -- jumps it (base_nextbot2's sv_jumps).
 SPRINT_GAP_MAX = 320
 

@@ -9,7 +9,7 @@ local COMMANDS = ROOT .. "sv_nbdebug.lua"
 -- The soldier's base: base_nextsoldier on base_nextbot2, folder entities, read whole.
 local NEXTSOLDIER = { T.ADDON_TREES.nextsoldier .. "entities/base_nextbot2", T.ADDON_TREES.nextsoldier .. "entities/base_nextsoldier" }
 local WAR_SOLDIER = ROOT .. "sh_war_soldier.lua"
-local NAV_CLEARANCE = ROOT .. "includes/nav_clearance.lua"
+local NAV_CLEARANCE = T.ADDON_TREES.navgenplus .. "navgenplus/clearance.lua"
 local NAV = ROOT .. "sv_nav.lua"
 -- the path cost's Lua twin (base_nextbot2's locomotion model, PricedInLua), beside the native one
 local LOCOMOTION = T.ADDON_TREES.nextsoldier .. "entities/base_nextbot2/locomotion/sv_model.lua"

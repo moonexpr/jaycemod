@@ -1,0 +1,245 @@
+-- NavGen+'s pipeline on GMod's navmesh (navgenplus.mesh), against a fake host and fakes of
+-- navmesh, ents, hook, timer and util. GMod spawns func_simpleladder but its generator builds
+-- no nav ladder of it: NavGen+ builds each the mesh lacks once the mesh has loaded, and each
+-- after a generation, up the face its Open names (else the side away from its wall).
+local T = dofile ("tests/harness.lua")
+
+local Vec = {}
+Vec.__index = Vec
+local function V (x, y, z) return setmetatable ({ x = x, y = y, z = z }, Vec) end
+function Vec:DistToSqr (o)
+	local x, y, z = self.x - o.x, self.y - o.y, self.z - o.z
+	return x * x + y * y + z * z
+end
+Vec.__add = function (a, b) return V (a.x + b.x, a.y + b.y, a.z + b.z) end
+Vec.__sub = function (a, b) return V (a.x - b.x, a.y - b.y, a.z - b.z) end
+Vec.__div = function (a, n) return V (a.x / n, a.y / n, a.z / n) end
+
+-- A nav area standing at (x, y, z), 50 square, holding ladders.
+local function Area (id, x, y, z, ladders)
+	local a = { id = id, center = V (x, y, z), ladders = ladders or {}, links = {} }
+	function a:GetID () return self.id end
+	function a:GetCenter () return self.center end
+	function a:GetExtentInfo () return { lo = V (x - 25, y - 25, z), hi = V (x + 25, y + 25, z) } end
+	function a:GetZ () return z end
+	function a:GetClosestPointOnArea (p) return V (p.x, p.y, z) end
+	function a:GetLadders () return self.ladders end
+	function a:GetHidingSpots () return {} end
+	function a:IsConnected () return false end
+	function a:ConnectTo (other) self.links [other] = true end
+	return a
+end
+
+-- A func_simpleladder over (mins, maxs), its map id.
+local function SimpleLadder (mins, maxs, id)
+	local e = { class = "func_simpleladder" }
+	function e:GetClass () return self.class end
+	function e:WorldSpaceAABB () return mins, maxs end
+	function e:MapCreationID () return id end
+	return e
+end
+
+local FOOT, TOP = Area (1, 1700, 3150, 8), Area (2, 1700, 3215, 256)
+-- thin across y, climbed from -y: its face at y 3180
+local MINS, MAXS = V (1680, 3180, 8), V (1720, 3186, 256)
+
+local function load (t)
+	local s = { hooks = {}, timers = {}, ladders = {}, saved = 0, seeds = {}, told = {}, begun = {}, finished = {} }
+	s.areas = t.areas or { FOOT, TOP }
+	s.loaded = t.loaded ~= false
+	s.host =
+	{
+		Allowed = function () return true end,
+		Begin = function (ply, idle)
+			s.begun [#s.begun + 1] = idle
+			if t.refuse then return false, t.refuse end
+			return true, idle
+		end,
+		Finish = function (resume) s.finished [#s.finished + 1] = resume end,
+		Progress = function () end,
+		MapFile = function () return { ENTITIES = t.mapEntities or {}, BRUSHES = {} } end,
+		Masks = function () return { solid = 1, brushes = 2 } end,
+		Body = function () return { hullMin = V (-24, -24, 0), hullMax = V (24, 24, 72), jump = 72 } end,
+		IsFloor = function () return false end
+	}
+	local env = setmetatable (
+		{
+			Vector = V,
+			IsValid = function (x) return x ~= nil end,
+			CurTime = function () return 0 end,
+			GetConVar = function () return { GetFloat = function () return 800 end } end,
+			print = function () end,
+			MASK_NPCSOLID_BRUSHONLY = 4, NAV_MESH_STAIRS = 4096,
+			cleanup = { GetTable = function () return {} end },
+			game = { GetMap = function () return "dev_nb2_lake" end, CleanUpMap = function () end },
+			ents =
+			{
+				FindByClass = function (class)
+					local found = {}
+					for _, e in ipairs (t.entities or {}) do if e.class == class then found [#found + 1] = e end end
+					return found
+				end
+			},
+			hook =
+			{
+				Add = function (event, _, fn) s.hooks [event] = fn end,
+				Run = function () end
+			},
+			timer =
+			{
+				Create = function (name, _, _, fn) s.timers [name] = fn end,
+				Remove = function (name) s.timers [name] = nil end,
+				Simple = function (_, fn) fn () end
+			},
+			util =
+			{
+				TraceLine = function (tr)
+					return { Hit = t.wall ~= nil and t.wall (tr.start), StartSolid = false, HitPos = tr.endpos }
+				end,
+				TraceHull = function () return { Hit = false, StartSolid = false } end
+			},
+			navmesh =
+			{
+				IsLoaded = function () return s.loaded end,
+				IsGenerating = function () return s.generating == true end,
+				BeginGeneration = function () s.generating = true end,
+				GetNavAreaCount = function () return s.loaded and #s.areas or 0 end,
+				GetAllNavAreas = function () return s.areas end,
+				AddWalkableSeed = function (pos) s.seeds [#s.seeds + 1] = pos end,
+				FindInBox = function () return {} end,
+				ClearSprintJumps = function () end,
+				GetSprintJump = function () end,
+				Save = function () s.saved = s.saved + 1 end,
+				GetNearestNavArea = function (pos, _, reach)
+					local best, distance
+					for _, area in ipairs (s.areas) do
+						local d = area:GetClosestPointOnArea (pos):DistToSqr (pos)
+						if not distance or d < distance then best, distance = area, d end
+					end
+					return distance and distance <= reach * reach and best or nil
+				end,
+				CreateNavLadder = function (top, bottom, width, direction)
+					local ladder = { top = top, bottom = bottom, width = width, direction = direction }
+					local middle = (top.z + bottom.z) / 2
+					function ladder:ConnectTo (area)
+						if area:GetCenter ().z > middle then self.topArea = area else self.bottomArea = area end
+					end
+					function ladder:GetBottomArea () return self.bottomArea end
+					function ladder:GetTopForwardArea () return self.topArea end
+					function ladder:GetTopLeftArea () end
+					function ladder:GetTopRightArea () end
+					function ladder:GetTopBehindArea () end
+					s.ladders [#s.ladders + 1] = ladder
+					return ladder
+				end
+			}
+		}, { __index = _G })
+	setfenv (assert (loadfile (T.ADDON_TREES.navgenplus .. "navgenplus/mesh.lua")), env) ()
+	navgenplus.host.Install (s.host)
+	-- the map's keyvalues as its entities spawn, then the mesh loading after them
+	for ent, open in pairs (t.opens or {}) do s.hooks.EntityKeyValue (ent, "Open", open) end
+	function s.Load ()
+		s.hooks.InitPostEntity ()
+		s.timers.navgenplus_gaps ()
+	end
+	return s
+end
+
+T.test ("a func_simpleladder the mesh lacks is built up the face its Open names, joined and saved", function ()
+	local ent = SimpleLadder (MINS, MAXS, 1234)
+	local s = load ({ entities = { ent }, opens = { [ent] = "-1" } })
+	s.Load ()
+	T.eq (#s.ladders, 1, "built")
+	local ladder = s.ladders [1]
+	T.eq (ladder.bottom.y, 3180, "on its -y face")
+	T.eq (ladder.bottom.x, 1700, "centred across it")
+	T.eq (ladder.bottom.z, 8)
+	T.eq (ladder.top.z,    256)
+	T.eq (ladder.width,       40, "as wide as its volume across")
+	T.eq (ladder.direction.y, -1, "out toward the climber")
+	T.eq (ladder.bottomArea, FOOT)
+	T.eq (ladder.topArea,    TOP)
+	T.eq (s.saved, 1, "saved once")
+end)
+
+T.test ("its Open is read in any case, and a value neither 1 nor -1 says nothing", function ()
+	local ent = SimpleLadder (MINS, MAXS, 1)
+	local s = load ({ entities = { ent } })
+	s.hooks.EntityKeyValue (ent, "OPEN", "1")
+	s.Load ()
+	T.eq (s.ladders [1].direction.y, 1,    "climbed from +y")
+	T.eq (s.ladders [1].bottom.y,    3186, "on its +y face")
+	local other = SimpleLadder (MINS, MAXS, 2)
+	local t = load ({ entities = { other }, opens = { [other] = "3" } })
+	t.Load ()
+	T.eq (#t.ladders, 0, "no Open and no wall: no side, nothing built")
+end)
+
+T.test ("with no Open it faces away from its wall", function ()
+	local ent = SimpleLadder (MINS, MAXS, 1)
+	local s = load ({ entities = { ent }, wall = function (p) return p.y > 3183 end })
+	s.Load ()
+	T.eq (s.ladders [1].direction.y, -1, "the wall at +y")
+end)
+
+T.test ("one with a nav ladder at its foot already is left alone, and nothing is saved", function ()
+	local ent = SimpleLadder (MINS, MAXS, 1)
+	local existing = { GetBottom = function () return V (1700, 3180, 8) end }
+	local s = load ({ entities = { ent }, opens = { [ent] = "-1" }, areas = { Area (1, 1700, 3150, 8, { existing }), TOP } })
+	s.Load ()
+	T.eq (#s.ladders, 0)
+	T.eq (s.saved,    0)
+end)
+
+-- GMod's generator changes level when it is done, so what a run does after it never runs: the
+-- ladders it lacks are built as the mesh loads, the map file's as well as func_simpleladders.
+T.test ("a map file's ladder the mesh lacks is built as the mesh loads, too", function ()
+	local ladder =
+	{
+		{ key = "classname", value = "func_useableladder" },
+		{ key = "point0",    value = "1700 3180 8" },
+		{ key = "point1",    value = "1700 3180 256" },
+		{ key = "normal",    value = "0 -1 0" },
+		{ key = "hammerid",  value = "7" }
+	}
+	local s = load ({ mapEntities = { ladder } })
+	s.Load ()
+	T.eq (#s.ladders,               1)
+	T.eq (s.ladders [1].bottomArea, FOOT)
+	T.eq (s.ladders [1].topArea,    TOP)
+end)
+
+T.test ("a generation seeds a func_simpleladder's ends and builds it after", function ()
+	local ent = SimpleLadder (MINS, MAXS, 1)
+	local s = load ({ entities = { ent }, opens = { [ent] = "-1" }, loaded = false })
+	T.eq (navgenplus.mesh.Generate (nil), true)
+	T.eq (#s.seeds, 2, "its top and its foot")
+	s.timers.navgenplus_generate ()
+	s.generating, s.loaded = false, true
+	s.timers.navgenplus_generate ()
+	T.eq (#s.ladders, 1, "built after the generation")
+end)
+
+T.test ("a run the host's Begin refuses tells why and generates nothing", function ()
+	local s = load ({ refuse = "not now", loaded = false })
+	local said
+	local ply = { ChatPrint = function (_, text) said = text end }
+	T.eq (navgenplus.mesh.Generate (ply), false)
+	T.eq (said,                           "Navigation mesh: not now")
+	T.eq (s.generating,                   nil)
+end)
+
+T.test ("an idle server's run tells Begin it is idle, and Finish gets what Begin answered", function ()
+	local s = load ({ loaded = false })
+	T.eq (navgenplus.mesh.Idle (), true)
+	T.eq (s.begun [1],             true)
+	s.timers.navgenplus_generate ()
+	s.generating, s.loaded = false, true
+	s.timers.navgenplus_generate ()
+	T.eq (s.finished [1], true, "back to what it left")
+	local t = load ({ loaded = false })
+	navgenplus.mesh.Generate (nil)
+	T.eq (t.begun [1], false, "an admin's is not idle")
+end)
+
+T.finish ()

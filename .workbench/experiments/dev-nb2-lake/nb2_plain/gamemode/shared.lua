@@ -1,6 +1,7 @@
 -- nb2_plain: a plain NextBot2 server (docs/nextbot2-split-plan.md's phase 5), on base: foundation
 -- loaded as Wetsands' shared_loader.lua loads it (its require, then each namespace's index, in
--- its order), a plain host, and NextBot2 alone; nothing of NextSoldier, Sandcastle or Wetsands.
+-- its order), a plain host, NextBot2 alone, and NavGen+ for its mesh, on a plain host too; nothing
+-- of NextSoldier, Sandcastle or Wetsands.
 GM.Name = "NextBot2, plain"
 GM.Author = "John Chandara"
 
@@ -46,3 +47,22 @@ nextbot2.host.Install (
 		TeamOf = function (_, ent) return IsValid (ent) and ent.Team and ent:Team () or 0 end
 	}
 )
+
+-- NavGen+ on the server: the mesh generated (navgenplus.mesh.Generate) and its func_simpleladders
+-- built, on a plain host. It reads no BSP lumps (no map-file ladders, no clipped stairs): the
+-- lake's ladders are func_simpleladders, which it reads off the live entities.
+if SERVER then
+	include ("navgenplus/sh_init.lua")
+	navgenplus.host.Install (
+		{
+			Allowed = function (ply) return not IsValid (ply) or ply:IsAdmin () end,
+			Begin = function () return true, false end,
+			Finish = function () end,
+			Progress = function (stage, areas) print ("[nb2_plain] nav mesh: " .. stage, areas or "") end,
+			MapFile = function () return { ENTITIES = {}, BRUSHES = {} } end,
+			Masks = function () return { solid = MASK_NPCSOLID, brushes = MASK_NPCSOLID_BRUSHONLY } end,
+			Body = function () return { hullMin = Vector (-24, -24, 0), hullMax = Vector (24, 24, 72), jump = 72 } end,
+			IsFloor = nextbot2.world.doors.IsFloor
+		}
+	)
+end

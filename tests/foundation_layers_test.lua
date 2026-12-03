@@ -204,7 +204,6 @@ local NEXTBOT2 =
 	["world/doors"]                = "nextbot2",
 	["world/annotations"]          = "nextbot2",
 	["world/portal"]               = "nextbot2",
-	["world/nav_ladders"]          = "nextbot2",
 	["player"]                     = "nextbot2",
 	["player/base_nextbot_player"] = "nextbot2",
 	["player/commands"]            = "nextbot2",
@@ -246,8 +245,11 @@ local NEXTBOT2 =
 -- foundation alone, beside NextBot2: neither reads the other (addons/navgenplus).
 local NAVGENPLUS =
 {
-	["gaps"]   = "navgenplus",
-	["stairs"] = "navgenplus"
+	["host"]      = "navgenplus",
+	["gaps"]      = "navgenplus",
+	["stairs"]    = "navgenplus",
+	["clearance"] = "navgenplus",
+	["mesh"]      = "navgenplus"
 }
 
 -- wartactics/'s modules: the AI war's tactics engine, the strategy its

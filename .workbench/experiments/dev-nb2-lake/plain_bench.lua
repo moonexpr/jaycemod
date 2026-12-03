@@ -39,8 +39,8 @@ end
 hook.Add ("InitPostEntity", "nb2_plain_bench", function ()
 	timer.Simple (3, function ()
 		if not navmesh.IsLoaded () or #navmesh.GetAllNavAreas () == 0 then
-			print ("[nb2_plain_bench] generating the nav mesh")
-			return navmesh.BeginGeneration ()
+			print ("[nb2_plain_bench] generating the nav mesh (NavGen+)")
+			return navgenplus.mesh.Generate (nil)
 		end
 		Say ("map", game.GetMap (), "gamemode", engine.ActiveGamemode (), "engine",
 			nextbot2.engine and (nextbot2.engine.refused or "bound") or "none", "nextsoldier", tostring (nextsoldier))

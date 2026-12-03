@@ -4,8 +4,11 @@
 -- spawns and pickups, opens its doors while it generates, and repairs what the generator left,
 -- once, saving the mesh. On foundation alone; it reads nothing of NextBot2 or any gamemode,
 -- which hand it what it needs through navgenplus.host.
---   gaps    the seams between areas and the sprint jumps across gaps: where to cross, what fits
---   stairs  a map's slanted player clips read as stairs, and the ramp replacing a broken flight
+--   host       what the gamemode hands it: who may run it, what a run does first and after
+--   gaps       the seams between areas and the sprint jumps across gaps: where to cross, what fits
+--   stairs     a map's slanted player clips read as stairs, and the ramp replacing a broken flight
+--   clearance  whether an agent's hull fits an area and crosses a link, traced and kept
+--   mesh       the pipeline on GMod's navmesh: generation, ladders, seams, sprint jumps, stairs
 -- Server only: clients walk no mesh. One line a file, never a loop.
 navgenplus = navgenplus or {}
 
@@ -14,5 +17,14 @@ local function Load (path)
 	if not CLIENT then include (path) end
 end
 
+-- On GMod's navmesh, hooks and traces as it loads: the server's alone. A harness loads it with
+-- fakes of them (tests/navgenplus_mesh_test.lua).
+local function LoadGMod (path)
+	if SERVER then include (path) end
+end
+
+Load ("navgenplus/host.lua")
 Load ("navgenplus/gaps.lua")
 Load ("navgenplus/stairs.lua")
+Load ("navgenplus/clearance.lua")
+LoadGMod ("navgenplus/mesh.lua")

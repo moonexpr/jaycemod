@@ -117,7 +117,7 @@ return
 			G .. "cl_", G .. "sh_", G .. "sv_", G .. "logging.lua", G .. "gamerules/", G .. "includes/game_manager.lua",
 			G .. "includes/admin_notices.lua", G .. "includes/demo_autorecord.lua", G .. "includes/factions.lua", G .. "includes/friendly_id.lua",
 			G .. "includes/kill_icons_sheet.lua", G .. "includes/localization.lua",
-			G .. "includes/nav_clearance.lua", G .. "includes/nav_progress.lua",
+			G .. "includes/nav_progress.lua",
 			G .. "includes/ragdoll.lua", G .. "includes/replicated.lua",
 			G .. "includes/scoreboard.lua", G .. "includes/settings.lua",
 			G .. "includes/sound_paths.lua", G .. "includes/soundscapes.lua",
