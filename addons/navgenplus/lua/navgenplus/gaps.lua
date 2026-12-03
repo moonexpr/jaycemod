@@ -216,6 +216,27 @@ local function ToLedges (from, to, reach)
 	return takeoff, { x = to.x - ux * back, y = to.y - uy * back, z = to.z }
 end
 
+-- How often the way between a take-off and its landing is looked at for floor another area covers.
+COVER_STEP = 16
+
+-- Whether an area other than a and b covers a point of the way from `from` to `to` at its level
+-- (within STEP_HEIGHT of the line between them): floor walked, not a gap jumped.
+local function Covered (grid, zAt, a, b, from, to)
+	local dx, dy, dz = to.x - from.x, to.y - from.y, to.z - from.z
+	local steps = max (1, ceil (sqrt (dx * dx + dy * dy) / COVER_STEP))
+	for i = 1, steps - 1 do
+		local t = i / steps
+		local p = { x = from.x + dx * t, y = from.y + dy * t }
+		local z = from.z + dz * t
+		local covered = grid:Near (p, function (c)
+			return c ~= a and c ~= b and p.x >= c.lo.x and p.x <= c.hi.x and p.y >= c.lo.y and p.y <= c.hi.y
+				and abs (zAt (c.id, p.x, p.y) - z) <= STEP_HEIGHT
+		end)
+		if covered then return true end
+	end
+	return false
+end
+
 function SprintCandidates (areas, zAt, linked, limits, reach)
 	local grid = Grid.New (CELL)
 	for _, area in ipairs (areas) do
@@ -233,6 +254,7 @@ function SprintCandidates (areas, zAt, linked, limits, reach)
 		from.z, to.z = zAt (a.id, from.x, from.y), zAt (b.id, to.x, to.y)
 		if reach then from, to = ToLedges (from, to, reach) end
 		if from.z - to.z > limits.drop then return end
+		if Covered (grid, zAt, a, b, from, to) then return end
 		local launch = sqrt (2 * limits.gravity * limits.height)
 		local flight = Trajectory.Flight (from, to, limits.run, launch, limits.gravity)
 		if flight then found [#found + 1] = { a = a.id, b = b.id, from = from, to = to, flight = flight } end

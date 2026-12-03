@@ -255,4 +255,23 @@ T.test ("floor reaching most of the way across leaves the take-off and landing w
 	T.eq (c.to.x,   272 + Gaps.INSIDE)
 end)
 
+-- Floor another area covers is walked, not jumped: dev_nb2_lake's corridor is three areas in a
+-- row (#809, #810, #811), and a jump laid from the first to the third, over the second, sent its
+-- walker back to take it, round and round (case_crouchjump).
+T.test ("no sprint jump is laid over floor another area at the level covers", function ()
+	local fast = { run = 400, height = 56, gravity = 600, drop = 200 }
+	local areas = { Area (1, 0, 0, 100, 100), Area (2, 100, 0, 250, 100), Area (3, 250, 0, 400, 100) }
+	local list = Gaps.SprintCandidates ({ areas [1], areas [3] }, Flat (areas), Never, fast)
+	T.eq (Jump (list, 1, 3) ~= nil, true, "the same gap with nothing between is jumped")
+	list = Gaps.SprintCandidates (areas, Flat (areas), Never, fast)
+	T.eq (Jump (list, 1, 3), nil, "walked over the area between")
+	T.eq (Jump (list, 3, 1), nil, "either way")
+end)
+
+T.test ("a pit's floor below the ledges is no floor at their level: the jump over it stays", function ()
+	local fast = { run = 400, height = 56, gravity = 600, drop = 200 }
+	local areas = { Area (1, 0, 0, 100, 100, 128), Area (2, 100, 0, 250, 100, 0), Area (3, 250, 0, 400, 100, 128) }
+	T.eq (Jump (Gaps.SprintCandidates (areas, Flat (areas), Never, fast), 1, 3) ~= nil, true, "over the pit")
+end)
+
 T.finish ()
