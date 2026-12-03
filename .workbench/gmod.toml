@@ -9,6 +9,7 @@ foundation = "addons/foundation"            # the structures and algorithms ever
 cstrike_weapons = "addons/cstrike_weapons"  # CS:S weapons and grenade effects
 nextsoldier = "addons/nextsoldier"          # NextSoldier: the soldier's modules, base entities, response rules
 wartactics = "addons/wartactics"            # the tactics engine: squads, scenarios, monitors
+navgenplus = "addons/navgenplus"            # NavGen+: GMod's nav generation improved (Wetsands' loader includes it)
 model_viewer = "addons/model_viewer"        # a client's window on a model's acts and animations
 sandcastle_dev = "addons/sandcastle_dev"    # the dev workbench, run by sandcastle_dev.lua; never released
 ulx_luadev = "addons/ulx_luadev"            # ULX's luadev commands (!l, !lm...): its own repo, checked out here
