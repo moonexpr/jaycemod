@@ -63,6 +63,14 @@ through `EntityKeyValue`; `CNavLadder:ConnectTo` puts a top area in the slot its
 water (200 over the bed) has no nav area near enough for a path to end at (the swim case's first
 point, now on the bed at the ladder's foot).
 
+**Why `case_corners` fails** (2026-12-03, probed live): not the walker. At bend 7 GMod's generator
+laid no floor beside the pillar by the east gap: the gap's area (143) and wp7's corridor (775 and
+on) join only through area 718, 25 square on the pillar's top (z 128), which the path cost refuses.
+A standing player hull fits north of the pillar (48 clear), so it is the generator's miss; the
+other bends' identical pillars were meshed by where its grid fell. With the search bounded (4096)
+wp7 is not found and the path ends at the area nearest it (723), across the wall, where the bot
+stays; unbounded, the route goes back round the whole serpentine and in from its far end.
+
 Getting there found two of NextBot2's dependencies its stands-alone test does not: a host's
 `Marksmanship` must give `track` (alpha, beta, gamma) and `pan` (the port holds only that the
 method exists), and base_nextbot2's speech reads `ResponseRules`, published only by the response
