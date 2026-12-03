@@ -102,53 +102,63 @@ T.test ("a mark without a side is climbed from the side with an area at its foot
 	T.eq (made.created [1].spec.normal.y,                                   1, "facing +y")
 end)
 
--- func_simpleladder, NextBot2's mark: its keyvalues, and the build waiting for the mesh to load
-local function Mark (loadedAfter)
+-- GMod's own func_simpleladder (a built-in class: a Lua entity of the name never spawns), as
+-- NextBot2 reads it: its Open keyvalue through EntityKeyValue, the build once the mesh has loaded
+local function Installed (loadedAfter)
 	local world = { hooks = {}, timers = {}, ensured = 0, checks = 0 }
-	local env = setmetatable (
-		{
-			hook = { Add = function (name, id, fn) world.hooks [name] = fn end },
-			timer =
-			{
-				Create = function (id, delay, reps, fn) world.timers [id] = fn end,
-				Remove = function (id) world.timers [id] = nil end
-			},
-			nextbot2 =
-			{
-				world =
-				{
-					nav_ladders =
-					{
-						Ensure = function ()
-							world.checks = world.checks + 1
-							if world.checks <= loadedAfter then return nil end
-							world.ensured = world.ensured + 1
-							return 3
-						end
-					}
-				}
-			},
-			print = function () end,
-			ENT = {}
-		},
-		{ __index = _G }
-	)
-	setfenv (assert (loadfile ("addons/nextsoldier/lua/entities/func_simpleladder.lua")), env) ()
-	world.ENT = env.ENT
+	local hooks =
+	{
+		Add = function (name, id, fn) world.hooks [name] = fn end
+	}
+	local timers =
+	{
+		Create = function (id, delay, reps, fn) world.timers [id] = fn end,
+		Remove = function (id) world.timers [id] = nil end
+	}
+	local saved = Ladders.Ensure
+	Ladders.Ensure = function ()
+		world.checks = world.checks + 1
+		if world.checks <= loadedAfter then return nil end
+		world.ensured = world.ensured + 1
+		return 0
+	end
+	Ladders.Install (hooks, timers)
+	world.Restore = function () Ladders.Ensure = saved end
 	return world
 end
 
-T.test ("a mark's climbed side is read whatever case its key comes in", function ()
-	local ENT = Mark (0).ENT
+local function Entity (class)
+	return { GetClass = function () return class end }
+end
+
+T.test ("a func_simpleladder's Open is read whatever case its key comes in", function ()
+	local world = Installed (0)
 	for _, key in ipairs ({ "Open", "open", "OPEN" }) do
-		local ent = setmetatable ({}, { __index = ENT })
-		ent:KeyValue (key, "-1")
-		T.eq (ent:Open (), -1, key)
+		local ent = Entity ("func_simpleladder")
+		world.hooks.EntityKeyValue (ent, key, "-1")
+		T.eq (Ladders.OpenOf (ent), -1, key)
 	end
+	world.Restore ()
+end)
+
+T.test ("only a func_simpleladder's Open is kept, and only 1 or -1", function ()
+	local world = Installed (0)
+	local door, odd = Entity ("func_door"), Entity ("func_simpleladder")
+	world.hooks.EntityKeyValue (door, "Open", "1")
+	world.hooks.EntityKeyValue (odd,  "Open", "2")
+	T.eq (Ladders.OpenOf (door), nil, "not a ladder")
+	T.eq (Ladders.OpenOf (odd),  nil, "not a side")
+	world.Restore ()
+end)
+
+T.test ("a keyvalue hook answers nothing, so the entity's own keyvalue still applies", function ()
+	local world = Installed (0)
+	T.eq (world.hooks.EntityKeyValue (Entity ("func_simpleladder"), "Open", "-1"), nil, "nothing")
+	world.Restore ()
 end)
 
 T.test ("the build waits for the mesh to load, then runs once", function ()
-	local world = Mark (2)
+	local world = Installed (2)
 	world.hooks.InitPostEntity ()
 	T.eq (world.ensured, 0, "not loaded at InitPostEntity")
 	local retry = world.timers ["nextbot2.world.nav_ladders"]
@@ -158,6 +168,7 @@ T.test ("the build waits for the mesh to load, then runs once", function ()
 	retry ()
 	T.eq (world.ensured,                               1,   "built once loaded")
 	T.eq (world.timers ["nextbot2.world.nav_ladders"], nil, "and stops retrying")
+	world.Restore ()
 end)
 
 T.test ("Ensure answers nil while no mesh is loaded, not 0", function ()

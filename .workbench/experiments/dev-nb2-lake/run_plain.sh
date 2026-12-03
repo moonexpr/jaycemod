@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # dev_nb2_lake on a plain NextBot2 server (nb2_plain) under Wine in Docker: assembles SERVER's
 # addons from NextBot2's own files alone (foundation's Lua, lua/nextbot2, base_nextbot2,
-# info_annotator, func_nav_prerequisite, func_simpleladder, action_registry, the response rules' engine; the dev workbench's test kit; no
+# info_annotator, func_nav_prerequisite, action_registry, the response rules' engine; the dev workbench's test kit; no
 # NextSoldier), installs gmsv_nextbot2_win64.dll, the gamemode, the map and the bench, runs the
 # map for SECONDS (default 600), and prints data/nb2_plain_bench.txt.
 #
@@ -17,7 +17,7 @@ mkdir -p "$gmod/addons/nb2_plain_foundation/lua" "$gmod/addons/nb2_plain_nextbot
 cp -r "$foundation/lua/foundation" "$gmod/addons/nb2_plain_foundation/lua/"
 cp -r "$nextsoldier/lua/nextbot2" "$gmod/addons/nb2_plain_nextbot2/lua/"
 cp -r "$nextsoldier/lua/entities/base_nextbot2" "$nextsoldier/lua/entities/info_annotator.lua" \
-	"$nextsoldier/lua/entities/func_nav_prerequisite.lua" "$nextsoldier/lua/entities/func_simpleladder.lua" \
+	"$nextsoldier/lua/entities/func_nav_prerequisite.lua" \
 	"$gmod/addons/nb2_plain_nextbot2/lua/entities/"
 cp "$nextsoldier/lua/includes/modules/action_registry.lua" "$nextsoldier/lua/includes/modules/responserules.lua" \
 	"$nextsoldier/lua/includes/modules/responserules_script.lua" "$gmod/addons/nb2_plain_nextbot2/lua/includes/modules/"
