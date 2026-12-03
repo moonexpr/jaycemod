@@ -39,6 +39,12 @@ T.test ("the engine is published at nextbot2.engine, refused, saying it binds on
 	T.eq (engine.Insert, nil, "Insert, which needs the binding")
 end)
 
+T.test ("on Linux its refusal says the Linux binding is not built yet", function ()
+	if not Built ():find ("%.so$") then return end
+	local refused = Opened ().nextbot2.engine.refused
+	assert (refused:find ("the Linux binding is not built yet", 1, true), refused)
+end)
+
 T.test ("its native modules are published at nextbot2.*", function ()
 	local opened = Opened ().nextbot2
 	T.eq (type (opened.body.attention.New),       "function", "nextbot2.body.attention.New")
