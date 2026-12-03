@@ -13,7 +13,8 @@
 --
 -- Usable() -> whether a mesh with areas is loaded
 -- Masks() -> the host's { solid, brushes }
--- HullClearance(entity, mask) -> navgenplus.clearance's, for the entity's hull
+-- HullClearance(entity, mask[, climb]) -> navgenplus.clearance's, for the entity's hull (and how
+--   high it climbs over what stands across a link)
 -- LinkCrossable(a, b[, hullMins, hullMaxs]) -> whether a walker crosses the link from a into b
 -- Bridge() -> sweeps the seams and the sprint jumps afresh
 -- RepairStairs(done) -> the broken flights made ramps, then done()
@@ -49,8 +50,8 @@ function Mesh.Smoothed () return Smoothing.Smoothed () end
 function Mesh.BuildLadders () return Ladders.Build () end
 function Mesh.UnderWay () return Generation.UnderWay () end
 
-function Mesh.HullClearance (entity, mask)
-	return Clearance.New (entity, mask, util.TraceHull, Vector)
+function Mesh.HullClearance (entity, mask, climb)
+	return Clearance.New (entity, mask, util.TraceHull, Vector, climb)
 end
 
 function Mesh.Tell (ply, text)

@@ -519,4 +519,55 @@ do
 	end)
 end
 
+-- A low obstacle across a link (dev_nb2_lake's case_crouchjump: a 64-high func_brush the mesh was
+-- made without) stops a body walking; one that climbs that high crosses over it, so its path is
+-- priced through and it climbs the obstacle as it meets it.
+do
+	-- floor at 0, an obstacle at x 45..55 up to `height`; the hull's x reaches its half width
+	local function Obstacle (height)
+		return function (data)
+			local lo = math.min (data.start.x, data.endpos.x) + data.mins.x
+			local hi = math.max (data.start.x, data.endpos.x) + data.maxs.x
+			local across = hi > 45 and lo < 55
+			if data.endpos.z < data.start.z then
+				-- a sole dropped: it rests on the obstacle's top over it, else on the floor
+				local rest = across and height or 0
+				if data.start.z + data.mins.z < rest then return { Hit = true, StartSolid = true } end
+				return { Hit = true, StartSolid = false, HitPos = V (data.endpos.x, data.endpos.y, rest) }
+			end
+			local bottom = math.min (data.start.z, data.endpos.z) + data.mins.z
+			return { Hit = across and bottom < height, StartSolid = false }
+		end
+	end
+
+	local function Pair ()
+		return Area (1, 0, 0, 30, 100, 0), Area (2, 70, 0, 100, 100, 0)
+	end
+
+	local agent = Agent (V (-10, -10, 0), V (10, 10, 72))
+
+	T.test ("a body that does not climb is stopped by a low obstacle across a link", function ()
+		Clearance.Clear ()
+		local from, to = Pair ()
+		T.eq (Clearance.New (agent, 7, Obstacle (64), V):Link (from, to), false)
+	end)
+
+	T.test ("a body that climbs crosses a link over an obstacle no higher than it climbs", function ()
+		Clearance.Clear ()
+		local from, to = Pair ()
+		T.eq (Clearance.New (agent, 7, Obstacle (64), V, 64):Link (from, to), true, "over the obstacle")
+		Clearance.Clear ()
+		T.eq (Clearance.New (agent, 7, Obstacle (96), V, 64):Link (from, to), false, "not over a taller one")
+	end)
+
+	T.test ("bodies that climb to different heights, or not at all, keep apart caches", function ()
+		Clearance.Clear ()
+		local trace = Obstacle (64)
+		local walks, climbs = Clearance.New (agent, 7, trace, V), Clearance.New (agent, 7, trace, V, 64)
+		T.eq (walks == climbs,                                  false,  "climbing or not")
+		T.eq (Clearance.New (agent, 7, trace, V, 32) == climbs, false,  "climbing to another height")
+		T.eq (Clearance.New (agent, 7, trace, V, 64),           climbs, "the same climb shares")
+	end)
+end
+
 T.finish ()

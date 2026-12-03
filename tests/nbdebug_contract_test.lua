@@ -124,7 +124,7 @@ T.test ("the shared path generator rejects areas and openings the agent's collis
 	T.eq (navClearance:find ("function Clearance:Link (from, to)", 1, true) ~= nil, true, "tests crossing clearance")
 	T.eq (navClearance:find ("NavGaps.FitLines (", 1, true) ~= nil, true, "checks possible crossings along an opening")
 	T.eq (navClearance:find ("endpos = to", 1, true) ~= nil, true, "sweeps along the crossing direction")
-	T.eq (nav:find ("function WS.NavHullClearance (entity, mask)", 1, true) ~= nil, true, "navigation-layer API")
+	T.eq (nav:find ("function WS.NavHullClearance (entity, mask, climb)", 1, true) ~= nil, true, "navigation-layer API")
 	T.eq (nextsoldier:find ("Host.current:PathClearance(self)", 1, true) ~= nil, true, "NextBot uses the shared primitive")
 	T.eq (nextsoldier:find ("if self.NativePathCost and native and native.Direct then return native.New(spec) end", 1, true) ~= nil, true, "the native cost first")
 	T.eq (nextsoldier:find ("return Model.PricedInLua(spec)", 1, true) ~= nil, true, "else its Lua twin")

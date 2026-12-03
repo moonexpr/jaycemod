@@ -1,6 +1,8 @@
 -- Whether an agent's hull fits a nav area and crosses a link, traced under a mask and kept for the
--- hull until the mesh changes (Clear): New(entity, mask, traceHull, vector) -> a clearance with
--- Area(area) and Link(from, to); FitsLines(lines, mins, maxs, mask, traceHull, vector).
+-- hull until the mesh changes (Clear): New(entity, mask, traceHull, vector[, climb]) -> a
+-- clearance with Area(area) and Link(from, to); FitsLines(lines, mins, maxs, mask, traceHull,
+-- vector). A body that climbs (climb, how high) crosses a link over what stands across it no
+-- higher than that: an obstacle the mesh was made without, which it climbs as it meets it.
 local NavGaps = navgenplus.gaps
 local band = bit.band
 local STATIC_BRUSHES = { func_brush = true, func_wall = true }
@@ -120,6 +122,15 @@ function Body:Crosses (start, finish, fromZ, toZ)
 	return true
 end
 
+-- Whether the body crosses from `start` to `finish` over what stands between them no higher than
+-- `climb` above the higher floor: room to rise there at the start, and clear across at that height.
+function Body:CrossesOver (start, finish, fromZ, toZ, climb)
+	local vector = self.vector
+	local low, high = fromZ + 1, max (fromZ, toZ) + climb + 1
+	return self:Clear (vector (start.x, start.y, low), vector (start.x, start.y, high))
+		and self:Clear (vector (start.x, start.y, high), vector (finish.x, finish.y, high))
+end
+
 function FitsLines (lines, mins, maxs, mask, traceHull, vector)
 	local body = NewBody (mins, maxs, mask, traceHull, vector)
 	for i = 1, #lines do
@@ -134,13 +145,14 @@ Clearance.__index = Clearance
 local clearances = {}
 
 -- A body that crouches (its CrouchHeight) passes a crouch area crouched, as
--- it walks there (OnNavAreaChanged); elsewhere it is measured by its hull.
-function New (entity, mask, traceHull, vector)
+-- it walks there (OnNavAreaChanged); elsewhere it is measured by its hull. One that climbs
+-- (climb, how high; nil: it does not) crosses a link over what stands no higher.
+function New (entity, mask, traceHull, vector, climb)
 	local mins, maxs = entity:GetCollisionBounds ()
 	local crouchHeight = entity.CrouchHeight
 	for _, clearance in ipairs (clearances) do
 		local cachedMins, cachedMaxs = clearance.hullMins, clearance.hullMaxs
-		if clearance.mask == mask and clearance.crouchHeight == crouchHeight
+		if clearance.mask == mask and clearance.crouchHeight == crouchHeight and clearance.climb == climb
 			and clearance.traceHull == traceHull and clearance.vector == vector
 			and cachedMins.x == mins.x and cachedMins.y == mins.y and cachedMins.z == mins.z
 			and cachedMaxs.x == maxs.x and cachedMaxs.y == maxs.y and cachedMaxs.z == maxs.z then
@@ -156,6 +168,7 @@ function New (entity, mask, traceHull, vector)
 		standing = NewBody (mins, maxs, mask, traceHull, vector),
 		crouched = NewBody (mins, crouchMaxs, mask, traceHull, vector),
 		crouchHeight = crouchHeight,
+		climb = climb,
 		mask = mask,
 		traceHull = traceHull,
 		vector = vector,
@@ -202,10 +215,12 @@ function Clearance:Link (from, to)
 
 	local crouched = MustCrouch (from:GetAttributes ()) or MustCrouch (to:GetAttributes ())
 	local body = crouched and self.crouched or self.standing
-	local vector = self.vector
+	local vector, climb = self.vector, self.climb
 	local function LineFits (line)
 		local start, finish = vector (line.start.x, line.start.y, 0), vector (line.finish.x, line.finish.y, 0)
-		return body:Crosses (start, finish, from:GetZ (start), to:GetZ (finish))
+		local fromZ, toZ = from:GetZ (start), to:GetZ (finish)
+		return body:Crosses (start, finish, fromZ, toZ)
+			or climb ~= nil and body:CrossesOver (start, finish, fromZ, toZ, climb)
 	end
 
 	local fits = false
