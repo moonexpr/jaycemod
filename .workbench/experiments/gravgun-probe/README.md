@@ -26,7 +26,7 @@ server reads no console input), and sets `sv_hibernate_think 1` (an empty server
 The server needs 32-bit glibc and libstdc++.
 
 **Status:** partly answered (2026-12-03, GMod 2026.09.17, `gm_flatgrass`, 30 kg oil drums); the
-shadow question answered, the shove left open.
+shadow gives impact damage, but a physics object on a NextBot makes it fall through the world.
 
 **Findings:**
 
@@ -76,9 +76,25 @@ VPhysicsShadowCollision`, the NPC impact table), as it does a classic NPC's? Dru
   within the table's steps. NPCs set it from the model (`Studio_GetMass`).
 - Damage arrives as `DMG_CRUSH` with the prop as attacker and inflictor, through `OnInjured`
   and `EntityTakeDamage`; nothing in Lua computes it.
-- **Unexplained:** the 85 kg and the one-convex variants were found 110-267 units from where they
-  were set half a second earlier, the others 0-2. Whether the body was shoved through its shadow,
-  or something else moved it, is not known; the next probe records position every tick.
+- **Explained by the shove probe, and it undoes the recipe:** those variants were falling
+  through the floor (below). The shadow the drums struck sat where the body had been set, not
+  on the body: the damage path is real, the geometry was not.
+
+**Shove probe** (`shove_probe.lua`, `gg_shove_probe`, report `ggshove.json`). Question: does a
+movable shadow move the NextBot, at rest, struck, or walking; does the shadow keep up with the
+body? Body and shadow sampled every third tick from spawn.
+
+- **Any physics object on a stock NextBot makes it fall through the world.** Every shadowed
+  variant (`(false, false)`, `(true, false)` at 85 kg, with its solid set back to `SOLID_BBOX`,
+  with its shadow moved onto it every tick) sinks from the floor (z -12288) to about -12814 within
+  seconds of spawning, and walks on down there; the plain NextBot and the citizen stay on the
+  floor. Its solid reads `SOLID_BBOX` throughout, so the solid type is not the cause. Why the
+  ground locomotion stops finding the floor once the entity has a VPhysics object is not known.
+- **Nothing keeps the shadow on the body.** Untouched, the shadow stays where it was made while
+  the body moves (a gap of 520-620 units, the fall). `UpdateShadow` each tick closes it (14-99
+  units, chasing a falling body), so syncing is the NextBot's own job, as `CAI_BaseNPC` does it for
+  NPCs.
+- The plain NextBot is not moved by a drum (2 units); the citizen not at all, its shadow on it.
 
 **Not answered:** the bot's pickup and throw failed (no `GravGunOnPickedUp` fired; the drum was
 pulled from 80 units and flew past), so the held distance and `GravGunOnPickedUp`/
