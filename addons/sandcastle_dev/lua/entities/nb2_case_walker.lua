@@ -11,8 +11,10 @@ ENT.PrintName = "Case walker"
 ENT.Spawnable = false
 ENT.NextBotDefaults = { RagdollOnDeath = false }
 ENT.BodyDefaults = { Model = "models/kleiner.mdl" }
--- round a small top its path would climb past its jump (dev_nb2_lake's case_pillar)
-ENT.LocomotionDefaults = { PassBeside = true }
+-- round a small top its path would climb past its jump (dev_nb2_lake's case_pillar); and it
+-- climbs, so stuck against what its mesh does not know it looks ahead for a way over
+-- (case_crouchjump's obstacle)
+ENT.LocomotionDefaults = { PassBeside = true, ClimbLedges = true }
 
 if CLIENT then return end
 
