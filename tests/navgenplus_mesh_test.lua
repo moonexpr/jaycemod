@@ -89,6 +89,7 @@ local function load (t)
 				}
 			end,
 			concommand = { Add = function () end },
+			net = { Receive = function () end },
 			print = function () end,
 			MASK_NPCSOLID_BRUSHONLY = 4, NAV_MESH_STAIRS = 4096,
 			cleanup = { GetTable = function () return {} end },
@@ -114,6 +115,7 @@ local function load (t)
 			},
 			util =
 			{
+				AddNetworkString = function () end,
 				TraceLine = function (tr)
 					if t.floor and t.floor (tr.start) then
 						return { Hit = true, StartSolid = false, HitPos = V (tr.start.x, tr.start.y, 0), HitNormal = V (0, 0, 1) }

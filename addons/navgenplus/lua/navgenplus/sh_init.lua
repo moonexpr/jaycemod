@@ -27,8 +27,13 @@
 --   mesh/smooth    the mesh smoothed: corners, notches, holes, slivers
 --   mesh/generate  a generation: seeds, doors, GMod's generator, the map reset
 --   mesh           the pipeline's face (navgenplus.mesh) and the repairs as the mesh loads
---   commands       the console commands, mp_nav_*
+-- The console commands, mp_nav_*, which a client's console knows too, for its autocomplete:
+--   sh_commands    their names and help, both realms'
+--   commands       what each does, on the server, and the ones clients send run as them
+--   cl_commands    a client's own copy of each, sent to the server when typed
 navgenplus = navgenplus or {}
+
+if SERVER then AddCSLuaFile ("navgenplus/sh_init.lua") end
 
 -- A harness outside GMod, neither realm, runs it as the server does.
 local function Load (path)
@@ -39,6 +44,18 @@ end
 -- fakes of them.
 local function LoadGMod (path)
 	if SERVER then include (path) end
+end
+
+-- Both realms', sent to clients.
+local function LoadShared (path)
+	if SERVER then AddCSLuaFile (path) end
+	include (path)
+end
+
+-- A client's alone, sent to it.
+local function LoadClient (path)
+	if SERVER then AddCSLuaFile (path) end
+	if CLIENT then include (path) end
 end
 
 Load ("navgenplus/host.lua")
@@ -57,4 +74,6 @@ LoadGMod ("navgenplus/mesh/ramps.lua")
 LoadGMod ("navgenplus/mesh/smooth.lua")
 LoadGMod ("navgenplus/mesh/generate.lua")
 LoadGMod ("navgenplus/mesh.lua")
+LoadShared ("navgenplus/sh_commands.lua")
 LoadGMod ("navgenplus/commands.lua")
+LoadClient ("navgenplus/cl_commands.lua")

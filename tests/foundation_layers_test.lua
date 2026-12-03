@@ -261,7 +261,9 @@ local NAVGENPLUS =
 	["mesh/smooth"]   = "navgenplus",
 	["mesh/generate"] = "navgenplus",
 	["mesh"]          = "navgenplus",
-	["commands"]      = "navgenplus"
+	["sh_commands"]   = "navgenplus",
+	["commands"]      = "navgenplus",
+	["cl_commands"]   = "navgenplus"
 }
 
 -- wartactics/'s modules: the AI war's tactics engine, the strategy its

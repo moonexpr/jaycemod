@@ -448,7 +448,7 @@ on as `WSNavLinked`). Tests are `tests/navgenplus_<module>_test.lua`.
 | `navgenplus.mesh.ramps` | `Repair(done)`: the stairs the generator broke made ramps (`navgenplus.stairs`), saved |
 | `navgenplus.mesh.smooth` | `Smooth(done[, again])` (once a nav file: corners, notches, holes, merge, saved and marked in `data/navgenplus/<map>.txt`), `Smoothed()` |
 | `navgenplus.mesh.generate` | `Run(ply, idle, say, done)`: seeds, doors opened (bridges laid), GMod's generator, the ladders built, the map reset, then `done`; `UnderWay()`; `OPENING`, `GENERATING`, `DONE`, `POLL` |
-| `navgenplus.commands` | The console commands, `mp_nav_*`, each with help, through `navgenplus.mesh` alone; `ALL` |
+| `navgenplus.commands` | The console commands, `mp_nav_*`: `sh_commands.lua` their `CATALOG` (`{ name, help }`s) and `ALL`, both realms'; `commands.lua` what each does on the server, through `navgenplus.mesh` alone, and the `FORWARD` net message running a client's as that player (held `FORWARD_SPACING` apart); `cl_commands.lua` a client's copy of each, so its console autocompletes them, sent over `FORWARD` when typed |
 
 ## wartactics index
 

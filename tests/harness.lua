@@ -137,6 +137,7 @@ T.NAVGENPLUS_INIT = "navgenplus/sh_init.lua"
 function T.LoadServerInit (init, env)
 	env.SERVER, env.CLIENT = true, false
 	env.include = function (path) setfenv (assert (loadfile (T.File (path))), env) () end
+	env.AddCSLuaFile = env.AddCSLuaFile or function () end
 	env.include (init)
 end
 

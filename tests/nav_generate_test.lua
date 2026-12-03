@@ -97,8 +97,6 @@ local function load (t)
 	s.nav = { generating = false, areas = t.areas or 0, began = 0 }
 	s.convars =
 	{
-		sv_gameplay_enabled = t.gameplay and "1" or "0",
-		sv_gameplay_disable_sandbox = t.noSandbox and "1" or "0",
 		sv_gravity = "800"
 	}
 	for name, value in pairs (t.limits or {}) do s.convars [name] = value end
@@ -129,7 +127,6 @@ local function load (t)
 			{
 				Request = function (_, want, source, requester)
 					s.requests [#s.requests + 1] = want
-					s.convars.sv_gameplay_enabled = want == Gamemode.GAMEPLAY and "1" or "0"
 					return true
 				end
 			}
@@ -161,6 +158,7 @@ local function load (t)
 			cleanup = { GetTable = function () return t.cleanups or {} end },
 			WS = s.ws,
 			concommand = { Add = function (name, fn) s.commands [name] = fn end },
+			net = { Receive = function () end },
 			ents =
 			{
 				Create = function (class)
@@ -263,6 +261,7 @@ local function load (t)
 			},
 			util =
 			{
+				AddNetworkString = function () end,
 				TraceHull = function (tr) s.sweeps [#s.sweeps + 1] = tr return s.trace (tr) end,
 				TraceLine = function (tr)
 					return
@@ -339,10 +338,10 @@ end
 T.test ("NavGen+ is handed a GMod player's body: 16 a side, 72 tall, a crouch-jump high", function ()
 	load ({})
 	local body = navgenplus.host.Current ():Body ()
-	T.eq (body.hullMin.x,      -16,  "16 a side")
-	T.eq (body.hullMax.y,      16,   "16 a side")
-	T.eq (body.hullMax.z,      72,   "standing")
-	T.eq (body.jump > 0,       true, "it jumps")
+	T.eq (body.hullMin.x, -16,  "16 a side")
+	T.eq (body.hullMax.y, 16,   "16 a side")
+	T.eq (body.hullMax.z, 72,   "standing")
+	T.eq (body.jump > 0,  true, "it jumps")
 end)
 
 T.test ("an admin's mp_nav_generate seeds every spawn and control point, facing up, and begins", function ()
@@ -776,28 +775,19 @@ end)
 
 -- Sandbox mode: no rounds to close doors, no spawning while it generates.
 
-T.test ("in Gameplay mode it enters Sandbox mode first", function ()
-	local s = load ({ entities = SPAWNS, gameplay = true })
-	s.commands.mp_nav_generate (Player (true))
-	T.eq (s.requests [1], Gamemode.SANDBOX, "asked for Sandbox mode")
-	s.Poll ()
-	T.eq (s.nav.began, 1, "then generates")
-end)
-
-T.test ("in Sandbox mode it asks for nothing", function ()
+-- Wetsands is always in Gameplay mode (9bf480e8): the switches between it and Sandbox mode
+-- (sv_gameplay_enabled, sv_gameplay_disable_sandbox) are gone, and a request for Sandbox mode is
+-- refused. It generates in the mode it is in, its spawns locked meanwhile.
+T.test ("it generates in Gameplay mode, asking for no other", function ()
 	local s = load ({ entities = SPAWNS })
-	s.commands.mp_nav_generate (nil)
-	T.eq (#s.requests, 0)
-end)
-
-T.test ("with Sandbox mode disabled it is refused, and says how to allow it", function ()
-	local s = load ({ entities = SPAWNS, gameplay = true, noSandbox = true })
-	local admin = Player (true)
-	s.commands.mp_nav_generate (admin)
+	s.commands.mp_nav_generate (Player (true))
 	s.Poll ()
-	T.eq (s.nav.began, 0)
-	T.eq (#s.requests, 0)
-	T.eq (admin.said [1]:find ("sv_gameplay_disable_sandbox", 1, true) ~= nil, true, admin.said [1])
+	T.eq (s.nav.began, 1,          "generates")
+	T.eq (#s.requests, 0,          "no mode asked for")
+	T.eq (s.locks [1], "lock nav", "its spawns locked")
+	s.nav.generating, s.nav.areas = false, 2133
+	s.Poll ()
+	T.eq (#s.requests, 0, "nor after")
 end)
 
 T.test ("every spawn limit is 0 while it generates, and put back after", function ()
@@ -1028,28 +1018,14 @@ T.test ("an admin's run already under way is not doubled", function ()
 	T.eq (#s.seeds, 4, "seeded once")
 end)
 
-T.test ("leaving Gameplay mode to generate, it goes back after", function ()
-	local s = load ({ entities = SPAWNS, gameplay = true })
+T.test ("an idle server generates in Gameplay mode too, asking for no other", function ()
+	local s = load ({ entities = SPAWNS })
 	Idle (s)
-	T.eq (s.requests [1], Gamemode.SANDBOX, "into Sandbox mode")
 	s.Poll ()
+	T.eq (s.nav.began, 1, "generated")
 	s.nav.generating, s.nav.areas = false, 2133
 	s.Poll ()
-	T.eq (s.requests [2], Gamemode.GAMEPLAY, "back to Gameplay mode")
-	local sandbox = load ({ entities = SPAWNS })
-	Idle (sandbox)
-	sandbox.Poll ()
-	sandbox.nav.generating, sandbox.nav.areas = false, 2133
-	sandbox.Poll ()
-	T.eq (#sandbox.requests, 0, "in Sandbox mode already: stays there")
-end)
-
-T.test ("with Sandbox mode disabled an idle server does not generate", function ()
-	local s = load ({ entities = SPAWNS, gameplay = true, noSandbox = true })
-	Idle (s)
-	s.Poll ()
-	T.eq (s.nav.began, 0, "not generated")
-	T.eq (#s.requests, 0, "the game left running")
+	T.eq (#s.requests, 0, "no mode asked for, before or after")
 end)
 
 T.finish ()

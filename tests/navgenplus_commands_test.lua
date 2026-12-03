@@ -1,10 +1,11 @@
--- NavGen+'s console commands (navgenplus.commands): mp_nav_generate and the rest, each with help,
--- each refused to whoever the host's Allowed refuses, each telling its caller what it did.
+-- NavGen+'s console commands: their catalog (sh_commands.lua), the server's registration of each
+-- with what it does (commands.lua), refused to whoever the host's Allowed refuses and telling its
+-- caller, and a client's copy of each for its console's autocomplete, sent to the server and run
+-- there as that player (cl_commands.lua).
 local T = dofile ("tests/harness.lua")
 
-local function load (t)
-	local s = { commands = {}, help = {}, calls = {}, printed = {} }
-	local env = setmetatable (
+local function Env (s, t)
+	return setmetatable (
 		{
 			concommand =
 			{
@@ -13,6 +14,7 @@ local function load (t)
 				end
 			},
 			IsValid = function (x) return x ~= nil end,
+			CurTime = function () return s.now end,
 			print = function (...) s.printed [#s.printed + 1] = table.concat ({ ... }, " ") end,
 			navmesh =
 			{
@@ -20,10 +22,25 @@ local function load (t)
 				GetNavAreaCount = function () return t.areas or 0 end,
 				IsGenerating = function () return false end
 			},
-			game = { GetMap = function () return "cp_steel" end }
+			game = { GetMap = function () return "cp_steel" end },
+			util = { AddNetworkString = function (name) s.netStrings [#s.netStrings + 1] = name end },
+			net =
+			{
+				Receive = function (name, fn) s.receivers [name] = fn end,
+				ReadString = function () return table.remove (s.read, 1) end,
+				Start = function (name) s.sent = { name } end,
+				WriteString = function (text) s.sent [#s.sent + 1] = text end,
+				SendToServer = function () s.sentToServer = s.sent end
+			}
 		}, { __index = _G })
-	-- a fake of navgenplus.mesh (the server's alone, which the harness does not load): the commands
-	-- reach the pipeline through it alone
+end
+
+local function Player () return { said = {} } end
+
+-- The server's: the pipeline faked behind navgenplus.mesh, which the commands alone reach it through.
+local function load (t)
+	local s = { commands = {}, help = {}, calls = {}, printed = {}, netStrings = {}, receivers = {}, read = {}, now = 0 }
+	local env = Env (s, t)
 	local mesh = navgenplus.mesh or {}
 	navgenplus.mesh = mesh
 	for _, name in ipairs ({ "Generate", "RebuildLadders", "Smooth", "RepairStairs", "Bridge" }) do
@@ -40,21 +57,32 @@ local function load (t)
 		end
 		return true
 	end
+	env.SERVER, env.CLIENT = true, false
+	setfenv (assert (loadfile (T.File ("navgenplus/sh_commands.lua"))), env) ()
 	setfenv (assert (loadfile (T.File ("navgenplus/commands.lua"))), env) ()
 	return s
 end
 
-local function Player () return { said = {} } end
+-- A client's: the catalog and its own copies.
+local function loadClient ()
+	local s = { commands = {}, help = {} }
+	local env = Env (s, {})
+	env.SERVER, env.CLIENT = false, true
+	setfenv (assert (loadfile (T.File ("navgenplus/sh_commands.lua"))), env) ()
+	setfenv (assert (loadfile (T.File ("navgenplus/cl_commands.lua"))), env) ()
+	return s
+end
 
 local COMMANDS = { "mp_nav_generate", "mp_nav_ladders", "mp_nav_smooth", "mp_nav_stairs", "mp_nav_bridge", "mp_nav_status" }
 
-T.test ("each command is registered with help, and ALL names them", function ()
+T.test ("the server registers each catalogued command with help, and ALL names them", function ()
 	local s = load ({})
 	for _, name in ipairs (COMMANDS) do
 		T.eq (type (s.commands [name]), "function", name)
 		T.eq (#s.help [name] > 20,      true,       name .. " explained")
 	end
-	T.eq (#navgenplus.commands.ALL, #COMMANDS)
+	T.eq (#navgenplus.commands.ALL,     #COMMANDS)
+	T.eq (#navgenplus.commands.CATALOG, #COMMANDS)
 end)
 
 T.test ("the repairs run on command, and tell their caller", function ()
@@ -65,7 +93,6 @@ T.test ("the repairs run on command, and tell their caller", function ()
 	s.commands.mp_nav_bridge (ply)
 	T.eq (table.concat (s.calls, ","), "Smooth,RepairStairs,Bridge")
 	T.eq (#ply.said, 3, "each told")
-	T.eq (#s.calls, 3)
 end)
 
 T.test ("mp_nav_generate and mp_nav_ladders are the pipeline's own, which judge the caller", function ()
@@ -106,6 +133,47 @@ T.test ("mp_nav_status says what stands: the map, its areas, whether smoothed", 
 	local console = Player ()
 	none.commands.mp_nav_status (console)
 	T.eq (table.concat (console.said, "\n"):find ("no navigation mesh", 1, true) ~= nil, true, table.concat (console.said, "\n"))
+end)
+
+-- A client's console autocompletes only commands the client knows.
+T.test ("a client registers each command too, with its help, and typing one sends it to the server", function ()
+	local c = loadClient ()
+	for _, name in ipairs (COMMANDS) do
+		T.eq (type (c.commands [name]), "function",            name)
+		T.eq (c.help [name],            load ({}).help [name], name .. ": the server's help")
+	end
+	c.commands.mp_nav_status (nil, "mp_nav_status", {}, "")
+	T.eq (table.concat (c.sentToServer, "|"), navgenplus.commands.FORWARD .. "|mp_nav_status|")
+end)
+
+T.test ("a command a client sent runs on the server as that player; an unknown name is dropped", function ()
+	local s = load ({ areas = 2133 })
+	T.eq (s.netStrings [1], navgenplus.commands.FORWARD, "the message is registered")
+	local ply = Player ()
+	s.read = { "mp_nav_status", "" }
+	s.receivers [navgenplus.commands.FORWARD] (0, ply)
+	T.eq (#ply.said, 1)
+	T.eq (ply.said [1]:find ("2133", 1, true) ~= nil, true, ply.said [1])
+	s.read = { "rcon_password", "hunter2" }
+	s.receivers [navgenplus.commands.FORWARD] (0, ply)
+	T.eq (#ply.said, 1, "not a command of ours: nothing")
+end)
+
+T.test ("one player's sent commands are held apart; another's are not held by them", function ()
+	local s = load ({ areas = 2133 })
+	local ply, other = Player (), Player ()
+	s.read = { "mp_nav_status", "" }
+	s.receivers [navgenplus.commands.FORWARD] (0, ply)
+	s.read = { "mp_nav_status", "" }
+	s.receivers [navgenplus.commands.FORWARD] (0, ply)
+	T.eq (#ply.said, 1, "the second, at once, is dropped")
+	s.read = { "mp_nav_status", "" }
+	s.receivers [navgenplus.commands.FORWARD] (0, other)
+	T.eq (#other.said, 1)
+	s.now = 1
+	s.read = { "mp_nav_status", "" }
+	s.receivers [navgenplus.commands.FORWARD] (0, ply)
+	T.eq (#ply.said, 2, "a second later it runs")
 end)
 
 T.finish ()

@@ -1,34 +1,25 @@
--- NavGen+'s console commands, mp_nav_*: what an admin (whoever the host's Allowed lets, and the
--- server console) runs on the map's navigation mesh, each reaching the pipeline through
--- navgenplus.mesh alone and telling its caller what it did (the details go to the server
--- console, as the pipeline prints them).
---   mp_nav_generate  generate the mesh: seeds, doors open, GMod's generator, then the repairs
---   mp_nav_ladders   build the map's ladders again over the mesh, with no generation
---   mp_nav_smooth    smooth the mesh now, even one smoothed for this nav file, then bridge it
---   mp_nav_stairs    make the stairs the generator broke ramps, then bridge the mesh
---   mp_nav_bridge    sweep the seams and sprint jumps afresh (they live only in memory)
---   mp_nav_status    what stands: the map, its areas, whether it is smoothed, a run under way
--- ALL names them. Server only.
+-- NavGen+'s console commands on the server: each of sh_commands.lua's CATALOG registered with
+-- what it does, for whoever the host's Allowed lets (and the server console), each reaching the
+-- pipeline through navgenplus.mesh alone and telling its caller what it did (the details go to
+-- the server console, as the pipeline prints them). A client's console sends the command it
+-- typed over FORWARD (cl_commands.lua): it runs here as that player, a name not in the catalog
+-- dropped, and one player's held FORWARD_SPACING apart.
+local Commands = navgenplus.commands
 local Mesh = navgenplus.mesh
 
-local Commands = {}
-navgenplus.commands = Commands
-
-local function Add (name, help, fn)
-	concommand.Add (name, fn, nil, help)
-	return name
-end
+-- Seconds one client's forwarded commands are held apart: an admin's, none in a hurry.
+local FORWARD_SPACING = 0.5
 
 -- A repair run on command: for one the host allows, on a map with a mesh.
-local function Repairing (name, what, help, run)
-	return Add (name, help, function (ply)
+local function Repairing (what, run)
+	return function (ply)
 		if not Mesh.Allowed (ply, what) then return end
 		if not Mesh.Usable () then
 			Mesh.Tell (ply, "Navigation mesh: " .. game.GetMap () .. " has none; mp_nav_generate makes one")
 			return
 		end
 		run (ply)
-	end)
+	end
 end
 
 local function Status (ply)
@@ -43,36 +34,41 @@ local function Status (ply)
 	if Mesh.UnderWay () or navmesh.IsGenerating () then Mesh.Tell (ply, "Navigation mesh: a generation is under way") end
 end
 
-Commands.ALL =
+local RUN =
 {
-	Add ("mp_nav_generate",
-		"Generate this map's navigation mesh from its spawns, pickups and ladders, its doors open (admins); takes a few minutes and resets the map",
-		function (ply) Mesh.Generate (ply) end),
-	Add ("mp_nav_ladders",
-		"Build this map's ladders again over its navigation mesh and save it, keeping its areas and not resetting the map (admins)",
-		function (ply) Mesh.RebuildLadders (ply) end),
-	Repairing ("mp_nav_smooth", "smooth it",
-		"Smooth this map's navigation mesh now, even one smoothed for this nav file (corners, notches, holes, slivers), save it and bridge it again (admins)",
-		function (ply)
-			Mesh.Tell (ply, "Navigation mesh: smoothing " .. game.GetMap () .. "'s; the console says what changed")
-			Mesh.Smooth (Mesh.Bridge, true)
-		end
-	),
-	Repairing ("mp_nav_stairs", "repair its stairs",
-		"Make the stairs GMod's generator broke under this map's slanted player clips ramps in its navigation mesh, save it and bridge it again (admins)",
-		function (ply)
-			Mesh.Tell (ply, "Navigation mesh: repairing " .. game.GetMap () .. "'s clipped stairs; the console says how many")
-			Mesh.RepairStairs (Mesh.Bridge)
-		end
-	),
-	Repairing ("mp_nav_bridge", "bridge it",
-		"Sweep this map's navigation mesh for the seams a walker crosses and the gaps a sprint jump clears, and link them again (admins)",
-		function (ply)
-			Mesh.Tell (ply, "Navigation mesh: bridging " .. game.GetMap () .. "'s seams and sprint jumps afresh; the console says how many")
-			Mesh.Bridge ()
-		end
-	),
-	Add ("mp_nav_status",
-		"Say whether this map has a navigation mesh, how many areas it has, whether it is smoothed, and whether a generation is under way (admins)",
-		Status)
+	mp_nav_generate = function (ply) Mesh.Generate (ply) end,
+	mp_nav_ladders = function (ply) Mesh.RebuildLadders (ply) end,
+	mp_nav_smooth = Repairing ("smooth it", function (ply)
+		Mesh.Tell (ply, "Navigation mesh: smoothing " .. game.GetMap () .. "'s; the console says what changed")
+		Mesh.Smooth (Mesh.Bridge, true)
+	end),
+	mp_nav_stairs = Repairing ("repair its stairs", function (ply)
+		Mesh.Tell (ply, "Navigation mesh: repairing " .. game.GetMap () .. "'s clipped stairs; the console says how many")
+		Mesh.RepairStairs (Mesh.Bridge)
+	end),
+	mp_nav_bridge = Repairing ("bridge it", function (ply)
+		Mesh.Tell (ply, "Navigation mesh: bridging " .. game.GetMap () .. "'s seams and sprint jumps afresh; the console says how many")
+		Mesh.Bridge ()
+	end),
+	mp_nav_status = Status
 }
+
+for _, entry in ipairs (Commands.CATALOG) do
+	local run = RUN [entry.name]
+	if not run then error ("navgenplus.commands: " .. entry.name .. " is in the catalog and does nothing") end
+	concommand.Add (entry.name, run, nil, entry.help)
+end
+
+util.AddNetworkString (Commands.FORWARD)
+
+local lastForward = setmetatable ({}, { __mode = "k" })
+
+net.Receive (Commands.FORWARD, function (_, ply)
+	local name, argString = net.ReadString (), net.ReadString ()
+	local run = RUN [name]
+	if not run then return end
+	local now = CurTime ()
+	if lastForward [ply] and now - lastForward [ply] < FORWARD_SPACING then return end
+	lastForward [ply] = now
+	run (ply, name, argString == "" and {} or string.Explode (" ", argString), argString)
+end)
