@@ -420,10 +420,15 @@ a single export is that export on its collection, not a module of its own.
 ## navgenplus index
 
 `addons/navgenplus/lua/navgenplus/<module>.lua`, published as `navgenplus.<module>` by
-`navgenplus/sh_init.lua` (a `Load` line each; `mesh`, on GMod's navmesh as it loads, the
-server's alone, a harness loading it with fakes). What it needs of a gamemode comes through
-`navgenplus.host`; a repair that changes the links runs the hook `NavGenPlusLinked` (WetSands
-passes it on as `WSNavLinked`). Tests are `tests/navgenplus_<module>_test.lua`.
+`navgenplus/sh_init.lua` (a `Load` line each for the planners, pure Lua a harness runs; a
+`LoadGMod` line each for what stands on GMod's navmesh, hooks, convars and traces, the server's
+alone, which a harness loads with fakes through `T.LoadServerInit`). Each file builds its table
+by hand (`local Walker = {}` … `navgenplus.mesh.walker = Walker`), not `module (...)`. What it
+needs of a gamemode comes through `navgenplus.host`; its tunables are the convars `mp_nav_*`
+(`navgenplus.convars`) and its commands `mp_nav_generate`, `mp_nav_ladders`, `mp_nav_smooth`,
+`mp_nav_stairs`, `mp_nav_bridge`, `mp_nav_status` (`navgenplus.commands`, gated by the host's
+`Allowed`); a repair that changes the links runs the hook `NavGenPlusLinked` (WetSands passes it
+on as `WSNavLinked`). Tests are `tests/navgenplus_<module>_test.lua`.
 
 | Module | API |
 |---|---|
@@ -435,7 +440,15 @@ passes it on as `WSNavLinked`). Tests are `tests/navgenplus_<module>_test.lua`.
 | `navgenplus.notches` | A flat area's side grown a step at a time into floor no area covers, up to a wall, a pillar or another area, linked both ways to those it comes to touch: `Plan(areas, clear)` → `{ id, lo, hi, z, links }`s; `STEP`, `MAX_GROW` |
 | `navgenplus.holes` | Floor the generator's 25-unit grid missed between two areas (a strip beside a pillar a walker fits by less than a sample), found by stretch: a pair on one level at most `GAP` apart whose route, no climb over the walker's, is missing or over `STRETCH` times the straight line; the gap sampled every `STEP` by the walker's standing traces, the uncovered floor cut into the largest rectangles, each held off the areas it would overlap and on its floor's plane (split past `SPIKE`), linked; a fill leaving the pair as far apart is not kept: `Plan(areas, standable, climb)` → `{ lo, hi, z, links, joins }`s (`docs/research/navmesh-hole-repair.md`) |
 | `navgenplus.merge` | Linked slivers sharing a whole edge, on one plane, of the same attributes and with no ladder, joined greedily into one rectangle: `Plan(areas)` → `{ keep, absorb, lo, hi, z, links }`s; `MAX_EDGE` |
-| `navgenplus.mesh` | The pipeline on GMod's navmesh: `Generate(ply)`, `Idle()`, `RebuildLadders(ply)` (map-file ladders and `func_simpleladder`, its `Open` read as the map's keyvalues arrive), `BuildLadders()` (as the mesh loads, the map's ladders it lacks, saved: GMod's generator changes level once it has saved, so a run's work after it is lost), `RepairStairs(done)`, `Bridge()` (seams, then sprint jumps on NextBot2's registry, `navmesh.LaySprintJump`), `Smooth(done)` (as the mesh loads, once a nav file: corners, notches, holes, merge, saved and marked in `data/navgenplus/<map>.txt`), `Smoothed()`, `LinkCrossable(a, b[, mins, maxs])`, `HullClearance`, `Masks`, `Usable`; `OPENING`, `GENERATING`, `DONE`, `LINKED` |
+| `navgenplus.convars` | The pipeline's tunables, each a `mp_nav_*` convar (archived, ranged, read as it runs): `DOOR_WAIT`, `LOAD_WAIT`, `BATCH`, `SPRINT_RUN`, `SPRINT_DROP`, `REPAIR` (the repairs as the mesh loads), `SMOOTH`; `ALL` |
+| `navgenplus.mesh` | The pipeline's face on GMod's navmesh, its parts put together (a part reloaded live is bound here by its table: reload `mesh.lua` after it): `Generate(ply)`, `Idle()`, `RebuildLadders(ply)`, `BuildLadders()`, `RepairStairs(done)`, `Bridge()`, `Smooth(done[, again])`, `Smoothed()`, `Repair()` (what a loaded mesh gets, when `mp_nav_repair`: ladders, smoothing when `mp_nav_smooth`, stairs, bridging), `LinkCrossable(a, b[, mins, maxs])`, `HullClearance`, `Masks`, `Usable`, `UnderWay`, `Allowed(ply, what)`, `Tell(ply, text)`; `OPENING`, `GENERATING`, `DONE`, `LINKED` |
+| `navgenplus.mesh.walker` | The standard walker as the traces measure it, shared by the parts: `Body()` (the host's hull as the boxes swept), `Masks`, `Usable`, `Point`/`ToVector`, `Crosses`, `BodyFits`, `ArcClear`, `FloorReach`, `STEP` |
+| `navgenplus.mesh.links` | `Crossable(a, b[, mins, maxs])` (kept by link and by hull), `Bridge()` (seams, then sprint jumps on NextBot2's registry, `navmesh.LaySprintJump`, `mp_nav_batch` a tick); `LINKED`, `GAP_TIMER`, `SPRINT_TIMER` |
+| `navgenplus.mesh.ladders` | The map's ladders as nav ladders (map-file ladders and `func_simpleladder`, its `Open` read as the map's keyvalues arrive): `Marks()`, `Create(ladders)`, `Build()` (as the mesh loads, the ones it lacks, saved: GMod's generator changes level once it has saved, so a run's work after it is lost), `Rebuild(say)`; `REBUILD_TIMER` |
+| `navgenplus.mesh.ramps` | `Repair(done)`: the stairs the generator broke made ramps (`navgenplus.stairs`), saved |
+| `navgenplus.mesh.smooth` | `Smooth(done[, again])` (once a nav file: corners, notches, holes, merge, saved and marked in `data/navgenplus/<map>.txt`), `Smoothed()` |
+| `navgenplus.mesh.generate` | `Run(ply, idle, say, done)`: seeds, doors opened (bridges laid), GMod's generator, the ladders built, the map reset, then `done`; `UnderWay()`; `OPENING`, `GENERATING`, `DONE`, `POLL` |
+| `navgenplus.commands` | The console commands, `mp_nav_*`, each with help, through `navgenplus.mesh` alone; `ALL` |
 
 ## wartactics index
 

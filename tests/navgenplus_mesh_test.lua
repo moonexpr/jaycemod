@@ -1,5 +1,5 @@
--- NavGen+'s pipeline on GMod's navmesh (navgenplus.mesh), against a fake host and fakes of
--- navmesh, ents, hook, timer and util. GMod spawns func_simpleladder but its generator builds
+-- NavGen+'s pipeline on GMod's navmesh (navgenplus.mesh and its parts), loaded as the server
+-- loads it, against a fake host and fakes of navmesh, ents, hook, timer, util and the convars. GMod spawns func_simpleladder but its generator builds
 -- no nav ladder of it: NavGen+ builds each the mesh lacks once the mesh has loaded, and each
 -- after a generation, up the face its Open names (else the side away from its wall).
 local T = dofile ("tests/harness.lua")
@@ -77,6 +77,18 @@ local function load (t)
 				CreateDir = function () end
 			},
 			GetConVar = function () return { GetFloat = function () return 800 end } end,
+			-- the pipeline's mp_nav_* convars, at their defaults
+			FCVAR_ARCHIVE = 128,
+			CreateConVar = function (name, default)
+				return
+				{
+					GetFloat = function () return tonumber (default) end,
+					GetInt = function () return tonumber (default) end,
+					GetBool = function () return default ~= "0" end,
+					GetName = function () return name end
+				}
+			end,
+			concommand = { Add = function () end },
 			print = function () end,
 			MASK_NPCSOLID_BRUSHONLY = 4, NAV_MESH_STAIRS = 4096,
 			cleanup = { GetTable = function () return {} end },
@@ -160,7 +172,7 @@ local function load (t)
 				end
 			}
 		}, { __index = _G })
-	setfenv (assert (loadfile (T.ADDON_TREES.navgenplus .. "navgenplus/mesh.lua")), env) ()
+	T.LoadServerInit (T.NAVGENPLUS_INIT, env)
 	navgenplus.host.Install (s.host)
 	-- the map's keyvalues as its entities spawn, then the mesh loading after them
 	for ent, open in pairs (t.opens or {}) do s.hooks.EntityKeyValue (ent, "Open", open) end

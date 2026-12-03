@@ -245,15 +245,23 @@ local NEXTBOT2 =
 -- foundation alone, beside NextBot2: neither reads the other (addons/navgenplus).
 local NAVGENPLUS =
 {
-	["host"]      = "navgenplus",
-	["gaps"]      = "navgenplus",
-	["stairs"]    = "navgenplus",
-	["clearance"] = "navgenplus",
-	["corners"]   = "navgenplus",
-	["notches"]   = "navgenplus",
-	["holes"]     = "navgenplus",
-	["merge"]     = "navgenplus",
-	["mesh"]      = "navgenplus"
+	["host"]          = "navgenplus",
+	["convars"]       = "navgenplus",
+	["gaps"]          = "navgenplus",
+	["stairs"]        = "navgenplus",
+	["clearance"]     = "navgenplus",
+	["corners"]       = "navgenplus",
+	["notches"]       = "navgenplus",
+	["holes"]         = "navgenplus",
+	["merge"]         = "navgenplus",
+	["mesh/walker"]   = "navgenplus",
+	["mesh/links"]    = "navgenplus",
+	["mesh/ladders"]  = "navgenplus",
+	["mesh/ramps"]    = "navgenplus",
+	["mesh/smooth"]   = "navgenplus",
+	["mesh/generate"] = "navgenplus",
+	["mesh"]          = "navgenplus",
+	["commands"]      = "navgenplus"
 }
 
 -- wartactics/'s modules: the AI war's tactics engine, the strategy its

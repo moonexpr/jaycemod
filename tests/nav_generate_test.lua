@@ -102,6 +102,7 @@ local function load (t)
 		sv_gravity = "800"
 	}
 	for name, value in pairs (t.limits or {}) do s.convars [name] = value end
+	for name, value in pairs (t.convars or {}) do s.convars [name] = value end
 	s.requests, s.sent, s.created = {}, {}, {}
 	s.ramps, s.stairAreas = {}, t.stairAreas
 	s.stages = {}
@@ -134,17 +135,28 @@ local function load (t)
 			}
 		end
 	}
+	local function ConVar (name)
+		return
+		{
+			GetBool = function () return s.convars [name] ~= "0" end,
+			GetFloat = function () return tonumber (s.convars [name]) end,
+			GetInt = function () return math.floor (tonumber (s.convars [name])) end,
+			GetString = function () return s.convars [name] end,
+			GetName = function () return name end,
+			SetString = function (_, v) s.convars [name] = v end
+		}
+	end
 	local env = setmetatable (
 		{
 			GetConVar = function (name)
 				if s.convars [name] == nil then return nil end
-				return
-				{
-					GetBool = function () return s.convars [name] ~= "0" end,
-					GetFloat = function () return tonumber (s.convars [name]) end,
-					GetString = function () return s.convars [name] end,
-					SetString = function (_, v) s.convars [name] = v end
-				}
+				return ConVar (name)
+			end,
+			-- NavGen+'s own, mp_nav_*, at their defaults unless the test sets them (t.convars)
+			FCVAR_ARCHIVE = 128,
+			CreateConVar = function (name, default)
+				if s.convars [name] == nil then s.convars [name] = default end
+				return ConVar (name)
 			end,
 			cleanup = { GetTable = function () return t.cleanups or {} end },
 			WS = s.ws,
@@ -289,8 +301,8 @@ local function load (t)
 			IsValid = function (p) return p ~= nil end,
 			print = function (...) s.printed [#s.printed + 1] = table.concat ({ ... }, " ") end
 		}, { __index = _G })
-	-- NavGen+'s pipeline, then WetSands' host for it
-	setfenv (assert (loadfile (T.ADDON_TREES.navgenplus .. "navgenplus/mesh.lua")), env) ()
+	-- NavGen+ as the server loads it (its pipeline, convars and commands), then WetSands' host for it
+	T.LoadServerInit (T.NAVGENPLUS_INIT, env)
 	setfenv (assert (loadfile ("addons/sandcastle/gamemodes/wetsands/gamemode/sv_nav.lua")), env) ()
 	-- one poll of its timer, a second on, the doors moving meanwhile
 	function s.Poll ()
@@ -319,6 +331,19 @@ local function LadderArea (z)
 	function area:Disconnect (ladder) self.ladders [ladder] = nil end
 	return area
 end
+
+-- The body NavGen+ judges seams and holes for: the narrowest that walks the mesh, a GMod player's
+-- (16 a side), so a lane a wider body cannot take is still floor; each walker's own clearance
+-- (WS.NavHullClearance) keeps a wider one out of it. A TF2 player's (24) left the lanes beside
+-- dev_nb2_lake's serpentine pillars (48 and 32 wide) unfilled.
+T.test ("NavGen+ is handed a GMod player's body: 16 a side, 72 tall, a crouch-jump high", function ()
+	load ({})
+	local body = navgenplus.host.Current ():Body ()
+	T.eq (body.hullMin.x,      -16,  "16 a side")
+	T.eq (body.hullMax.y,      16,   "16 a side")
+	T.eq (body.hullMax.z,      72,   "standing")
+	T.eq (body.jump > 0,       true, "it jumps")
+end)
 
 T.test ("an admin's mp_nav_generate seeds every spawn and control point, facing up, and begins", function ()
 	local s = load ({ entities = SPAWNS })

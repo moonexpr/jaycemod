@@ -132,6 +132,14 @@ T.NEXTBOT2_INIT = "nextbot2/sh_init.lua"
 T.NEXTSOLDIER_INIT = "nextsoldier/sh_init.lua"
 T.NAVGENPLUS_INIT = "navgenplus/sh_init.lua"
 
+-- An addon's init run as the server runs it, every file it includes read under env (where a
+-- test fakes GMod's libraries: navmesh, ents, timer, convars). env is the files' environment.
+function T.LoadServerInit (init, env)
+	env.SERVER, env.CLIENT = true, false
+	env.include = function (path) setfenv (assert (loadfile (T.File (path))), env) () end
+	env.include (init)
+end
+
 -- Every published module: T.Published.global[module name] -> its global
 -- ("math.geometry", or "transaction" at foundation's root), and
 -- T.Published.module[global] -> the module name, read from the indexes.

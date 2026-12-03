@@ -3,8 +3,13 @@
 -- clips, seams between areas no route crosses, gaps a running jump clears. NavGen+ seeds a map's
 -- spawns and pickups, opens its doors while it generates, and repairs what the generator left,
 -- once, saving the mesh. On foundation alone; it reads nothing of NextBot2 or any gamemode,
--- which hand it what it needs through navgenplus.host.
+-- which hand it what it needs through navgenplus.host. Server only: clients walk no mesh. One
+-- line a file, never a loop; a file after the ones it reads.
+--
+-- The port and the console variables:
 --   host       what the gamemode hands it: who may run it, what a run does first and after
+--   convars    the pipeline's tunables, mp_nav_*, read as it runs
+-- The planners, pure Lua on plain tables, which a harness runs without GMod:
 --   gaps       the seams between areas and the sprint jumps across gaps: where to cross, what fits
 --   stairs     a map's slanted player clips read as stairs, and the ramp replacing a broken flight
 --   clearance  whether an agent's hull fits an area and crosses a link, traced and kept
@@ -13,8 +18,16 @@
 --   holes      the floor the generator's grid missed between two areas, found by the stretch
 --              of the route between them, sampled finely and filled
 --   merge      linked slivers on one plane joined into one rectangle
---   mesh       the pipeline on GMod's navmesh: generation, ladders, seams, sprint jumps, stairs
--- Server only: clients walk no mesh. One line a file, never a loop.
+-- The pipeline on GMod's navmesh (navgenplus.mesh.*), on hooks and traces as it loads, the
+-- server's alone; a harness loads it with fakes of them (tests/navgenplus_mesh_test.lua):
+--   mesh/walker    the standard walker as the traces measure it, and what every part shares
+--   mesh/links     the seams and sprint jumps bridged, and whether a walker crosses a link
+--   mesh/ladders   the map's ladders built as nav ladders
+--   mesh/ramps     the stairs the generator broke made ramps
+--   mesh/smooth    the mesh smoothed: corners, notches, holes, slivers
+--   mesh/generate  a generation: seeds, doors, GMod's generator, the map reset
+--   mesh           the pipeline's face (navgenplus.mesh) and the repairs as the mesh loads
+--   commands       the console commands, mp_nav_*
 navgenplus = navgenplus or {}
 
 -- A harness outside GMod, neither realm, runs it as the server does.
@@ -22,13 +35,14 @@ local function Load (path)
 	if not CLIENT then include (path) end
 end
 
--- On GMod's navmesh, hooks and traces as it loads: the server's alone. A harness loads it with
--- fakes of them (tests/navgenplus_mesh_test.lua).
+-- On GMod's navmesh, hooks, convars and traces: the server's alone. A harness loads these with
+-- fakes of them.
 local function LoadGMod (path)
 	if SERVER then include (path) end
 end
 
 Load ("navgenplus/host.lua")
+LoadGMod ("navgenplus/convars.lua")
 Load ("navgenplus/gaps.lua")
 Load ("navgenplus/stairs.lua")
 Load ("navgenplus/clearance.lua")
@@ -36,4 +50,11 @@ Load ("navgenplus/corners.lua")
 Load ("navgenplus/notches.lua")
 Load ("navgenplus/holes.lua")
 Load ("navgenplus/merge.lua")
+LoadGMod ("navgenplus/mesh/walker.lua")
+LoadGMod ("navgenplus/mesh/links.lua")
+LoadGMod ("navgenplus/mesh/ladders.lua")
+LoadGMod ("navgenplus/mesh/ramps.lua")
+LoadGMod ("navgenplus/mesh/smooth.lua")
+LoadGMod ("navgenplus/mesh/generate.lua")
 LoadGMod ("navgenplus/mesh.lua")
+LoadGMod ("navgenplus/commands.lua")
