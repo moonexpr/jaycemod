@@ -2,10 +2,12 @@
 in a container on the server image's Ubuntu, where the server's root links
 them from (gmod.toml). Nothing here runs docker: each command is checked as data."""
 import subprocess
+from pathlib import Path
 
 import native_linux
 from native_linux import DOCKERFILE_DIR, IMAGE, LINUX_NATIVE_BINARIES, LINUX_TARGET, REPO, build_command, crates, \
     ensure_image
+from srcds_docker import CONTAINER_CA, Egress
 
 
 def test_every_win64_module_has_a_linux64_build_named_as_gmod_requires_it():
@@ -83,5 +85,42 @@ def test_the_builder_runs_the_server_images_ubuntu():
     builder = (DOCKERFILE_DIR / "Dockerfile").read_text()
     import gmod_plugin
     server = (gmod_plugin.PLUGIN / "docker/srcds/Dockerfile").read_text()
-    assert "FROM ubuntu:22.04" in builder and "steamcmd/steamcmd:ubuntu-22" in server, \
+    assert "FROM mirror.gcr.io/library/ubuntu:22.04" in builder and "steamcmd/steamcmd:ubuntu-22" in server, \
         "a module built on a newer glibc than the server's may not load there"
+
+
+# Behind a session proxy (a cloud session) ------------------------------------------------
+# Docker Hub refuses a cloud session's pulls (429), and the proxy listens on the host's
+# loopback and re-signs TLS: the build and the run take srcds_docker's Egress, as the server does.
+
+CLOUD = Egress("http://127.0.0.1:3128", Path("/root/ca.crt"))
+
+
+def test_the_builder_comes_from_the_mirror_and_trusts_the_proxys_ca_only_while_it_builds():
+    builder = (DOCKERFILE_DIR / "Dockerfile").read_text()
+    assert "FROM ubuntu" not in builder, "Docker Hub answers a cloud session 429"
+    assert builder.count("id=proxy_ca") >= 2, "apt's step and rustup's"
+
+
+def test_behind_a_proxy_the_image_is_built_through_it():
+    calls = []
+
+    def run(command, **kwargs):
+        calls.append(command)
+        return subprocess.CompletedProcess(command, 1 if command[1:3] == ["image", "inspect"] else 0)
+
+    ensure_image(run, CLOUD)
+    assert calls[1] == ["docker", "build", "-t", IMAGE] + CLOUD.build_args() + [str(DOCKERFILE_DIR)]
+
+
+def test_behind_a_proxy_cargo_fetches_through_it_trusting_its_ca():
+    command = build_command(REPO / "native/ws_profile", 0, 0, CLOUD)
+    for arg in CLOUD.run_args():
+        assert arg in command
+    assert f"CARGO_HTTP_CAINFO={CONTAINER_CA}" in command
+    assert command.index(IMAGE) > max(command.index(arg) for arg in CLOUD.run_args()), "docker's options, not cargo's"
+
+
+def test_with_no_proxy_the_build_takes_nothing_of_it():
+    command = build_command(REPO / "native/ws_profile", 0, 0)
+    assert "--network" not in command and not any(arg.startswith("CARGO_HTTP_CAINFO") for arg in command)
