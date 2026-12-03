@@ -2,7 +2,7 @@
 -- none, then each case run in turn, its result and every Lua error written to
 -- data/nb2_plain_bench.txt as they come. Installed as a server autorun by run_plain.sh.
 local CASES = { "case_crouchjump", "case_swim", "case_corners", "case_sprint", "case_ladder_crouch",
-	"case_ladder_jump", "case_ladder_swim" }
+	"case_ladder_jump", "case_ladder_swim", "case_pillar" }
 local OUT = "nb2_plain_bench.txt"
 local lines = {}
 local function Say (...)
@@ -12,14 +12,33 @@ end
 
 hook.Add ("OnLuaError", "nb2_plain_bench", function (err) Say ("LUA ERROR", tostring (err)) end)
 
-local function RunCase (i)
-	local name = CASES [i]
-	if not name then return Say ("done") end
-	local case = ents.FindByName (name) [1]
-	if not IsValid (case) then
-		Say (name, "missing")
-		return RunCase (i + 1)
+-- case_pillar's mesh, made the same every run whatever the generator and NavGen+ laid: the
+-- corridor's areas taken out, then west, east and the pillar's top alone, joined only over the
+-- top (a hole beside a pillar no repair found). Not saved.
+local CORRIDOR = { lo = Vector (448, 2400, -8), hi = Vector (1088, 2512, 8) }
+local function PillarMesh (ready)
+	for _, area in ipairs (navmesh.GetAllNavAreas ()) do
+		local c = area:GetCenter ()
+		if c:WithinAABox (CORRIDOR.lo, CORRIDOR.hi) then area:Remove () end
 	end
+	-- an area removed leaves the mesh a tick later
+	timer.Simple (0.2, function ()
+		local west = navmesh.CreateNavArea (Vector (448, 2400, 0), Vector (736, 2512, 0))
+		local east = navmesh.CreateNavArea (Vector (800, 2400, 0), Vector (1088, 2512, 0))
+		local top = navmesh.CreateNavArea (Vector (752, 2440, 128), Vector (784, 2472, 128))
+		for _, pair in ipairs ({ { west, top }, { top, east } }) do
+			pair [1]:ConnectTo (pair [2])
+			pair [2]:ConnectTo (pair [1])
+		end
+		Say ("case_pillar mesh: west", west:GetID (), "top", top:GetID (), "east", east:GetID ())
+		ready ()
+	end)
+end
+
+local RunCase
+
+-- Runs the case and writes its result, then the next.
+local function StartCase (i, name, case)
 	case:Fire ("Start")
 	timer.Create ("nb2_plain_bench", 0.5, 0, function ()
 		local result = case:Result ()
@@ -34,6 +53,18 @@ local function RunCase (i)
 		timer.Remove ("nb2_plain_bench")
 		timer.Simple (1, function () RunCase (i + 1) end)
 	end)
+end
+
+function RunCase (i)
+	local name = CASES [i]
+	if not name then return Say ("done") end
+	local case = ents.FindByName (name) [1]
+	if not IsValid (case) then
+		Say (name, "missing")
+		return RunCase (i + 1)
+	end
+	if name == "case_pillar" then return PillarMesh (function () StartCase (i, name, case) end) end
+	StartCase (i, name, case)
 end
 
 hook.Add ("InitPostEntity", "nb2_plain_bench", function ()

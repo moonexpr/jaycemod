@@ -10,6 +10,8 @@ objectives and goal, and logic_relays where a case changes the map).
   case_ladder_swim     a ladder out of the lake, climbed from the water onto the shore
   case_sprint          a walkway 128 up, gaps of 96, 128 and 160 (the ground below fails it)
   case_corners         a 96-wide serpentine of tight turns, pillars at its bends
+  case_pillar          a corridor with a pillar in it, 40 clear either side: the bench meshes it
+                       as west, east and the pillar's top alone, so the way past is round it
   case_crouchjump      a corridor whose 64-high func_brush starts disabled (so the nav mesh is
                        made without it) and is enabled as the case starts: crouch-jumped over
 
@@ -189,6 +191,10 @@ def world():
         else:
             s.append(box((x0 + 96, y - 8, 0), (x1, y + 8, 128), WALL))
             s.append(box((x0 + 96 + 16, y + 40, 0), (x0 + 96 + 48, y + 72, 128), WALL))
+    # the pillar's corridor (case_pillar): 112 wide, a 32-square pillar 128 high in its middle
+    s.append(box((448, 2384, 0), (1088, 2400, 128), WALL))
+    s.append(box((448, 2512, 0), (1088, 2528, 128), WALL))
+    s.append(box((752, 2440, 0), (784, 2472, 128), WALL))
     # the west corridor, walled, the crouch-jump's obstacle (an entity: see entities)
     s.append(box((128, 1536, 0), (1152, 1552, 192), WALL))
     s.append(box((128, 1680, 0), (1152, 1696, 192), WALL))
@@ -248,6 +254,11 @@ def entities():
                    timeout=180)  # ten legs at about 8 s each (the first run: 60 s was too short)
     corners.goal((3072, 2720, 0), (3840, 2816, 96))
     out.append(corners.entities((3456, 1300, 64)))
+
+    pillar = Case("case_pillar", "A pillar the mesh joins only over its top, gone round", (480, 2456, 8), 0,
+                  [(1040, 2456, 8)])
+    pillar.goal((992, 2400, 0), (1088, 2512, 96))
+    out.append(pillar.entities((480, 2420, 64)))
 
     cj = Case("case_crouchjump", "An obstacle the nav mesh does not know, crouch-jumped", (256, 1616, 8), 0,
               [(1024, 1616, 8)])

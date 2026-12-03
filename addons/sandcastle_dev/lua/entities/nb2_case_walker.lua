@@ -11,6 +11,8 @@ ENT.PrintName = "Case walker"
 ENT.Spawnable = false
 ENT.NextBotDefaults = { RagdollOnDeath = false }
 ENT.BodyDefaults = { Model = "models/kleiner.mdl" }
+-- round a small top its path would climb past its jump (dev_nb2_lake's case_pillar)
+ENT.LocomotionDefaults = { PassBeside = true }
 
 if CLIENT then return end
 
