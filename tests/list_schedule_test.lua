@@ -56,6 +56,21 @@ T.test ("a check before the slice is spent does not yield", function ()
 	T.eq (yielded, false, "time left")
 end)
 
+-- A task that yielded asks again what may have changed while it waited (its owner gone).
+T.test ("a check once the slice is spent yields, and says it did when resumed", function ()
+	local clock = Clock (0)
+	local scheduler = Scheduler.New (clock)
+	local yielded
+	scheduler:Spawn (function ()
+		clock.t = clock.t + 5
+		yielded = scheduler:CheckYield ()
+	end)
+	scheduler:Run (1)
+	T.eq (yielded, nil, "not yet resumed")
+	scheduler:Run (1)
+	T.eq (yielded, true, "it yielded")
+end)
+
 T.test ("tasks take turns: one that yields goes behind the others", function ()
 	local clock = Clock (0)
 	local scheduler = Scheduler.New (clock)

@@ -444,6 +444,18 @@ T.test ("a bot gone while its route is planned ends the plan quietly", function 
 	T.eq (soldier.walk, nil,  "and no route is kept")
 end)
 
+-- The war ending kicks its bots between ticks, and the plans they asked for are still queued.
+T.test ("a bot gone before its plan's first turn ends the plan untraced", function ()
+	local soldier, plans, Run, Done = Planning ()
+	soldier:Steer (1)
+	soldier.ent.gone = true
+	Run ()
+	T.eq (Done (),        0,   "nothing is traced for a body that is not there")
+	T.eq (soldier.walk,   nil, "no route is kept")
+	T.eq (soldier.plan,   nil, "and the plan is over")
+	T.eq (plans:Count (), 0,   "its task gone")
+end)
+
 T.test ("a plan that fails is raised where the plans are run, and its bot asks again", function ()
 	local soldier, plans, Run, Done = Planning ()
 	local navigator = soldier:Navigator ()
