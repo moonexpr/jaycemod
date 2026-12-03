@@ -99,6 +99,26 @@ body? Body and shadow sampled every third tick; each target on the open floor at
   spawn platform (-12288) about 2000 units across round the origin, and targets set at the
   platform's height past its edge dropped 512 units to the floor.
 
+**base_nextbot2 probe** (`nb2_probe.lua`, `gg_nb2_probe`, report `ggnb2.json`; `run_wine.sh DS nb2_probe.lua
+gg_nb2_probe ggnb2.json`). Question: the shove and shadow probes' answers, on base_nextbot2 itself
+(`npc_pathfollower` walking its path), against `npc_citizen`. **Not yet run.**
+
+- base_nextbot2 runs on no Linux server: `gmsv_nextbot2` binds win64's `server.dll` alone (MSVC
+  RTTI and vtables, `extern "win64"` hooks) and refuses itself elsewhere, so the entity removes
+  itself a tick after it spawns. Wetsands loads cleanly on the Linux x86-64 server all the same.
+- The Windows x86-64 server runs under Wine 9.0 in the container (`run_wine.sh`). It needs
+  `/run/user/0` (without it Wine aborts at start, "double free or corruption"), and it needs
+  `wineconsole` under `xvfb-run` for `-console`: from a pipe or a pty, srcds exits on
+  `CTextConsoleWin32::GetLine: !GetNumberOfConsoleInputEvents`, and without `-console` it waits
+  at its Start Server dialog, ignoring the command line. The modules cross-build with
+  `cargo build --release --target x86_64-pc-windows-gnu` (mingw-w64) and load.
+- **The binding refuses GMod 2026.12.03 (x86-64, exe build Dec 2 2026):** "CLuaNextBot no longer
+  holds its INextBot at +0x2240". `rtti_offsets.py` reads the new layout from `server.dll`'s
+  RTTI: CLuaNextBot's INextBot is now at +0x2238, and NextBotPlayer's bases at +0x2d48, +0x32f8,
+  +0x3380 (the binding expects +0x32c0). Not one uniform shift, so `layout.rs`'s offsets must be
+  re-derived, not bumped; the guard is right to refuse. Any dev server that takes this update
+  will refuse base_nextbot2 the same way.
+
 **Not answered:** the bot's pickup and throw failed (no `GravGunOnPickedUp` fired; the drum was
 pulled from 80 units and flew past), so the held distance and `GravGunOnPickedUp`/
 `GravGunOnDropped` are unobserved; the driven bot needs to hold attack2 with the drum inside
