@@ -105,6 +105,8 @@ local function Run ()
 	for i, target in ipairs (TARGETS) do
 		target.home = FloorUnder (Vector (3000, -3000 + (i - 1) * 1500, 0))
 		local ent = ents.Create (target.class)
+		-- a tool's follower: Idle, then Travel to what SetGoal names (a console's runs a task)
+		if target.class == "npc_pathfollower" then ent.ToolManaged = true end
 		ent:SetPos (target.home)
 		ent:Spawn ()
 		ent:Activate ()
@@ -126,7 +128,7 @@ local function Run ()
 					mass = IsValid (phys) and phys:GetMass () or "none",
 					solid = ent:GetSolid (),
 					group = ent:GetCollisionGroup (),
-					mask = ent:GetSolidMask (),
+					mask = ent:IsNextBot () and ent:GetSolidMask () or "npc",
 					engine = ent.state and "nextbot2" or "stock"
 				}
 			)

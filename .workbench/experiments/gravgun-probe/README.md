@@ -28,7 +28,7 @@ game-server login is reachable there), drives it over RCON (`rcon.py`; without a
 server reads no console input), and sets `sv_hibernate_think 1` (an empty server stops ticking).
 The server needs 32-bit glibc and libstdc++.
 
-**Status:** partly answered (2026-12-03, GMod 2026.09.17, `gm_flatgrass`, 30 kg oil drums); the
+**Status:** answered for impact damage on base_nextbot2 too; partly answered (2026-12-03, GMod 2026.09.17, `gm_flatgrass`, 30 kg oil drums); the
 the shadow gives impact damage when made as an NPC's and kept on the body each tick.
 
 **Findings:**
@@ -100,24 +100,43 @@ body? Body and shadow sampled every third tick; each target on the open floor at
   platform's height past its edge dropped 512 units to the floor.
 
 **base_nextbot2 probe** (`nb2_probe.lua`, `gg_nb2_probe`, report `ggnb2.json`; `run_wine.sh DS nb2_probe.lua
-gg_nb2_probe ggnb2.json`). Question: the shove and shadow probes' answers, on base_nextbot2 itself
-(`npc_pathfollower` walking its path), against `npc_citizen`. **Not yet run.**
+gg_nb2_probe ggnb2.json`). Question: the shadow probe's answer, on base_nextbot2 itself
+(`npc_pathfollower`, a tool's, walking its path on the native locomotion), at rest and walking,
+against `npc_citizen`. Run 2026-12-03 on GMod 2026.12.03 (x86-64), the Windows server under Wine,
+with NextBot2's binding ported to that build (moonexpr/nextsoldier, same branch). Health lost to
+a 30 kg drum:
 
-- base_nextbot2 runs on no Linux server: `gmsv_nextbot2` binds win64's `server.dll` alone (MSVC
-  RTTI and vtables, `extern "win64"` hooks) and refuses itself elsewhere, so the entity removes
-  itself a tick after it spawns. Wetsands loads cleanly on the Linux x86-64 server all the same.
-- The Windows x86-64 server runs under Wine 9.0 in the container (`run_wine.sh`). It needs
-  `/run/user/0` (without it Wine aborts at start, "double free or corruption"), and it needs
-  `wineconsole` under `xvfb-run` for `-console`: from a pipe or a pty, srcds exits on
-  `CTextConsoleWin32::GetLine: !GetNumberOfConsoleInputEvents`, and without `-console` it waits
-  at its Start Server dialog, ignoring the command line. The modules cross-build with
-  `cargo build --release --target x86_64-pc-windows-gnu` (mingw-w64) and load.
-- **The binding refuses GMod 2026.12.03 (x86-64, exe build Dec 2 2026):** "CLuaNextBot no longer
-  holds its INextBot at +0x2240". `rtti_offsets.py` reads the new layout from `server.dll`'s
-  RTTI: CLuaNextBot's INextBot is now at +0x2238, and NextBotPlayer's bases at +0x2d48, +0x32f8,
-  +0x3380 (the binding expects +0x32c0). Not one uniform shift, so `layout.rs`'s offsets must be
-  re-derived, not bumped; the guard is right to refuse. Any dev server that takes this update
-  will refuse base_nextbot2 the same way.
+| Target | 600 | 1200 | 2000 | walking 600 | walking 1200 | walking 2000 |
+|---|---|---|---|---|---|---|
+| `npc_citizen` | 5 | 55 | 155 | | | |
+| base_nextbot2, plain | 0 | 0 | 0 | 0 | 0 | 0 |
+| base_nextbot2, shadow `(true, false)`, 85 kg, `UpdateShadow` each `Think` | 5 | 55 | 110 | 5 | 55 | 110 |
+
+- Plain, the drums fly through (243, 516, 808 units in 0.6 s, free flight); shadowed, they stop
+  (12-73 units) or bounce back. Damage is `DMG_CRUSH`, the drum as attacker.
+- Walking at 90 u/s, the shadow trails the body by at most 11 units.
+- Not measured: stray when struck, running, climbing, `SetPos`.
+
+**Running base_nextbot2 here.** It runs on no Linux server: `gmsv_nextbot2` binds win64's
+`server.dll` alone and refuses itself elsewhere (Wetsands itself loads cleanly on the Linux x86-64
+server). So the Windows x86-64 server (steamcmd with `+@sSteamCmdForcePlatformType windows`) runs
+under Wine 9.0, the modules cross-built with `cargo build --release --target
+x86_64-pc-windows-gnu` (mingw-w64). What it took (`run_wine.sh` does all of it):
+
+- `/run/user/0` must exist: without it Wine aborts at start ("double free or corruption").
+- `-console` needs `wineconsole` under `xvfb-run`: from a pipe or a pty srcds exits on
+  `CTextConsoleWin32::GetLine: !GetNumberOfConsoleInputEvents`, and without `-console` it waits at
+  its Start Server dialog, ignoring the command line.
+- RCON only once the map has loaded, and never a command that answers nothing
+  (`sv_hibernate_think 1`): the server drops that connection and bans the address for the rest of
+  its run ("tried to get banned using the HTTP(S) request to RCON"). Start a probe through
+  `lua_run ... RunConsoleCommand (...)`, which answers.
+- `npc_pathfollower` must be a tool's (`ToolManaged = true` before `Spawn`) to take `SetGoal`; a
+  console's runs `PathTask` and waits for `GiveTask`.
+- GMod 2026.12.03 moved the classes under NextBot2's binding, which refused it ("CLuaNextBot no
+  longer holds its INextBot at +0x2240"). `rtti_offsets.py` reads a class's subobject offsets from
+  the DLL; `../nextbot2-layout-port/` holds the disassembly tools the port used. The port itself
+  is in moonexpr/nextsoldier (`native/src/memory/layout.rs` and four readers).
 
 **Not answered:** the bot's pickup and throw failed (no `GravGunOnPickedUp` fired; the drum was
 pulled from 80 units and flew past), so the held distance and `GravGunOnPickedUp`/

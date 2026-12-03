@@ -41,7 +41,7 @@
 | `bin/tf2_server_content.py` | Extract the TF2 models a dedicated GMod server needs, for the in-game harness. |
 | `bin/vendor_source_sdk.sh` | Copies the Source SDK 2013 files foundation's crate builds against from a local clone |
 
-## Experiments (13)
+## Experiments (15)
 
 Each folder holds its scripts, a README and its results (`results/`, ignored by git).
 
@@ -53,9 +53,11 @@ Each folder holds its scripts, a README and its results (`results/`, ignored by 
 | `experiments/devtools-audit/` | what lives in `.workbench/bin` and `.claude`, how the harness came to be this way, and whether it earns its keep. The answer is the report of 2026-11-13 (`.workbench/artifacts/devtools-report-2026-11-13.pdf`; a copy in iCloud), whose Section 10 the cleanup follows. | answered; kept until the cleanup it ordered is done, then deleted |
 | `experiments/dustbowl-stage2/` | on cp_dustbowl's second stage, does BLU take its second point on its own? | open; likely answered, so close it when you agree |
 | `experiments/foundation-bench/` | are the foundation modules the hand-rolled-code epic (#12) built faster than the code they replaced, as Lua twins and as native twins? | open |
+| `experiments/gravgun-probe/` | Does a prop punted or thrown by GMod's stock gravity gun (`weapon_physcannon`) damage a NextBot, by how much and by what damage type; do GMod's gravity gun constants match Source SDK 2013's; which gravity gun hooks fire and with what arguments; and can the stock gravity gun pick up a NextBot? | ** answered for impact damage on base_nextbot2 too; partly answered (2026-12-03, GMod 2026 |
 | `experiments/hostage-survey/` | how does the AI war's hostage rescue play on each CS:S map, and where do the maps need hotfixes? | open |
 | `experiments/ingame/` | do Sandcastle's features work in game, map by map? | open |
 | `experiments/nav-seeds/` | does seeding the nav generator at a spawn's origin, rather than at the floor under it, leave the spikes and holes seen at TF2 spawns, and does dropping the seed to the floor (`sv_nav.lua`'s `SeedGround`) remove them? | answered |
+| `experiments/nextbot2-layout-port/` | where did GMod 2026.12.03 (x86-64, exe build Dec 2 2026) move the classes and code NextBot2's binding reads in win64's `server.dll`, and which of the binding's readers still read them? | ** answered, 2026-12-03 |
 | `experiments/ns-bench/` | where do soldiers fail to walk on real geometry? | open |
 | `experiments/routes/` | what do the server's route searches cost, and do they answer the same when told the blockers and spawn rooms as data up front instead of asking Lua rules area by area? | open, but `record_routes |
 | `experiments/stranding-ab/` | how often do the AI war's soldiers get stuck, one checkout's gamemode against another's? | open |
