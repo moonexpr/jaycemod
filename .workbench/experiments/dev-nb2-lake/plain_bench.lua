@@ -35,6 +35,28 @@ local function PillarMesh (ready)
 	end)
 end
 
+-- The cases traced each second as they run: where the bot is, its path's goal, its climb.
+local TRACE = { case_pillar = true }
+local TYPES = { [0] = "ground", "drop", "climb_up", "gap", "ladder_up", "ladder_down" }
+
+local function Trace (name, case)
+	local bot = case.bot
+	if not IsValid (bot) then return end
+	bot.DebugTraced = true
+	local loco = bot.state and bot.state.loco
+	local path = loco and loco.path
+	local goal = path and path:IsValid () and path:GetCurrentGoal ()
+	local p = bot:GetPos ()
+	Say (name, "trace", string.format ("%.0f %.0f %.0f", p.x, p.y, p.z),
+		goal and TYPES [goal.type] or "-", goal and IsValid (goal.area) and goal.area:GetID () or "-",
+		goal and string.format ("%.0f", (p - goal.pos):Length2D ()) or "-",
+		"beside", tostring (loco and loco.traits and loco.traits.beside), "climbing", tostring (bot:IsClimbing ()))
+end
+
+hook.Add ("NextBot2DebugStep", "nb2_plain_bench", function (bot, component, kind, detail)
+	if kind == "beside" then Say ("step", component, kind, detail) end
+end)
+
 local RunCase
 
 -- Runs the case and writes its result, then the next.
@@ -42,6 +64,7 @@ local function StartCase (i, name, case)
 	case:Fire ("Start")
 	timer.Create ("nb2_plain_bench", 0.5, 0, function ()
 		local result = case:Result ()
+		if TRACE [name] and math.floor (CurTime () * 2) % 2 == 0 then Trace (name, case) end
 		if result.status == "running" then return end
 		local met = {}
 		for _, objective in ipairs (result.objectives) do met [#met + 1] = string.format ("%s@%.1f", objective.name, objective.at) end

@@ -7,21 +7,44 @@ local Locomotion = dofile ("addons/nextsoldier/lua/entities/base_nextbot2/locomo
 
 local function P (x, y, z) return { x = x, y = y, z = z or 0 } end
 
-T.test ("the tops gone round are the areas no wider than BESIDE_TOP either way", function ()
+local JUMP = 64
+
+-- An area at height z, its linked areas' heights `around`.
+local function Area (id, sizeX, sizeY, z, around)
+	return { id = id, sizeX = sizeX, sizeY = sizeY, z = z, around = around }
+end
+
+T.test ("the tops gone round are the small areas no wider than BESIDE_TOP either way", function ()
 	local tops = Locomotion.BesideTops (
 		{
-			{ id = 1, sizeX = 32, sizeY = 32 },
-			{ id = 2, sizeX = 200, sizeY = 32 },
-			{ id = 3, sizeX = Locomotion.BESIDE_TOP, sizeY = Locomotion.BESIDE_TOP }
-		}, 16
+			Area (1, 32,                     32,                     128, { 0, 0 }),
+			Area (2, 200,                    32,                     128, { 0, 0 }),
+			Area (3, Locomotion.BESIDE_TOP, Locomotion.BESIDE_TOP, 128, { 0 })
+		}, 16, JUMP
 	)
 	T.eq (tops [1] ~= nil, true, "a pillar's top")
 	T.eq (tops [2],        nil,  "a long wall's top is no way round")
 	T.eq (tops [3] ~= nil, true, "at the size")
 end)
 
+T.test ("a top is a plateau: every area it joins lies more than a jump below it", function ()
+	local tops = Locomotion.BesideTops (
+		{
+			-- a scrap of a walkway 128 up, joined to the walkway beside it and the ground
+			Area (1, 32, 32, 128, { 128, 0 }),
+			-- a step a jump up, no top to go round
+			Area (2, 32, 32, 64,  { 0 }),
+			-- joined to nothing: no floor beyond to go round to
+			Area (3, 32, 32, 128, {})
+		}, 16, JUMP
+	)
+	T.eq (tops [1], nil, "a walkway's scrap is climbed onto, not gone round")
+	T.eq (tops [2], nil, "a rise the walker jumps")
+	T.eq (tops [3], nil, "an island")
+end)
+
 T.test ("a top's way round costs half its round and the walker's width past the link", function ()
-	local tops = Locomotion.BesideTops ({ { id = 1, sizeX = 32, sizeY = 32 } }, 16)
+	local tops = Locomotion.BesideTops ({ Area (1, 32, 32, 128, { 0 }) }, 16, JUMP)
 	T.eq (tops [1], 32 + 2 * 16)
 end)
 
