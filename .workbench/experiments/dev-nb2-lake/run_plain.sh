@@ -7,6 +7,7 @@
 #
 #   run_plain.sh SERVER NEXTSOLDIER FOUNDATION [SECONDS]
 # FRESH_NAV=1 removes the map's saved mesh first, so NavGen+ generates it (and its ladders) anew.
+# BENCH_CASES="case_a case_b" runs those cases alone, in that order.
 set -euo pipefail
 server="$(cd "$1" && pwd)"; nextsoldier="$(cd "$2" && pwd)"; foundation="$(cd "$3" && pwd)"; seconds="${4:-600}"
 here="$(cd "$(dirname "$0")" && pwd)"; repo="$(cd "$here/../../.." && pwd)"
@@ -34,7 +35,8 @@ cp "$nextsoldier/native/target/x86_64-pc-windows-msvc/release/nextbot2.dll" "$gm
 rm -f "$gmod/lua/bin/gmsv_nextsoldier_win64.dll"
 cp "$here/results/dev_nb2_lake.bsp" "$gmod/maps/"
 [ "${FRESH_NAV:-0}" = 1 ] && rm -f "$gmod/maps/dev_nb2_lake.nav"
-rm -f "$gmod/data/nb2_plain_bench.txt"
+rm -f "$gmod/data/nb2_plain_bench.txt" "$gmod/data/nb2_plain_cases.txt"
+[ -n "${BENCH_CASES:-}" ] && echo "$BENCH_CASES" > "$gmod/data/nb2_plain_cases.txt"
 # twice: the first run makes the nav mesh (the map reloads), the second runs the cases
 for run in 1 2; do
 	docker run --rm --network host -v "$server:/gmod" nextsoldier-srcds-wine bash -c \

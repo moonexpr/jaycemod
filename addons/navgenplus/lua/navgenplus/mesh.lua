@@ -259,12 +259,37 @@ local function ArcClear (c, gravity, mask)
 	return below.Hit and not below.StartSolid
 end
 
+-- How far the floor goes on from p at its level along dir (a unit { x, y }), up to LEDGE_MAX:
+-- stepped LEDGE_STEP at a time, then halved twice between the last floor and the first none.
+-- Floor is a line traced down within a step of p's height, standable (gaps' SprintCandidates).
+local LEDGE_STEP, LEDGE_MAX, LEDGE_UP = 4, 48, 0.7
+
+local function FloorAt (p, along, dir, mask)
+	local x, y = p.x + dir.x * along, p.y + dir.y * along
+	local tr = util.TraceLine ({ start = Vector (x, y, p.z + NavGaps.STEP_HEIGHT),
+		endpos = Vector (x, y, p.z - NavGaps.STEP_HEIGHT), mask = mask })
+	return tr.Hit and not tr.StartSolid and tr.HitNormal.z >= LEDGE_UP
+end
+
+local function FloorReach (p, dir, mask)
+	local good = 0
+	while good + LEDGE_STEP <= LEDGE_MAX and FloorAt (p, good + LEDGE_STEP, dir, mask) do good = good + LEDGE_STEP end
+	if good + LEDGE_STEP > LEDGE_MAX then return good end
+	local bad = good + LEDGE_STEP
+	for _ = 1, 2 do
+		local middle = (good + bad) / 2
+		if FloorAt (p, middle, dir, mask) then good = middle else bad = middle end
+	end
+	return good
+end
+
 local function BridgeSprintJumps (byId, areas)
 	local gravity = GetConVar ("sv_gravity"):GetFloat ()
 	local limits = { run = SPRINT_RUN, height = Walker ().jump, gravity = gravity, drop = SPRINT_DROP }
 	local candidates = NavGaps.SprintCandidates (areas,
 		function (id, x, y) return byId [id]:GetZ (Vector (x, y, 0)) end,
-		function (from, to) return byId [from]:IsConnected (byId [to]) end, limits)
+		function (from, to) return byId [from]:IsConnected (byId [to]) end, limits,
+		function (p, dir) return FloorReach (p, dir, Masks ().brushes) end)
 	local mask, next, laid = Masks ().brushes, 1, 0
 	timer.Create (SPRINT_TIMER, 0, 0, function ()
 		for i = next, min (next + GAP_BATCH - 1, #candidates) do

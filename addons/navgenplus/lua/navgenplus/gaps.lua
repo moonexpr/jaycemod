@@ -196,10 +196,27 @@ end
 -- (the fall it survives) }. Each { a, b (ids: from a into b), from, to (the take-off INSIDE
 -- a's edge, the landing INSIDE b's), flight }. A server sweeps a walker's hull along the arc
 -- before it links them (navgenplus.mesh), and lays each it links (navmesh.LaySprintJump), so a walker reaching one
--- jumps it (base_nextbot2's sv_jumps).
+-- jumps it (base_nextbot2's sv_jumps). reach(point, direction), where given: how far the floor
+-- goes on from the point at its level that way (direction a unit { x, y }); the take-off and
+-- landing are moved out to the ledges, LEDGE_MARGIN short of them, since the generator's areas
+-- stop up to a sample short wherever its grid fell. Where the floor reaches across to within a
+-- seam, they stay inside the areas: that is uncovered floor, not a gap.
 SPRINT_GAP_MAX = 320
+LEDGE_MARGIN = 2
 
-function SprintCandidates (areas, zAt, linked, limits)
+-- The take-off and landing moved out to the ledges reach finds (SprintCandidates).
+local function ToLedges (from, to, reach)
+	local dx, dy = to.x - from.x, to.y - from.y
+	local length = sqrt (dx * dx + dy * dy)
+	local ux, uy = dx / length, dy / length
+	local out = max (0, reach (from, { x = ux, y = uy }) - LEDGE_MARGIN)
+	local back = max (0, reach (to, { x = -ux, y = -uy }) - LEDGE_MARGIN)
+	if length - out - back <= GAP_MAX then return from, to end
+	local takeoff = { x = from.x + ux * out, y = from.y + uy * out, z = from.z }
+	return takeoff, { x = to.x - ux * back, y = to.y - uy * back, z = to.z }
+end
+
+function SprintCandidates (areas, zAt, linked, limits, reach)
 	local grid = Grid.New (CELL)
 	for _, area in ipairs (areas) do
 		grid:PutBox ({ x = area.lo.x - SPRINT_GAP_MAX, y = area.lo.y - SPRINT_GAP_MAX },
@@ -214,6 +231,7 @@ function SprintCandidates (areas, zAt, linked, limits)
 		if not from then from, to = Crossing (a, b, "y", "x", GAP_MAX, SPRINT_GAP_MAX) end
 		if not from then return end
 		from.z, to.z = zAt (a.id, from.x, from.y), zAt (b.id, to.x, to.y)
+		if reach then from, to = ToLedges (from, to, reach) end
 		if from.z - to.z > limits.drop then return end
 		local launch = sqrt (2 * limits.gravity * limits.height)
 		local flight = Trajectory.Flight (from, to, limits.run, launch, limits.gravity)

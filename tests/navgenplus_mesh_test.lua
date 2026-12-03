@@ -108,7 +108,11 @@ local function load (t)
 					end
 					return { Hit = t.wall ~= nil and t.wall (tr.start), StartSolid = false, HitPos = tr.endpos }
 				end,
-				TraceHull = function () return { Hit = false, StartSolid = false } end
+				-- a sweep straight down onto floor hits it; nothing else does
+				TraceHull = function (tr)
+					local down = tr.start.x == tr.endpos.x and tr.start.y == tr.endpos.y and tr.endpos.z < tr.start.z
+					return { Hit = down and t.floor ~= nil and t.floor (tr.endpos) or false, StartSolid = false }
+				end
 			},
 			navmesh =
 			{
@@ -120,6 +124,7 @@ local function load (t)
 				AddWalkableSeed = function (pos) s.seeds [#s.seeds + 1] = pos end,
 				FindInBox = function () return {} end,
 				ClearSprintJumps = function () end,
+				LaySprintJump = function (c) s.sprints = s.sprints or {}; s.sprints [#s.sprints + 1] = c end,
 				GetSprintJump = function () end,
 				Save = function () s.saved = s.saved + 1 end,
 				CreateNavArea = function (corner, opposite)
@@ -319,6 +324,29 @@ T.test ("a hole beside a pillar is filled as the mesh loads, the two sides joine
 	end
 	T.eq (seen [areas [2]], true, "west reaches east")
 	T.eq (s.saved >= 1, true)
+end)
+
+-- A flat area over (x0, y0)-(x1, y1) at height 0.
+local function Flat (id, x0, y0, x1, y1)
+	local a = Area (id, (x0 + x1) / 2, (y0 + y1) / 2, 0)
+	function a:GetExtentInfo () return { lo = V (x0, y0, 0), hi = V (x1, y1, 0) } end
+	return a
+end
+
+T.test ("a sprint jump is laid from ledge to ledge, wherever the areas stop short of them", function ()
+	-- a gap of 160 between ledges at x 1036 and 1196; the areas stop 11 and 4 short
+	local west, east = Flat (1, 800, 0, 1025, 100), Flat (2, 1200, 0, 1400, 100)
+	local s = load ({ areas = { west, east }, floor = function (p) return p.x <= 1036 or p.x >= 1196 end })
+	s.Load ()
+	while s.timers.navgenplus_gaps do s.timers.navgenplus_gaps () end
+	while s.timers.navgenplus_sprints do s.timers.navgenplus_sprints () end
+	local jump
+	for _, c in ipairs (s.sprints or {}) do
+		if c.a == 1 and c.b == 2 then jump = c end
+	end
+	T.eq (jump ~= nil, true, "laid")
+	T.near (jump.from.x, 1036 - navgenplus.gaps.LEDGE_MARGIN, 1, "off the ledge")
+	T.near (jump.to.x,   1196 + navgenplus.gaps.LEDGE_MARGIN, 1, "onto the far ledge")
 end)
 
 T.test ("a mesh smoothed for this nav file is left as it is", function ()

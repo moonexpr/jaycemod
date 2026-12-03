@@ -3,6 +3,9 @@
 -- data/nb2_plain_bench.txt as they come. Installed as a server autorun by run_plain.sh.
 local CASES = { "case_crouchjump", "case_swim", "case_corners", "case_sprint", "case_ladder_crouch",
 	"case_ladder_jump", "case_ladder_swim", "case_pillar" }
+-- run_plain.sh's BENCH_CASES: those cases alone
+local chosen = file.Read ("nb2_plain_cases.txt", "DATA")
+if chosen and string.Trim (chosen) ~= "" then CASES = string.Explode ("%s+", string.Trim (chosen), true) end
 local OUT = "nb2_plain_bench.txt"
 local lines = {}
 local function Say (...)
@@ -36,7 +39,7 @@ local function PillarMesh (ready)
 end
 
 -- The cases traced each second as they run: where the bot is, its path's goal, its climb.
-local TRACE = { case_pillar = true }
+local TRACE = { case_pillar = true, case_sprint = true }
 local TYPES = { [0] = "ground", "drop", "climb_up", "gap", "ladder_up", "ladder_down" }
 
 local function Trace (name, case)
@@ -47,6 +50,16 @@ local function Trace (name, case)
 	local path = loco and loco.path
 	local goal = path and path:IsValid () and path:GetCurrentGoal ()
 	local p = bot:GetPos ()
+	local born = path and path:IsValid () and math.floor ((CurTime () - path:GetAge ()) * 10)
+	if born and loco.traced ~= born then
+		loco.traced = born
+		local parts = {}
+		for _, segment in ipairs (path:GetAllSegments () or {}) do
+			parts [#parts + 1] = string.format ("%s:%s@%.0f,%.0f,%.0f", TYPES [segment.type] or segment.type,
+				IsValid (segment.area) and segment.area:GetID () or "-", segment.pos.x, segment.pos.y, segment.pos.z)
+		end
+		Say (name, "path", table.concat (parts, " "))
+	end
 	Say (name, "trace", string.format ("%.0f %.0f %.0f", p.x, p.y, p.z),
 		goal and TYPES [goal.type] or "-", goal and IsValid (goal.area) and goal.area:GetID () or "-",
 		goal and string.format ("%.0f", (p - goal.pos):Length2D ()) or "-",
