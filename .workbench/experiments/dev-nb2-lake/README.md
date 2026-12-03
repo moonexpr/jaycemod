@@ -46,17 +46,22 @@ cases' routes have no nav ladder until one is authored.
 | `case_ladder_jump` | failed: at the ladder's foot |
 | `case_ladder_swim` | failed: sank to the lake's bed and stayed |
 
-**With NextBot2's nav ladders** (`func_simpleladder` marks, `nextbot2.world.nav_ladders`: built
-once the mesh loads, saved; 2026-12-02, second full run): the other cases as above, and
+**With NextBot2's nav ladders** (`nextbot2.world.nav_ladders`: built from the map's
+`func_simpleladder`s once the mesh loads, joined both ways, saved; 2026-12-03, third full run): the
+other cases as above, and every ladder case passes:
 
 | Case | Result |
 |---|---|
 | `case_ladder_crouch` | passed, 11.5 s |
 | `case_ladder_jump` | passed, 4.4 s (on the ladder at 3.0 s) |
-| `case_ladder_swim` | failed: sank to the lake's bed at its start and stayed |
+| `case_ladder_swim` | passed, 5.7 s (on the ladder at 3.3 s) |
 
-The saved mesh came back with ladders 1 and 3 (ladder_crouch and ladder_swim) joined at their
-foot alone, no top area; ladder_jump's whole. The swim ladder has no route up; being looked into.
+Found on the way: `func_simpleladder` is a built-in class on GMod's server (a Lua entity of the name
+never spawns), whose generator still builds no nav ladder of it, so its `Open` keyvalue is read
+through `EntityKeyValue`; `CNavLadder:ConnectTo` puts a top area in the slot its side calls for
+(forward, behind, left or right) and clears what `SetTopForwardArea` set; and a waypoint in open
+water (200 over the bed) has no nav area near enough for a path to end at (the swim case's first
+point, now on the bed at the ladder's foot).
 
 Getting there found two of NextBot2's dependencies its stands-alone test does not: a host's
 `Marksmanship` must give `track` (alpha, beta, gamma) and `pan` (the port holds only that the
