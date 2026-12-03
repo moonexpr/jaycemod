@@ -103,6 +103,9 @@ local function load (t)
 			util =
 			{
 				TraceLine = function (tr)
+					if t.floor and t.floor (tr.start) then
+						return { Hit = true, StartSolid = false, HitPos = V (tr.start.x, tr.start.y, 0), HitNormal = V (0, 0, 1) }
+					end
 					return { Hit = t.wall ~= nil and t.wall (tr.start), StartSolid = false, HitPos = tr.endpos }
 				end,
 				TraceHull = function () return { Hit = false, StartSolid = false } end
@@ -119,6 +122,12 @@ local function load (t)
 				ClearSprintJumps = function () end,
 				GetSprintJump = function () end,
 				Save = function () s.saved = s.saved + 1 end,
+				CreateNavArea = function (corner, opposite)
+					local area = t.create (corner, opposite)
+					s.areas [#s.areas + 1] = area
+					s.created = (s.created or 0) + 1
+					return area
+				end,
 				GetNavAreaByID = function (id)
 					for _, area in ipairs (s.areas) do if area:GetID () == id then return area end end
 				end,
@@ -233,8 +242,17 @@ T.test ("a generation seeds a func_simpleladder's ends and builds it after", fun
 end)
 
 -- A nav area by its corners, as the smoothing reads and reshapes it.
-local function Sliver (id, x0, x1)
+local function Sliver (id, x0, x1, all)
 	local a = { id = id, out = {}, removed = false }
+	if all then
+		function a:GetIncomingConnections ()
+			local incoming = {}
+			for _, other in ipairs (all) do
+				if other:IsConnected (self) then incoming [#incoming + 1] = other end
+			end
+			return incoming
+		end
+	end
 	a.corners = { [0] = V (x0, 0, 0), [1] = V (x1, 0, 0), [2] = V (x1, 100, 0), [3] = V (x0, 100, 0) }
 	function a:GetID () return self.id end
 	function a:GetCorner (i) return self.corners [i] end
@@ -271,6 +289,36 @@ T.test ("a mesh not yet smoothed has its slivers merged as it loads, saved, and 
 	T.eq (areas [3]:IsConnected (areas [1]), true, "what led into the one taken in leads into the merged")
 	T.eq (s.saved >= 1, true)
 	T.eq (s.marker, "5", "marked smoothed for this nav file")
+end)
+
+T.test ("a hole beside a pillar is filled as the mesh loads, the two sides joined on the floor", function ()
+	-- a pillar in the gap from y 0 to 70: no side's whole strip is clear, so no notch grows; the
+	-- band north of it is the hole
+	local areas = {}
+	areas [1], areas [2] = Sliver (1, 0, 100, areas), Sliver (2, 140, 240, areas)
+	local s = load (
+		{
+			areas = areas, unsmoothed = true,
+			floor = function (p)
+				return p.x >= 0 and p.x <= 240 and p.y >= 0 and p.y <= 100 and not (p.x > 110 and p.x < 130 and p.y < 70)
+			end,
+			create = function (corner, opposite) return Sliver (50 + #areas, corner.x, opposite.x, areas) end
+		}
+	)
+	s.Load ()
+	T.eq (s.created ~= nil and s.created >= 1, true, "areas laid in the gap")
+	local seen, queue = { [areas [1]] = true }, { areas [1] }
+	while #queue > 0 do
+		local area = table.remove (queue, 1)
+		for _, next in ipairs (area.out) do
+			if not seen [next] and not next.removed then
+				seen [next] = true
+				queue [#queue + 1] = next
+			end
+		end
+	end
+	T.eq (seen [areas [2]], true, "west reaches east")
+	T.eq (s.saved >= 1, true)
 end)
 
 T.test ("a mesh smoothed for this nav file is left as it is", function ()

@@ -33,7 +33,7 @@
 -- LinkCrossable(a, b[, hullMins, hullMaxs]) -> whether a walker crosses the link from a into b
 -- Bridge() -> sweeps the seams and the sprint jumps afresh
 -- RepairStairs(done) -> the broken flights made ramps, then done()
--- Smooth(done) -> spiked corners, wall notches and slivers smoothed once for each nav file
+-- Smooth(done) -> spiked corners, wall notches, holes and slivers smoothed once for each nav file
 --   saved, then done(); Smoothed() -> whether this nav file was
 -- BuildLadders() -> the map's ladders the mesh lacks built, saved; how many
 -- Generate(ply) -> generates for ply (nil: the console) when the host allows; whether it started
@@ -41,7 +41,7 @@
 -- RebuildLadders(ply) -> the map's ladders built again over the mesh as it stands
 -- OPENING, GENERATING, DONE: the stages the host's Progress is told
 local Clearance, NavGaps, NavStairs = navgenplus.clearance, navgenplus.gaps, navgenplus.stairs
-local Corners, Merge, Notches = navgenplus.corners, navgenplus.merge, navgenplus.notches
+local Corners, Holes, Merge, Notches = navgenplus.corners, navgenplus.holes, navgenplus.merge, navgenplus.notches
 local Host = navgenplus.host
 local PairMap, Trajectory = world.pairmap, math.trajectory
 local CurTime, GetConVar, IsValid, Vector = CurTime, GetConVar, IsValid, Vector
@@ -944,6 +944,22 @@ local function Clear (lo, hi, z, mask)
 	return not (tr.Hit or tr.StartSolid)
 end
 
+-- Where the host's walker stands with its centre at x, y: its floor near z, and its body clear
+-- above a step from there; the floor's height, or nil.
+local function Standable (x, y, z, mask)
+	local floor = Floor (x, y, z, mask)
+	if not floor then return nil end
+	local w, at = Walker (), Vector (x, y, floor)
+	local tr = util.TraceHull (
+		{
+			start = at, endpos = at, mask = mask,
+			mins = Vector (w.crossMins.x, w.crossMins.y, NavGaps.STEP_HEIGHT), maxs = w.bodyMaxs
+		}
+	)
+	if tr.Hit or tr.StartSolid then return nil end
+	return floor
+end
+
 local function Reshape (area, lo, hi, z)
 	area:SetCorner (CORNER_NAMES.nw, Vector (lo.x, lo.y, z.nw))
 	area:SetCorner (CORNER_NAMES.se, Vector (hi.x, hi.y, z.se))
@@ -979,6 +995,18 @@ function Smooth (done)
 		Reshape (area, plan.lo, plan.hi, plan.z)
 		for _, id in ipairs (plan.links) do Link (area, navmesh.GetNavAreaByID (id)) end
 	end
+	local function Stands (x, y, z) return Standable (x, y, z, mask) end
+	local fills, created = Holes.Plan (Models (), Stands, Walker ().jump), {}
+	for i, plan in ipairs (fills) do
+		local lo, hi = Vector (plan.lo.x, plan.lo.y, plan.z.nw), Vector (plan.hi.x, plan.hi.y, plan.z.se)
+		local area = navmesh.CreateNavArea (lo, hi)
+		Reshape (area, plan.lo, plan.hi, plan.z)
+		created [i] = area
+		for _, id in ipairs (plan.links) do Link (area, navmesh.GetNavAreaByID (id)) end
+	end
+	for i, plan in ipairs (fills) do
+		for _, j in ipairs (plan.joins) do Link (created [i], created [j]) end
+	end
 	local merged, absorbed = Merge.Plan (Models ()), 0
 	for _, plan in ipairs (merged) do
 		local keep, gone = navmesh.GetNavAreaByID (plan.keep), {}
@@ -996,10 +1024,10 @@ function Smooth (done)
 			absorbed = absorbed + 1
 		end
 	end
-	print (format ("Navigation mesh: smoothed: %d corners put back, %d areas grown to the walls, %d merged into %d",
-		#corners, #grown, absorbed + #merged, #merged))
+	local said = "Navigation mesh: smoothed: %d corners put back, %d areas grown to the walls, %d laid in holes, %d merged into %d"
+	print (format (said, #corners, #grown, #fills, absorbed + #merged, #merged))
 	timer.Simple (0, function ()
-		if #corners + #grown + #merged > 0 then navmesh.Save () end
+		if #corners + #grown + #fills + #merged > 0 then navmesh.Save () end
 		file.CreateDir (SMOOTHED_DIR)
 		file.Write (Marker (), tostring (file.Time (NavFile (), "GAME")))
 		done ()

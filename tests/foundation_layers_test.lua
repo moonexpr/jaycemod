@@ -251,6 +251,7 @@ local NAVGENPLUS =
 	["clearance"] = "navgenplus",
 	["corners"]   = "navgenplus",
 	["notches"]   = "navgenplus",
+	["holes"]     = "navgenplus",
 	["merge"]     = "navgenplus",
 	["mesh"]      = "navgenplus"
 }

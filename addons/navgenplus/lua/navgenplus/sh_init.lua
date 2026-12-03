@@ -10,6 +10,8 @@
 --   clearance  whether an agent's hull fits an area and crosses a link, traced and kept
 --   corners    a corner raised off its area's plane put back onto the floor
 --   notches    a flat area grown up to the wall, pillar or area it stopped short of
+--   holes      the floor the generator's grid missed between two areas, found by the stretch
+--              of the route between them, sampled finely and filled
 --   merge      linked slivers on one plane joined into one rectangle
 --   mesh       the pipeline on GMod's navmesh: generation, ladders, seams, sprint jumps, stairs
 -- Server only: clients walk no mesh. One line a file, never a loop.
@@ -32,5 +34,6 @@ Load ("navgenplus/stairs.lua")
 Load ("navgenplus/clearance.lua")
 Load ("navgenplus/corners.lua")
 Load ("navgenplus/notches.lua")
+Load ("navgenplus/holes.lua")
 Load ("navgenplus/merge.lua")
 LoadGMod ("navgenplus/mesh.lua")

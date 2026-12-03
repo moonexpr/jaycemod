@@ -61,7 +61,9 @@ if SERVER then
 			Progress = function (stage, areas) print ("[nb2_plain] nav mesh: " .. stage, areas or "") end,
 			MapFile = function () return { ENTITIES = {}, BRUSHES = {} } end,
 			Masks = function () return { solid = MASK_NPCSOLID, brushes = MASK_NPCSOLID_BRUSHONLY } end,
-			Body = function () return { hullMin = Vector (-24, -24, 0), hullMax = Vector (24, 24, 72), jump = 72 } end,
+			-- the case walker's own hull, a player's (base_nextbot2's default): a seam or hole judged
+			-- for a wider body than walks it is refused for the one that does
+			Body = function () return { hullMin = Vector (-16, -16, 0), hullMax = Vector (16, 16, 72), jump = 72 } end,
 			IsFloor = nextbot2.world.doors.IsFloor
 		}
 	)
