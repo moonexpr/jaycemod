@@ -21,7 +21,7 @@ from typing import Callable, List
 
 import gmod_plugin  # noqa: F401  (the gmod plugin's tools on sys.path)
 from project import Project
-from srcds_docker import CONTAINER_CA, Egress
+from srcds_docker import Egress
 
 REPO = Path(__file__).resolve().parents[2]
 LINUX_TARGET = "x86_64-unknown-linux-gnu"
@@ -41,11 +41,11 @@ def crates() -> List[Path]:
 
 
 def build_command(crate: Path, uid: int, gid: int, egress: Egress = Egress()) -> List[str]:
-    """cargo's build of crate in IMAGE; behind a proxy (egress) through it, trusting its CA."""
-    trust = ["-e", f"CARGO_HTTP_CAINFO={CONTAINER_CA}"] if egress.ca else []
+    """cargo's build of crate in IMAGE; behind a proxy (egress) through it, trusting its CA
+    (cargo's curl reads the SSL_CERT_FILE egress sets)."""
     return ["docker", "run", "--rm", "--user", f"{uid}:{gid}", "-e", f"CARGO_HOME={CARGO_HOME}"] \
-        + egress.run_args() + trust + ["-v", f"{REPO}:{REPO}", "-w", str(crate), IMAGE,
-                                       "cargo", "build", "--release", "--workspace", "--target", LINUX_TARGET]
+        + egress.run_args() + ["-v", f"{REPO}:{REPO}", "-w", str(crate), IMAGE,
+                               "cargo", "build", "--release", "--workspace", "--target", LINUX_TARGET]
 
 
 Run = Callable[..., subprocess.CompletedProcess]

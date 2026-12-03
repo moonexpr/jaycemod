@@ -113,14 +113,16 @@ def test_behind_a_proxy_the_image_is_built_through_it():
     assert calls[1] == ["docker", "build", "-t", IMAGE] + CLOUD.build_args() + [str(DOCKERFILE_DIR)]
 
 
+# a fresh crate's crates.io dependency fetched and built in IMAGE with these options alone, in a
+# cloud session: cargo's curl trusts the CA by the SSL_CERT_FILE they set
 def test_behind_a_proxy_cargo_fetches_through_it_trusting_its_ca():
     command = build_command(REPO / "native/ws_profile", 0, 0, CLOUD)
     for arg in CLOUD.run_args():
         assert arg in command
-    assert f"CARGO_HTTP_CAINFO={CONTAINER_CA}" in command
+    assert f"SSL_CERT_FILE={CONTAINER_CA}" in command
     assert command.index(IMAGE) > max(command.index(arg) for arg in CLOUD.run_args()), "docker's options, not cargo's"
 
 
 def test_with_no_proxy_the_build_takes_nothing_of_it():
     command = build_command(REPO / "native/ws_profile", 0, 0)
-    assert "--network" not in command and not any(arg.startswith("CARGO_HTTP_CAINFO") for arg in command)
+    assert "--network" not in command and not any(arg.startswith("SSL_CERT_FILE") for arg in command)
