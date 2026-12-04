@@ -33,6 +33,8 @@ local added
 local hooks = {}
 local givenGroup
 local inserted, ended = {}, {}
+-- what its ctfbot tree was built with (InitialAction's options)
+local treeOptions
 local environment = setmetatable (
 	{
 		Vector = Vec,
@@ -92,7 +94,14 @@ local environment = setmetatable (
 				behavior =
 				{
 					group_identity = { Give = function (ent) givenGroup = ent return true end },
-					ctfbot = { Compile = function () return {} end, InitialAction = function () return {} end }
+					ctfbot =
+					{
+						Compile = function () return {} end,
+						InitialAction = function (_, options)
+							treeOptions = options
+							return {}
+						end
+					}
 				}
 			}, { __index = nextsoldier })
 	}, { __index = _G })
@@ -369,6 +378,14 @@ T.test ("each life it is given its trees afresh, its orders and its group's besi
 	ended = {}
 	hooks.PlayerDeath ({})
 	T.eq (#ended, 0, "another player's death is none of its")
+end)
+
+T.test ("its tree is built to tend its team's buildings: it carries a wrench", function ()
+	treeOptions = nil
+	local soldier = New ()
+	environment.timer = { Simple = function () end }
+	hooks.PlayerSpawn (soldier.ent)
+	T.eq (treeOptions and treeOptions.tends, true, "built to tend")
 end)
 
 T.finish ()

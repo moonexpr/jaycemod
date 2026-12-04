@@ -78,6 +78,11 @@ query walk `ShouldRetreat`, and its `OnCommandString` suspends for what `command
 over everything it runs (`engine.Command(bot, "taunt")`, or the engine's `nb_command`).
 The rest of TF2's monitor waits on what it needs from the game.
 
+Its one interrupt is the flag's delivery. A soldier built to tend its team's buildings
+(`CTFBot.InitialAction(kinds, { tends = true })`: the war's bot players, a wrench in hand) has a
+second, `TendBuildings`, asking `BuildingToTend` each update; npc_ctfbot builds nothing and is
+never asked it, as TF2's bots run an engineer's actions only as engineers.
+
 `.workbench/bin/ctfbot_check.lua` on `mvm_decoy` watches one go: given the bomb at 0.1 s,
 `ScenarioMonitor` suspends for `DeliverFlag`; told to taunt at 6 s, the monitor suspends
 over all of it and it resumes at 7.6 s; at about 33 s, 5,621 units on, the zone fires
