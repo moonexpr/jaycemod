@@ -99,4 +99,57 @@ T.test ("dev.probes lists every probe by name with its first comment line", func
 	T.eq (status.about:match ("^The AI war's bot soldiers") ~= nil, true, status.about)
 end)
 
+-- ctfbot_demo in a stub of the game: what it says in chat as the bot's engine stack changes
+local function CtfbotDemo (roots)
+	local said, hooks, now = {}, {}, 0
+	local function Entity (fields)
+		fields.GetPos = function () return "pos" end
+		fields.Remove = function () end
+		return fields
+	end
+	local bot = Entity ({ SetPos = function () end, Spawn = function () end })
+	local env = setmetatable (
+		{
+			RunConsoleCommand = function () end,
+			PrintMessage = function (_, text) said [#said + 1] = text end,
+			CurTime = function () return now end,
+			IsValid = function (value) return value ~= nil end,
+			Vector = function () return 0 end,
+			HUD_PRINTTALK = 3,
+			hook = { Add = function (event, _, fn) hooks [event] = fn end, Remove = function () end },
+			ents =
+			{
+				FindByClass = function () return { Entity ({}) } end,
+				Create = function () return bot end
+			},
+			navmesh =
+			{
+				GetNearestNavArea = function () return { GetCenter = function () return 0 end } end
+			},
+			nextbot2 =
+			{
+				engine =
+				{
+					Stack = function () return roots end,
+					Command = function () end
+				}
+			}
+		},
+		{ __index = _G }
+	)
+	setfenv (assert (loadfile (DIR .. "ctfbot_demo.lua")), env) ()
+	now = 1
+	hooks.Tick ()
+	now = 1.5
+	hooks.Tick ()
+	return said [#said]
+end
+
+T.test ("ctfbot_demo leaves the engine's root out of the stack it says, by either platform's name", function ()
+	for _, root in ipairs ({ "CLuaBehaviour", "LuaBotBehaviour" }) do
+		local frames = { { name = root }, { name = "CtfbotDeliver" }, { name = "CtfbotTaunt", suspended = true } }
+		T.eq (CtfbotDemo (frames), "[ctfbot] CtfbotDeliver > CtfbotTaunt(suspended)", root)
+	end
+end)
+
 T.finish ()

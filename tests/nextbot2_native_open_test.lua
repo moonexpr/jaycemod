@@ -45,7 +45,7 @@ T.test ("on Linux the binding refuses, saying server.so is not loaded", function
 	assert (refused:find ("server.so is not loaded", 1, true), refused)
 end)
 
-T.test ("elsewhere its refusal says it binds only win64's server", function ()
+T.test ("elsewhere its refusal names the servers it binds", function ()
 	if Built ():find ("%.so$") then return end
 	local refused = Opened ().nextbot2.engine.refused
 	assert (refused:find ("win64", 1, true), refused)

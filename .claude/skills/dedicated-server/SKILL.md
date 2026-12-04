@@ -64,8 +64,14 @@ errands on a server leased from the plugin's `InstanceManager`.
 Before `dt gmod/srcds start --runtime docker`, build the repo's modules for
 Linux (once, and after a change to a crate): `python3 .workbench/bin/native_linux.py`
 (each crate's `target/x86_64-unknown-linux-gnu/release/`, which `gmod.toml`'s
-`[native.linux64]` links). NextSoldier's engine binding does not run there yet
-(`nextbot2.engine.refused` says why: it reads win64's `server.dll`).
+`[native.linux64]` links). NextSoldier's engine binding runs there, bound to the
+x86-64 `server.so` (every part live on GMod build 27102227; a part that does not
+read publishes `nextbot2.engine.<Part>Refused`, the whole binding `engine.refused`).
+After a GMod update, before rebuilding, check what moved from the server's own
+`garrysmod/bin/linux64/server.so`:
+`uv run --with capstone .workbench/bin/nextbot_layout.py check addons/nextsoldier/native/layout SERVER_SO`
+(exit 1 names each moved slot count, getter field, datamap field or `INextBot`
+offset; `--write` then rewrites `linux64.json`, `ARCHITECTURE.md` §2.1).
 
 ## In-game checks
 

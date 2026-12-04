@@ -255,9 +255,25 @@ own field offsets are not checked at run time, only against this build.
    its caller.
 6. **Reasons.** The engine keeps reasons by pointer, so they are interned for good.
    A reason built with a changing value would grow without limit.
-7. **Platforms and updates.** This is the win64 binary only: a Linux server needs its
-   own binding, and a GMod update can move what is checked and refuse. Where it
-   refuses or does not exist, a soldier needs a fallback, and the Lua chart is it.
+7. **Platforms and updates.** The binding runs on GMod's win64 `server.dll` and its linux64
+   `server.so` (`addons/nextsoldier/docs/nextbot2-linux-plan.md`, all slices done). On Linux
+   every part binds live: the stacks and their hooks, NextLegs, the entity's fields and the
+   roster, the components, sight and the engine's world, bot players, `engine.TraceLine`, the
+   direct path cost and `engine.ComputePath`. Linux differs from win64 where GMod's build does:
+   - its root names itself `LuaBotBehaviour`, not `CLuaBehaviour`;
+   - `engine.Event` does not reach native acts, and `engine.Query` asks Lua hooks only;
+   - a bot player's buttons change only on NextBot update ticks (about every 7 ticks);
+   - `engine.TraceLine` is GMod's own `util.TraceLine` (hitboxes, then its clip to the
+     players), which win64's does not read;
+   - GCC inlined `Path::Compute` into the Lua method, so `engine.ComputePath` is a port of the
+     SDK's over the engine's own parts.
+
+   Any other build (32-bit, macOS) loads unbound. A GMod update can move what is checked and
+   refuse a part by name (`<Part>Refused`), or the whole binding (`engine.refused`). Where it
+   refuses or does not exist, a soldier needs a fallback, and the Lua chart is it. After a
+   GMod update, `.workbench/bin/nextbot_layout.py check addons/nextsoldier/native/layout
+   SERVER_SO` names what moved in the Linux build, from `server.so` alone (`ARCHITECTURE.md`
+   §2.1); win64's is checked only with a `server.dll` at hand.
    A player's actions also keep running through a respawn, and nothing resets them;
    while it is dead they are not updated at all.
 8. **Testing.** The LuaJIT tests cannot reach the engine. The Lua twin stays as what

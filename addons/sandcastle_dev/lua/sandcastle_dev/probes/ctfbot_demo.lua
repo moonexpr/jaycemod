@@ -21,10 +21,13 @@ local function Say (text)
 	PrintMessage (HUD_PRINTTALK, "[ctfbot] " .. text)
 end
 
+-- GMod's root action, which runs the bot's own: CLuaBehaviour on win64, LuaBotBehaviour on Linux
+local ROOTS = { CLuaBehaviour = true, LuaBotBehaviour = true }
+
 local function Shape (frames)
 	local parts = {}
 	for _, frame in ipairs (frames) do
-		if frame.name ~= "CLuaBehaviour" then parts [#parts + 1] = frame.name .. (frame.suspended and "(suspended)" or "") end
+		if not ROOTS [frame.name] then parts [#parts + 1] = frame.name .. (frame.suspended and "(suspended)" or "") end
 	end
 	return table.concat (parts, " > ")
 end
