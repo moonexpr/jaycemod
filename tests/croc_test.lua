@@ -144,10 +144,10 @@ local WETSANDS = "addons/sandcastle/gamemodes/wetsands/entities/entities/"
 local W8_BINDINGS = {
 	WETSANDS .. "func_croc/init.lua",
 	WETSANDS .. "halloween_fortune_teller/init.lua",
-	WETSANDS .. "tf_point_weapon_mimic.lua",
+	WETSANDS .. "tf_point_weapon_mimic/init.lua",
 	WETSANDS .. "ent_projectile_pipe.lua",
 	WETSANDS .. "filter_tf_damaged_by_weapon_in_slot.lua",
-	WETSANDS .. "trigger_add_or_remove_tf_player_attributes.lua",
+	WETSANDS .. "trigger_add_or_remove_tf_player_attributes/init.lua",
 	WETSANDS .. "merasmus.lua",
 	SANDCASTLE .. "tf_halloween_minigame.lua",
 	SANDCASTLE .. "tf_logic_minigames.lua",
