@@ -151,6 +151,7 @@ local GAMES =
 	["gameplay/hazards/generic_bomb"] = "gameplay",
 	["gameplay/hazards/ignite"] = "gameplay",
 	["gameplay/wheel"] = "gameplay",
+	["gameplay/fortune"] = "gameplay",
 	["gameplay/loadout"] = "gameplay",
 	["gameplay/combat"] = "gameplay",
 	["gameplay/combat/weapon_mimic"] = "gameplay",
