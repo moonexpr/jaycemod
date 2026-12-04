@@ -136,19 +136,50 @@ T.NEXTBOT2_INIT = "nextbot2/sh_init.lua"
 T.NEXTSOLDIER_INIT = "nextsoldier/sh_init.lua"
 T.NAVGENPLUS_INIT = "navgenplus/sh_init.lua"
 
+local function Exists (path)
+	local file = io.open (path)
+	if file then file:close () end
+	return file ~= nil
+end
+
+-- A file (a repo path) run as the server runs it, under env, whose include is GMod's: a path
+-- beside the file including it first, then from the LUA root; what the file returns.
+local function RunOnServer (file, env)
+	env.SERVER, env.CLIENT = true, false
+	env.AddCSLuaFile = env.AddCSLuaFile or function () end
+	local running = {}
+	local function Run (path)
+		running [#running + 1] = path
+		local returned = setfenv (assert (loadfile (path)), env) ()
+		running [#running] = nil
+		return returned
+	end
+	env.include = function (path)
+		local beside = string.match (running [#running], "^(.*/)") .. path
+		return Run (Exists (beside) and beside or T.File (path))
+	end
+	return Run (file)
+end
+
 -- An addon's init run as the server runs it, every file it includes read under env (where a
 -- test fakes GMod's libraries: navmesh, ents, timer, convars). env is the files' environment.
-function T.LoadServerInit (init, env)
-	env.SERVER, env.CLIENT = true, false
-	env.include = function (path) setfenv (assert (loadfile (T.File (path))), env) () end
-	env.AddCSLuaFile = env.AddCSLuaFile or function () end
-	env.include (init)
+function T.LoadServerInit (init, env) RunOnServer (T.File (init), env) end
+
+-- An entity's server file (a repo path: a folder entity's init.lua, or an entity on its own) run
+-- as GMod registers it, under env: env.ENT a fresh table, its files' includes beside them first.
+-- Its ENT and class.
+function T.LoadEntity (path, env)
+	local class = string.match (path, "([%w_]+)/init%.lua$") or string.match (path, "([%w_]+)%.lua$")
+	env.ENT = { Folder = "entities/" .. class }
+	RunOnServer (path, env)
+	return env.ENT, class
 end
 
 -- Every published module: T.Published.global[module name] -> its global
 -- ("math.geometry", or "transaction" at foundation's root), and
--- T.Published.module[global] -> the module name, read from the indexes.
-T.Published = { global = {}, module = {} }
+-- T.Published.module[global] -> the module name, read from the indexes;
+-- T.Published.deferred[global] -> true for one loaded on its first read (Defer).
+T.Published = { global = {}, module = {}, deferred = {} }
 for _, path in ipairs (T.Indexes ()) do
 	local text = ReadFile (T.File (path))
 	local namespaces = { _G = "" }
@@ -159,7 +190,10 @@ for _, path in ipairs (T.Indexes ()) do
 	end
 	for var, key, module in text:gmatch ('Export%s*%(%s*([%w_]+)%s*,%s*"([%w_]+)"%s*,%s*require%s*%(%s*"([%w_.]+)"%s*%)%s*%)') do Publish (var, key, module) end
 	for var, key, module in text:gmatch ('Twin%s*%(%s*([%w_]+)%s*,%s*"([%w_]+)"%s*,%s*require%s*%(%s*"([%w_.]+)"%s*%)%s*%)') do Publish (var, key, module) end
-	for var, key, module in text:gmatch ('Defer%s*%(%s*([%w_]+)%s*,%s*"([%w_]+)"%s*,%s*"([%w_.]+)"%s*%)') do Publish (var, key, module) end
+	for var, key, module in text:gmatch ('Defer%s*%(%s*([%w_]+)%s*,%s*"([%w_]+)"%s*,%s*"([%w_.]+)"%s*%)') do
+		Publish (var, key, module)
+		T.Published.deferred [T.Published.global [module]] = true
+	end
 end
 for _, init in ipairs ({ T.NEXTBOT2_INIT, T.NEXTSOLDIER_INIT, T.NAVGENPLUS_INIT }) do
 	for path in ReadFile (T.File (init)):gmatch ('Load%s*%(%s*"([%w_/.]+)%.lua"%s*%)') do

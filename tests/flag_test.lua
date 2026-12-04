@@ -324,7 +324,7 @@ local function EntityClass (trace, world, file)
 	world.events = world.events or {}
 	world.tally = world.tally or Flag.NewTally ()
 	world.limit = world.limit or 3
-	local class, globals = {}, world.globals or {}
+	local globals = world.globals or {}
 	local function Set (name, value) globals [name] = value end
 	-- The generic calls the games answer; the entities name no game.
 	local rounds =
@@ -363,14 +363,10 @@ local function EntityClass (trace, world, file)
 			player = { GetAll = function () return world.players or {} end },
 			CurTime = function () return NOW end,
 			IsValid = function (ent) return ent ~= nil and ent ~= NO_ENTITY end,
-			ENT = class,
-			CLIENT = false,
 			TEAM_RED = RED,
 			TEAM_BLUE = BLUE,
 			TF_TEAM_UNASSIGNED = NOBODY,
 			NULL = NO_ENTITY,
-			AddCSLuaFile = function () end,
-			include = function (name) if name == "state.lua" then return FlagState end end,
 			Vector = Point,
 			Angle = function (p, y, r) return { p = p, y = y, r = r } end,
 			angle_zero = "angle_zero",
@@ -386,8 +382,7 @@ local function EntityClass (trace, world, file)
 			SetGlobal2Vector = Set,
 			vector_origin = "origin"
 		}, { __index = _G })
-	setfenv (assert (loadfile (file or ENTITY_FILE)), env) ()
-	return class, globals
+	return (T.LoadEntity (file or ENTITY_FILE, env)), globals
 end
 
 -- A flag of the class, recording what it is told.
