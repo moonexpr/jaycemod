@@ -1044,6 +1044,15 @@ T.test ("a flag takes its own inputs", function ()
 	T.eq (ent:AcceptInput ("Nonsense", "who"),                      false,     "unknown")
 end)
 
+T.test ("ForceDrop puts a carried flag down where its carrier stands, fired as the carrier's drop", function ()
+	local carrier = Carrier (Point (4, 5, 0))
+	local ent, model = FlagCarriedBy ({}, carrier, BLUE)
+	T.eq (ent:AcceptInput ("forcedrop", "who"), true,             "taken, however spelled")
+	T.eq (model:State (),                       Flag.DROPPED,     "dropped")
+	T.eq (ent.pos ~= nil,                       true,             "put down")
+	T.eq (table.concat (ent.fired, ","),        "OnDrop:carrier", "the carrier's drop")
+end)
+
 T.test ("a carried flag dropped over a respawn zone goes home", function ()
 	local carrier = Carrier (Point (0, 0, 10))
 	local zone = { enabled = true, Crossed = function () return true end, CarrierCrossed = function () return false end }

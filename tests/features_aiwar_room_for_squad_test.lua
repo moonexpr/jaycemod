@@ -39,8 +39,9 @@ T.test ("info_room keeps the map's word on its room: label, class, team and cont
 	T.eq (f ~= nil, true, "the entity")
 	local room = f and f:read ("*a") or ""
 	if f then f:close () end
-	for _, key in ipairs ({ '"label"', '"class"', '"teamnum"', '"controlpoint"' }) do
-		T.eq (room:find (key, 1, true) ~= nil, true, "keyvalue " .. key)
+	local keyvalues = room:match ("\nlocal KEYVALUES%s*=%s*(%b{})") or ""
+	for _, key in ipairs ({ "label", "class", "teamnum", "controlpoint" }) do
+		T.eq (keyvalues:find ("%f[%w_]" .. key .. "%s*=") ~= nil, true, "keyvalue " .. key)
 	end
 	T.eq (room:find ("TRANSMIT_NEVER", 1, true) ~= nil, true, "the server's alone")
 end)

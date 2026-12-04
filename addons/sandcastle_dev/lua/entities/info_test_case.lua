@@ -59,16 +59,16 @@ local OUTPUTS = { onstart = "OnStart", onpass = "OnPass", onfail = "OnFail", ont
 function ENT:KeyValue (key, value)
 	key = string.lower (key)
 	-- GMod sets a map's keyvalues before Initialize
-	self.keyvalues = self.keyvalues or {}
+	self.kv = self.kv or {}
 	if KEYVALUES [key] then
-		self.keyvalues [key] = KEYVALUES [key] (value)
+		self.kv [key] = KEYVALUES [key] (value)
 	elseif OUTPUTS [key] then
 		self:StoreOutput (OUTPUTS [key], value)
 	end
 end
 
 function ENT:Initialize ()
-	self.keyvalues = self.keyvalues or {}
+	self.kv = self.kv or {}
 	self.result = { status = "idle", objectives = {} }
 end
 
@@ -76,7 +76,7 @@ local function Named (name) return name and ents.FindByName (name) [1] or nil en
 
 -- Its route: the waypoints from `waypoint` along each `next`; or nil and which name is missing.
 function ENT:Route ()
-	local route, seen, name = {}, {}, self.keyvalues.waypoint
+	local route, seen, name = {}, {}, self.kv.waypoint
 	while name and name ~= "" and not seen [name] do
 		seen [name] = true
 		local waypoint = Named (name)
@@ -89,7 +89,7 @@ end
 
 -- What players are shown of it: its title, else its name, then what happened.
 function ENT:Announce (text, cue)
-	local title = self.keyvalues.title or self:GetName ()
+	local title = self.kv.title or self:GetName ()
 	self.Ports.Announce (title .. ": " .. text, cue)
 end
 
@@ -112,11 +112,11 @@ end
 function ENT:InputStart ()
 	if IsValid (self.bot) then self.bot:Remove () end
 	self.bot = nil
-	self.result = { status = "running", objectives = {}, title = self.keyvalues.title }
+	self.result = { status = "running", objectives = {}, title = self.kv.title }
 	self.startedAt = CurTime ()
 	self:Announce ("started", "start")
-	local start = Named (self.keyvalues.start)
-	if not IsValid (start) then return self:Settle ("failed", "no info_test_playerstart '" .. tostring (self.keyvalues.start) .. "'") end
+	local start = Named (self.kv.start)
+	if not IsValid (start) then return self:Settle ("failed", "no info_test_playerstart '" .. tostring (self.kv.start) .. "'") end
 	local route, missing = self:Route ()
 	if not route then return self:Settle ("failed", "no info_test_waypoint '" .. missing .. "'") end
 	self.route, self.next = route, 1
@@ -134,7 +134,7 @@ function ENT:IsMine (ent) return ent ~= nil and ent == self.bot end
 
 function ENT:Think ()
 	if self.result.status == "running" then
-		if CurTime () - self.startedAt >= (self.keyvalues.timeout or DEFAULT_TIMEOUT) then
+		if CurTime () - self.startedAt >= (self.kv.timeout or DEFAULT_TIMEOUT) then
 			self:Settle ("failed", "timeout", "OnTimeout")
 		elseif IsValid (self.bot) then
 			local waypoint = self.route [self.next]

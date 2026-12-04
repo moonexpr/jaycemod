@@ -9,7 +9,8 @@ model is `addons/nextsoldier/lua/entities/info_annotator.lua`.
 ```lua
 -- A keyvalue's text as what it holds; text that is no number is none, so the default holds.
 local function ParseNumber (value) return tonumber (value) end
-local function ParseFlag (value) return value ~= "0" end
+-- as Source reads a flag (atoi): a whole number other than 0
+local function ParseFlag (value) return (tonumber (value) or 0) ~= 0 end
 
 -- Its keyvalues by their lower-case names (a map's are case-free), each with its parser.
 local KEYVALUES =
@@ -24,17 +25,17 @@ local OUTPUTS = { ondropped = "OnDropped", onexpired = "OnExpired" }
 function ENT:KeyValue (key, value)
 	key = string.lower (key)
 	-- GMod sets a map's keyvalues before Initialize
-	self.keyvalues = self.keyvalues or {}
+	self.kv = self.kv or {}
 	if KEYVALUES [key] then
-		self.keyvalues [key] = KEYVALUES [key] (value)
+		self.kv [key] = KEYVALUES [key] (value)
 	elseif OUTPUTS [key] then
 		self:StoreOutput (OUTPUTS [key], value)
 	end
 end
 
 function ENT:Initialize ()
-	self.keyvalues = self.keyvalues or {}
-	-- read self.keyvalues.x here; a nil one means the entity's own default
+	self.kv = self.kv or {}
+	-- read self.kv.x here; a nil one means the entity's own default
 end
 
 -- Its inputs, named as Source's entities name theirs: InputX for the input X.
@@ -64,8 +65,15 @@ end
 - **A parser either gives a value or gives nil.** Text that isn't a value gives nil, so the
   entity's default applies (`tonumber (value)`, never `tonumber (value) or 0`: a 0 replaces the
   default and may divide by it). Name the parsers by what they read (`ParseNumber`, `ParseFlag`,
-  `ParseVector`…) and share them across entities rather than writing one per key.
-- **Parsed values live in `self.keyvalues`.** It is created in both `KeyValue` and `Initialize`,
+  `ParseVector`…), one per kind of value, never one per key. They stay one-liners local to the
+  file, so an entity's tests can load its file without loading a library first.
+- **A derived entity extends its base's I/O.** Its `KeyValue` hands a key it doesn't know to
+  `BaseClass.KeyValue`, and its `AcceptInput` hands an input it doesn't have to
+  `BaseClass.AcceptInput`, so its own tables list only what it adds.
+- **A stub that accepts what it doesn't know** (`ws_stub_point`: it keeps every keyvalue and
+  every `On*` output so a map's connections resolve) is the one exception. It can't list its keys,
+  so it says so in its header.
+- **Parsed values live in `self.kv`.** It is created in both `KeyValue` and `Initialize`,
   because GMod sets a map's keyvalues before `Initialize` runs, and an entity made by
   `ents.Create` may get none at all.
 - **Outputs go through `OUTPUTS`**, each lower-case name mapped to the name it is fired by
