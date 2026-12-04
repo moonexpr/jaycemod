@@ -768,12 +768,12 @@ local function Draw (lo, hi) return lo + MID * (hi - lo) end
 T.test ("a spawner's keyvalues make a finite spawner of HALLOWEEN skeletons", function ()
 	local spawner = Spawner.New (Zombie.SpawnerConfig (
 		{
-			teamnum = tostring (Teams.UNASSIGNED),
-			zombie_lifetime = "240",
-			max_zombies = "2",
-			infinite_zombies = "0",
-			zombie_type = tostring (Zombie.SKELETON_KING),
-			zombie_scale = "2"
+			teamnum = Teams.UNASSIGNED,
+			zombie_lifetime = 240,
+			max_zombies = 2,
+			infinite_zombies = 0,
+			zombie_type = Zombie.SKELETON_KING,
+			zombie_scale = 2
 		}
 	))
 	local now = START
@@ -801,8 +801,8 @@ end)
 T.test ("an infinite spawner refills, a team spawner keeps its team, and missing keyvalues take TF2's defaults", function ()
 	local spawner = Spawner.New (Zombie.SpawnerConfig (
 		{
-			teamnum = tostring (Teams.RED),
-			infinite_zombies = "1"
+			teamnum = Teams.RED,
+			infinite_zombies = 1
 		}
 	))
 	spawner:Enable (START)
@@ -840,7 +840,7 @@ T.test ("a tf_zombie's config: what its spawner or skull gave, or a placed norma
 	T.eq (config.maxActive,    7,                    "tf_max_active_zombie")
 	T.eq (config.modelScale,   nil,                  "no scale keyvalue")
 
-	local placed = Zombie.BindingConfig (nil, { modelscale = "2.25" }, 30)
+	local placed = Zombie.BindingConfig (nil, { modelscale = 2.25 }, 30)
 	T.eq (placed.team,         nil,                    "the TeamNum keyvalue decides")
 	T.eq (placed.lifetime,     0,                      "no lifetime")
 	T.eq (placed.owner,        nil,                    "no owner")
@@ -865,7 +865,7 @@ T.test ("a tf_zombie's config: what its spawner or skull gave, or a placed norma
 		{
 			lifetime = 0,
 			skeletonType = Zombie.SKELETON_KING
-		}, { modelscale = "2.25" }, 30), king)
+		}, { modelscale = 2.25 }, 30), king)
 	local scales = king:Called ("SetModelScale")
 	T.eq (scales [#scales] [1],                2, "a king's own scale wins over the map's")
 	T.eq (Zombie.Model (Zombie.SKELETON_KING), "models/bots/skeleton_sniper_boss/skeleton_sniper_boss.mdl", "king model")
@@ -900,7 +900,7 @@ local function LoadsAtTopLevel (line)
 end
 
 T.test ("the skeleton bindings load nothing at top level and shadow no engine method", function ()
-	for _, file in ipairs ({ "tf_zombie.lua", "tf_zombie_spawner.lua", "tf_projectile_spellspawnzombie.lua" }) do
+	for _, file in ipairs ({ "tf_zombie.lua", "tf_zombie_spawner/init.lua", "tf_projectile_spellspawnzombie.lua" }) do
 		local text = ReadFile (ENTITIES .. file)
 		for line in text:gmatch ("[^\n]+") do
 			T.eq (LoadsAtTopLevel (line), false, file .. ": " .. line)
