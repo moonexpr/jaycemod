@@ -1,0 +1,82 @@
+# A map entity's keyvalues, inputs and outputs
+
+How every scripted entity (SENT) in this project takes its keyvalues and answers its inputs. Use it
+for every new entity, and move an existing entity to it when you change that entity's I/O. The
+model is `addons/nextsoldier/lua/entities/info_annotator.lua`.
+
+## The pattern
+
+```lua
+-- A keyvalue's text as what it holds; text that is no number is none, so the default holds.
+local function ParseNumber (value) return tonumber (value) end
+local function ParseFlag (value) return value ~= "0" end
+
+-- Its keyvalues by their lower-case names (a map's are case-free), each with its parser.
+local KEYVALUES =
+{
+	avoidfactor   = ParseNumber,
+	startdisabled = ParseFlag
+}
+
+local OUTPUTS = { ondropped = true, onexpired = true }
+
+function ENT:KeyValue (key, value)
+	key = string.lower (key)
+	-- GMod sets a map's keyvalues before Initialize
+	self.keyvalues = self.keyvalues or {}
+	if KEYVALUES [key] then
+		self.keyvalues [key] = KEYVALUES [key] (value)
+	elseif OUTPUTS [key] then
+		self:StoreOutput (key, value)
+	end
+end
+
+function ENT:Initialize ()
+	self.keyvalues = self.keyvalues or {}
+	-- read self.keyvalues.x here; a nil one means the entity's own default
+end
+
+-- Its inputs, named as Source's entities name theirs: InputX for the input X.
+function ENT:InputEnable () ... end
+function ENT:InputDrop (value) ... end
+
+-- Its inputs by their lower-case names (a map's I/O is case-free).
+local INPUTS =
+{
+	enable = ENT.InputEnable,
+	drop   = ENT.InputDrop
+}
+
+function ENT:AcceptInput (name, activator, caller, value)
+	local input = INPUTS [string.lower (name)]
+	if not input then return false end
+	input (self, value)
+	return true
+end
+```
+
+## The rules
+
+- **Keyvalues go through one table.** `KEYVALUES` maps each lower-case name to a parser, and
+  `ENT:KeyValue` is only a lookup, never an `if` chain of names. A map, Hammer and `SetKeyValue` may
+  spell a name in any case, so lower-case it first.
+- **A parser either gives a value or gives nil.** Text that isn't a value gives nil, so the
+  entity's default applies (`tonumber (value)`, never `tonumber (value) or 0`: a 0 replaces the
+  default and may divide by it). Name the parsers by what they read (`ParseNumber`, `ParseFlag`,
+  `ParseVector`…) and share them across entities rather than writing one per key.
+- **Parsed values live in `self.keyvalues`.** It is created in both `KeyValue` and `Initialize`,
+  because GMod sets a map's keyvalues before `Initialize` runs, and an entity made by
+  `ents.Create` may get none at all.
+- **Outputs are a set, `OUTPUTS`, of lower-case names** stored with `StoreOutput` and fired
+  with `TriggerOutput` under their Hammer names.
+- **Each input is a method, `ENT:InputX`**, as in Source's `CBaseEntity::InputX`, taking the
+  input's `value` (and `activator`, `caller` if it needs them). It can be called and tested
+  directly, apart from the I/O system.
+- **`INPUTS` comes after the methods it names**, since it reads `ENT.InputX` as the file loads,
+  and maps each lower-case input name to its method. `AcceptInput` lower-cases the name, calls
+  the method with `self`, returns `true` for an input it has, and returns `false` for one it
+  doesn't so the engine's own handling runs.
+- **An input fed text a mapper wrote** (`InputDrop`'s `"kind target radius"`) parses that text in
+  its own method. When the text is bad, it does nothing and says so with `ErrorNoHalt`.
+- **An entity in `addons/sandcastle/sandcastle.fgd`** keeps its FGD entry the same as `KEYVALUES`,
+  `INPUTS` and `OUTPUTS`, which `tests/fgd_sandcastle_test.lua` checks.

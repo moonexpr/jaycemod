@@ -24,7 +24,10 @@ These rules target beginner-level output and AI agents; experienced developers m
 4. For a compact rule summary in code form, read `references/style-rules.lua`.
 5. Before writing a structure's behaviour (indexing, assigning, calling, `tostring`, `__len`), read
    `references/lua-metamethods.md`: every metamethod and what triggers it.
-6. After writing code, verify it against the checklist at the bottom of this file.
+6. Before writing a scripted entity's keyvalues, inputs or outputs (`KeyValue`, `AcceptInput`),
+   read `references/entity-io.md`: the `KEYVALUES` and `INPUTS` tables and the `ENT:InputX` methods
+   every entity uses.
+7. After writing code, verify it against the checklist at the bottom of this file.
 
 ## Formatting
 
@@ -147,5 +150,6 @@ myFunc(
 - [ ] Hook returns: nothing unless blocking; detours call the original
 - [ ] Net: typed writers, rate limiting + validation, server-side authority
 - [ ] No deprecated APIs (umsg, self.Owner, self.Weapon); no NW2Var
+- [ ] Entities: keyvalues through a `KEYVALUES` table of parsers, inputs as `ENT:InputX` via `INPUTS` (`references/entity-io.md`)
 - [ ] Code safety: SafeRemoveEntityDelayed in touch/collision hooks; state validated
 - [ ] `pcall` only where completion must be guaranteed; errors logged, never swallowed
