@@ -140,7 +140,7 @@ return
 		{
 			"dev_*", "server_*", "harness", "suites", "loader_locals", "local_before_use", "hook_names",
 			"client_load_order", "client_shipping", "content_downloads", "cfg_defaults", "feature_parts",
-			"gamemode_manifest", "entity_baseclass"
+			"gamemode_manifest", "entity_baseclass", "entity_io", "entity_ownership"
 		},
 		sources =
 		{

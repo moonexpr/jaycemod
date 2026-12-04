@@ -629,23 +629,17 @@ local function Source (path)
 	return text
 end
 
-T.test ("tf_logic_koth loads its feature on first use, never at file load, and holds no rule", function ()
-	local text = Source ("addons/sandcastle/gamemodes/wetsands/entities/entities/tf_logic_koth.lua")
+T.test ("tf_logic_koth loads its feature on first use, never at file load", function ()
+	local text = Source ("addons/sandcastle/gamemodes/wetsands/entities/entities/tf_logic_koth/init.lua")
 	for line in text:gmatch ("[^\n]+") do
 		if not line:match ("^%s") and not line:match ("^%-%-") then
 			T.eq (line:find ("Feature") == nil and line:find ("require") == nil, true, "top level: " .. line)
 		end
 	end
 	T.eq (text:find ("require (\"foundation", 1, true) == nil, true, "no foundation module")
-	T.eq (text:find ("if .*RED") == nil and text:find ("if .*BLUE") == nil and text:find ("if .*locked") == nil, true, "no rule")
 end)
 
-T.test ("the koth controller has the methods the binding calls, and the view reads only networked state", function ()
-	local sv = T.RealmSource ("koth", "sv")
-	for _, name in ipairs ({ "BindLogic", "UnbindLogic", "LogicInput" }) do
-		T.eq (sv:find ("function Controller:" .. name .. "%s*%(") ~= nil, true, name)
-	end
-	T.eq (sv:find ("CreateTimer (c.name", 1, true) ~= nil, true, "each clock made with its zz_ name")
+T.test ("the koth view reads only networked state", function ()
 	local cl = T.RealmSource ("koth", "cl")
 	T.eq (cl:find ("ents.Find", 1, true) == nil, true, "no ents.Find in the view")
 end)

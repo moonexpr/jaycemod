@@ -13,11 +13,11 @@ local KEYVALUES = { class = ParseText }
 function ENT:KeyValue (key, value)
 	key = string.lower (key)
 	-- GMod sets a map's keyvalues before Initialize
-	self.keyvalues = self.keyvalues or {}
-	if KEYVALUES [key] then self.keyvalues [key] = KEYVALUES [key] (value) end
+	self.kv = self.kv or {}
+	if KEYVALUES [key] then self.kv [key] = KEYVALUES [key] (value) end
 end
 
-function ENT:Initialize () self.keyvalues = self.keyvalues or {} end
+function ENT:Initialize () self.kv = self.kv or {} end
 
 -- The class a case spawns here.
-function ENT:BotClass () return self.keyvalues.class or DEFAULT_CLASS end
+function ENT:BotClass () return self.kv.class or DEFAULT_CLASS end

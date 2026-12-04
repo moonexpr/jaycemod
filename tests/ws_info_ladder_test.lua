@@ -16,7 +16,7 @@ local base = Load (SANDCASTLE_ENTITIES .. "ws_inert_point.lua", {}, { TRANSMIT_N
 local ladder = setmetatable ({}, { __index = base })
 Load (WETSANDS_ENTITIES .. "info_ladder.lua", ladder)
 
-T.test ("info_ladder inherits the inert point behavior and keeps BSP bounds", function ()
+T.test ("info_ladder inherits the inert point behavior: its keyvalues parsed, its outputs kept", function ()
 	T.eq (ladder.Type, "point",          "entity type")
 	T.eq (ladder.Base, "ws_inert_point", "entity base")
 
@@ -27,22 +27,20 @@ T.test ("info_ladder inherits the inert point behavior and keeps BSP bounds", fu
 		}, { __index = ladder })
 	for key, value in pairs (
 		{
-			["mins.x"] = "-16",
-			["mins.y"] = "-8",
-			["mins.z"] = "0",
-			["maxs.x"] = "16",
-			["maxs.y"] = "8",
-			["maxs.z"] = "128",
-			OnUser1 = "target,Open,,0,-1"
+			["mins.x"]    = "-16",
+			StartDisabled = "1",
+			TeamNum       = "3",
+			onuser1       = "target,Open,,0,-1"
 		}
 	) do
 		entity:KeyValue (key, value)
 	end
 
-	T.eq (entity.wsKv ["mins.x"],        "-16",               "lower bound")
-	T.eq (entity.wsKv ["maxs.z"],        "128",               "upper bound")
-	T.eq (outputs.OnUser1,               "target,Open,,0,-1", "map output")
-	T.eq (entity:UpdateTransmitState (), 7,                   "point entity is not transmitted")
+	T.eq (entity.kv.startdisabled, true, "StartDisabled, however spelled")
+	T.eq (entity.kv.teamnum,       3, "TeamNum as a number")
+	T.eq (entity.kv ["mins.x"],    nil, "the BSP's bounds are the nav generator's, read from the BSP")
+	T.eq (outputs.OnUser1,                "target,Open,,0,-1", "a map's output, under the name it fires by")
+	T.eq (entity:UpdateTransmitState (),  7, "point entity is not transmitted")
 end)
 
 T.finish ()

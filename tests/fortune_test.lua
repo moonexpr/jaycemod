@@ -1,5 +1,5 @@
 local T = dofile ("tests/harness.lua")
-local Fortune = T.require ("features.holiday.fortune")
+local Fortune = T.require ("games.gameplay.fortune")
 local Teams = gameplay.teams
 
 local STEP = 0.01 -- the test's server tick

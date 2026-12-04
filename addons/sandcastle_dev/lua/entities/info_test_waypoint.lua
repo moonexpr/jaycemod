@@ -21,18 +21,18 @@ local OUTPUTS = { onreached = "OnReached" }
 function ENT:KeyValue (key, value)
 	key = string.lower (key)
 	-- GMod sets a map's keyvalues before Initialize
-	self.keyvalues = self.keyvalues or {}
+	self.kv = self.kv or {}
 	if KEYVALUES [key] then
-		self.keyvalues [key] = KEYVALUES [key] (value)
+		self.kv [key] = KEYVALUES [key] (value)
 	elseif OUTPUTS [key] then
 		self:StoreOutput (OUTPUTS [key], value)
 	end
 end
 
-function ENT:Initialize () self.keyvalues = self.keyvalues or {} end
+function ENT:Initialize () self.kv = self.kv or {} end
 
-function ENT:Next () return self.keyvalues.next end
-function ENT:Tolerance () return self.keyvalues.tolerance or DEFAULT_TOLERANCE end
+function ENT:Next () return self.kv.next end
+function ENT:Tolerance () return self.kv.tolerance or DEFAULT_TOLERANCE end
 
 -- Its bot reached it.
 function ENT:Reached (bot) self:TriggerOutput ("OnReached", bot, self:GetName ()) end

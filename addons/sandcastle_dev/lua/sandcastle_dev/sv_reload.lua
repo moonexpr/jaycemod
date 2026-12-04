@@ -17,7 +17,11 @@
 --     again under their ids, now closing over the live state
 --   an entity file: registered again (scripted_ents.Register; live
 --     entities get the new class, ENT:OnReloaded runs, Initialize does not),
---     and a shared one (AddCSLuaFile) on every client too (dev.run's)
+--     and a shared one (AddCSLuaFile) on every client too (dev.run's). A
+--     folder entity's class is its folder's, whichever of its files changed,
+--     and the server runs its init.lua, once a reload; its client files are
+--     not pushed (cl_init.lua includes them beside it, which a chunk run on
+--     clients cannot reach), so clients keep what they were sent
 -- Refused, with the reason: the gamemode's root files (GMod's own
 -- refresh runs the whole gamemode again), cl_ and sh_ files (clients keep
 -- what they were sent), files of features or modules this map has not loaded
@@ -41,10 +45,13 @@ end
 -- workbench loads before it). foundation, NextSoldier and the tactics engine
 -- are their own addons: their modules are under the LUA path's foundation/,
 -- nextsoldier/ and wartactics/ (WS.LoaderFile reads them there),
--- NextSoldier's base entities under entities/, beside every other addon's.
+-- NextBot2's and NextSoldier's base entities under entities/, beside every other addon's.
 local ROOT, CHUNK_ENV, ENTITIES
 local FOUNDATION, NEXTSOLDIER, WARTACTICS = "foundation/", "nextsoldier/", "wartactics/"
-local ADDON_ENTITIES, ADDON_ENTITY_CLASSES = "entities/", "^base_nextsoldier"
+local ADDON_ENTITIES, ADDON_ENTITY_CLASSES = "entities/", "^base_next"
+-- Where an entity's files are in the LUA path: a gamemode's, then an addon's.
+local ENTITY_DIRS = { "^[%w_]+/entities/entities/", "^" .. ADDON_ENTITIES }
+local FOLDER_CLIENTS = "a folder entity's client files are not pushed: clients keep what they were sent"
 
 local function Paths ()
 	if ROOT then return end
@@ -80,9 +87,17 @@ local function Stamps ()
 	for _, path in ipairs (Files (FOUNDATION)) do stamps [path] = file.Time (path, "LUA") end
 	for _, path in ipairs (Files (NEXTSOLDIER)) do stamps [path] = file.Time (path, "LUA") end
 	for _, path in ipairs (Files (WARTACTICS)) do stamps [path] = file.Time (path, "LUA") end
-	for _, name in ipairs ((file.Find (ADDON_ENTITIES .. "*.lua", "LUA"))) do
-		if string.match (name, ADDON_ENTITY_CLASSES) then
+	local entityFiles, entityFolders = file.Find (ADDON_ENTITIES .. "*", "LUA")
+	for _, name in ipairs (entityFiles) do
+		if string.match (name, ADDON_ENTITY_CLASSES) and string.EndsWith (name, ".lua") then
 			stamps [ADDON_ENTITIES .. name] = file.Time (ADDON_ENTITIES .. name, "LUA")
+		end
+	end
+	for _, name in ipairs (entityFolders) do
+		if string.match (name, ADDON_ENTITY_CLASSES) then
+			for _, path in ipairs (Files (ADDON_ENTITIES .. name .. "/")) do
+				stamps [path] = file.Time (path, "LUA")
+			end
 		end
 	end
 	return stamps
@@ -97,11 +112,26 @@ local function Changed ()
 	return list, now
 end
 
+-- An entity's file as the entity to reload: on its own (<class>.lua), run itself; in its class's
+-- folder (init.lua, shared.lua, cl_init.lua or a part below them), its folder's init.lua run.
+local function Entity (path)
+	for _, dir in ipairs (ENTITY_DIRS) do
+		local prefix = string.match (path, dir)
+		if prefix then
+			local class, rest = string.match (string.sub (path, #prefix + 1), "^([%w_]+)(.*)$")
+			if rest == ".lua" then return { kind = "entity", class = class, file = path } end
+			if class and string.sub (rest, 1, 1) == "/" then
+				return { kind = "entity", class = class, file = prefix .. class .. "/init.lua", folder = true }
+			end
+		end
+	end
+	return nil
+end
+
 -- What a changed file is, and what reloading it means.
 local function Classify (path)
-	if string.StartWith (path, ENTITIES) or string.match (path, "^" .. ADDON_ENTITIES .. "[^/]+%.lua$") then
-		return { kind = "entity", class = string.match (path, "([^/]+)%.lua$"), path = path }
-	end
+	local entity = Entity (path)
+	if entity then return entity end
 	local tree = string.match (path, "^[%w_]+/")
 	if tree == FOUNDATION or tree == NEXTSOLDIER or tree == WARTACTICS then
 		if string.match (path, "_init%.lua$") or string.match (path, "_index%.lua$") then
@@ -212,18 +242,37 @@ local function ReloadFeature (feature)
 	return { feature = feature }
 end
 
-local function ReloadEntity (class, path)
+-- fn (include or AddCSLuaFile) finding a name in folder (a LUA path) first, as GMod's own does for
+-- a file its loader ran: a chunk compiled here has no folder GMod knows.
+local function Beside (folder, fn)
+	return function (name, ...)
+		if name and file.Exists (folder .. name, "LUA") then return fn (folder .. name, ...) end
+		return fn (name, ...)
+	end
+end
+
+local function ReloadEntity (entity)
+	local class, path = entity.class, entity.file
 	if not scripted_ents.GetStored (class) then return { skipped = class .. " is not registered" } end
+	local chunk = CompileFile (path)
+	if not isfunction (chunk) then dev.Fail (path .. " did not compile; see the console") end
+	if entity.folder then
+		local folder = string.match (path, "^(.*/)")
+		local files =
+		{
+			include = Beside (folder, include),
+			AddCSLuaFile = Beside (folder, AddCSLuaFile)
+		}
+		setfenv (chunk, setmetatable (files, { __index = _G, __newindex = _G }))
+	end
 	local previous = ENT
 	ENT = { Folder = "entities/" .. class }
-	local chunk = CompileFile (path)
-	if not isfunction (chunk) then
-		ENT = previous
-		dev.Fail (path .. " did not compile; see the console")
-	end
-	chunk ()
-	scripted_ents.Register (ENT, class)
+	local ran, err = pcall (chunk)
+	local filled = ENT
 	ENT = previous
+	if not ran then dev.Fail (path .. ": " .. tostring (err)) end
+	scripted_ents.Register (filled, class)
+	if entity.folder then return { entity = class, note = FOLDER_CLIENTS } end
 	return { entity = class, clients = dev.run_entity_on_clients (path) }
 end
 
@@ -231,7 +280,7 @@ local RELOAD =
 {
 	module = function (c) return ReloadModule (c.name) end,
 	feature = function (c) return ReloadFeature (c.feature) end,
-	entity = function (c) return ReloadEntity (c.class, c.path) end
+	entity = ReloadEntity
 }
 -- modules first, so a feature run again builds on the new models
 local ORDER =
@@ -273,15 +322,17 @@ function dev.reload (opts)
 	result.timings.scan_ms = Ms (step)
 
 	step = SysTime ()
-	local work, features = {}, {}
+	-- a feature's files run its root once, a folder entity's its init.lua once
+	local work, queued = {}, {}
 	for _, path in ipairs (changed) do
 		local c = Classify (path)
 		c.path = path
+		local once = c.kind == "feature" and "feature " .. c.feature or c.kind == "entity" and "entity " .. c.class
 		if c.kind == "refused" then
 			result.refused [#result.refused + 1] = path .. ": " .. c.why
-		elseif c.kind == "feature" then
-			if not features [c.feature] then
-				features [c.feature] = true
+		elseif once then
+			if not queued [once] then
+				queued [once] = true
 				work [#work + 1] = c
 			end
 		else
