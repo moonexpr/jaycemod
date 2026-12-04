@@ -23,6 +23,7 @@ for _, name in ipairs({
 	"GameContentChanged", "InputMouseApply", "LoadGModSave", "OnGamemodeLoaded", "OnTextEntryLoseFocus",
 	"PlayerCanJoinTeam", "PlayerSay", "PlayerSelectSpawn", "PlayerShouldTakeDamage", "PlayerSilentDeath",
 	"PlayerSpawnedSENT", "PreRegisterSWEP", "SetupSkyboxFog", "SetupWorldFog", "ShouldDrawLocalPlayer", "WeaponEquip",
+	"OnLuaError", -- GM:OnLuaError, the server's own Lua errors (the NextSoldier smoke run watches them)
 	"UCLAuthed", -- ULib
 	"ULXLuaDevDescribe", -- luadev_overlay runs it through its HOOK constant
 	"player_disconnect", -- a game event (gameevent.Listen)

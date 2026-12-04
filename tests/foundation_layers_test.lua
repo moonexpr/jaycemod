@@ -180,6 +180,7 @@ local NEXTSOLDIER =
 	["body/weapons"]                = "nextsoldier",
 	["behavior"]                    = "nextsoldier",
 	["behavior/ctfbot"]             = "nextsoldier",
+	["behavior/cscanner"]           = "nextsoldier",
 	["behavior/group_identity"]     = "nextsoldier",
 	["behavior/gib_behaviors"]      = "nextsoldier",
 	["squad/orders"]                = "nextsoldier",
@@ -238,7 +239,9 @@ local NEXTBOT2 =
 	["extensions/navmesh"]         = "nextbot2",
 	["extensions/path"]            = "nextbot2",
 	["extensions/pursuit"]         = "nextbot2",
-	["locomotion/path_delegate"]   = "nextbot2"
+	["locomotion/path_delegate"]   = "nextbot2",
+	["locomotion/flight"]          = "nextbot2",
+	["locomotion/airways"]         = "nextbot2"
 }
 
 -- navgenplus/'s modules: NavGen+, the nav mesh's generation improved, its own addon on
