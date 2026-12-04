@@ -1,6 +1,6 @@
 local T = dofile ("tests/harness.lua")
 local FakeActor = dofile ("tests/fake_actor.lua")
-local Wheel = T.require ("features.wheel.model")
+local Wheel = T.require ("games.gameplay.wheel")
 local Players = gameplay.players
 local Attributes = T.require ("games.gameplay.players.attributes")
 local Teams = gameplay.teams
@@ -586,17 +586,17 @@ local function ReadFile (path)
 	return text
 end
 
-T.test ("the fake and the wheel controller implement every world method", function ()
+T.test ("the fake and wheel_of_doom implement every world method", function ()
 	local world = World ()
-	local controller = T.RealmSource ("wheel", "sv")
+	local controller = ReadFile (ROOT .. "entities/entities/wheel_of_doom/init.lua")
 	for _, name in ipairs (Wheel.METHODS) do
 		T.eq (type (world [name]),                                           "function", "fake " .. name)
-		T.eq (controller:find ("function world:" .. name .. "%s*%(") ~= nil, true,       "controller " .. name)
+		T.eq (controller:find ("function world:" .. name .. "%s*%(") ~= nil, true,       "wheel_of_doom " .. name)
 	end
 end)
 
 T.test ("the wheel's entities load nothing at top level", function ()
-	for _, file in ipairs ({ "wheel_of_doom.lua", "merasmus_dancer.lua" }) do
+	for _, file in ipairs ({ "wheel_of_doom/init.lua", "merasmus_dancer.lua" }) do
 		for line in ReadFile (ROOT .. "entities/entities/" .. file):gmatch ("[^\n]+") do
 			local top = not (line:match ("^%s") or line:match ("^function "))
 			local loads = line:find ("WS.require", 1, true) ~= nil or line:find ("WS.Feature", 1, true) ~= nil

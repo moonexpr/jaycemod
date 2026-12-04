@@ -150,6 +150,7 @@ local GAMES =
 	["gameplay/hazards/pumpkin_bomb"] = "gameplay",
 	["gameplay/hazards/generic_bomb"] = "gameplay",
 	["gameplay/hazards/ignite"] = "gameplay",
+	["gameplay/wheel"] = "gameplay",
 	["gameplay/loadout"] = "gameplay",
 	["gameplay/combat"] = "gameplay",
 	["gameplay/combat/weapon_mimic"] = "gameplay",
