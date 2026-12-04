@@ -1,7 +1,7 @@
 -- The workbench's dev.WhenReady (addons/sandcastle_dev's sv_util.lua): fn once
--- Sandcastle's gamemode and the map's entities are up. The workbench is mounted
--- on servers running other gamemodes too (Club Random, on the same dev server),
--- where Sandcastle's WS never exists: there fn never runs, so it cannot fail
+-- Wetsands and the map's entities are up. The workbench is mounted on servers
+-- running other gamemodes too (Sandcastle alone, or Club Random on it), where
+-- Wetsands' WS never exists: there fn never runs, so it cannot fail
 -- inside InitPostEntity and stop the hooks after it (the other gamemode's).
 local T = dofile ("tests/harness.lua")
 
@@ -19,7 +19,7 @@ local function Load (entityCount)
 	return loaded, hooks, function () dev, hook, ents, WS = saved.dev, saved.hook, saved.ents, saved.WS end
 end
 
-T.test ("at map start without Sandcastle's gamemode, a ready callback never runs", function ()
+T.test ("at map start without Wetsands, a ready callback never runs", function ()
 	local d, hooks, restore = Load (1)
 	WS = nil
 	local ran = false
@@ -29,7 +29,7 @@ T.test ("at map start without Sandcastle's gamemode, a ready callback never runs
 	T.eq (ran, false, "not run under another gamemode")
 end)
 
-T.test ("at map start under Sandcastle's gamemode, a ready callback runs", function ()
+T.test ("at map start under Wetsands, a ready callback runs", function ()
 	local d, hooks, restore = Load (1)
 	WS = { gamemodeLoaded = true }
 	local ran = false

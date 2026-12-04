@@ -44,12 +44,22 @@ function dev.Rounds ()
 	return rounds
 end
 
--- fn once the gamemode and the map's entities are up: now when they are
--- (a reload of the workbench), else at InitPostEntity.
+-- Whether Wetsands (WS, its gamemode) has loaded. Sandcastle is only its base:
+-- under Sandcastle alone or another gamemode on it (Club Random) there is no WS.
+local function GamemodeUp ()
+	return WS and WS.gamemodeLoaded
+end
+
+-- fn once Wetsands and the map's entities are up: now when they are (a reload
+-- of the workbench), else at InitPostEntity. The workbench is mounted under
+-- every gamemode the dev server runs; where Wetsands is not up, fn never runs,
+-- since an error in an InitPostEntity hook stops the hooks after it.
 function dev.WhenReady (id, fn)
-	if WS and WS.gamemodeLoaded and #ents.GetAll () > 1 then
+	if GamemodeUp () and #ents.GetAll () > 1 then
 		fn ()
 		return
 	end
-	hook.Add ("InitPostEntity", "sandcastle_dev_" .. id, fn)
+	hook.Add ("InitPostEntity", "sandcastle_dev_" .. id, function ()
+		if GamemodeUp () then fn () end
+	end)
 end
