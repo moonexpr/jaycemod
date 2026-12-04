@@ -248,6 +248,7 @@ local NEXTBOT2 =
 	["extensions/path"]            = "nextbot2",
 	["extensions/pursuit"]         = "nextbot2",
 	["locomotion/path_delegate"]   = "nextbot2",
+	["locomotion/flight"]          = "nextbot2",
 	["locomotion/nav_route"]       = "nextbot2"
 }
 
