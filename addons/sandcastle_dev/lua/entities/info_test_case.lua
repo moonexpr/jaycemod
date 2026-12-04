@@ -41,19 +41,34 @@ ENT.Ports =
 	end
 }
 
-local OUTPUTS = { OnStart = true, OnPass = true, OnFail = true, OnTimeout = true }
+local function ParseText (value) return value ~= "" and value or nil end
+local function ParseNumber (value) return tonumber (value) end
+
+-- Its keyvalues by their lower-case names (a map's are case-free), each with its parser.
+local KEYVALUES =
+{
+	title    = ParseText,
+	start    = ParseText,
+	waypoint = ParseText,
+	timeout  = ParseNumber
+}
+
+-- Its outputs by their lower-case names, each to the name it is fired by.
+local OUTPUTS = { onstart = "OnStart", onpass = "OnPass", onfail = "OnFail", ontimeout = "OnTimeout" }
 
 function ENT:KeyValue (key, value)
-	if key == "title" or key == "start" or key == "waypoint" then
-		self [key] = value
-	elseif key == "timeout" then
-		self.timeout = tonumber (value)
+	key = string.lower (key)
+	-- GMod sets a map's keyvalues before Initialize
+	self.keyvalues = self.keyvalues or {}
+	if KEYVALUES [key] then
+		self.keyvalues [key] = KEYVALUES [key] (value)
 	elseif OUTPUTS [key] then
-		self:StoreOutput (key, value)
+		self:StoreOutput (OUTPUTS [key], value)
 	end
 end
 
 function ENT:Initialize ()
+	self.keyvalues = self.keyvalues or {}
 	self.result = { status = "idle", objectives = {} }
 end
 
@@ -61,7 +76,7 @@ local function Named (name) return name and ents.FindByName (name) [1] or nil en
 
 -- Its route: the waypoints from `waypoint` along each `next`; or nil and which name is missing.
 function ENT:Route ()
-	local route, seen, name = {}, {}, self.waypoint
+	local route, seen, name = {}, {}, self.keyvalues.waypoint
 	while name and name ~= "" and not seen [name] do
 		seen [name] = true
 		local waypoint = Named (name)
@@ -74,7 +89,7 @@ end
 
 -- What players are shown of it: its title, else its name, then what happened.
 function ENT:Announce (text, cue)
-	local title = self.title ~= nil and self.title ~= "" and self.title or self:GetName ()
+	local title = self.keyvalues.title or self:GetName ()
 	self.Ports.Announce (title .. ": " .. text, cue)
 end
 
@@ -93,14 +108,15 @@ function ENT:Settle (status, reason, output)
 	end
 end
 
-function ENT:Start ()
+-- Start: spawns its bot and drives it along its route, a run under way ended first.
+function ENT:InputStart ()
 	if IsValid (self.bot) then self.bot:Remove () end
 	self.bot = nil
-	self.result = { status = "running", objectives = {}, title = self.title }
+	self.result = { status = "running", objectives = {}, title = self.keyvalues.title }
 	self.startedAt = CurTime ()
 	self:Announce ("started", "start")
-	local start = Named (self.start)
-	if not IsValid (start) then return self:Settle ("failed", "no info_test_playerstart '" .. tostring (self.start) .. "'") end
+	local start = Named (self.keyvalues.start)
+	if not IsValid (start) then return self:Settle ("failed", "no info_test_playerstart '" .. tostring (self.keyvalues.start) .. "'") end
 	local route, missing = self:Route ()
 	if not route then return self:Settle ("failed", "no info_test_waypoint '" .. missing .. "'") end
 	self.route, self.next = route, 1
@@ -118,7 +134,7 @@ function ENT:IsMine (ent) return ent ~= nil and ent == self.bot end
 
 function ENT:Think ()
 	if self.result.status == "running" then
-		if CurTime () - self.startedAt >= (self.timeout or DEFAULT_TIMEOUT) then
+		if CurTime () - self.startedAt >= (self.keyvalues.timeout or DEFAULT_TIMEOUT) then
 			self:Settle ("failed", "timeout", "OnTimeout")
 		elseif IsValid (self.bot) then
 			local waypoint = self.route [self.next]
@@ -144,21 +160,36 @@ function ENT:Note (name)
 	objectives [#objectives + 1] = { name = name, at = CurTime () - (self.startedAt or CurTime ()) }
 end
 
-function ENT:AcceptInput (name, activator, caller, value)
-	if name == "Start" then
-		self:Start ()
-	elseif name == "Objective" then
-		if self.result.status == "running" and self:IsMine (activator) then
-			self:Note (value)
-			self:Announce (value)
-		end
-	elseif name == "Pass" then
-		if self:IsMine (activator) then self:Settle ("passed") end
-	elseif name == "Fail" then
-		if self:IsMine (activator) then self:Settle ("failed", value ~= "" and value or nil) end
-	else
-		return false
+-- Objective: one met, noted, when its bot is the activator.
+function ENT:InputObjective (value, activator)
+	if self.result.status == "running" and self:IsMine (activator) then
+		self:Note (value)
+		self:Announce (value)
 	end
+end
+
+-- Pass and Fail (a reason): its bot judged by the map's triggers.
+function ENT:InputPass (value, activator)
+	if self:IsMine (activator) then self:Settle ("passed") end
+end
+
+function ENT:InputFail (value, activator)
+	if self:IsMine (activator) then self:Settle ("failed", value ~= "" and value or nil) end
+end
+
+-- Its inputs by their lower-case names (a map's I/O is case-free).
+local INPUTS =
+{
+	start     = ENT.InputStart,
+	objective = ENT.InputObjective,
+	pass      = ENT.InputPass,
+	fail      = ENT.InputFail
+}
+
+function ENT:AcceptInput (name, activator, caller, value)
+	local input = INPUTS [string.lower (name)]
+	if not input then return false end
+	input (self, value, activator, caller)
 	return true
 end
 

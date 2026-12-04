@@ -21,6 +21,7 @@ local function Load(server, client)
 		OBS_MODE_IN_EYE = 4,
 		IN_ATTACK = 1,
 		IN_ATTACK2 = 2,
+		IN_JUMP = 4,
 		FL_NOTARGET = 1024,
 		SERVER = server,
 		CLIENT = client,
@@ -336,6 +337,82 @@ T.test("the client's mouse never reaches a fixed camera's view", function()
 	ply.playerClass = "player_combatant"
 	cmd = NewCmd()
 	T.eq(apply(cmd, 7, -3, "the client's aim"), nil, "another class keeps the mouse")
+end)
+
+-- Jump steps the camera as TF2's spec_mode does: IN_EYE -> CHASE -> ROAMING -> IN_EYE,
+-- and CTFPlayer::SetObserverMode keeps a team player off ROAMING.
+local function Watching(state, ply, team)
+	ply.team = team
+	ply.playerClass = "player_spectator"
+	local teammate = {
+		team = 2,
+		index = 2,
+		Alive = function() return true end,
+		Team = function(self) return self.team end,
+		EntIndex = function(self) return self.index end,
+		IsPlayer = function() return true end,
+		EyePos = function() return "the teammate's eyes" end,
+		EyeAngles = function() return "the teammate's aim" end,
+	}
+	state.players[2] = teammate
+	return teammate, state.hooks["KeyPress:player_spectator"]
+end
+
+T.test("a team player's jump steps first person and third person, never free roam", function()
+	local _, ply, state = Load(true)
+	local teammate, press = Watching(state, ply, 2)
+	ply.observerMode = 5
+	ply.observerTarget = teammate
+
+	press(ply, 4)
+	T.eq(ply.observerMode, 4, "chase steps to first person, not free roam")
+	T.eq(ply.observerTarget, teammate, "on the same teammate")
+	press(ply, 4)
+	T.eq(ply.observerMode, 5, "first person steps to chase")
+end)
+
+T.test("a team player's fixed camera steps to first person on a teammate", function()
+	local _, ply, state = Load(true)
+	local teammate, press = Watching(state, ply, 2)
+	ply.observerMode = 3
+
+	press(ply, 4)
+	T.eq(ply.observerMode, 4, "fixed steps to first person")
+	T.eq(ply.observerTarget, teammate, "on the first living teammate")
+end)
+
+T.test("a spectator's jump leaves a player for free roam and comes back", function()
+	local spectator, ply, state = Load(true)
+	local teammate, press = Watching(state, ply, 1)
+	ply.observerMode = 5
+	ply.observerTarget = teammate
+
+	press(ply, 4)
+	T.eq(ply.observerMode, 6, "chase steps to free roam")
+	T.eq(ply.observerTarget, nil, "free roam follows no one")
+	T.eq(ply.pos, "the teammate's eyes", "free roam starts where the camera was")
+	T.eq(ply.angles, "the teammate's aim", "looking the way it looked")
+
+	press(ply, 4)
+	T.eq(ply.observerMode, 4, "free roam steps to first person")
+	T.eq(ply.observerTarget, teammate, "on the player it left")
+
+	ply.observerMode = 6
+	ply.observerTarget = nil
+	T.eq(spectator.CycleTarget(ply, false), teammate, "attack while roaming moves to the next target")
+	T.eq(ply.observerMode, 6, "and stays in free roam")
+	T.eq(ply.observerTarget, nil, "following no one")
+	T.eq(ply.pos, "the teammate's eyes", "at the target's view")
+end)
+
+T.test("a spectator roaming with no one to watch stays in free roam", function()
+	local _, ply, state = Load(true)
+	local _, press = Watching(state, ply, 1)
+	state.players[2] = nil
+	ply.observerMode = 6
+
+	press(ply, 4)
+	T.eq(ply.observerMode, 6, "no player to watch: free roam kept")
 end)
 
 T.finish()

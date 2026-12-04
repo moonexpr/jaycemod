@@ -5,9 +5,19 @@ ENT.Base = "base_point"
 
 local DEFAULT_CLASS = "nb2_case_walker"
 
+local function ParseText (value) return value ~= "" and value or nil end
+
+-- Its keyvalues by their lower-case names (a map's are case-free), each with its parser.
+local KEYVALUES = { class = ParseText }
+
 function ENT:KeyValue (key, value)
-	if key == "class" then self.class = value end
+	key = string.lower (key)
+	-- GMod sets a map's keyvalues before Initialize
+	self.keyvalues = self.keyvalues or {}
+	if KEYVALUES [key] then self.keyvalues [key] = KEYVALUES [key] (value) end
 end
 
+function ENT:Initialize () self.keyvalues = self.keyvalues or {} end
+
 -- The class a case spawns here.
-function ENT:BotClass () return self.class or DEFAULT_CLASS end
+function ENT:BotClass () return self.keyvalues.class or DEFAULT_CLASS end

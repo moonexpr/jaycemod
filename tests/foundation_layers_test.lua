@@ -209,6 +209,7 @@ local NEXTBOT2 =
 	["player/commands"]            = "nextbot2",
 	["player/usercmd"]             = "nextbot2",
 	["player/actors"]              = "nextbot2",
+	["player/nextbot_walker"]      = "nextbot2",
 	["body/attention"]             = "nextbot2",
 	["body/gaze"]                  = "nextbot2",
 	["body/noise"]                 = "nextbot2",
@@ -239,7 +240,8 @@ local NEXTBOT2 =
 	["extensions/path"]            = "nextbot2",
 	["extensions/pursuit"]         = "nextbot2",
 	["locomotion/path_delegate"]   = "nextbot2",
-	["locomotion/flight"]          = "nextbot2"
+	["locomotion/flight"]          = "nextbot2",
+	["locomotion/nav_route"]       = "nextbot2"
 }
 
 -- navgenplus/'s modules: NavGen+, the nav mesh's generation improved, its own addon on
