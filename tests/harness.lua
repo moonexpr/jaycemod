@@ -46,9 +46,15 @@ T.ADDON_TREES =
 
 -- A gamemode-relative path, as shared_loader.lua's LoaderFile reads it, as
 -- a repo path.
+-- What NextSoldier's addon serves from the LUA root beside its trees: its base entity, whose
+-- locomotion model its bot players include, its city scanner, and the flight library the scanner
+-- includes.
+local NEXTSOLDIER_ROOTS = { "^entities/base_nextbot2/", "^entities/nextbot_cscanner/", "^includes/air_traversal/" }
+
 function T.File (path)
-	-- NextSoldier's base entity, whose locomotion model its bot players include from the LUA root
-	if path:match ("^entities/base_nextbot2/") then return T.ADDON_TREES.nextsoldier .. path end
+	for _, root in ipairs (NEXTSOLDIER_ROOTS) do
+		if path:match (root) then return T.ADDON_TREES.nextsoldier .. path end
+	end
 	return (T.ADDON_TREES [path:match ("^([%w_]+)/")] or T.ROOT) .. path
 end
 

@@ -1,11 +1,12 @@
--- nextsoldier.behavior.cscanner: HL2's city scanner (npc_scanner.cpp, npc_basescanner.cpp) as a
--- family of actions (nextbot_cscanner's). The family's responders are three questions,
+-- nextbot_cscanner: HL2's city scanner (npc_scanner.cpp, npc_basescanner.cpp). Its behaviour
+-- (entities/nextbot_cscanner/behavior.lua) is a family of actions. The family's responders are three questions,
 -- ShouldEvacuate, ShouldAttack and ShouldFollow, which every scanner action answers for itself;
 -- its monitor asks them of what it runs and suspends for the most urgent, each action keeping on
 -- while its own answer holds.
 local T = dofile ("tests/harness.lua")
 local Action = nextbot2.behavior.action
-local Scanner = nextsoldier.behavior.cscanner
+local SCANNER = "entities/nextbot_cscanner/"
+local Scanner = dofile (T.File (SCANNER .. "behavior.lua"))
 local Registry = action_registry
 local Geometry = math.geometry
 local StateChart = generator.state_chart
@@ -297,53 +298,87 @@ T.test ("its answers, as the soldier's intention is asked them", function ()
 	T.eq (me:Ask ("ShouldFollow"), YES, "its patrol says so before it follows")
 end)
 
--- The entity is GMod's, so no more of it runs here than its file's top level, what it defines, and
+-- The entity is GMod's, so no more of it runs here than its files' top level, what they define, and
 -- its locomotion made over a fake bot, whose engine and physics the test keeps.
 local Components = nextbot2.components
-local Flight = nextbot2.locomotion.flight
+local Pursuit = nextbot2.extensions.pursuit
+dofile (T.File ("includes/air_traversal/flight.lua"))
+local Flight = air_traversal.flight
 
 local function Vec (x, y, z) return { x = x, y = y, z = z } end
 
--- The file run as the server runs it, in env; ENT, and what its engine was asked.
+-- The binary's CLuaNextBotFlight as AdoptFlight hands it back: the steering the test sets.
+local function FakeFlight ()
+	local flight = {}
+	function flight:Steering () return self.toward, self.face end
+	return flight
+end
+
+-- Its server files run as the server runs them, in env: init.lua and the shared.lua it includes
+-- (behavior.lua is the one the test loaded; the flight library is loaded by path); ENT, and what
+-- its engine was asked.
 local function LoadScanner (engine)
 	local ENT = {}
 	local env = setmetatable (
 		{
-			ENT = ENT,
-			AddCSLuaFile = function () end,
-			DEFINE_BASECLASS = function () end,
-			Vector = Vec,
-			ACT_IDLE = 1,
-			CLIENT = false,
-			SERVER = true,
-			now = 0,
-			nextbot2 = setmetatable ({ engine = engine }, { __index = nextbot2 }),
-			game = { GetMap = function () return "gm_test" end },
-			file = { Read = function () return nil end },
-			IsValid = function (x) return x ~= nil end,
-			FrameTime = function () return 0.015 end,
-			MOVETYPE_VPHYSICS = 6,
-			SOLID_BBOX = 2,
+			ENT                  = ENT,
+			AddCSLuaFile         = function () end,
+			DEFINE_BASECLASS     = function () end,
+			Vector               = Vec,
+			ACT_IDLE             = 1,
+			CLIENT               = false,
+			SERVER               = true,
+			now                  = 0,
+			nextbot2             = setmetatable ({ engine = engine }, { __index = nextbot2 }),
+			game                 = { GetMap = function () return "gm_test" end },
+			file                 = { Read = function () return nil end },
+			IsValid              = function (x) return x ~= nil end,
+			FrameTime            = function () return 0.015 end,
+			MOVETYPE_VPHYSICS    = 6,
+			SOLID_BBOX           = 2,
 			FSOLID_NOT_STANDABLE = 16
 		}, { __index = _G })
 	env.CurTime = function () return env.now end
-	local chunk = assert (loadfile ("addons/nextsoldier/lua/entities/nextbot_cscanner.lua"))
-	setfenv (chunk, env) ()
+	function env.include (path)
+		if path == "behavior.lua" then return Scanner end
+		if path:find ("/", 1, true) then return dofile (T.File (path)) end
+		return setfenv (assert (loadfile (T.File (SCANNER .. path))), env) ()
+	end
+	env.include ("init.lua")
 	return ENT, env
 end
 
--- A bot as its locomotion is made over it: what it was set to, its physics object.
+-- A bot as its locomotion is made over it: what it was set to, its physics object; where it is,
+-- its enemy and whom it inspects, the test's to set.
 local function FakeBot ()
-	local bot = { calls = {}, phys = { woken = 0 } }
+	local bot = { calls = {}, phys = { woken = 0 }, pos = Vec (0, 0, 0) }
 	function bot.phys:Wake () self.woken = self.woken + 1 end
 	function bot:PhysicsInitBox (mins, maxs) self.box = { mins, maxs } end
 	function bot:SetMoveType (t) self.movetype = t end
 	function bot:SetSolid (s) self.solid = s end
 	function bot:AddSolidFlags (f) self.flags = f end
 	function bot:GetPhysicsObject () return self.phys end
-	function bot:GetPos () return Vec (0, 0, 0) end
+	function bot:GetPos () return self.pos end
 	function bot:GetAngles () return { p = 0, y = 90, r = 0 } end
+	function bot:Enemy () return self.enemy end
+	function bot:Target () return self.target end
 	return bot
+end
+
+-- A scanner's locomotion over a fake bot, its engine's flight the test's.
+local function Locomotor ()
+	local flight = FakeFlight ()
+	local ENT = LoadScanner ({ AdoptFlight = function () return flight end })
+	local bot = FakeBot ()
+	return ENT.Components.locomotion.make (bot), bot, flight
+end
+
+-- Something standing or moving, as a goal or a chased target.
+local function Thing (pos, velocity)
+	local thing = { pos = pos, velocity = velocity or Vec (0, 0, 0) }
+	function thing:GetPos () return self.pos end
+	function thing:GetVelocity () return self.velocity end
+	return thing
 end
 
 T.test ("nextbot_cscanner gives its actions every method of their port", function ()
@@ -362,9 +397,9 @@ end)
 
 -- GMod runs no Lua motion controller for a nextbot (the Wine smoke run): its flight is its
 -- locomotion, which the base updates every tick while it lives.
-T.test ("its flight is its locomotion, nextbot2.components' interface, over its ground locomotion taken over", function ()
-	local taken = {}
-	local ENT, env = LoadScanner ({ NextBotLocomotion = function (bot) taken [#taken + 1] = bot end })
+T.test ("its flight is its locomotion, nextbot2.components' interface, its ground locomotion adopted", function ()
+	local adopted = {}
+	local ENT, env = LoadScanner ({ AdoptFlight = function (bot) adopted [#adopted + 1] = bot return FakeFlight () end })
 	T.eq (rawget (ENT, "Think"),           nil, "no think of its own: the base updates its locomotion")
 	T.eq (rawget (ENT, "PhysicsSimulate"), nil, "no motion controller that never runs")
 	local spec = ENT.Components.locomotion
@@ -372,34 +407,118 @@ T.test ("its flight is its locomotion, nextbot2.components' interface, over its 
 	local bot = FakeBot ()
 	local loco = spec.make (bot)
 	T.eq (Components.Conforms (Components.LOCOMOTION, loco), true, "it answers the interface whole")
-	T.eq (#taken,                                            1,    "its ground locomotion is taken over as it is made")
-	T.eq (taken [1], bot)
+	T.eq (#adopted,                                          1,    "its ground locomotion is adopted as it is made")
+	T.eq (adopted [1],   bot)
+	T.eq (loco.operator, bot)
 	T.eq (bot.box [2].z, 4, "a physics box of HULL_TINY_CENTERED")
 	T.eq (bot.movetype,   env.MOVETYPE_VPHYSICS)
 	T.eq (bot.phys.woken, 1)
-	T.eq (loco:CanClimb (),                                false, "it climbs nothing")
-	T.eq (loco:Path (),                                    nil,   "and follows no path")
-	T.eq (pcall (loco.Follow, loco, Vec (0, 0, 0), 32, 0), false, "asked to, it refuses")
+	T.eq (loco:CanClimb (),             false, "it climbs nothing")
+	T.eq (pcall (loco.Begin, loco, {}), false, "so a climb begun on it is its caller's mistake")
+	T.eq (loco:Path (),                 nil,   "and it has no nav path to give")
+	T.eq (loco:PlanFollow (Vec (0, 0, 0), 20, 0), nil)
 end)
 
-T.test ("a binary that cannot take its locomotion over refuses the spawn, saying why", function ()
-	local ENT = LoadScanner ({ NextBotLocomotion = function () error ("CLuaLocomotion is not in server.dll") end })
+T.test ("a binary that cannot adopt its locomotion refuses the spawn, saying why", function ()
+	local ENT = LoadScanner ({ AdoptFlight = function () error ("CLuaLocomotion is not in server.dll") end })
 	local ok, why = pcall (ENT.Components.locomotion.make, FakeBot ())
 	T.eq (ok, false)
 	T.eq (tostring (why):find ("CLuaLocomotion is not in server.dll", 1, true) ~= nil, true, tostring (why))
 end)
 
 T.test ("the velocity it wants at HL2's NPC think, its push every tick", function ()
-	local ENT, env = LoadScanner ({ NextBotLocomotion = function () end })
-	local loco = ENT.Components.locomotion.make (FakeBot ())
+	local loco = Locomotor ()
 	local flown, pushed = {}, 0
-	function loco:Fly (now) flown [#flown + 1] = now end
+	function loco:FlightMovementUpdate (now) flown [#flown + 1] = now end
 	function loco:Push () pushed = pushed + 1 end
 	for tick = 0, 10 do loco:Update (tick * 0.015) end
 	T.eq (pushed, 11, "pushed every tick")
 	T.eq (#flown, 2,  "steered at 0 and once THINK_INTERVAL had passed")
 	T.near (flown [2], 0.105, 1e-9)
 	T.eq (flown [2] - flown [1] >= Flight.THINK_INTERVAL, true)
+end)
+
+T.test ("its orders: fly to a point, or hold where it is", function ()
+	local loco, bot = Locomotor ()
+	T.eq (loco.route_goal, nil)
+	T.eq (loco.route_holdAt, bot.pos, "made holding where it is")
+	loco:Cmd_FlyTo (Vec (300, 0, 10))
+	T.eq (loco.route_goal.x, 300)
+	T.eq (loco.route_holdAt, nil)
+	bot.pos = Vec (120, 0, 80)
+	loco:Cmd_Hover ()
+	T.eq (loco.route_goal, nil)
+	T.eq (loco.route_holdAt.x, 120, "held where it is when told")
+end)
+
+T.test ("followed, it flies to its goal, and has reached it once over it within the tolerance", function ()
+	local loco, bot = Locomotor ()
+	T.eq (loco:Follow (Vec (300, 0, 0), nil, 0), "moving")
+	T.eq (loco.route_goal.x, 300, "ordered there")
+	bot.pos = Vec (300, Pursuit.Mode ("follow").tolerance, 72)
+	T.eq (loco:Follow (Vec (300, 0, 0), nil, 0),         "reached", "over it, however high it hovers")
+	T.eq (loco:Follow (Vec (300, 0, 0), 4, 0),           "moving",  "a tolerance given is the one kept")
+	T.eq (loco:Follow (Thing (Vec (300, 0, 0)), nil, 0), "reached", "an entity, where it stands")
+end)
+
+T.test ("precisely, within a few units of its goal", function ()
+	local loco, bot = Locomotor ()
+	bot.pos = Vec (300, 10, 72)
+	T.eq (loco:Precise (Vec (300, 0, 0), 0), "moving")
+	bot.pos = Vec (300, Pursuit.Mode ("precise").tolerance, 72)
+	T.eq (loco:Precise (Vec (300, 0, 0), 0), "reached")
+end)
+
+-- TF2's ChasePath (PredictSubjectPosition): led by the time it takes to get there at its top speed,
+-- at most LEAD_MAX, along the ground.
+T.test ("chasing, it flies to where its target is going, and has it once over the target itself", function ()
+	local loco, bot = Locomotor ()
+	bot.pos = Vec (0, 0, 72)
+	local target = Thing (Vec (100, 0, 0), Vec (100, 0, 0))
+	T.eq (loco:Chase (target, 0), "moving")
+	local lead = math.min (math.sqrt (100 * 100 + 72 * 72) / 250, Pursuit.LEAD_MAX)
+	T.near (loco.route_goal.x, 100 + 100 * lead, 1e-4, "led by its time to get there")
+	T.eq (loco.route_goal.z, 0, "along the ground: it hovers over the lead")
+	target.pos = Vec (1000, 0, 0)
+	loco:Chase (target, 0)
+	T.near (loco.route_goal.x, 1000 + 100 * Pursuit.LEAD_MAX, 1e-4, "far off, led LEAD_MAX at most")
+	bot.pos = Vec (1000 + Pursuit.Mode ("chase").tolerance, 0, 72)
+	T.eq (loco:Chase (target, 0), "reached", "over the target, not its lead")
+end)
+
+T.test ("repathed, its course over the air nodes is planned again", function ()
+	local loco = Locomotor ()
+	local replanned = 0
+	function loco.route_course:Replan () replanned = replanned + 1 end
+	loco:Repath ()
+	T.eq (replanned, 1)
+end)
+
+-- Its CLuaNextBotFlight keeps what the engine asked of it (a PathFollower's Approach, a Lua
+-- loco:Approach or FaceTowards): that steers it over its own orders while it is asked.
+T.test ("where the engine asks it to fly, it flies straight there, over its own orders", function ()
+	local loco, bot, flight = Locomotor ()
+	function loco:FlightPoint (p) return Vec (p.x, p.y, 72) end
+	loco:Cmd_FlyTo (Vec (300, 0, 0))
+	T.eq (loco:Heading (bot.pos, 0).x, 300, "its order, nobody steering it")
+	flight.toward = Vec (-50, 40, 0)
+	local heading = loco:Heading (bot.pos, 0.1)
+	T.eq (heading.x, -50, "the engine's steering")
+	T.eq (heading.z, 72,  "at its hover height over it")
+	flight.toward = nil
+	T.eq (loco:Heading (bot.pos, 0.2).x, 300, "its order again once nobody steers it")
+end)
+
+T.test ("its head faces where it is asked to, else its enemy, whom it inspects, then its way", function ()
+	local loco, bot, flight = Locomotor ()
+	local way = Vec (500, 0, 0)
+	T.eq (loco:LookAt (way).x, 500, "its way")
+	bot.target = Thing (Vec (0, 200, 0))
+	T.eq (loco:LookAt (way).y, 200, "whom it inspects")
+	bot.enemy = Thing (Vec (0, -300, 0))
+	T.eq (loco:LookAt (way).y, -300, "its enemy")
+	flight.face = Vec (7, 7, 7)
+	T.eq (loco:LookAt (way).x, 7, "where the engine asked it to face")
 end)
 
 T.finish ()
