@@ -12,8 +12,8 @@ NextSoldier, the AI-war's NextBot soldiers. Below, `gamemode/` is
 
 | Path | What |
 |---|---|
-| `gamemode/shared_loader.lua` | Runs first: the gamemode's `WS.require`, then foundation's namespace indexes, each named by hand |
-| `addons/foundation/` | foundation, its own addon (moonexpr/foundation): its Lua in `lua/foundation/`, which the gamemode's loader reads as an addon tree (`shared_loader.lua`'s `ADDON_TREES`, the harness's `T.ADDON_TREES`), so the addons on it stand on no gamemode |
+| `gamemode/shared_loader.lua` | Runs first: the gamemode's `WS.require`, then the game's own indexes, each named by hand (foundation has loaded itself already: `foundation/sh_init.lua`) |
+| `addons/foundation/` | foundation, its own addon (moonexpr/foundation): its Lua in `lua/foundation/`, loaded on any gamemode by its autorun (`lua/autorun/foundation.lua` sends clients the tree, `foundation/sh_init.lua` defines `foundation.Require` and runs each namespace's index, once however often it is included), which the gamemode's loader also reads as an addon tree (`shared_loader.lua`'s `ADDON_TREES`, the harness's `T.ADDON_TREES`), so the addons on it stand on no gamemode |
 | `addons/foundation/lua/foundation/<namespace>/` | The generic base: data structures, algorithms, codecs, maths, classes, loaded at start and published as globals (`list.queue`) by `sh_index.lua` (index below) |
 | `gamemode/includes/{gameplay,npc,system}/` | Gamemode models built on foundation: pure Lua systems, no GMod globals, I/O through ports; published as globals by `sh_init.lua` and loaded on first read (index below) |
 | `gamemode/includes/extensions/{list,world}/` | Gamemode extensions to GMod/Lua global tables, published by their `sh_init.lua` indexes |
@@ -185,7 +185,7 @@ system that owns them, in games or a feature.
 foundation is the stable base the rest of the gamemode stands on, and may
 come to replace GMod's own defaults. On a server with foundation's native module
 (`addons/foundation/native`), every module is its native twin, whole; clients run
-the Lua twins. `shared_loader.lua` runs each
+the Lua twins. `foundation/sh_init.lua` (its autorun's) runs each
 namespace's `sh_index.lua`, which publishes a module per line: module
 `foundation.<namespace>.<module>` is the global `<namespace>.<module>`,
 in a table of our own (`tree`, `world`, `cache`) or one extended in place
@@ -200,7 +200,7 @@ of the file: `local Geometry = math.geometry`, never
 glue modules (stored directly under `includes/`). The rule holds for the game's code, the tests and the
 tools alike: only the loader, the indexes and the test harness require a
 published module by name (`tests/foundation_index_test.lua`).
-foundation's namespaces load in `shared_loader.lua` after every namespace
+foundation's namespaces load in `foundation/sh_init.lua` after every namespace
 their modules read. The harness publishes the globals before any test, as
 the game does.
 Tests are `tests/<namespace>_<module>_test.lua`.
@@ -365,9 +365,12 @@ plain NextBot2 runs without it (`tests/nextbot2_stands_alone_test.lua`;
 (`lua/nextsoldier/`, `nextsoldier.*`) is the soldier on it: `base_nextsoldier`,
 its gestures, weapons and response rules, NextLegs and the squad. Neither shares
 structure with the gamemode: no `WS`, no `WS.require`, no `Defer`, no read of
-games (`tests/addons_nextsoldier_test.lua` holds all of it). `shared_loader.lua`
-plainly includes `nextbot2/sh_init.lua` then `nextsoldier/sh_init.lua`, each
-loading every file by a `Load` line, written by hand, and sending clients each.
+games (`tests/addons_nextsoldier_test.lua` holds all of it). The addon's autorun
+(`lua/autorun/nextsoldier.lua`) loads them on any gamemode, before it: foundation, then
+`nextbot2/sh_init.lua` and `nextsoldier/sh_init.lua`, each loading every file by a `Load`
+line, written by hand, and sending clients each; then it installs GMod's own answers as their
+host (`nextsoldier.host.DEFAULT`), which a mode replaces with its own as it loads (Wetsands'
+`sh_nextsoldier_host.lua`), so a NextBot2 runs on plain Sandcastle too.
 A file names its module (`module("nextbot2.world.doors")`), which builds its
 table at that path. Natively, two binaries from one workspace (`native/`): `gmsv_nextbot2`
 (the root crate, `nextbot2`) publishes `nextbot2.engine`, `nextbot2.body.attention`,
@@ -491,7 +494,7 @@ A structure or algorithm goes in the namespace that fits it
 in `encoding/`, maths in `math/`, a metatable mechanism in `core/`), with
 its test written first, an entry in `tests/foundation_layers_test.lua`, a
 line in its namespace's `sh_index.lua`, and a line in the index above. A
-new namespace is a line in `shared_loader.lua`. foundation names no mode,
+new namespace is a line in `foundation/sh_init.lua`. foundation names no mode,
 feature or game noun.
 
 New data structures and algorithms use or extend foundation. A server

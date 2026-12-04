@@ -22,10 +22,11 @@ T.test ("TF2's body is TF2's", function ()
 	T.eq (tf2.convars.sv_airaccelerate, "10",  "air accelerate")
 end)
 
--- GMod's player_default and its engine's movement convars, pinned.
+-- GMod's player_default and its engine's movement convars, pinned; its jump with the
+-- crouch jump's bonus of 50 over player_default's 200.
 T.test ("GMod's body is a Sandbox player's", function ()
 	local gmod = Movement.GMOD
-	T.eq (gmod.jumpSpeed,           200,   "jump power")
+	T.eq (gmod.jumpSpeed,           250,   "jump power, its crouch jump's bonus with it")
 	T.eq (gmod.hullMax.z,           72,    "standing height")
 	T.eq (gmod.duckHullMax.z,       36,    "crouching height")
 	T.eq (gmod.convars.sv_gravity,  "600", "gravity")
@@ -46,11 +47,11 @@ T.test ("a TF2 crouch jump reaches 72, its bots' GetMaxJumpHeight", function ()
 end)
 
 T.test ("a crouch jump reaches higher on a lighter gravity, lower on a smaller jump", function ()
-	local sandbox = Movement.JumpReach (200, 600, 72, 36)
-	T.near (sandbox,                             200 * 200 / 1200 + 36, 1e-9, "GMod's player")
+	local sandbox = Movement.JumpReach (250, 600, 72, 36)
+	T.near (sandbox,                             250 * 250 / 1200 + 36, 1e-9, "GMod's player")
 	T.near (Movement.CrouchJump (Movement.GMOD), sandbox,               1e-9, "GMod's body")
-	T.eq (Movement.JumpReach (200, 800, 72, 36) < sandbox, true, "heavier")
-	T.eq (Movement.JumpReach (150, 600, 72, 36) < sandbox, true, "a smaller jump")
+	T.eq (Movement.JumpReach (250, 800, 72, 36) < sandbox, true, "heavier")
+	T.eq (Movement.JumpReach (200, 600, 72, 36) < sandbox, true, "a smaller jump")
 end)
 
 T.test ("the TF2 layer moves as TF2, Sandbox as GMod", function ()

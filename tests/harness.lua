@@ -118,13 +118,17 @@ local function ReadFile (path)
 	return text
 end
 
--- The index and init files shared_loader.lua runs, in its order. NextBot2's,
--- NextSoldier's and NavGen+'s load themselves: T.NEXTBOT2_INIT, T.NEXTSOLDIER_INIT and
--- T.NAVGENPLUS_INIT, whose Load lines name their files.
+-- The index and init files the game runs, in its order: foundation's own loader's
+-- (T.FOUNDATION_INIT, which its autorun runs before any gamemode), then shared_loader.lua's.
+-- NextBot2's, NextSoldier's and NavGen+'s load themselves: T.NEXTBOT2_INIT,
+-- T.NEXTSOLDIER_INIT and T.NAVGENPLUS_INIT, whose Load lines name their files.
+T.FOUNDATION_INIT = "foundation/sh_init.lua"
 function T.Indexes ()
 	local paths = {}
-	for path in ReadFile (T.ROOT .. "shared_loader.lua"):gmatch ('Index%s*%(%s*"([%w_/.]+)"%s*%)') do
-		paths [#paths + 1] = path
+	for _, loader in ipairs ({ T.File (T.FOUNDATION_INIT), T.ROOT .. "shared_loader.lua" }) do
+		for path in ReadFile (loader):gmatch ('Index%s*%(%s*"([%w_/.]+)"%s*%)') do
+			paths [#paths + 1] = path
+		end
 	end
 	return paths
 end
