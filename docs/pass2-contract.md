@@ -78,14 +78,14 @@ Existing, keep signatures stable:
 - `WS.KeyValues(ent)`, `WS.FireOutput(ent, name, activator)`, `WS.ParseOutput(name, value)`, `WS.FindByName(name)`
 - `WS.PlayersInside(ent)`, `WS.IsAliveInGame(ply)`, `WS.HealFraction(ply, f)`, `WS.GiveAmmoFraction(ply, f)`
 - `WS.SpawnPoints(team)`, `WS.PickSpawn(team)`, `WS.Announce(text, team)`, `WS.BroadcastSound(team, name)` (team 0 = everyone)
-- hooks: `WSRoundActive()`, `WSRoundWin(winner)`, `WSPointCaptured(point, team)`, client `SandcastleHUDPaint(w, h)`
+- hooks: `RoundActive()`, `RoundWin(winner)`, `ControlPointCaptured(point, team)`, client `SandcastleHUDPaint(w, h)`
 
 New, each provided by its owner exactly as named (others may call them):
 
 - **B** `WS.TeamCanCapPoint(point, team) -> bool`: not locked, team does not own it, previous points owned, point belongs to the current round (if rounds are in use). A's capture areas call it.
-- **B** `WS.CurrentRound() -> team_control_point_round entity or NULL`; hook `WSMiniRoundStart(round)` after a mini-round begins (after its spawn changes apply).
+- **B** `WS.CurrentRound() -> team_control_point_round entity or NULL`; hook `RoundMiniStart(round)` after a mini-round begins (after its spawn changes apply).
 - **B** `WS.SwitchTeams()`: swap every RED/BLU player (used by switch_teams on win). Implement via `WS.SetPlayerTeam`.
-- **B** hook `WSOvertime(active)` when the timer enters/leaves overtime.
+- **B** hook `RoundOvertime(active)` when the timer enters/leaves overtime.
 - **C** `WS.SetPlayerTeam(ply, team)`: the one way to change a player's TF2 team (TF2 semantics: a live player switching teams dies and respawns with the waves; spectator).
 - **C** `WS.RoundSpawnFilter` is not an API; C decides spawn selection per round from `WS.CurrentRound()`.
 - **D** provides no observer API. `GM:DoPlayerDeath`, `GM:PlayerSpawn`, and `WS.SetPlayerTeam` select player classes and use GMod's native `Spectate`/`UnSpectate` behavior.

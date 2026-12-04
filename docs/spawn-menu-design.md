@@ -27,7 +27,7 @@ start with `addons/`, `tests/`, `docs/` or `.workbench/`.
 | Spawn hook | `init.lua:74-80` | When `WS.Active()` (a tf_gamerules proxy is bound), `GM:PlayerLoadout` gives `SANDBOX_TOOLS` (camera, toolgun, physgun) plus the loadout. Otherwise it gives Sandbox's own loadout and not the paid one. Decision Q4 changes this: the loadout is given in Sandbox mode too. |
 | Gamemode mode | `foundation/gamemode.lua`, `ws/sh_core.lua:211,232` | The gamemode's own modes: `SANDBOX` (no rounds, or rounds halted by Stop Game), `TRANSITION` (the countdown) and `GAMEPLAY`. A map without TF2 rounds stays in Sandbox mode until a game begins (the AI war asks for one), then loads rounds. Clients read `WS.Active()` (Global2 `ws_rounds_active`) and `WS.GameplayStopped()` (Global2 `ws_gameplay_halted`). |
 | Admin spawn (deleted) | was `ws/sh_operator_spawn.lua` | Deleted by the operator on 2026-10-10, with the Operator tab. Its `operator_spawn {class}` was the only route to the gamemode's non-spawnable scripted entities (gap 15). Nothing in the tree references it any more. |
-| Client loadout | `ws/cl_loadout.lua` | Mirrors the server's loadout (`WS.LocalLoadout`), raises `WSLoadoutChanged`, and shows refusals as notices. |
+| Client loadout | `ws/cl_loadout.lua` | Mirrors the server's loadout (`WS.LocalLoadout`), raises `PlayerLoadoutUpdate`, and shows refusals as notices. |
 | Player tab | `ws/cl_menu_player.lua` | Model in the centre, with 3 slot boxes on the left and 2 on the right. The right column lists owned weapons. Clicking a slot filters the list; clicking a weapon equips it. A hint (l.18) says changes apply at the next spawn on a TF2 map. Tab order 300. |
 | Inventory tab | `ws/cl_menu_inventory.lua` | A store row per kind with Buy buttons, the balance read from NW2 `ws_money` (polled in `Think`, l.91), a Player models grid that sets `cl_playermodel` for free (l.75), and a stub "Map & server items" section. Order 301. Decision Q5 makes the models grid a paid store section, and cosmetics with stats join it. |
 | Operator tab (deleted) | was `ws/cl_menu_operator.lua` | Deleted by the operator on 2026-10-10. Admins use Sandbox's stock creation tabs instead (decision Q10). |
@@ -226,7 +226,7 @@ New economy constants and functions:
 - `Format` renders a negative amount as a minus sign before the dollar sign: `-$1,234`, `-$123`, `-$5`.
 - A `floor` that is not a whole number at or below `NO_CREDIT` is our bug (a plain `error`), never `InsufficientFunds`.
 
-Earning, the round cash limit (`WSMoneyEarned`) and NPC accounts are unchanged.
+Earning, the round cash limit (`EntityEarnMoney`) and NPC accounts are unchanged.
 
 **Decision Q8: AI war orders cost money and never borrow.** An order is charged through `Store.Charge(POLICY[mode], ORDER_PRICE)`. Orders are accepted only in `AIWAR` mode (§5.3), whose `credit` is `NO_CREDIT`, so an order the player cannot afford is refused with `INSUFFICIENT_FUNDS` and the balance is untouched. The debt rule of Q4 never reaches orders. The AI war asks for Gameplay mode when it starts, and if an admin stops the game, `play_mode.Of` gives `SANDBOX` and orders are refused with `REASON_MODE`, not taken on credit. This is one rule in one table: credit is a property of the mode, and orders exist in exactly one mode.
 
@@ -275,7 +275,7 @@ Earning, the round cash limit (`WSMoneyEarned`) and NPC accounts are unchanged.
 
 | State | Carrier | Who listens |
 |-------|---------|-------------|
-| Loadout (owned, equipped) | `loadout_state` to the owner, on change and on `client_ready` | `cl_loadout.lua` raises `WSLoadoutChanged`; the Player and Inventory tabs redraw |
+| Loadout (owned, equipped) | `loadout_state` to the owner, on change and on `client_ready` | `cl_loadout.lua` raises `PlayerLoadoutUpdate`; the Player and Inventory tabs redraw |
 | Wardrobe (owned items, worn model, worn cosmetics) | `wardrobe_state` to the owner, on change and on `client_ready` | `cl_wardrobe.lua` raises `WSWardrobeChanged`; the Inventory Appearance section, the Player tab's model panel and the C-menu Wardrobe window redraw |
 | Others' worn cosmetics | NW2 string `ws_cosmetics` on each player: the worn cosmetic names, joined | `cl_wardrobe.lua` bonemerges their models on every client (§4.2.1). Set on change and at spawn, never per tick. |
 | Stat effects | Existing NW2 `ws_speed_scale` (attributes) and `ws_stun_*` (stuns) | `sh_core.lua` movement prediction and `cl_conditions.lua`, unchanged |
@@ -487,7 +487,7 @@ The rule is a constant, `MODE_CATEGORIES[category] = { [mode] = true }`, read by
   - The server checks the window and the charge, then runs the effect through the feature that owns it (`features/spells` for spells, `WS.GiveAmmo` for ammo).
   - The effect is a named function in a `CONSUMABLE_EFFECTS` table in the controller, keyed by class.
 
-**P2: sell back.** `loadout_sell { weapon }` refunds `floor(price * SELL_SHARE)`. Same window, and the weapon must be unequipped first. This adds a `Loadout:Sell` value transition and an `Economy` `Earn` that does not count toward `mp_creditlimit`. That means a `WSMoneyEarned` reason, or a separate `Refund` call, so a refund cannot win a round. In Sandbox mode a refund simply reduces debt.
+**P2: sell back.** `loadout_sell { weapon }` refunds `floor(price * SELL_SHARE)`. Same window, and the weapon must be unequipped first. This adds a `Loadout:Sell` value transition and an `Economy` `Earn` that does not count toward `mp_creditlimit`. That means an `EntityEarnMoney` reason, or a separate `Refund` call, so a refund cannot win a round. In Sandbox mode a refund simply reduces debt.
 
 ### 4.3 Game builder (tool tab, admins; preliminary; decision Q11)
 
@@ -663,7 +663,7 @@ Tool modes are named `build_*`, with no `ws` prefix, and any setting a tool adds
 
 **Where it is held and read.**
 
-- `foundation/aiwar.lua`'s `War` gains `War:SetCapabilities(team, set)` and `War:Capabilities(team)`, `None()` until set. The aiwar controller listens for a new `WSHandicapChanged(team)` hook and copies `Handicap:Capabilities(team)` in, at the moment the vote passes and when a match starts. Nothing is read per tick.
+- `foundation/aiwar.lua`'s `War` gains `War:SetCapabilities(team, set)` and `War:Capabilities(team)`, `None()` until set. The aiwar controller listens for a new `HandicapChanged(team)` hook and copies `Handicap:Capabilities(team)` in, at the moment the vote passes and when a match starts. Nothing is read per tick.
 - The Commander (`docs/aiwar-command.md` §2, phase 5) reads it into its `Situation` as `situation.capabilities`, and its allocation (§2.2) offers the `ambush` job only to a team whose set `Has(AMBUSH)`. Until the Commander exists the flag is held, tested and published, and changes no behaviour.
 
 **The ambush tactic's inputs.** The tactic itself (where a squad waits, when it rushes, how it gives up) is NextSoldier work and is not designed here. Its inputs, named so that work can start from them:
@@ -1028,7 +1028,7 @@ Every step follows the same rule: tests first, seen failing, then the model, the
 
 ### Step 14. The AI capability flag (P1, decision Q6 b)
 
-- **Scope.** New `foundation/aiwar/capabilities.lua` and `tests/aiwar_capabilities_test.lua`; `foundation/aiwar.lua` `War:SetCapabilities`/`War:Capabilities` with cases in `tests/aiwar_test.lua`; `features/aiwar/sv.lua` listens to `WSHandicapChanged`. The ambush tactic is not part of this step.
+- **Scope.** New `foundation/aiwar/capabilities.lua` and `tests/aiwar_capabilities_test.lua`; `foundation/aiwar.lua` `War:SetCapabilities`/`War:Capabilities` with cases in `tests/aiwar_test.lua`; `features/aiwar/sv.lua` listens to `HandicapChanged`. The ambush tactic is not part of this step.
 - **Depends on.** Step 13.
 - **Accepted when:**
   - `aiwar_capabilities_test`: `None():Has(c)` is false for every `c` in `KNOWN`; `With(c)` returns a new set that has `c` and leaves the original without it; `With` of a name not in `KNOWN` raises `UnknownCapability`.

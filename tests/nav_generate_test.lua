@@ -935,7 +935,7 @@ T.test ("once the map has loaded, a seam a walker crosses is linked both ways", 
 	Sweep (s)
 	T.eq (a:IsConnected (b),         true,                           "one way")
 	T.eq (b:IsConnected (a),         true,                           "and back")
-	T.eq (table.concat (s.ran, ","), "NavGenPlusLinked,WSNavLinked", "routes planned before are told the mesh changed")
+	T.eq (table.concat (s.ran, ","), "NavGenPlusLinked,NavLinked", "routes planned before are told the mesh changed")
 end)
 
 T.test ("the mesh loads after the map's entities: the sweep waits for it", function ()
@@ -989,11 +989,11 @@ T.test ("a mesh just generated has its seams linked too", function ()
 	T.eq (a:IsConnected (b) and b:IsConnected (a), true, "linked")
 end)
 
--- An idle server builds its own mesh: once it is idle (WSServerIdle,
+-- An idle server builds its own mesh: once it is idle (ServerIdle,
 -- sv_idle.lua), with no mesh, it runs mp_nav_generate as the console
 -- would, and goes back to Gameplay mode after when it left it to generate.
 local function Idle (s)
-	s.hooks.WSServerIdle ()
+	s.hooks.ServerIdle ()
 end
 
 T.test ("an idle server with no mesh generates one", function ()

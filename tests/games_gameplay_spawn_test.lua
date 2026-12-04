@@ -217,7 +217,7 @@ local function Gorge ()
 	local gorge = {}
 	function gorge.Capture (name, team)
 		owner [byName [name] [1]] = team
-		hooks.WSPointCaptured ()
+		hooks.ControlPointCaptured ()
 	end
 	function gorge.SpawnsAt (team)
 		local names = {}

@@ -90,7 +90,7 @@ local function World ()
 			if name == "Think" then w.thinks [#w.thinks + 1] = fn end
 		end,
 		Run = function (name, event, fields, count)
-			if name == "WSGameEventFired" then w.fired [#w.fired + 1] = { name = event, count = count } end
+			if name == "GameEventFired" then w.fired [#w.fired + 1] = { name = event, count = count } end
 		end
 	}
 

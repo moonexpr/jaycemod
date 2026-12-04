@@ -442,7 +442,7 @@ needs of a gamemode comes through `navgenplus.host`; its tunables are the convar
 (`navgenplus.convars`) and its commands `mp_nav_generate`, `mp_nav_ladders`, `mp_nav_smooth`,
 `mp_nav_stairs`, `mp_nav_bridge`, `mp_nav_status` (`navgenplus.commands`, gated by the host's
 `Allowed`); a repair that changes the links runs the hook `NavGenPlusLinked` (WetSands passes it
-on as `WSNavLinked`). Tests are `tests/navgenplus_<module>_test.lua`.
+on as `NavLinked`). Tests are `tests/navgenplus_<module>_test.lua`.
 
 | Module | API |
 |---|---|

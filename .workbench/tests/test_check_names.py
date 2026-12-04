@@ -39,30 +39,23 @@ class OldNames(unittest.TestCase):
 
 
 class Hooks(unittest.TestCase):
-    def test_our_hook_added_but_never_run_is_broken(self):
-        f = findings(("a.lua", 'hook.Add("WSRoundWin", "x", fn)\n'))
-        self.assertEqual(f.hooks_never_run, ["WSRoundWin"])
-
     def test_a_run_in_another_file_is_the_other_end(self):
-        f = findings(("a.lua", 'hook.Add("WSRoundWin", "x", fn)\n'), ("b.lua", 'hook.Run("WSRoundWin", 2)\n'))
-        self.assertEqual(f.hooks_never_run, [])
+        f = findings(("a.lua", 'hook.Add("RoundWin", "x", fn)\n'), ("b.lua", 'hook.Run("RoundWin", 2)\n'))
         self.assertEqual(f.hooks_without_listener, [])
 
     def test_a_run_nobody_listens_to_is_published_not_broken(self):
-        f = findings(("a.lua", 'hook.Call("WSRoundSpawn")\n'))
-        self.assertEqual(f.hooks_never_run, [])
-        self.assertEqual(f.hooks_without_listener, ["WSRoundSpawn"])
+        f = findings(("a.lua", 'hook.Call("RoundSpawn")\n'))
+        self.assertEqual(f.hooks_without_listener, ["RoundSpawn"])
+        self.assertFalse(f.failed)
 
     def test_a_run_through_a_local_constant_is_a_run(self):
-        f = findings(
-            ("a.lua", 'hook.Add("WSNbDebugNpcs", "x", fn)\n'),
-            ("b.lua", 'local NPCS_HOOK = "WSNbDebugNpcs"\nhook.Run(NPCS_HOOK, found)\n'),
-        )
-        self.assertEqual(f.hooks_never_run, [])
+        f = findings(("b.lua", 'local NPCS_HOOK = "NBDebugNpcs"\nhook.Run(NPCS_HOOK, found)\n'))
+        self.assertEqual(f.hooks_without_listener, ["NBDebugNpcs"])
 
-    def test_engine_hooks_are_not_ours(self):
-        f = findings(("a.lua", 'hook.Add("PlayerSpawn", "x", fn)\n'))
-        self.assertEqual(f.hooks_never_run, [])
+    def test_a_hook_is_ours_by_being_run_whatever_its_name(self):
+        f = findings(("a.lua", 'hook.Add("PlayerSpawn", "x", fn)\n'), ("b.lua", 'hook.Run("ControlPointCaptured", p)\n'))
+        self.assertEqual(f.hooks_without_listener, ["ControlPointCaptured"])
+        self.assertFalse(f.failed)
 
 
 class NetworkedVars(unittest.TestCase):

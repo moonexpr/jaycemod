@@ -87,7 +87,7 @@ soldiers saw, heard or suffered, and when.
 - `SupportBases(now)`: rooms where enemy support stands (a turret, a medic
   seen healing, later a dispenser or teleporter), strongest first.
 - The controller feeds it from what soldiers see (their vision's sightings,
-  the hooks `WSSoldierContact` and kin), the turrets and manhacks the
+  the hooks `NSPlayerContact` and kin), the turrets and manhacks the
   enemy's gadgets put down (seen like any enemy), and our deaths
   (`OnNPCKilled`, `PlayerDeath`), each placed in a room.
 

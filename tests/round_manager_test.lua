@@ -53,7 +53,7 @@ hook = { Run = function (name, a, b)
 	order [#order + 1] = "hook:" .. name
 	hookArgs.hook = { a, b }
 	-- what a gamemode answers
-	if name == "RoundWin" then
+	if name == "RoundOutcome" then
 		hookArgs.winner = a
 		Rounds.Declare (a)
 	end
@@ -140,11 +140,11 @@ T.test ("a score reaches the team, then the games being played, then the gamemod
 	T.eq (hookArgs.hook [1],         info,                                   "the gamemode told what for")
 end)
 
-T.test ("RoundOutcome fires the gamemode's RoundWin with the team and the outcome", function ()
+T.test ("RoundOutcome fires the gamemode's RoundOutcome with the team and the outcome", function ()
 	Fresh ()
 	local outcome = { team = RED, reason = 7, forceMapReset = true, switchTeams = false }
 	Rounds.RoundOutcome (outcome)
-	T.eq (table.concat (order, ","), "hook:RoundWin", "the hook")
+	T.eq (table.concat (order, ","), "hook:RoundOutcome", "the hook")
 	T.eq (hookArgs.hook [1],         RED,             "the winner")
 	T.eq (hookArgs.hook [2].reason,  7,               "the caller's reason")
 end)

@@ -678,15 +678,15 @@ every file-level `local` against the sections that use it.
 | `sv.lua` (root) | header, 650-667 (state, plus the fields of §2.4 rule 1), 2229-2240 (`SlotFile`, the I/O port), `PostCleanupMap` 3362-3373 (resets state of several parts) | ~120 | State, parts in order, cross-part reset | — | `Controller` |
 | `sv_map.lua` | 57-136; `WorldWalkClear` 321, `OnFloor` 340, `Clear`/`ClearSpotNear` 1116-1137, `GroundBelow` 1225, `CartRadius` 1349, `TeamSize`/`LoadedFeature`/`RoundsModeName`/`StalemateIsRound` 669-698 | ~200 | How the war reads the map: points, masks, spawn spots, hiding spots, doors, ground | Controller | `Map` (helper table) |
 | `sv_soldier.lua` | 137-649 | ~510 | The soldier port over a DrGBase soldier, and its gadgets | Controller, Map | `Soldier` (also `ARRIVED`) |
-| `sv_relations.lua` | 700-937; hooks `EntityFireBullets`, `WSRoundWin`, `WSMatchWin` | ~255 | Relationships, humiliation, teammates passing through each other | Controller, Map | — |
-| `sv_enlist.lua` | 938-1222; `ApplyHeal` 3220-3263, `StandSeated` 3264, `CarrySeated` 3291, `Fallen` 3347; hooks `Tick` (`ws_aiwar_move`), `OnEntityCreated`, `EntityRemoved`, `EntityTakeDamage`, `OnNPCKilled`, `WSRoundActivate`; the `ws_aiwar_sitting_enabled` callback | ~440 | Enlisting, kits, medics, discharge, spawning, waves, seats | Controller, Map, Soldier | — |
+| `sv_relations.lua` | 700-937; hooks `EntityFireBullets`, `RoundWin`, `MatchWin` | ~255 | Relationships, humiliation, teammates passing through each other | Controller, Map | — |
+| `sv_enlist.lua` | 938-1222; `ApplyHeal` 3220-3263, `StandSeated` 3264, `CarrySeated` 3291, `Fallen` 3347; hooks `Tick` (`ws_aiwar_move`), `OnEntityCreated`, `EntityRemoved`, `EntityTakeDamage`, `OnNPCKilled`, `RoundActivate`; the `ws_aiwar_sitting_enabled` callback | ~440 | Enlisting, kits, medics, discharge, spawning, waves, seats | Controller, Map, Soldier | — |
 | `sv_obstacles.lua` | 1246-1561, 2166-2219 | ~370 | Setup gates, forcefields, carts in the way, setup zone, doors opened and shut, spawn doors | Controller, Map | — |
 | `sv_posts.lua` | 1562-1773 | ~210 | The observer and the posts where soldiers hold their line | Controller, Map | `WATCH_INTERVAL` |
 | `sv_field.lua` | 1223-1245, 1774-2165; the `Think` hook | ~425 | Tracks, the field snapshot, lanes, `Think`, sight | Controller, Map, Posts exports | — |
 | `sv_slots.lua` | 2220-2435 minus `SlotFile` | ~205 | Slot plan, sizes, pins, sync to viewers | Controller | — |
-| `sv_war.lua` | 2436-2632; hooks `WSFreeze`, `WSSuddenDeathOver`, `WSTeamCombatants`, `WSHaveCombatants`; the `ns_soldiers_paused` and `ns_squads_*` callbacks | ~260 | `Start`/`End`, pausing, squads and jobs by hand | Controller, Map | — |
+| `sv_war.lua` | 2436-2632; hooks `RoundFreeze`, `RoundSuddenDeathEnd`, `TeamCombatants`, `HaveCombatants`; the `ns_soldiers_paused` and `ns_squads_*` callbacks | ~260 | `Start`/`End`, pausing, squads and jobs by hand | Controller, Map | — |
 | `sv_report.lua` | 2633-3031 | ~400 | `Describe`, the reports, `SendDebug` | Controller, Map, Soldier | — |
-| `sv_commands.lua` | 3032-3210 (with the `WSNbDebugNpcs` hook) | ~180 | `ws_aiwar_*` and `ns_*` console commands | Controller | — |
+| `sv_commands.lua` | 3032-3210 (with the `NBDebugNpcs` hook) | ~180 | `ws_aiwar_*` and `ns_*` console commands | Controller | — |
 
 Each file then requires only the `foundation` modules it uses. The scan
 shows, for example, `Posts` used only by posts, `Hearing` and `Factions` by

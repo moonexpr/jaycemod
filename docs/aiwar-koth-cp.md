@@ -238,7 +238,7 @@ C) on every map:
 | `overtime` | bool | `WS.InOvertime()` |
 | `bases` | `{ [team] = pos }`: the centroid of the team's spawn points, on the ground | `WS.SpawnPoints(team)`, cached per round |
 | `spawns` | `{ [team] = { pos… } }` | same |
-| `winner` | the round's winner (RED or BLU) during `TEAM_WIN`, else `nil` | the `WSRoundWin` hook; cleared in `RespawnAll` |
+| `winner` | the round's winner (RED or BLU) during `TEAM_WIN`, else `nil` | the `RoundWin` hook; cleared in `RespawnAll` |
 
 A point snapshot, which is what a player's HUD shows (`HudPoint`, pass 4
 §2.3), plus where the point is:
@@ -519,7 +519,7 @@ variant.
   - it writes `field.posts[team]` only when payload wrote none.
 
 **Rounds:**
-- The `WSRoundWin` hook sets `self.winner` to the winner when it is RED
+- The `RoundWin` hook sets `self.winner` to the winner when it is RED
   or BLU, else nil, alongside today's `Humiliate`.
 - `RespawnAll` clears `self.winner`, the base cache and the guard-post
   cache, and calls `self.scenario:Reset()`.

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Check Sandcastle's own names in Lua: no TF2 in them, and every hook and networked var has both ends.
+"""Check Sandcastle's own names in Lua: no TF2 in them, and every networked var has both ends.
 
   check_names.py                 check addons/ and tests/
   check_names.py DIR_OR_FILE...  check these instead
@@ -7,17 +7,17 @@
 Fails (exit 1) on:
   - an old name: an identifier in code, or a whole name-shaped string, containing tf2
     (comments and prose strings are skipped, since they may cite or describe TF2);
-  - one of our hooks (WS*, Sandcastle*, TF2*) that is added but never run;
   - a networked var (Global2, NW2, NW) that is read but never set.
-Notes, without failing: our hooks run with no listener (a published event) and
-vars set but never read. Keys built from a variable (key .. "team") are skipped.
+Notes, without failing: our hooks (the names our Lua runs) with no listener (a
+published event) and vars set but never read. Keys built from a variable
+(key .. "team") are skipped. A hook listened on that nothing runs is
+tests/hook_names_test.lua's to catch: it knows GMod's own.
 """
 import re
 import sys
 from dataclasses import dataclass
 from pathlib import Path
 
-OUR_HOOK_PREFIXES = ("WS", "Sandcastle", "TF2")
 OLD = re.compile(r"[Tt][Ff]2")
 IDENTIFIER = re.compile(r"[A-Za-z_]\w*(?:[.:][A-Za-z_]\w*)*")
 NAME_SHAPED = re.compile(r"[\w.:]+")
@@ -88,14 +88,13 @@ class LuaSource:
 @dataclass(frozen=True)
 class Findings:
     old_names: list[tuple[str, int, str]]
-    hooks_never_run: list[str]
     hooks_without_listener: list[str]
     vars_never_set: list[str]
     vars_never_read: list[str]
 
     @property
     def failed(self) -> bool:
-        return bool(self.old_names or self.hooks_never_run or self.vars_never_set)
+        return bool(self.old_names or self.vars_never_set)
 
 
 def check(sources: list[LuaSource]) -> Findings:
@@ -111,7 +110,7 @@ def check(sources: list[LuaSource]) -> Findings:
         constants = {c.group(1): src.strings[int(c.group(2))][1] for c in LOCAL_CONSTANT.finditer(src.code)}
         for m in HOOK.finditer(src.code):
             name = src.strings[int(m.group(2))][1] if m.group(2) else constants.get(m.group(3), "")
-            if name.startswith(OUR_HOOK_PREFIXES):
+            if name:
                 (added if m.group(1) == "Add" else run).add(name)
         for m in VAR.finditer(src.code):
             name = src.strings[int(m.group(2))][1] + (".." if m.group(3) else "")
@@ -119,7 +118,6 @@ def check(sources: list[LuaSource]) -> Findings:
     old.sort()
     return Findings(
         old_names=old,
-        hooks_never_run=sorted(added - run),
         hooks_without_listener=sorted(run - added),
         vars_never_set=sorted(got - set_),
         vars_never_read=sorted(set_ - got),
@@ -137,8 +135,6 @@ def main(argv: list[str]) -> int:
     f = check(sources)
     for path, line, name in f.old_names:
         print(f"OLD NAME {path}:{line}: {name}")
-    for name in f.hooks_never_run:
-        print(f"HOOK ADDED, NEVER RUN: {name}")
     for name in f.vars_never_set:
         print(f"VAR READ, NEVER SET: {name}")
     for name in f.hooks_without_listener:

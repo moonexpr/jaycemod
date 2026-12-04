@@ -1,6 +1,6 @@
 -- The round's moments as hooks, for addons: the rounds controller
--- (features/rounds/sv.lua) runs SetupStart, RoundStart, BonusRoundStart,
--- BonusRoundEnd and MatchEnded from the model's effects (and the map's
+-- (features/rounds/sv.lua) runs RoundSetup, RoundStart, RoundBonus,
+-- RoundBonusEnd and MatchEnded from the model's effects (and the map's
 -- timers' setup), each once a moment, with what decided it. MatchStart is
 -- the gamemode's (tests/gamemode_round_players_ready_test.lua).
 --
@@ -21,7 +21,7 @@ GAMEMODE = { HasController = function () return false end }
 
 local SOURCE = T.ROOT .. "features/rounds/sv.lua"
 local RED, NOBODY = Teams.RED, Teams.UNASSIGNED
-local HOOKS = { "SetupStart", "RoundStart", "BonusRoundStart", "BonusRoundEnd", "MatchStart", "MatchEnded", "RoundStateChanged" }
+local HOOKS = { "RoundSetup", "RoundStart", "RoundBonus", "RoundBonusEnd", "MatchStart", "MatchEnded", "RoundStateChanged" }
 
 local Inert = setmetatable ({},
 	{
@@ -121,29 +121,29 @@ end
 
 local function Hook (name, args) return { kind = "hook", name = name, args = args } end
 
-T.test ("a round that runs (the model's WSRoundActive) runs RoundStart", function ()
+T.test ("a round that runs (the model's RoundActive) runs RoundStart", function ()
 	local controller, heard = Load ()
-	controller:Apply ({ Hook ("WSRoundActive", {}) })
+	controller:Apply ({ Hook ("RoundActive", {}) })
 	T.eq (#heard.RoundStart, 1, "once")
 end)
 
-T.test ("a round won opens the bonus round: BonusRoundStart, with the winner and why", function ()
+T.test ("a round won opens the bonus round: RoundBonus, with the winner and why", function ()
 	local controller, heard = Load ()
-	controller:Apply ({ Hook ("WSRoundWin", { RED, Rounds.WINREASON.ALL_POINTS_CAPTURED }) })
-	T.eq (#heard.BonusRoundStart,        1,                                    "once")
-	T.eq (heard.BonusRoundStart [1] [1], RED,                                  "the winner")
-	T.eq (heard.BonusRoundStart [1] [2], Rounds.WINREASON.ALL_POINTS_CAPTURED, "why")
+	controller:Apply ({ Hook ("RoundWin", { RED, Rounds.WINREASON.ALL_POINTS_CAPTURED }) })
+	T.eq (#heard.RoundBonus,        1,                                    "once")
+	T.eq (heard.RoundBonus [1] [1], RED,                                  "the winner")
+	T.eq (heard.RoundBonus [1] [2], Rounds.WINREASON.ALL_POINTS_CAPTURED, "why")
 end)
 
-T.test ("leaving TEAM_WIN, however, ends the bonus round: BonusRoundEnd", function ()
+T.test ("leaving TEAM_WIN, however, ends the bonus round: RoundBonusEnd", function ()
 	for _, to in ipairs ({ STATE.PREROUND, STATE.GAME_OVER, STATE.BETWEEN_RNDS }) do
 		local controller, heard = Load ()
 		controller:Apply ({ { kind = "state", from = STATE.TEAM_WIN, to = to } })
-		T.eq (#heard.BonusRoundEnd, 1, "to state " .. to)
+		T.eq (#heard.RoundBonusEnd, 1, "to state " .. to)
 	end
 	local controller, heard = Load ()
 	controller:Apply ({ { kind = "state", from = STATE.PREROUND, to = STATE.RND_RUNNING } })
-	T.eq (#heard.BonusRoundEnd, 0, "no other state change")
+	T.eq (#heard.RoundBonusEnd, 0, "no other state change")
 end)
 
 -- RoundStateChanged is late: it runs once everything the change brought
@@ -153,7 +153,7 @@ T.test ("every round state change runs RoundStateChanged (previous, next), after
 	controller:Apply (
 		{
 			{ kind = "state", from = STATE.PREROUND, to = STATE.RND_RUNNING },
-			Hook ("WSRoundActive", {})
+			Hook ("RoundActive", {})
 		}
 	)
 	T.eq (table.concat (heard.order, " "), "RoundStart RoundStateChanged", "after the round's start")
@@ -172,15 +172,15 @@ T.test ("a batch of several changes runs RoundStateChanged for each, in order, o
 	controller:Apply (
 		{
 			{ kind = "state", from = STATE.RND_RUNNING, to = STATE.TEAM_WIN },
-			Hook ("WSRoundWin", { RED, Rounds.WINREASON.ALL_POINTS_CAPTURED }),
+			Hook ("RoundWin", { RED, Rounds.WINREASON.ALL_POINTS_CAPTURED }),
 			{ kind = "intermission", winner = RED, reason = "Reached the win limit", ["until"] = 40 },
 			{ kind = "state", from = STATE.TEAM_WIN, to = STATE.GAME_OVER }
 		}
 	)
 	T.eq (table.concat (heard.order, " "),
-		"BonusRoundStart MatchEnded BonusRoundEnd RoundStateChanged RoundStateChanged", "last")
+		"RoundBonus MatchEnded RoundBonusEnd RoundStateChanged RoundStateChanged", "last")
 	T.eq (heard.RoundStateChanged [1] [2] .. " " .. heard.RoundStateChanged [2] [2], STATE.TEAM_WIN .. " " .. STATE.GAME_OVER, "in order")
-	controller:Apply ({ Hook ("WSRoundActive", {}) })
+	controller:Apply ({ Hook ("RoundActive", {}) })
 	T.eq (#heard.RoundStateChanged, 2, "a batch without a change runs none")
 end)
 
@@ -222,37 +222,37 @@ end
 
 -- A map's setup timer arms its setup as it is made (the pre-round's
 -- cleanup), and counts it down once the round runs: setup starts then.
-T.test ("a round that runs in setup runs SetupStart after RoundStart, not as its timer arms it", function ()
+T.test ("a round that runs in setup runs RoundSetup after RoundStart, not as its timer arms it", function ()
 	local controller, heard = Load ()
 	controller:SetSetup (true)
-	T.eq (#heard.SetupStart, 0, "not armed on a halted map")
+	T.eq (#heard.RoundSetup, 0, "not armed on a halted map")
 	controller:SetSetup (false)
 	Preround (controller)
 	controller:SetSetup (true)
-	T.eq (#heard.SetupStart, 0, "nor in the pre-round")
+	T.eq (#heard.RoundSetup, 0, "nor in the pre-round")
 	Run (controller)
-	controller:Apply ({ Hook ("WSRoundActive", {}) })
-	T.eq (table.concat (heard.order, " "), "RoundStart SetupStart", "as the round runs")
+	controller:Apply ({ Hook ("RoundActive", {}) })
+	T.eq (table.concat (heard.order, " "), "RoundStart RoundSetup", "as the round runs")
 end)
 
-T.test ("a round that runs out of setup runs no SetupStart", function ()
+T.test ("a round that runs out of setup runs no RoundSetup", function ()
 	local controller, heard = Load ()
 	Preround (controller)
 	Run (controller)
-	controller:Apply ({ Hook ("WSRoundActive", {}) })
-	T.eq (#heard.SetupStart, 0, "none")
+	controller:Apply ({ Hook ("RoundActive", {}) })
+	T.eq (#heard.RoundSetup, 0, "none")
 end)
 
-T.test ("setup turned on while the round runs runs SetupStart, once", function ()
+T.test ("setup turned on while the round runs runs RoundSetup, once", function ()
 	local controller, heard = Load ()
 	Preround (controller)
 	Run (controller)
 	controller:SetSetup (true)
-	T.eq (#heard.SetupStart, 1, "on")
+	T.eq (#heard.RoundSetup, 1, "on")
 	controller:SetSetup (true)
-	T.eq (#heard.SetupStart, 1, "already in setup: not again")
+	T.eq (#heard.RoundSetup, 1, "already in setup: not again")
 	controller:SetSetup (false)
-	T.eq (#heard.SetupStart, 1, "its end is not a start")
+	T.eq (#heard.RoundSetup, 1, "its end is not a start")
 end)
 
 T.finish ()

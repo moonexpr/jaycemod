@@ -94,7 +94,7 @@ local function Load (w)
 		w.ready = w.ready + 1
 		w.heard [#w.heard + 1] = HOOK
 	end)
-	hook.Add ("WSGameplayBotsReady", "test_bots",  function () return w.botsReady end)
+	hook.Add ("GameplayBotsReady", "test_bots",  function () return w.botsReady end)
 	hook.Add ("MatchStart",          "test_addon", function () w.heard [#w.heard + 1] = "MatchStart" end)
 	hook.Add ("MatchTimerHurried",   "test_addon", function () w.hurried = w.hurried + 1 end)
 	local rounds =
