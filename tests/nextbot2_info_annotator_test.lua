@@ -87,7 +87,7 @@ T.test ("a map's own annotator is the one, with its keyvalues", function ()
 	T.eq (world.env.nextbot2.world.Annotator (), placed, "the map's")
 	T.eq (#world.made,                           0,      "none made")
 	placed:Drop ({ kind = "avoid_pass", pos = { x = 1 }, radius = 100 })
-	T.eq (placed:For (Bot ("npc_x", 2, false)).factors [1], 5, "its avoid factor the default")
+	T.eq (placed:BriefBot (Bot ("npc_x", 2, false)).factors [1], 5, "its avoid factor the default")
 end)
 
 T.test ("a map's annotator that starts disabled binds no bot until enabled", function ()
@@ -96,11 +96,11 @@ T.test ("a map's annotator that starts disabled binds no bot until enabled", fun
 	placed:KeyValue ("startdisabled", "1")
 	placed:Spawn ()
 	placed:Drop ({ kind = "no_pass", pos = { x = 1 }, radius = 100 })
-	T.eq (placed:For (Bot ("npc_x", 2, false)).closed [1], nil, "disabled")
+	T.eq (placed:BriefBot (Bot ("npc_x", 2, false)).closed [1], nil, "disabled")
 	placed:AcceptInput ("Enable", nil, nil, "")
-	T.eq (placed:For (Bot ("npc_x", 2, false)).closed [1], true, "enabled")
+	T.eq (placed:BriefBot (Bot ("npc_x", 2, false)).closed [1], true, "enabled")
 	placed:AcceptInput ("Disable", nil, nil, "")
-	T.eq (placed:For (Bot ("npc_x", 2, false)).closed [1], nil, "disabled again")
+	T.eq (placed:BriefBot (Bot ("npc_x", 2, false)).closed [1], nil, "disabled again")
 end)
 
 T.test ("a bot is told by its class, its team and whether it is a player", function ()
@@ -110,11 +110,11 @@ T.test ("a bot is told by its class, its team and whether it is a player", funct
 	annotator:Drop ({ kind = "no_pass", pos = { x = 2 }, radius = 100, filter = { players = true } })
 	local bot = Bot ("player", 3, true)
 	annotator:Drop ({ kind = "no_pass", pos = { x = 4 }, radius = 100, filter = { entities = { bot } } })
-	local told = annotator:For (bot)
-	T.eq (told.closed [1],                                    true, "its team")
-	T.eq (told.closed [2],                                    true, "a player")
-	T.eq (told.closed [4],                                    true, "itself")
-	T.eq (annotator:For (Bot ("npc_x", 2, false)).closed [1], nil,  "another team")
+	local told = annotator:BriefBot (bot)
+	T.eq (told.closed [1],                                         true, "its team")
+	T.eq (told.closed [2],                                         true, "a player")
+	T.eq (told.closed [4],                                         true, "itself")
+	T.eq (annotator:BriefBot (Bot ("npc_x", 2, false)).closed [1], nil,  "another team")
 end)
 
 -- The mode's host says the team a bot fights for, as the port's other methods are called: a method
@@ -127,7 +127,7 @@ T.test ("a bot's team is the host's to say, asked as a method of the host", func
 	nextbot2.host.current = host
 	local annotator = world.env.nextbot2.world.Annotator ()
 	annotator:Drop ({ kind = "no_pass", pos = { x = 1 }, radius = 100, filter = { teams = { 3 } } })
-	local ok, told = pcall (annotator.For, annotator, Bot ("npc_x", 2, false))
+	local ok, told = pcall (annotator.BriefBot, annotator, Bot ("npc_x", 2, false))
 	nextbot2.host.current = saved
 	T.eq (ok,                                  true, tostring (told))
 	T.eq (ok and told.closed [1] or "unbound", true, "the host's team, not the bot's own")
@@ -144,9 +144,9 @@ T.test ("a drop fires OnDropped and an expiry OnExpired, each with the annotatio
 	T.eq (#world.fired, 1, "not yet")
 	world.now = 5
 	annotator:Think ()
-	T.eq (world.fired [2] [1],                                "OnExpired", "expired")
-	T.eq (world.fired [2] [2],                                "smoke",     "its name")
-	T.eq (annotator:For (Bot ("npc_x", 2, false)).closed [1], nil,         "gone")
+	T.eq (world.fired [2] [1],                                     "OnExpired", "expired")
+	T.eq (world.fired [2] [2],                                     "smoke",     "its name")
+	T.eq (annotator:BriefBot (Bot ("npc_x", 2, false)).closed [1], nil,         "gone")
 end)
 
 T.test ("the map drops one at a named entity, every bot bound, and removes it by name", function ()
@@ -154,14 +154,14 @@ T.test ("the map drops one at a named entity, every bot bound, and removes it by
 	local annotator = world.env.nextbot2.world.Annotator ()
 	world.named.lane_north = { GetPos = function () return { x = 20, y = 0, z = 0 } end }
 	annotator:AcceptInput ("Drop", nil, nil, "avoid_pass lane_north 200 30")
-	local told = annotator:For (Bot ("npc_x", 2, false))
+	local told = annotator:BriefBot (Bot ("npc_x", 2, false))
 	T.eq (told.factors [20], 8, "at the entity, avoid's default")
 	T.eq (told.factors [21], 8, "its radius")
 	annotator:AcceptInput ("Remove", nil, nil, "lane_north")
-	T.eq (annotator:For (Bot ("npc_x", 2, false)).factors [20], nil, "removed by its target's name")
+	T.eq (annotator:BriefBot (Bot ("npc_x", 2, false)).factors [20], nil, "removed by its target's name")
 	annotator:AcceptInput ("Drop",      nil, nil, "no_pass lane_north 100")
 	annotator:AcceptInput ("RemoveAll", nil, nil, "")
-	T.eq (annotator:For (Bot ("npc_x", 2, false)).closed [20], nil, "all removed")
+	T.eq (annotator:BriefBot (Bot ("npc_x", 2, false)).closed [20], nil, "all removed")
 end)
 
 T.test ("a map's Drop naming no entity, or not one, drops nothing and says so", function ()
@@ -170,12 +170,12 @@ T.test ("a map's Drop naming no entity, or not one, drops nothing and says so", 
 	local said
 	world.env.ErrorNoHalt = function (text) said = text end
 	annotator:AcceptInput ("Drop", nil, nil, "no_pass nowhere 100")
-	T.eq (annotator.set:Count (), 0, "nothing dropped")
+	T.eq (annotator.annotations:Count (), 0, "nothing dropped")
 	assert (said and said:find ("nowhere", 1, true), tostring (said))
 	said = nil
 	world.named.here = { GetPos = function () return { x = 1 } end }
 	annotator:AcceptInput ("Drop", nil, nil, "maybe_pass here 100")
-	T.eq (annotator.set:Count (), 0, "nothing dropped")
+	T.eq (annotator.annotations:Count (), 0, "nothing dropped")
 	assert (said and said:find ("annotation", 1, true), tostring (said))
 end)
 
