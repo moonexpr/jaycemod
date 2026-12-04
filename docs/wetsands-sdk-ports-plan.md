@@ -1,7 +1,8 @@
 # Wetsands on Sandcastle's SDK ports: plan
 
-Status: proposed, for the operator's approval. Nothing below is built but the
-interim stand-apart.
+Status: slices 1 and 2 in part. Built: the interim stand-apart, the audit,
+Sandcastle's bonus round and setup, and the round substitution (Wetsands'
+own `round_manager` in place of Sandcastle's). Slice 3 is proposed below.
 
 ## Where things stand
 
@@ -80,23 +81,131 @@ move with the round flow, and capture after it.
 ## What Sandcastle's round lacks
 
 Wetsands' rounds feature's effects (`features/rounds/sv_effects.lua`), each a
-thing the round flow does today. Each must be in Sandcastle's round (a
-`round_manager` state, an `sc_gamerules` output, a `logic_sc_*` system), or in
-a Wetsands feature listening to Sandcastle's round, before Wetsands' flow is
-switched off. To audit in slice 1, against `round_manager` and `sc_gamerules`:
+thing its round flow does, audited against Sandcastle's round
+(`round_manager`, `sc_gamerules`, the `logic_sc_*` systems). **Present**:
+Sandcastle does it. **Missing**: Sandcastle's round would have to gain it
+before Wetsands' flow could go. **Wetsands' alone**: a Wetsands feature can
+keep doing it by listening to the round.
 
-| Effect | Notes |
-|---|---|
-| `balance_teams`, `switch_teams`, `scramble_due`, `scramble_teams` | Sandcastle has `logic_sc_teamrules` (`RequestScramble`) |
-| `respawn_all`, `respawn_team`, `freeze`, `unfreeze`, `bonus_freeze` | |
-| `arena_round_start`, `arena_setup`, `arena_setup_end` | arena mode |
-| `sudden_death`, `sudden_death_over`, `deathmatch` | `game_manager`'s `bonus_suddendeath` |
-| `overtime`, `skip_setup`, `stalemate_timer`, `stalemate_winner` | `sc_gamerules:SetOvertime`, `SetStalemate` |
-| `time_limit_timer`, `remove_time_limit_timer`, `intermission`, `changelevel`, `next_map` | the map rotation |
-| `hide_timers`, `restore_timers`, `activate_timers` | the HUD timer (`PublishHudTimer`) |
-| `win_song`, `publish_win`, `score`, `reset_scores` | presentation and scores |
-| `doors_lock`, `doors_unlock`, `cleanup`, `clear_gore` | |
-| `round_spawn`, `round_activate`, `new_round_outputs`, `previous_round_end` | `sc_gamerules:SetupOnRoundStart` |
+| Effect | Verdict | Sandcastle's code, or where it would go |
+|---|---|---|
+| `balance_teams` | missing (forced) | `logic_sc_teamrules` refuses an unbalancing join (`WouldChangeUnbalanceTeams`); `mp_autoteambalance`'s forced switches are not ported |
+| `switch_teams` | missing | `RoundOutcome`'s `switchTeams` reaches `round_manager` and nothing reads it; would be `Prepare`'s |
+| `scramble_due` | missing | `mp_scrambleteams_auto` not ported (`logic_sc_teamrules`) |
+| `scramble_teams` | present | `logic_sc_teamrules` `Scramble`, on `sc_roundrules` `OnRestart` |
+| `respawn_all` | present | `round_manager` `Prepare` spawns every joinable player |
+| `respawn_team` | present | `logic_sc_respawn` (`CheckRespawnWaves`) |
+| `freeze`, `unfreeze` | missing | no intermission: the match's end loads the next map as its last bonus round ends (`Finish`, `game.LoadNextMap`) |
+| `bonus_freeze` | Wetsands' alone | not TEAM_WIN's: it opens Wetsands' *tiebreakers* (sudden death, deathmatch: `BonusFreeze` in `gameplay.rounds`). Sandcastle's tiebreaker is a `game_manager` game, whose `RoundPrepare` would freeze |
+| `arena_round_start`, `arena_setup`, `arena_setup_end` | Wetsands' alone | the arena feature, listening to the round |
+| `sudden_death`, `sudden_death_over` | missing (as TF2's) | Sandcastle's tie goes to a `bonus_suddendeath` game (`game_manager.Tiebreaker`); TF2's `GR_STATE_STALEMATE` (`mp_stalemate_enable`), its survivors' overheal and respawn, are not in `round_manager` |
+| `deathmatch` | Wetsands' alone | `mp_deathmatch_enable`; would be a `game_manager` tiebreaker game |
+| `overtime` | present | `sc_gamerules:SetOvertime` (from `team_round_timer`, told to `team_train_watcher`) |
+| `skip_setup` | Wetsands' alone | the deathmatch's |
+| `stalemate_timer`, `stalemate_winner` | missing | with `GR_STATE_STALEMATE` (above); the master's `SetWinnerAndForceCaps` |
+| `time_limit_timer`, `remove_time_limit_timer` | missing | `mp_timelimit` is not run (`CreateTimeLimitTimer`, `CheckTimeLimit`); `logic_sc_roundrules` holds `mp_winlimit`, `mp_maxrounds` only |
+| `intermission` | missing | no `GR_STATE_GAME_OVER`, no `mp_chattime`, no `MatchEnded` hook |
+| `changelevel`, `next_map` | present (plain) | `game.LoadNextMap`, GMod's rotation; Wetsands' maplist, `nextlevel` and map vote are Wetsands' alone |
+| `hide_timers`, `restore_timers`, `activate_timers` | present (SDK) | `team_round_timer`'s `ShowInHUD`, `sc_gamerules:GetActiveRoundTimer`; Wetsands' HUD timer choice is its own |
+| `win_song` | missing | Sandcastle prints the winner (`GM:RoundWinAnnounce` on `teamplay_round_win`); no `PlayWinSong` |
+| `publish_win` | partly | `teamplay_round_win` carries the team, not the reason, full round or rounds remaining (the win panel) |
+| `score` | present, differs | `Finish` scores every team win; TF2 scores only a full round (`bRewardTeam`: `forceMapReset`, or the time limit) |
+| `reset_scores` | partly | `Restart` clears the teams' scores, not the players' frags and deaths |
+| `doors_lock`, `doors_unlock` | Wetsands' alone | `tf_logic_competitive`'s outputs |
+| `cleanup` | present | `Prepare`: `game.CleanUpMap (false, preserved)` (`round_manager.Preserve`) |
+| `clear_gore` | Wetsands' alone | the clients' ragdolls and decals |
+| `round_spawn`, `round_activate` | present (inputs) | `sc_gamerules:SetupOnRoundStart` (`RoundSpawn`, `RoundActivate` to every entity); the `RoundSpawn`/`RoundActivate` hooks are not run |
+| `new_round_outputs` | missing | `logic_auto`'s `OnMultiNewRound`: a cleanup recreates every `logic_auto`, which fires `OnMultiNewMap` again in Sandcastle |
+| `previous_round_end` | missing | `PreviousRoundEnd` (a mini-round's `OnEnd`) |
+| bonus round (`RoundBonus`, `RoundBonusEnd`) | present (built) | `round_manager` `Finish`: `ROUND_OVER` for `mp_bonusroundtime`, `GR_STATE_TEAM_WIN` |
+| setup (`RoundSetup`, `RoundSetupEnd`) | present (built) | `round_manager.SetSetup`, from `team_round_timer` through `sc_gamerules` |
+
+## The round substitution (built)
+
+The operator chose, in place of slice 3 as first written, that Sandcastle
+offers its round as an implicit interface, with `round_manager` as its
+implementation, and that Wetsands substitutes its own.
+
+- **The interface** is `round_manager`'s functions, what Sandcastle's code
+  calls: `RoundOutcome`, `Declare`, `AddTeamScore`, `AdjustTime`,
+  `Preserve`, `EndMatch`, `SetWaiting`, `Waiting`, `Restart`, `Think`,
+  `SetSetup`, `InSetup`, `State`, `WinningTeam`. `State` answers in TF2's
+  `gamerules_roundstate_t` (`GR_STATE_*`, now defined by `round_manager`),
+  so a round with more states than Sandcastle's four (sudden death, game
+  over) reaches the map's entities whole. `sc_gamerules` reads the state,
+  the winner and setup from it, not from `GM:GetRoundState`.
+- **Wetsands' `round_manager`** is `wetsands/gamemode/sv_round_manager.lua`:
+  a new table put in place of the global (not Sandcastle's changed, so no
+  function of Sandcastle's round is reached by a name it leaves out), each
+  function carried out by the rounds controller. `Think` thinks the
+  controller (its own Think hook is gone); `Declare` is what Wetsands'
+  `GM:RoundOutcome` did (that override is gone: Sandcastle's calls
+  `Declare`). `EndMatch` and `SetWaiting` refuse: Wetsands' match ends by
+  its own limits and waits for players by its own count, and their only
+  caller, `logic_sc_roundrules`, is not made under Wetsands.
+- **What it changes under Wetsands**: Sandcastle's entities that run there
+  (`game_round_win`, `item_teamflag`, `team_train_watcher`,
+  `func_respawnroomvisualizer`, `func_regenerate`, `filter_activator_tfteam`)
+  now see Wetsands' real round state through `sc_gamerules`, where before
+  they saw `GR_STATE_PREGAME` for good.
+
+The cost, plainly: two round engines remain, and the substitution makes
+that comfortable. Sandcastle's bonus round and setup run only on Sandcastle;
+Wetsands keeps its own of both.
+
+## Slice 3, proposed (not built)
+
+With the substitution in place, slice 3 becomes shrinking Wetsands'
+`round_manager` until it is Sandcastle's. In order:
+
+1. **Into Sandcastle's round**, each a test first, played on Sandcastle
+   alone: `switch_teams`; the score only on a full round (`bRewardTeam`);
+   `new_round_outputs` and `previous_round_end`; the time limit
+   (`time_limit_timer`, `CheckTimeLimit`); intermission
+   (`GR_STATE_GAME_OVER`, `mp_chattime`, `freeze`/`unfreeze`, `MatchEnded`);
+   TF2's sudden death (`GR_STATE_STALEMATE`, `stalemate_timer`,
+   `stalemate_winner`, `sudden_death_over`), beside `game_manager`'s
+   tiebreaker; the win panel's fields on `teamplay_round_win`;
+   `mp_scrambleteams_auto` and forced balance; the players' scores in
+   `Restart`. Sandcastle's round then runs the hooks Wetsands' features
+   listen on, by their names: `RoundStart`, `RoundActive`, `RoundWin`,
+   `RoundSpawn`, `RoundActivate`, `RoundOvertime`, `RoundFreeze`,
+   `RoundSuddenDeath`, `RoundSuddenDeathEnd`, `RoundRestartSeconds`,
+   `MatchEnded`.
+2. **Wetsands' alone, as listeners** of the round's hooks (in
+   `features/rounds/`, its state machine no longer deciding them):
+   `win_song` and the announcer, `publish_win`'s globals for its HUD,
+   `clear_gore`, `doors_lock`/`doors_unlock`, the arena's three, the
+   deathmatch and `skip_setup` (as a `game_manager` tiebreaker game, with
+   `bonus_freeze` its opening), the maplist, `nextlevel` and the map vote.
+3. **What goes**, once 1 and 2 hold: `sv_round_manager.lua` and the
+   `sandcastle_gameplay` override in Wetsands' `shared.lua`; the model's
+   states and transitions (`games.gameplay.rounds`, its `ENTER`/`THINK`
+   tables) and `Controller:Think`, `ThinkRound`, `Apply`'s state effects;
+   `WS.State` and `WS.Rules` (read `TeamplayRoundBasedRules ()`); Wetsands'
+   `game_teamplay` interim file. The respawn waves go to `logic_sc_respawn`
+   once it ports `GetRespawnTimeScalar`.
+
+## Open questions
+
+- **"Bonus" means three things.** `game_manager`'s bonus is Sandcastle's
+  tiebreaker game (`SetBonus`, `bonus_suddendeath`); TF2's bonus round is
+  `GR_STATE_TEAM_WIN` (`mp_bonusroundtime`, the `RoundBonus` hooks); and the
+  SDK has a third, `GR_STATE_BONUS` (`ShouldGoToBonusRound`, which TF2
+  hard-codes to false), which Wetsands' state list also carries. Renaming
+  `game_manager`'s to "tiebreaker" (`SetTiebreaker`, `tiebreaker_suddendeath`)
+  would leave "bonus" to TF2's meaning. Not done: the operator's call.
+- **`sandcastle_gameplay` under Wetsands** is forced off, which makes
+  `sc_gamerules:IsGameplayStopped ()` true there: every
+  `func_respawnroomvisualizer` stays open to everyone under Wetsands. The
+  override was there to keep Sandcastle's round from running; with the
+  substitution it no longer has to, but it also turns off Sandcastle's
+  gameplay rules for players (loadouts, death think), so removing it is its
+  own change.
+- **A stalemate is now `GR_STATE_TEAM_WIN`**, as the SDK's `SetWinningTeam`
+  to nobody is; Sandcastle answered `GR_STATE_RESTART` before. Through a
+  stalemate's bonus round the map's timer now pauses and the spawn room
+  visualizers open, as in TF2.
 
 ## Who reads what moves
 
