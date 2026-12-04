@@ -160,7 +160,7 @@ T.test ("the pre-round ends in the arena round, in STALEMATE, opening in setup f
 			"doors_unlock",
 			"state " .. State.STALEMATE,
 			"arena_setup",
-			"hook TeamplayRoundActive"
+			"hook RoundActive"
 		}, ", "), "no sudden death, no respawn, the map's timers left alone, the round not started yet")
 	T.eq (Has (effects, "arena_setup").ends,        SETUP_AT + PREROUND, "setup ends mp_arena_preround_time on")
 	T.eq (round:State (),                           State.STALEMATE,     "STALEMATE")

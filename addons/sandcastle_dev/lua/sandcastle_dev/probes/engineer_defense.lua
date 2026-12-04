@@ -128,8 +128,8 @@ function E.Start (opts)
 	-- BLU's respawn wave, as a map sets it (tf_gamerules' SetBlueTeamRespawnWaveTime): 0, at once
 	if opts.blueRespawn then WS.Feature ("rounds"):ProxyInput ("SetBlueTeamRespawnWaveTime", tostring (opts.blueRespawn)) end
 	hook.Add ("ControlPointCaptured",   "engdef", function (_, team) Log ("captured by " .. team) end)
-	hook.Add ("TeamplayRoundWin",        "engdef", function (winner, reason) Log ("round won by " .. tostring (winner) .. " (" .. tostring (reason) .. ")") end)
-	hook.Add ("ObjectDestroyed", "engdef", function (object, attacker)
+	hook.Add ("RoundWin",        "engdef", function (winner, reason) Log ("round won by " .. tostring (winner) .. " (" .. tostring (reason) .. ")") end)
+	hook.Add ("BuildingDestroyed", "engdef", function (object, attacker)
 		Log (object:GetClass () .. " destroyed by " .. tostring (IsValid (attacker) and (attacker.Nick and attacker:Nick () or attacker:GetClass ())))
 	end)
 	hook.Add ("PlayerTeleported", "engdef", function (rider)
@@ -211,7 +211,7 @@ end
 
 function E.Stop ()
 	timer.Remove ("engdef_respawn")
-	for _, name in ipairs ({ "ControlPointCaptured", "TeamplayRoundWin", "ObjectDestroyed", "PlayerTeleported", "OnNPCKilled", "PlayerDeath" }) do hook.Remove (name, "engdef") end
+	for _, name in ipairs ({ "ControlPointCaptured", "RoundWin", "BuildingDestroyed", "PlayerTeleported", "OnNPCKilled", "PlayerDeath" }) do hook.Remove (name, "engdef") end
 	for _, f in ipairs (E.engineers or {}) do if IsValid (f) then f:Remove () end end
 	for _, class in ipairs ({ "obj_sentrygun", "obj_dispenser", "obj_teleporter" }) do
 		for _, o in ipairs (ents.FindByClass (class)) do o:Remove () end

@@ -25,8 +25,8 @@ local WIRING =
 	"hook NavLinked ws_npc_blockers",
 	"hook PostCleanupMap ws_npc_spawn_rooms",
 	"hook RespawnRoomUpdate ws_npc_spawn_rooms",
-	"hook TeamplayRoundActivate ws_npc_spawn_rooms",
-	"hook TeamplayRoundActive ws_npc_spawn_rooms",
+	"hook RoundActivate ws_npc_spawn_rooms",
+	"hook RoundActive ws_npc_spawn_rooms",
 	"hook Think ws_npc_spawners"
 }
 

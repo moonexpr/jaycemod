@@ -226,7 +226,7 @@ New economy constants and functions:
 - `Format` renders a negative amount as a minus sign before the dollar sign: `-$1,234`, `-$123`, `-$5`.
 - A `floor` that is not a whole number at or below `NO_CREDIT` is our bug (a plain `error`), never `InsufficientFunds`.
 
-Earning, the round cash limit (`MoneyEarned`) and NPC accounts are unchanged.
+Earning, the round cash limit (`EntityEarnMoney`) and NPC accounts are unchanged.
 
 **Decision Q8: AI war orders cost money and never borrow.** An order is charged through `Store.Charge(POLICY[mode], ORDER_PRICE)`. Orders are accepted only in `AIWAR` mode (§5.3), whose `credit` is `NO_CREDIT`, so an order the player cannot afford is refused with `INSUFFICIENT_FUNDS` and the balance is untouched. The debt rule of Q4 never reaches orders. The AI war asks for Gameplay mode when it starts, and if an admin stops the game, `play_mode.Of` gives `SANDBOX` and orders are refused with `REASON_MODE`, not taken on credit. This is one rule in one table: credit is a property of the mode, and orders exist in exactly one mode.
 
@@ -487,7 +487,7 @@ The rule is a constant, `MODE_CATEGORIES[category] = { [mode] = true }`, read by
   - The server checks the window and the charge, then runs the effect through the feature that owns it (`features/spells` for spells, `WS.GiveAmmo` for ammo).
   - The effect is a named function in a `CONSUMABLE_EFFECTS` table in the controller, keyed by class.
 
-**P2: sell back.** `loadout_sell { weapon }` refunds `floor(price * SELL_SHARE)`. Same window, and the weapon must be unequipped first. This adds a `Loadout:Sell` value transition and an `Economy` `Earn` that does not count toward `mp_creditlimit`. That means a `MoneyEarned` reason, or a separate `Refund` call, so a refund cannot win a round. In Sandbox mode a refund simply reduces debt.
+**P2: sell back.** `loadout_sell { weapon }` refunds `floor(price * SELL_SHARE)`. Same window, and the weapon must be unequipped first. This adds a `Loadout:Sell` value transition and an `Economy` `Earn` that does not count toward `mp_creditlimit`. That means an `EntityEarnMoney` reason, or a separate `Refund` call, so a refund cannot win a round. In Sandbox mode a refund simply reduces debt.
 
 ### 4.3 Game builder (tool tab, admins; preliminary; decision Q11)
 

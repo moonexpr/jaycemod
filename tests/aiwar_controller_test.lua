@@ -1119,7 +1119,7 @@ T.test ("each team's base is the centroid of its spawns, kept until the next rou
 	Same (field.spawns [RED] [2], 100, 200, 30, "a spawn")
 	w.spawns [BLUE] = { Ent (Vector (-900, 0, 0)) }
 	Same (controller:Survey (NOW).bases [BLUE], -500, 0, 0, "cached")
-	w.hooks.TeamplayRoundActivate ()
+	w.hooks.RoundActivate ()
 	Same (controller:Survey (NOW).bases [BLUE], -900, 0, 0, "the next round's")
 end)
 
@@ -1129,13 +1129,13 @@ T.test ("a round won by a team is its humiliation, until the next round resets t
 	local w = World ()
 	local controller = Started (w, ControlPointsMode.Mode, {})
 	w.state = STATE.TEAM_WIN
-	w.hooks.TeamplayRoundWin (BLUE)
+	w.hooks.RoundWin (BLUE)
 	local field = controller:Survey (NOW)
 	T.eq (field.phase,       AiWar.PHASES.humiliation, "humiliation")
 	T.eq (field.winner,      BLUE,                     "BLU won")
 	T.eq (controller.losers, RED,                      "RED humiliated")
 	w.state = STATE.PREROUND
-	w.hooks.TeamplayRoundActivate ()
+	w.hooks.RoundActivate ()
 	field = controller:Survey (NOW)
 	T.eq (field.winner,               nil,                 "no winner")
 	T.eq (field.phase,                AiWar.PHASES.frozen, "frozen")
@@ -1146,13 +1146,13 @@ T.test ("a defenders' win has the factions trade sides with the next round; an a
 	local w = World ()
 	local controller = Started (w, ControlPointsMode.Mode, {})
 	w.state = STATE.TEAM_WIN
-	w.hooks.TeamplayRoundWin (RED, Rounds.WINREASON.ALL_POINTS_CAPTURED)
-	w.hooks.TeamplayRoundActivate ()
+	w.hooks.RoundWin (RED, Rounds.WINREASON.ALL_POINTS_CAPTURED)
+	w.hooks.RoundActivate ()
 	T.eq (controller.war:Faction (RED).name, "Resistance", "an attackers' win changes nothing: each faction on its home")
 	T.eq (w.globals [AiWar.SIDES_KEY],       BLUE,         "clients told the Combine fight for BLU")
-	w.hooks.TeamplayRoundWin (RED, Rounds.WINREASON.DEFEND_UNTIL_TIME_LIMIT)
+	w.hooks.RoundWin (RED, Rounds.WINREASON.DEFEND_UNTIL_TIME_LIMIT)
 	T.eq (controller.war:Faction (RED).name, "Resistance", "the sides hold through the humiliation")
-	w.hooks.TeamplayRoundActivate ()
+	w.hooks.RoundActivate ()
 	T.eq (controller.war:Faction (RED).name,  "Combine",    "the Combine on RED")
 	T.eq (controller.war:Faction (BLUE).name, "Resistance", "the Resistance attack as BLU")
 	T.eq (w.globals [AiWar.SIDES_KEY],        RED,          "clients told the Combine now fight for RED")
@@ -1193,7 +1193,7 @@ T.test ("a stalemate has no winner, so the round is over and nobody hunts", func
 	local w = World ()
 	local controller = Started (w, ControlPointsMode.Mode, {})
 	w.state = STATE.TEAM_WIN
-	w.hooks.TeamplayRoundWin (NOBODY)
+	w.hooks.RoundWin (NOBODY)
 	local field = controller:Survey (NOW)
 	T.eq (field.winner,      nil,               "no winner")
 	T.eq (field.phase,       AiWar.PHASES.over, "over")
@@ -1618,14 +1618,14 @@ T.test ("KOTH through the controller: Sandbox waits for the clocks, the round br
 	OnHill (battle, BLUE)
 	-- BLU wins: its soldiers hunt RED's
 	w.state = STATE.TEAM_WIN
-	w.hooks.TeamplayRoundWin (BLUE)
+	w.hooks.RoundWin (BLUE)
 	battle:Tick (nil, 2)
 	T.eq (battle.war:Field ().phase, AiWar.PHASES.humiliation, "humiliation")
 	Hunting (battle, BLUE)
 	-- the next round: the hunt is over, and the clocks are made again
 	w.timers = nil
 	w.state = STATE.PREROUND
-	w.hooks.TeamplayRoundActivate ()
+	w.hooks.RoundActivate ()
 	battle:Tick (nil, 2)
 	T.eq (controller.waitingFor, wartactics.scenario.CLOCKS, "between the clocks")
 	w.timers =
@@ -1654,7 +1654,7 @@ T.test ("control points through the controller: commands from the first think, b
 	OnHill (battle, RED)
 	OnHill (battle, BLUE)
 	w.active, w.state = true, STATE.TEAM_WIN
-	w.hooks.TeamplayRoundWin (RED)
+	w.hooks.RoundWin (RED)
 	battle:Tick (nil, 2)
 	Hunting (battle, RED)
 end)

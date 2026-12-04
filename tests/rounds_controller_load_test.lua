@@ -22,12 +22,12 @@ local WIRING =
 	"cvars mp_maxrounds ws_rounds_limits",
 	"cvars mp_timelimit ws_rounds_limits",
 	"cvars mp_winlimit ws_rounds_limits",
+	"hook EntityEarnMoney ws_rounds_limits",
 	"hook EntityKeyValue ws_rounds_new_map",
 	"hook InitPostEntity ws_rounds",
-	"hook MoneyEarned ws_rounds_limits",
 	"hook PostCleanupMap ws_rounds_proxy",
+	"hook RoundWin ws_game_manager",
 	"hook TeamFrag ws_rounds_limits",
-	"hook TeamplayRoundWin ws_game_manager",
 	"hook Think ws_rounds"
 }
 

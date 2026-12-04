@@ -121,15 +121,15 @@ end
 
 local function Hook (name, args) return { kind = "hook", name = name, args = args } end
 
-T.test ("a round that runs (the model's TeamplayRoundActive) runs RoundStart", function ()
+T.test ("a round that runs (the model's RoundActive) runs RoundStart", function ()
 	local controller, heard = Load ()
-	controller:Apply ({ Hook ("TeamplayRoundActive", {}) })
+	controller:Apply ({ Hook ("RoundActive", {}) })
 	T.eq (#heard.RoundStart, 1, "once")
 end)
 
 T.test ("a round won opens the bonus round: RoundBonus, with the winner and why", function ()
 	local controller, heard = Load ()
-	controller:Apply ({ Hook ("TeamplayRoundWin", { RED, Rounds.WINREASON.ALL_POINTS_CAPTURED }) })
+	controller:Apply ({ Hook ("RoundWin", { RED, Rounds.WINREASON.ALL_POINTS_CAPTURED }) })
 	T.eq (#heard.RoundBonus,        1,                                    "once")
 	T.eq (heard.RoundBonus [1] [1], RED,                                  "the winner")
 	T.eq (heard.RoundBonus [1] [2], Rounds.WINREASON.ALL_POINTS_CAPTURED, "why")
@@ -153,7 +153,7 @@ T.test ("every round state change runs RoundStateChanged (previous, next), after
 	controller:Apply (
 		{
 			{ kind = "state", from = STATE.PREROUND, to = STATE.RND_RUNNING },
-			Hook ("TeamplayRoundActive", {})
+			Hook ("RoundActive", {})
 		}
 	)
 	T.eq (table.concat (heard.order, " "), "RoundStart RoundStateChanged", "after the round's start")
@@ -172,7 +172,7 @@ T.test ("a batch of several changes runs RoundStateChanged for each, in order, o
 	controller:Apply (
 		{
 			{ kind = "state", from = STATE.RND_RUNNING, to = STATE.TEAM_WIN },
-			Hook ("TeamplayRoundWin", { RED, Rounds.WINREASON.ALL_POINTS_CAPTURED }),
+			Hook ("RoundWin", { RED, Rounds.WINREASON.ALL_POINTS_CAPTURED }),
 			{ kind = "intermission", winner = RED, reason = "Reached the win limit", ["until"] = 40 },
 			{ kind = "state", from = STATE.TEAM_WIN, to = STATE.GAME_OVER }
 		}
@@ -180,7 +180,7 @@ T.test ("a batch of several changes runs RoundStateChanged for each, in order, o
 	T.eq (table.concat (heard.order, " "),
 		"RoundBonus MatchEnded RoundBonusEnd RoundStateChanged RoundStateChanged", "last")
 	T.eq (heard.RoundStateChanged [1] [2] .. " " .. heard.RoundStateChanged [2] [2], STATE.TEAM_WIN .. " " .. STATE.GAME_OVER, "in order")
-	controller:Apply ({ Hook ("TeamplayRoundActive", {}) })
+	controller:Apply ({ Hook ("RoundActive", {}) })
 	T.eq (#heard.RoundStateChanged, 2, "a batch without a change runs none")
 end)
 
@@ -231,7 +231,7 @@ T.test ("a round that runs in setup runs RoundSetup after RoundStart, not as its
 	controller:SetSetup (true)
 	T.eq (#heard.RoundSetup, 0, "nor in the pre-round")
 	Run (controller)
-	controller:Apply ({ Hook ("TeamplayRoundActive", {}) })
+	controller:Apply ({ Hook ("RoundActive", {}) })
 	T.eq (table.concat (heard.order, " "), "RoundStart RoundSetup", "as the round runs")
 end)
 
@@ -239,7 +239,7 @@ T.test ("a round that runs out of setup runs no RoundSetup", function ()
 	local controller, heard = Load ()
 	Preround (controller)
 	Run (controller)
-	controller:Apply ({ Hook ("TeamplayRoundActive", {}) })
+	controller:Apply ({ Hook ("RoundActive", {}) })
 	T.eq (#heard.RoundSetup, 0, "none")
 end)
 

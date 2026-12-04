@@ -23,11 +23,11 @@ local bot = WS.AddNextSoldier (WS.TEAM_BLUE, "BLU NextSoldier")
 report.bot = bot
 Note ("added " .. tostring (bot) .. " team " .. bot:Team () .. ", players on the server " .. #player.GetAll ())
 
-hook.Add ("TeamplayRoundWin", "ns_round_check", function (winner, reason)
+hook.Add ("RoundWin", "ns_round_check", function (winner, reason)
 	report.wins [#report.wins + 1] = { winner = winner, reason = tostring (reason) }
 	Note ("ROUND WON by team " .. tostring (winner) .. " (BLU is " .. WS.TEAM_BLUE .. "), reason " .. tostring (reason))
 end)
-hook.Add ("TeamplayMatchWin", "ns_round_check", function (winner)
+hook.Add ("MatchWin", "ns_round_check", function (winner)
 	Note ("MATCH WON by team " .. tostring (winner))
 end)
 

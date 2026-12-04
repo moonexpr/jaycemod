@@ -40,12 +40,12 @@ class OldNames(unittest.TestCase):
 
 class Hooks(unittest.TestCase):
     def test_a_run_in_another_file_is_the_other_end(self):
-        f = findings(("a.lua", 'hook.Add("TeamplayRoundWin", "x", fn)\n'), ("b.lua", 'hook.Run("TeamplayRoundWin", 2)\n'))
+        f = findings(("a.lua", 'hook.Add("RoundWin", "x", fn)\n'), ("b.lua", 'hook.Run("RoundWin", 2)\n'))
         self.assertEqual(f.hooks_without_listener, [])
 
     def test_a_run_nobody_listens_to_is_published_not_broken(self):
-        f = findings(("a.lua", 'hook.Call("TeamplayRoundSpawn")\n'))
-        self.assertEqual(f.hooks_without_listener, ["TeamplayRoundSpawn"])
+        f = findings(("a.lua", 'hook.Call("RoundSpawn")\n'))
+        self.assertEqual(f.hooks_without_listener, ["RoundSpawn"])
         self.assertFalse(f.failed)
 
     def test_a_run_through_a_local_constant_is_a_run(self):
