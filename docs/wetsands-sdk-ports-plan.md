@@ -232,11 +232,9 @@ HUD would read instead.
 
 ## Slices
 
-Each slice: LuaJIT tests first (`check_lua.sh` for its groups), then on the
-dev server a scenario saved before it (`scenario_save`) played through on
-pl_upward (payload), koth_viaduct (KOTH) and cp_dustbowl (A/D control
-points, mini-rounds), with no Lua errors and the round's events
-(`game_events`) as before. Commit and push as each passes.
+Each slice: LuaJIT tests first (`check_lua.sh` for its groups), then the
+manual integrated checks of the test plan below on the dev server, against a
+baseline recorded on `main`. Commit and push as each passes.
 
 1. **Audit.** Each effect above against Sandcastle's round: present, missing,
    or Wetsands' alone (a feature that listens to Sandcastle's round). A table
@@ -260,6 +258,138 @@ points, mini-rounds), with no Lua errors and the round's events
    feature keeps what is Wetsands' own (the editors' points, the AI war's
    field) or goes. Wetsands' `game_control_points` interim file goes, and
    with it the stand-apart.
+
+## Test plan
+
+### What the first plan got wrong
+
+The slice check was: a scenario saved before the change, played through on
+pl_upward, koth_viaduct and cp_dustbowl, "with no Lua errors and the round's
+events as before". Judged against the bonus round, setup and the
+substitution:
+
+- **"As before" had no record of before.** Nothing captured the events on
+  `main`, so nothing could differ from them. A baseline has to be recorded
+  first, on the same maps, with the same steps.
+- **No Lua errors is not a pass.** The likeliest faults here are silent: a
+  hook run twice (both rounds firing `RoundBonus`), or never (the controller
+  no longer thought). A check has to count hooks and read states as data.
+- **It never played Sandcastle.** All three maps ran Wetsands, where
+  Sandcastle's new bonus round and setup do not run at all. The code this
+  work added was left to the LuaJIT tests alone.
+- **Scenarios do not hold Sandcastle's round.** `dev.capture`'s rounds
+  section is the Wetsands controller's; `round_manager`'s match is a
+  coroutine no scenario restores. Sandcastle's checks start from a restart.
+- **Playing rounds out is slow and proves little.** A round waits on
+  players, timers and the AI war. The convars and console commands are
+  permissive enough to put the round where a check needs it in a second.
+- **It named no negative case.** A map without setup has to run neither
+  setup hook; a stalemate has to have its bonus round; Wetsands has to fire
+  each hook once.
+
+### The permissive setters, and their blind spot
+
+Every manual check below puts the round in place with a setter:
+`mp_bonusroundtime` (held by the convar to 5–15), `sandcastle_gameplay`,
+`round_manager.*` through `lua_run`, a timer's `SetTimeRemaining` or its
+inputs, and on Wetsands the harness (`dev_force_win`, `dev_timer_set`,
+`dev_suppress_wins`, `dev_step`). They skip the map's own I/O, which is half
+of what can break. So each feature is checked at least once by the map's own
+path, an entity's input (`game_round_win`'s `RoundWin`, a timer's
+`SetSetupTime`), not by the setter alone. Those checks are marked **(map
+path)**.
+
+### The recorder
+
+One `lua_run`, after each map load, records the round's hooks with the time
+they ran and their arguments:
+
+    RoundProbe = { log = {} }
+    for _, name in ipairs ({ "OnRoundStateChanged", "RoundStateChanged", "RoundStart", "RoundSetup",
+            "RoundSetupEnd", "RoundBonus", "RoundBonusEnd", "RoundWin", "MatchEnded" }) do
+        hook.Add (name, "round_probe", function (...) table.insert (RoundProbe.log, { name, CurTime (), ... }) end)
+    end
+
+and one reads the round as data:
+
+    local rules = TeamplayRoundBasedRules ()
+    return { log = RoundProbe.log, state = round_manager.State (), winner = round_manager.WinningTeam (),
+        setup = round_manager.InSetup (), rules = rules and rules:State_Get (),
+        capture = rules and rules:PointsMayBeCaptured () }
+
+A check passes on the counts, order and states it names, with `lua_errors`
+(since the map loaded) empty. `game_events` gives `teamplay_round_win`.
+
+### Baseline (on `main`)
+
+On Wetsands, on each of pl_upward, koth_viaduct and cp_dustbowl, with
+`mp_timelimit 0; mp_winlimit 0; mp_maxrounds 0`: the recorder, one round
+won (`dev_force_win red`), its bonus round out, the next round to running.
+Save the recorder's log and `game_events` as the baseline. Then the branch,
+the same steps, and the two compared: the same hooks, once each, in the
+same order.
+
+### Sandcastle alone (`gamemode sandcastle`, `sandcastle_gameplay 1`)
+
+| # | Map | Steps | Pass |
+|---|---|---|---|
+| S1 | koth_viaduct | `mp_bonusroundtime 7`; `round_manager.RoundOutcome ({ team = TEAM_RED, reason = 1 })`; read each second | `RoundBonus (2, 1)` once; state 5 (TEAM_WIN), winner 2 for 7 s; then `RoundBonusEnd` once, before `OnRoundStateChanged (1)`; state 3 |
+| S2 | koth_viaduct | as S1 with `mp_bonusroundtime 15`, then `mp_bonusroundtime 2` | 15 s; the convar holds at 5 |
+| S3 | koth_viaduct | `round_manager.RoundOutcome ({ reason = 0 })` (no team) | `RoundBonus (0, 0)`; state 5, winner 0; the HUD timer paused; the spawn room visualizers open |
+| S4 | koth_viaduct | in a bonus round, `round_manager.Restart ()`; again, `sandcastle_gameplay 0` | `RoundBonusEnd` once each; state 1 (pre-game) |
+| S5 | koth_viaduct **(map path)** | `game_round_win`: `Fire ("SetTeam", "2")`, `Fire ("RoundWin")` | as S1, its reason the entity's `win_reason` |
+| S6 | pl_upward **(map path)** | load the map; play to running; read; the setup cut to 5 s by the HUD timer's `Fire ("SetSetupTime", "5")` (it shortens a setup under way, starts none); read after 6 s | at running: `RoundSetup` once, after `OnRoundStateChanged (2)`, setup true, capture false; after: `RoundSetupEnd` once, setup false, capture true, the setup gates open |
+| S7 | cp_dustbowl **(map path)** | a stage won, the next stage's setup | `RoundSetup` and `RoundSetupEnd` once each a stage |
+| S8 | koth_viaduct | a whole round, no setup | neither setup hook; capture true once the point unlocks |
+| S9 | koth_viaduct | while running, `round_manager.SetSetup (true)`, then `(false)` | `RoundSetup` at once, `RoundSetupEnd` once |
+
+### Wetsands (`gamemode wetsands`, the dev server's)
+
+| # | Steps | Pass |
+|---|---|---|
+| W1 | `return debug.getinfo (round_manager.Think, "S").short_src, round_manager == package.loaded.round_manager` | Wetsands' `sv_round_manager.lua`, and true: its round is in place, loaded after Sandcastle's |
+| W2 | from a map load, read each few seconds; `return hook.GetTable ().Think.ws_rounds` | pre-game, pre-round, running, as the baseline; `ws_rounds` nil: `round_manager.Think` thinks the controller |
+| W3 | the baseline's steps | the recorder's log the baseline's: `RoundBonus`, `RoundSetup` and the rest once each, never twice |
+| W4 **(map path)** | `game_round_win` fired (as S5) | the round goes to TEAM_WIN through `GameRoundWin` (`dev_harness_trace`); with `dev_suppress_wins 1` it is dropped and traced |
+| W5 | in each state of W2 and W3, and after `dev_force_win stalemate`: `round_manager.State ()`, `WS.Rules:StateGet ()`, `TeamplayRoundBasedRules ():State_Get ()` | the three agree. The last is the `sc_gamerules` Sandcastle's `EnsureGamerules` spawns beside Wetsands' rules (Wetsands has always had one); on `main` it reads 1 (PREGAME) throughout, the baseline to record |
+| W6 | `round_manager.EndMatch ()`, `round_manager.SetWaiting (true)` | each refuses with its message |
+| W7 | `dev_pause`, `dev_step 66`, `dev_resume`; `dev_check_roundtrip`; `dev_quicksave`, a win, `dev_quickload` | the round steps and holds as on `main`: the controller's think moved from a hook to `GM:Think` |
+| W8 | pl_upward: a cart pushed, then left to retract | the HUD timer's time moves as on `main` (`RoundTimeAdjusted`, the payload feature) |
+| W9 | a round won under the AI war | the winners hunt the losers through the bonus round; MvM's wave and the graveyard start on `RoundSetupEnd`, as on `main` |
+| W10 | in a bonus round, a player of each team in a resupply locker (`func_regenerate`, Sandcastle's) | only the winners resupplied (CRegenerateZone::Touch). New under Wetsands: on `main` its `sc_gamerules` never reached TEAM_WIN, so both teams were |
+
+### Automated tests deferred
+
+Not written by the operator's call ("no test for now"), in the order they
+would pay back:
+
+1. **Wetsands' `round_manager` against Sandcastle's**: every function
+   Sandcastle's defines, defined by Wetsands'; each carried to the
+   controller. The one structural risk the substitution has: a function
+   added to Sandcastle's interface is a nil call under Wetsands.
+2. **`sc_gamerules`, `team_round_timer` and `rounds.lua` with the real
+   `round_manager`**: the timer's setup driving `RoundSetup`/`RoundSetupEnd`,
+   capture refused in setup, a stalemate's TEAM_WIN pausing the timer, the
+   reason reaching `RoundBonus` through `GM:RoundOutcome`. What S5–S7 check
+   by hand.
+3. **`round_manager_test`'s isolation**: its tests share the module's state,
+   so one failing mid-bonus round fails the next (seen while writing them).
+   Each test should start from a restart.
+
+### Found while revising the plan
+
+`sc_gamerules` lives under Wetsands. Sandcastle's `InitPostEntity` hook
+(`rounds.lua`'s `EnsureGamerules`) finds no `sc_gamerules` (Wetsands' are
+`ws_gamerules`/`tf_gamerules`, which `TeamplayRoundBasedRules` does not
+return) and spawns one. On `main` it read Sandcastle's idle round; now it
+reads Wetsands'. Sandcastle's entities Wetsands does not shadow read it:
+`func_regenerate` (W10), `filter_activator_tfteam` and
+`func_respawnroomvisualizer` (both open while `IsGameplay` is off, as it
+always is under Wetsands, so unchanged), and `logic_sc_respawn` (not made
+under Wetsands). The change brings TF2's rule to the lockers. Whether
+Wetsands should have a second gamerules entity at all is the question:
+`TeamplayRoundBasedRules` returning `WS.Rules` under Wetsands would end it,
+and is a Wetsands-side line, not a Sandcastle change.
 
 ## Risks
 
