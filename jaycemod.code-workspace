@@ -1,0 +1,75 @@
+{
+	"folders": [
+		{
+			"name": "home",
+			"path": "."
+		},
+		{
+			"name": "addons/ulx_luadev",
+			"path": "addons/ulx_luadev"
+		},
+		{
+			"name": "addons/model_viewer",
+			"path": "addons/model_viewer"
+		},
+		{
+			"name": "addons/wartactics",
+			"path": "addons/wartactics"
+		},
+		{
+			"name": "addons/nextsoldier",
+			"path": "addons/nextsoldier"
+		},
+		{
+			"name": "addons/cstrike_weapons",
+			"path": "addons/cstrike_weapons"
+		},
+		{
+			"name": "addons/sandcastle_dev",
+			"path": "addons/sandcastle_dev"
+		},
+		{
+			"name": "addons/teamtint",
+			"path": "addons/teamtint"
+		},
+		{
+			"name": "addons/sandcastle",
+			"path": "addons/sandcastle"
+		},
+		{
+			"path": "../../Desktop/gm_construct_13"
+		},
+		{
+			"path": "addons/navgenplus"
+		}
+	],
+	"settings": {
+		"explorer.excludeGitIgnore": true,
+		"files.exclude": {
+			// Hide addons folder for root folder, use seperate folder so repo-level navigation
+			"addons": true,
+			"**/.git": true,
+			"**/.pytest_cache": true,
+			"**/.DS_Store": true,
+		},
+		// LuaLS (sumneko.lua) with the GMod API from luttje/glua-api-snippets, installed by
+		// LuaLS's Addon Manager as "garrysmod" (https://wiki.facepunch.com/gmod/LuaLanguageServer).
+		// Set here, not in a folder's .vscode/settings.json, so every folder above gets them.
+		"Lua.workspace.library": [
+			"${addons}/garrysmod/module/library"
+		],
+		"Lua.runtime.version": "LuaJIT",
+		"Lua.runtime.special": {
+			"include": "dofile",
+			"IncludeCS": "dofile"
+		},
+		// GMod's C operators are not this project's style (CLAUDE.md), so only continue is let through
+		"Lua.runtime.nonstandardSymbol": [
+			"continue"
+		],
+		"Lua.diagnostics.disable": [
+			"duplicate-set-field"
+		],
+		"Lua.workspace.checkThirdParty": false,
+	}
+}
