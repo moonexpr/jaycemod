@@ -41,7 +41,7 @@
 | `bin/tf2_server_content.py` | Extract the TF2 models a dedicated GMod server needs, for the in-game harness. |
 | `bin/vendor_source_sdk.sh` | Copies the Source SDK 2013 files foundation's crate builds against from a local clone |
 
-## Experiments (15)
+## Experiments (16)
 
 Each folder holds its scripts, a README and its results (`results/`, ignored by git).
 
@@ -56,6 +56,7 @@ Each folder holds its scripts, a README and its results (`results/`, ignored by 
 | `experiments/hostage-survey/` | how does the AI war's hostage rescue play on each CS:S map, and where do the maps need hotfixes? | open |
 | `experiments/ingame/` | do Sandcastle's features work in game, map by map? | open |
 | `experiments/nav-seeds/` | does seeding the nav generator at a spawn's origin, rather than at the floor under it, leave the spikes and holes seen at TF2 spawns, and does dropping the seed to the floor (`sv_nav.lua`'s `SeedGround`) remove them? | answered |
+| `experiments/nextbot-linux-paths/` | can NextBot2's native path cost (`nextbot2.locomotion.path_cost`, Direct) and `engine.ComputePath` (slice 6 of `addons/nextsoldier/docs/nextbot2-linux-plan.md`) bind on GMod's linux64 `server.so` as they bind on win64? | answered |
 | `experiments/nextbot-linux-players/` | do NextBot2's bot players (slice 5 of `addons/nextsoldier/docs/nextbot2-linux-plan.md`) work on the Linux server's server.so: `player.CreateNextBot2`, the stacks, `Pace`/`Update`, the components from Lua, the buttons, the legs and `GroupPush`, `Drive`, the reads a soldier makes, and kicks and level changes? | ? |
 | `experiments/nextbot-trace-hitboxes/` | why does NextBot2's Linux trace (`nextbot2.engine.TraceLine`) stop at a NextBot's collision box where `util.TraceLine` stops at its hitboxes, and what makes the two equal? | answered |
 | `experiments/ns-bench/` | where do soldiers fail to walk on real geometry? | open |
