@@ -48,10 +48,11 @@ replace Sandcastle's games of those names (`game_manager`'s rule for a
 derived gamemode) with the same rules and standing, but a `PatchMap` that adds
 nothing: no `logic_sc_control_point`, `logic_sc_timer_proxy`,
 `logic_sc_teamspawn`, `logic_sc_roundrules`, `logic_sc_teamrules`,
-`logic_sc_respawn`. `sc_gamerules` stays, answering the Sandcastle-only
-entities that run under Wetsands (`game_round_win`, `item_teamflag`,
-`team_train_watcher`, `func_regenerate`, `func_respawnroomvisualizer`,
-`filter_activator_tfteam`). `tests/rounds_wetsands_games_test.lua` holds it.
+`logic_sc_respawn`. The Sandcastle-only entities that run under Wetsands
+(`game_round_win`, `item_teamflag`, `team_train_watcher`, `func_regenerate`,
+`func_respawnroomvisualizer`, `filter_activator_tfteam`) reach Wetsands
+through `round_manager` and `ws_gamerules` (below); no `sc_gamerules` is
+made under Wetsands. `tests/rounds_wetsands_games_test.lua` holds it.
 
 Each class copies Sandcastle's own fields onto the same base rather than
 reading through Sandcastle's table: `baseclass.Set` merges a class set again
@@ -146,8 +147,9 @@ implementation, and that Wetsands substitutes its own.
 - **What it changes under Wetsands**: Sandcastle's entities that run there
   (`game_round_win`, `item_teamflag`, `team_train_watcher`,
   `func_respawnroomvisualizer`, `func_regenerate`, `filter_activator_tfteam`)
-  now see Wetsands' real round state through `sc_gamerules`, where before
-  they saw `GR_STATE_PREGAME` for good.
+  now see Wetsands' real round state, through `round_manager` and
+  `ws_gamerules` (Wetsands' gamerules in place of sc_gamerules, below), where
+  before they saw `GR_STATE_PREGAME` and gameplay stopped for good.
 
 The cost, plainly: two round engines remain, and the substitution makes
 that comfortable. Sandcastle's bonus round and setup run only on Sandcastle;
@@ -195,9 +197,10 @@ With the substitution in place, slice 3 becomes shrinking Wetsands'
   hard-codes to false), which Wetsands' state list also carries. Renaming
   `game_manager`'s to "tiebreaker" (`SetTiebreaker`, `tiebreaker_suddendeath`)
   would leave "bonus" to TF2's meaning. Not done: the operator's call.
-- **`sandcastle_gameplay` under Wetsands** is forced off, which makes
-  `sc_gamerules:IsGameplayStopped ()` true there: every
-  `func_respawnroomvisualizer` stays open to everyone under Wetsands. The
+- **`sandcastle_gameplay` under Wetsands** is forced off. It made
+  `sc_gamerules:IsGameplayStopped ()` true there, so every
+  `func_respawnroomvisualizer` stood open to everyone; settled now that
+  `ws_gamerules` answers in its place, with Wetsands' own halt. The
   override was there to keep Sandcastle's round from running; with the
   substitution it no longer has to, but it also turns off Sandcastle's
   gameplay rules for players (loadouts, death think), so removing it is its
@@ -351,12 +354,13 @@ same order.
 | W2 | from a map load, read each few seconds; `return hook.GetTable ().Think.ws_rounds` | pre-game, pre-round, running, as the baseline; `ws_rounds` nil: `round_manager.Think` thinks the controller |
 | W3 | the baseline's steps | the recorder's log the baseline's: `RoundBonus`, `RoundSetup` and the rest once each, never twice |
 | W4 **(map path)** | `game_round_win` fired (as S5) | the round goes to TEAM_WIN through `GameRoundWin` (`dev_harness_trace`); with `dev_suppress_wins 1` it is dropped and traced |
-| W5 | in each state of W2 and W3, and after `dev_force_win stalemate`: `round_manager.State ()`, `WS.Rules:StateGet ()`, `TeamplayRoundBasedRules ():State_Get ()` | the three agree. The last is the `sc_gamerules` Sandcastle's `EnsureGamerules` spawns beside Wetsands' rules (Wetsands has always had one); on `main` it reads 1 (PREGAME) throughout, the baseline to record |
+| W5 | `return TeamplayRoundBasedRules () == WS.Rules, #ents.FindByClass ("sc_gamerules")`; then in each state of W2 and W3, and after `dev_force_win stalemate`, `round_manager.State ()` and `WS.Rules:State_Get ()` | true and 0: Wetsands' rules are the ones Sandcastle's entities reach, and no `sc_gamerules` is made; the two states agree. On `main` the first is false and the count 1 |
 | W6 | `round_manager.EndMatch ()`, `round_manager.SetWaiting (true)` | each refuses with its message |
 | W7 | `dev_pause`, `dev_step 66`, `dev_resume`; `dev_check_roundtrip`; `dev_quicksave`, a win, `dev_quickload` | the round steps and holds as on `main`: the controller's think moved from a hook to `GM:Think` |
 | W8 | pl_upward: a cart pushed, then left to retract | the HUD timer's time moves as on `main` (`RoundTimeAdjusted`, the payload feature) |
 | W9 | a round won under the AI war | the winners hunt the losers through the bonus round; MvM's wave and the graveyard start on `RoundSetupEnd`, as on `main` |
-| W10 | in a bonus round, a player of each team in a resupply locker (`func_regenerate`, Sandcastle's) | only the winners resupplied (CRegenerateZone::Touch). New under Wetsands: on `main` its `sc_gamerules` never reached TEAM_WIN, so both teams were |
+| W10 | in a bonus round, a player of each team in a resupply locker (`func_regenerate`) | only the winners resupplied (CRegenerateZone::Touch). On `main` both teams are |
+| W11 | pl_upward, running: a BLU player at RED's spawn doors and forcefield (`filter_activator_tfteam`, `func_respawnroomvisualizer`); again in the bonus round; again with the game halted (Sandbox mode) | running: kept out; bonus round: the winners let through, the forcefields open; halted: open to everyone. On `main` open to everyone throughout |
 
 ### Automated tests deferred
 
@@ -376,20 +380,27 @@ would pay back:
    so one failing mid-bonus round fails the next (seen while writing them).
    Each test should start from a restart.
 
-### Found while revising the plan
+### Wetsands' gamerules in place of sc_gamerules (built)
 
-`sc_gamerules` lives under Wetsands. Sandcastle's `InitPostEntity` hook
-(`rounds.lua`'s `EnsureGamerules`) finds no `sc_gamerules` (Wetsands' are
-`ws_gamerules`/`tf_gamerules`, which `TeamplayRoundBasedRules` does not
-return) and spawns one. On `main` it read Sandcastle's idle round; now it
-reads Wetsands'. Sandcastle's entities Wetsands does not shadow read it:
-`func_regenerate` (W10), `filter_activator_tfteam` and
-`func_respawnroomvisualizer` (both open while `IsGameplay` is off, as it
-always is under Wetsands, so unchanged), and `logic_sc_respawn` (not made
-under Wetsands). The change brings TF2's rule to the lockers. Whether
-Wetsands should have a second gamerules entity at all is the question:
-`TeamplayRoundBasedRules` returning `WS.Rules` under Wetsands would end it,
-and is a Wetsands-side line, not a Sandcastle change.
+Found while revising the plan. Sandcastle's `InitPostEntity` hook
+(`rounds.lua`'s `EnsureGamerules`) found no `sc_gamerules` under Wetsands
+(Wetsands' are `ws_gamerules`/`tf_gamerules`, which `TeamplayRoundBasedRules`
+did not return) and made one, which read Sandcastle's idle round: gameplay
+stopped, PREGAME, forever. Sandcastle's entities Wetsands does not shadow
+asked it: `func_regenerate`, `filter_activator_tfteam` and
+`func_respawnroomvisualizer`. Before they moved to Sandcastle (8ed1f33) they
+asked Wetsands (`WS.GameplayStopped`, `WS.State`); since, under Wetsands,
+spawn doors and forcefields stood open to everyone and the lockers served
+both teams in a bonus round.
+
+Now the gamemode says which gamerules are in play: `GM:Gamerules ()`, which
+`TeamplayRoundBasedRules ()` returns. Sandcastle's answers with the
+`sc_gamerules` in play (`ENT.Current`); Wetsands' with `WS.Rules`, and its
+`GM:EnsureGamerules` makes none (the rounds controller makes its own).
+`ws_gamerules` answers what those three entities ask: `State_Get`,
+`GetWinningTeam`, `InStalemate` (TF2's: `State_Get () == STALEMATE`) and
+`IsGameplayStopped` (`WS.GameplayStopped ()`, the rounds halted). W5, W10
+and W11 check it. No new automated test, by the operator's call.
 
 ## Risks
 
