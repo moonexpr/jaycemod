@@ -151,9 +151,12 @@ T.test ("every module a shipped file or an entity uses is shipped", function ()
 			ships [module:gsub ("%.", "/") .. ".lua"] = true
 		end
 	end
+	-- a binary module a server requires by name (foundation/sh_init.lua's), no Lua file
+	local BINARIES = { foundation = true }
 	local unshipped = {}
 	for _, source in ipairs (sources) do
 		for _, name in ipairs (T.Uses (Read (source [2]))) do
+			if BINARIES [name] then goto continue end
 			local target
 			if name:match ("^games%.") or name:match ("^includes%.") then
 				target = T.Path (name):sub (#T.ROOT + 1)
@@ -161,6 +164,7 @@ T.test ("every module a shipped file or an entity uses is shipped", function ()
 				target = name:gsub ("%.", "/") .. ".lua"
 			end
 			if not ships [target] then unshipped [#unshipped + 1] = source [1] .. " -> " .. target end
+			::continue::
 		end
 	end
 	T.eq (table.concat (unshipped, ", "), "", "requires of unshipped files")

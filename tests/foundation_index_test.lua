@@ -1,13 +1,11 @@
--- foundation's namespace indexes, game's inits, and shared_loader.lua, which
--- runs them: every index and init is named in the loader by hand, runs under
+-- foundation's namespace indexes, game's inits, and the loaders running them
+-- (foundation's own, foundation/sh_init.lua, then the gamemode's shared_loader.lua):
+-- every index and init is named in a loader by hand, runs under
 -- LuaJIT, publishes every module of its folder (foundation's at once,
 -- game's on first read), and neither loops nor scans
 -- (docs/foundation-game-split-plan.md). The test scans; the loader never does.
 local T = dofile ("tests/harness.lua")
 local Namespace = core.namespace
-
-local LOADER = T.ROOT .. "shared_loader.lua"
-local INDEX_CALL = "Index%s*%(%s*\"([%w_/.]+)\"%s*%)"
 
 -- Each tree's index files, and how a module of it is published.
 local TREES =
@@ -66,9 +64,7 @@ local function AllIndexFiles ()
 end
 
 local function LoaderIndexes ()
-	local named = {}
-	for path in Read (LOADER):gmatch (INDEX_CALL) do named [#named + 1] = path end
-	return named
+	return T.Indexes ()
 end
 
 -- Globals as GMod's would start: Lua's math, and a list, file and timer
@@ -122,7 +118,7 @@ T.test ("the loader names every index on disk, and only those", function ()
 		T.eq (named [path],  nil,  path .. " is named once")
 		named [path] = true
 	end
-	for path in pairs (onDisk) do T.eq (named [path], true, path .. " is named in shared_loader.lua") end
+	for path in pairs (onDisk) do T.eq (named [path], true, path .. " is named in a loader") end
 end)
 
 T.test ("foundation's indexes publish each module of their folder at once", function ()
@@ -242,6 +238,7 @@ end)
 T.test ("neither the loader nor an index loops or scans", function ()
 	local paths = AllIndexFiles ()
 	paths [#paths + 1] = "shared_loader.lua"
+	paths [#paths + 1] = T.FOUNDATION_INIT
 	for _, path in ipairs (paths) do
 		local code = WithoutComments (Read (T.File (path)))
 		for _, word in ipairs ({ "for", "while", "repeat", "pairs", "ipairs", "next" }) do
