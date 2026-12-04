@@ -39,6 +39,14 @@ local function SimpleLadder (mins, maxs, id)
 	return e
 end
 
+-- GMod's NULL CNavArea: what a reference to an area becomes once its removal lands (a tick
+-- after Remove, navgenplus.mesh.ramps): not IsValid, and any method on it raises.
+local NULL_AREA = { __index = function (_, name) return function () error ("Tried to use a NULL CNavArea! (" .. name .. ")", 2) end end }
+local function Null (area)
+	for key in pairs (area) do area [key] = nil end
+	return setmetatable (area, NULL_AREA)
+end
+
 local FOOT, TOP = Area (1, 1700, 3150, 8), Area (2, 1700, 3215, 256)
 -- thin across y, climbed from -y: its face at y 3180
 local MINS, MAXS = V (1680, 3180, 8), V (1720, 3186, 256)
@@ -66,7 +74,7 @@ local function load (t)
 	local env = setmetatable (
 		{
 			Vector = V,
-			IsValid = function (x) return x ~= nil end,
+			IsValid = function (x) return x ~= nil and getmetatable (x) ~= NULL_AREA end,
 			CurTime = function () return 0 end,
 			-- data/navgenplus/<map>.txt, and the nav file's time: smoothed for it unless t.unsmoothed
 			file =
@@ -361,6 +369,26 @@ T.test ("a sprint jump is laid from ledge to ledge, wherever the areas stop shor
 	T.eq (jump ~= nil, true, "laid")
 	T.near (jump.from.x, 1036 - navgenplus.gaps.LEDGE_MARGIN, 1, "off the ledge")
 	T.near (jump.to.x,   1196 + navgenplus.gaps.LEDGE_MARGIN, 1, "onto the far ledge")
+end)
+
+-- The repairs before the bridging (a flight's fragments under its ramp, slivers merged) remove
+-- areas, which leave the mesh a tick later: after Bridge has read it. The sprint jumps are
+-- reckoned once the seams are swept, ticks on, on the mesh as it stands then (mvm_decoy).
+T.test ("an area removed while the seams are swept is not among the sprint jumps' areas", function ()
+	local west, east = Flat (1, 800, 0, 1025, 100), Flat (2, 1200, 0, 1400, 100)
+	-- a seam north of the west floor, and in its cells
+	local fragment = Flat (3, 800, 130, 1025, 230)
+	local areas = { west, east, fragment }
+	local s = load ({ areas = areas, floor = function (p) return p.x <= 1036 or p.x >= 1196 end })
+	s.Load ()
+	table.remove (areas, 3)
+	Null (fragment)
+	while s.timers.navgenplus_gaps do s.timers.navgenplus_gaps () end
+	while s.timers.navgenplus_sprints do s.timers.navgenplus_sprints () end
+	local laid = {}
+	for _, c in ipairs (s.sprints or {}) do laid [#laid + 1] = c.a .. ">" .. c.b end
+	table.sort (laid)
+	T.eq (table.concat (laid, " "), "1>2 2>1", "the jumps between the areas still there")
 end)
 
 T.test ("a mesh smoothed for this nav file is left as it is", function ()
