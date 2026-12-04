@@ -37,10 +37,12 @@
 			"path": "addons/sandcastle"
 		},
 		{
-			"path": "../../Desktop/gm_construct_13"
+			"name": "addons/navgenplus",
+			"path": "addons/navgenplus"
 		},
 		{
-			"path": "addons/navgenplus"
+			"name": "addons/foundation",
+			"path": "addons/foundation"
 		}
 	],
 	"settings": {
