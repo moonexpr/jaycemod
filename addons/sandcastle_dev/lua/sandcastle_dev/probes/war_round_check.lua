@@ -44,10 +44,10 @@ local function Terminal (bot)
 	return name
 end
 
-hook.Add ("WSRoundWin", "ns_war_round", function (winner, reason)
+hook.Add ("TeamplayRoundWin", "ns_war_round", function (winner, reason)
 	Note ("ROUND WON by team " .. tostring (winner) .. ", reason " .. tostring (reason))
 end)
-hook.Add ("WSMatchWin", "ns_war_round", function (winner) Note ("MATCH WON by team " .. tostring (winner)) end)
+hook.Add ("TeamplayMatchWin", "ns_war_round", function (winner) Note ("MATCH WON by team " .. tostring (winner)) end)
 
 -- Each recovery, as the hazards' part notes it (an override on the live object, gone with the map).
 local Hazards = War.hazardWatch

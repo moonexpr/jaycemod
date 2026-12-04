@@ -19,8 +19,8 @@ You're done when:
   finds none of these:
   - `features.nbdebug`, `features/nbdebug`
   - `ws_nb_`
-  - `WSNbDebugState`, `WSNbDebugNpcs`
-  - `WSNpcMark`, `WSNpcPathComputed`
+  - `NBDebugState`, `NBDebugNpcs`
+  - `NPCMark`, `NPCPathComputed`
   - `WS.NpcDebugMenu`, `WS.NpcSelectOption`, `WS.NpcDebugAllowed`
 
   Commit messages and the two plan docs don't count.

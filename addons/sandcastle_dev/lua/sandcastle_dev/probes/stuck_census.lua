@@ -65,7 +65,7 @@ timer.Create ("stuck_census", SAMPLE, 0, function ()
 	end
 end)
 
-hook.Add ("WSRoundActivate", "stuck_census", function () census.rounds = census.rounds + 1 end)
+hook.Add ("TeamplayRoundActivate", "stuck_census", function () census.rounds = census.rounds + 1 end)
 
 -- How many hostages were rescued, in every round it has seen.
 census.rescued = 0

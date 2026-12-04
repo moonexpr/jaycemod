@@ -64,7 +64,7 @@ local function Load (players, opts)
 			hook =
 			{
 				Add = function (name, _, fn) s.hooks [name] = fn end,
-				Run = function (name, ...) if name == "WSRoundRewards" then s.serverRewards [#s.serverRewards + 1] = { ... } end end
+				Run = function (name, ...) if name == "TeamplayRoundRewards" then s.serverRewards [#s.serverRewards + 1] = { ... } end end
 			},
 			team = { GetPlayers = function (t)
 				local found = {}
@@ -162,7 +162,7 @@ end)
 T.test ("a round's winners are each paid the reward, then the server's own rewards run", function ()
 	local alice, bob, carol = Player ("Alice", nil, RED), Player ("Bob", nil, RED), Player ("Carol", nil, BLUE)
 	local s = Load ({ alice, bob, carol }, { reward = 200 })
-	s.hooks.WSRoundWin (RED)
+	s.hooks.TeamplayRoundWin (RED)
 	T.eq (#s.granted,              2)
 	T.eq (s.granted [1].amount,    200)
 	T.eq (s.serverRewards [1] [1], RED)
@@ -171,10 +171,10 @@ end)
 T.test ("no reward is paid with the setting at 0, or for a round nobody won", function ()
 	local alice = Player ("Alice", nil, RED)
 	local s = Load ({ alice }, { reward = 0 })
-	s.hooks.WSRoundWin (RED)
+	s.hooks.TeamplayRoundWin (RED)
 	T.eq (#s.granted, 0)
 	local paid = Load ({ alice }, { reward = 200 })
-	paid.hooks.WSRoundWin (UNASSIGNED)
+	paid.hooks.TeamplayRoundWin (UNASSIGNED)
 	T.eq (#paid.granted,       0)
 	T.eq (#paid.serverRewards, 0)
 end)

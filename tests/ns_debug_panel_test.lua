@@ -111,7 +111,7 @@ T.test ("the panel turns the overlay and the every-NPC layers on and off, its bo
 	for _, layer in ipairs ({ "AIWAR", "PATH", "BEHAVIOR" }) do
 		T.eq (panel:find ("[Debug." .. layer .. "]", 1, true) ~= nil, true, "a box for " .. layer)
 	end
-	T.eq (panel:find ('hook.Add ("WSNbDebugState", "ws_ns_debug"', 1, true) ~= nil, true, "hears the layers shown")
+	T.eq (panel:find ('hook.Add ("NBDebugState", "ws_ns_debug"', 1, true) ~= nil, true, "hears the layers shown")
 end)
 
 T.test ("ticking a part of the overlay turns the overlay on, so the part shows", function ()

@@ -627,18 +627,18 @@ end)
 T.test ("an idle server pauses the war; a player joining resumes it, unless paused by hand", function ()
 	local controller, ents, w = Squadded (2)
 	w.idle = true
-	w.hooks.WSServerIdle ()
+	w.hooks.ServerIdle ()
 	T.eq (controller.paused,                 true, "idle: paused")
 	T.eq (ents [1].aiOff and ents [2].aiOff, true, "every soldier's AI off")
 	w.idle = false
-	w.hooks.WSServerActive ()
+	w.hooks.ServerActive ()
 	T.eq (controller.paused,                false, "active: resumed")
 	T.eq (ents [1].aiOff or ents [2].aiOff, false, "on again")
 	w.bools.ns_soldiers_paused = true
 	w.idle = true
-	w.hooks.WSServerIdle ()
+	w.hooks.ServerIdle ()
 	w.idle = false
-	w.hooks.WSServerActive ()
+	w.hooks.ServerActive ()
 	T.eq (controller.paused, true, "ns_soldiers_paused keeps it paused")
 end)
 
@@ -882,13 +882,13 @@ end)
 T.test ("the war has a built layout made before it reads the map, and taken back if refused", function ()
 	local started = World ()
 	Started (started, PayloadMode.Mode)
-	T.eq (started.fired [1], "WSWarStarting", "told first")
+	T.eq (started.fired [1], "AIWarStarting", "told first")
 	T.eq (#started.fired,    1,               "not refused")
 	RealVariant (ControlPointsMode.Mode)
 	local refused = World ()
 	refused:Load ("rounds", FakeRounds (ControlPointsMode.Mode, refused))
 	T.eq ((Load (refused):Start ()), false,          "refused")
-	T.eq (refused.fired [2],         "WSWarRefused", "told so")
+	T.eq (refused.fired [2],         "AIWarRefused", "told so")
 end)
 
 T.test ("the point scenarios refuse a map whose round has no points", function ()
@@ -1119,7 +1119,7 @@ T.test ("each team's base is the centroid of its spawns, kept until the next rou
 	Same (field.spawns [RED] [2], 100, 200, 30, "a spawn")
 	w.spawns [BLUE] = { Ent (Vector (-900, 0, 0)) }
 	Same (controller:Survey (NOW).bases [BLUE], -500, 0, 0, "cached")
-	w.hooks.WSRoundActivate ()
+	w.hooks.TeamplayRoundActivate ()
 	Same (controller:Survey (NOW).bases [BLUE], -900, 0, 0, "the next round's")
 end)
 
@@ -1129,13 +1129,13 @@ T.test ("a round won by a team is its humiliation, until the next round resets t
 	local w = World ()
 	local controller = Started (w, ControlPointsMode.Mode, {})
 	w.state = STATE.TEAM_WIN
-	w.hooks.WSRoundWin (BLUE)
+	w.hooks.TeamplayRoundWin (BLUE)
 	local field = controller:Survey (NOW)
 	T.eq (field.phase,       AiWar.PHASES.humiliation, "humiliation")
 	T.eq (field.winner,      BLUE,                     "BLU won")
 	T.eq (controller.losers, RED,                      "RED humiliated")
 	w.state = STATE.PREROUND
-	w.hooks.WSRoundActivate ()
+	w.hooks.TeamplayRoundActivate ()
 	field = controller:Survey (NOW)
 	T.eq (field.winner,               nil,                 "no winner")
 	T.eq (field.phase,                AiWar.PHASES.frozen, "frozen")
@@ -1146,13 +1146,13 @@ T.test ("a defenders' win has the factions trade sides with the next round; an a
 	local w = World ()
 	local controller = Started (w, ControlPointsMode.Mode, {})
 	w.state = STATE.TEAM_WIN
-	w.hooks.WSRoundWin (RED, Rounds.WINREASON.ALL_POINTS_CAPTURED)
-	w.hooks.WSRoundActivate ()
+	w.hooks.TeamplayRoundWin (RED, Rounds.WINREASON.ALL_POINTS_CAPTURED)
+	w.hooks.TeamplayRoundActivate ()
 	T.eq (controller.war:Faction (RED).name, "Resistance", "an attackers' win changes nothing: each faction on its home")
 	T.eq (w.globals [AiWar.SIDES_KEY],       BLUE,         "clients told the Combine fight for BLU")
-	w.hooks.WSRoundWin (RED, Rounds.WINREASON.DEFEND_UNTIL_TIME_LIMIT)
+	w.hooks.TeamplayRoundWin (RED, Rounds.WINREASON.DEFEND_UNTIL_TIME_LIMIT)
 	T.eq (controller.war:Faction (RED).name, "Resistance", "the sides hold through the humiliation")
-	w.hooks.WSRoundActivate ()
+	w.hooks.TeamplayRoundActivate ()
 	T.eq (controller.war:Faction (RED).name,  "Combine",    "the Combine on RED")
 	T.eq (controller.war:Faction (BLUE).name, "Resistance", "the Resistance attack as BLU")
 	T.eq (w.globals [AiWar.SIDES_KEY],        RED,          "clients told the Combine now fight for RED")
@@ -1193,7 +1193,7 @@ T.test ("a stalemate has no winner, so the round is over and nobody hunts", func
 	local w = World ()
 	local controller = Started (w, ControlPointsMode.Mode, {})
 	w.state = STATE.TEAM_WIN
-	w.hooks.WSRoundWin (NOBODY)
+	w.hooks.TeamplayRoundWin (NOBODY)
 	local field = controller:Survey (NOW)
 	T.eq (field.winner,      nil,               "no winner")
 	T.eq (field.phase,       AiWar.PHASES.over, "over")
@@ -1618,14 +1618,14 @@ T.test ("KOTH through the controller: Sandbox waits for the clocks, the round br
 	OnHill (battle, BLUE)
 	-- BLU wins: its soldiers hunt RED's
 	w.state = STATE.TEAM_WIN
-	w.hooks.WSRoundWin (BLUE)
+	w.hooks.TeamplayRoundWin (BLUE)
 	battle:Tick (nil, 2)
 	T.eq (battle.war:Field ().phase, AiWar.PHASES.humiliation, "humiliation")
 	Hunting (battle, BLUE)
 	-- the next round: the hunt is over, and the clocks are made again
 	w.timers = nil
 	w.state = STATE.PREROUND
-	w.hooks.WSRoundActivate ()
+	w.hooks.TeamplayRoundActivate ()
 	battle:Tick (nil, 2)
 	T.eq (controller.waitingFor, wartactics.scenario.CLOCKS, "between the clocks")
 	w.timers =
@@ -1654,7 +1654,7 @@ T.test ("control points through the controller: commands from the first think, b
 	OnHill (battle, RED)
 	OnHill (battle, BLUE)
 	w.active, w.state = true, STATE.TEAM_WIN
-	w.hooks.WSRoundWin (RED)
+	w.hooks.TeamplayRoundWin (RED)
 	battle:Tick (nil, 2)
 	Hunting (battle, RED)
 end)

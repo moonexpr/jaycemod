@@ -400,7 +400,7 @@ order:
 | `balance_teams` | | `WS.BalanceTeams(false)` |
 | `cleanup` | | `game.CleanUpMap(false, CLEANUP_KEEPS)`, with `OnMultiNewMap` suppressed (5.1) |
 | `new_round_outputs` | | fire `OnMultiNewRound` on every `logic_auto` |
-| `round_spawn` / `round_activate` | | run the `PHASE_SPAWN` / `PHASE_ACTIVATE` listeners in order, then `hook.Run("WSRoundSpawn")` / `("WSRoundActivate")` |
+| `round_spawn` / `round_activate` | | run the `PHASE_SPAWN` / `PHASE_ACTIVATE` listeners in order, then `hook.Run("TeamplayRoundSpawn")` / `("TeamplayRoundActivate")` |
 | `previous_round_end` | | run `PHASE_ROUND_END` listeners (the master's `OnEnd`) |
 | `activate_timers` | | `ActivateTimers()` |
 | `time_limit_timer` | seconds | only if `mode.CREATES_TIME_LIMIT_TIMER` (the model already checks) |
@@ -408,7 +408,7 @@ order:
 | `respawn_all` | | spawn everyone but spectators |
 | `respawn_team` | team | spawn that team's dead whose `MayRespawn` holds |
 | `doors_lock` / `doors_unlock` | | every `tf_logic_competitive`'s lock/unlock output |
-| `hook` | name, args | `hook.Run` (`WSRoundActive`, `WSRoundWin`) |
+| `hook` | name, args | `hook.Run` (`TeamplayRoundActive`, `TeamplayRoundWin`) |
 | `score` | team, points | `team.AddScore` |
 | `publish_win` | winner, reason, fullRound | the win keys, with `objective:RoundsRemaining(winner)` |
 | `win_song` | winner | `Game.YourTeamWon`/`Lost`/`Stalemate`, plus `mode.RoundWinLines` |
@@ -918,7 +918,7 @@ The tests run under LuaJIT with a fake clock and a scripted random source.
      and `output OnStateEnterPreRound`. There is no `cleanup` on the fresh
      map. After 3 s it goes to RND_RUNNING with `doors_unlock`,
      `output OnStateExitPreRound`, `output OnStateEnterRoundRunning` and
-     `hook WSRoundActive`.
+     `hook TeamplayRoundActive`.
   2. `SetWinningTeam(RED, DEFEND_UNTIL_TIME_LIMIT, full reset, switch)`
      gives `score RED 1`, `publish_win`, TEAM_WIN, `win_song` and
      `output OnWonByTeam1`. After the bonus time it goes to PREROUND with

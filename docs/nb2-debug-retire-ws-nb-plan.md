@@ -40,11 +40,11 @@ names: `features/war_overlay/sv.lua`). It does steps 1, 2 and 5 below; the rest 
    - `sh_nextsoldier_host.lua` (`Host:PathDebug`);
    - `entities/entities/ws_bot_navigator.lua`.
 4. **Hooks:**
-   - `sv_soldier.lua`'s `WSNpcMark` becomes `NextBot2DebugMark`.
-   - `ws_bot_navigator`'s `WSNpcPathComputed` becomes `OnPathComputed`, which nb2 hears.
+   - `sv_soldier.lua`'s `NPCMark` becomes `NextBot2DebugMark`.
+   - `ws_bot_navigator`'s `NPCPathComputed` becomes `OnPathComputed`, which nb2 hears.
    - The war's subject `PathWatch` sets `ent.DebugPathWatch`, which the navigator reads, so PATH and
      COST come back for bot soldiers.
-   - Drop the `WSNbDebugNpcs` answerers: `features/npc/sv.lua` and `features/aiwar/sv_commands.lua`.
+   - Drop the `NBDebugNpcs` answerers: `features/npc/sv.lua` and `features/aiwar/sv_commands.lua`.
    - `sv_next_soldiers.lua` offers its soldiers through `NextBot2DebugBots`, a subject on its
      `soldier.debug`.
 5. **`ws_aiwar_debug`** (`features/aiwar/sv_commands.lua`) calls

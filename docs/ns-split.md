@@ -89,7 +89,7 @@ networked keys) keep the addon's `ws_` prefix.
 | `ws_aiwar_trace` | `ns_soldier_trace` |
 | `ws_aiwar_debug_full` | `ns_stack_debug` |
 | the nbdebug layer `AIWAR`, event `aiwar_debug` | layer `NS`, event `ns_debug` |
-| `WSNbDebugState` | unchanged (nbdebug's) |
+| `NBDebugState` | unchanged (nbdebug's) |
 | `mp_aiwar_start`, `_end`, `_team_size`, the AI War panel | unchanged (the mode) |
 | `docs/aiwar-command.md` §1, §3 to §6 | `docs/ns-*.md`; §2, §11 stay |
 

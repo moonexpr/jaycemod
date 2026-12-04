@@ -1,6 +1,6 @@
 -- ws/sv_players_menu.lua: the scoreboard player menu's requests. Reports go
 -- to games.gameplay.reports and, at the count, start a kick vote
--- (WSReportsReached); money moves through WS.TransferMoney; kicks, bans and
+-- (ReportsReached); money moves through WS.TransferMoney; kicks, bans and
 -- grants need the players privilege. Run against fake events, players and
 -- economy.
 local T = dofile ("tests/harness.lua")
@@ -79,7 +79,7 @@ local function Load (players, configured)
 			{
 				Add = function (name, _, fn) s.hooks [name] = fn end,
 				Run = function (name, ...)
-					assert (name == "WSReportsReached", name)
+					assert (name == "ReportsReached", name)
 					s.reached [#s.reached + 1] = { ... }
 				end
 			},

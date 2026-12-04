@@ -1,6 +1,6 @@
 -- ws/sv_votes.lua: runs games.gameplay.vote on the server. A player's call
 -- starts a vote and its timer; casts and the timer end it; a passed vote
--- runs its effect; reports reaching the count (WSReportsReached) start a
+-- runs its effect; reports reaching the count (ReportsReached) start a
 -- kick vote, or queue it behind the running one. Run against fake events,
 -- players, timers, convars and the rounds feature.
 local T = dofile ("tests/harness.lua")
@@ -315,7 +315,7 @@ end)
 T.test ("reports start a kick vote that kicks when it passes", function ()
 	local alice, bob, carol, dave, erin = Five ()
 	local s = Load ({ alice, bob, carol, dave, erin })
-	s.hooks.WSReportsReached (bob, "cheating")
+	s.hooks.ReportsReached (bob, "cheating")
 	T.eq (Last (alice, "game_vote_state").kind, Index (Vote.KIND_KICK))
 	T.eq (Last (bob, "game_vote_state").mine, false, "the target does not vote")
 	Cast (s, alice, true)
@@ -329,7 +329,7 @@ T.test ("a kick reports start during another vote runs once it ends", function (
 	local alice, bob, carol, dave, erin = Five ()
 	local s = Load ({ alice, bob, carol, dave, erin })
 	CallVote (s, alice, Vote.KIND_MAP, "pl_badwater")
-	s.hooks.WSReportsReached (bob, "idle")
+	s.hooks.ReportsReached (bob, "idle")
 	T.eq (Last (carol, "game_vote_state").kind, Index (Vote.KIND_MAP))
 	s.Advance (20)
 	T.eq (Last (carol, "game_vote_state").kind, Index (Vote.KIND_KICK), "the kick follows")
@@ -338,14 +338,14 @@ end)
 T.test ("an admin reported enough is not put to a vote", function ()
 	local alice, admin = Player ("Alice"), Player ("Admin", { [Permissions.PLAYERS] = true })
 	local s = Load ({ alice, admin })
-	s.hooks.WSReportsReached (admin, "idle")
+	s.hooks.ReportsReached (admin, "idle")
 	T.eq (Last (alice, "game_vote_state"), nil)
 end)
 
 T.test ("a kick's target leaving ends the vote", function ()
 	local alice, bob, carol = Player ("Alice"), Player ("Bob"), Player ("Carol")
 	local s = Load ({ alice, bob, carol })
-	s.hooks.WSReportsReached (bob, "idle")
+	s.hooks.ReportsReached (bob, "idle")
 	s.hooks.PlayerDisconnected (bob)
 	T.eq (Last (alice, "game_vote_state").running, false)
 	T.eq (#s.kicked, 0, "nobody left to kick")
@@ -454,7 +454,7 @@ T.test ("an empty server at the match's end goes to a map without a nav mesh", f
 	local s = Load ({}, { navs = NO_NAV })
 	s.match.over = true
 	s.Advance (1)
-	s.hooks.WSChangeLevel ()
+	s.hooks.Internal_MapChange ()
 	T.eq (s.W.VotedNextLevel,       "pl_goldrush",           "the map with none")
 	T.eq (s.commands [#s.commands], "nextlevel pl_goldrush", "set as nextlevel")
 end)
@@ -468,7 +468,7 @@ T.test ("players who drew a map by not voting, then left, still send an empty se
 	s.Advance (25)
 	T.eq (s.W.VotedNextLevel ~= nil, true, "drawn while they were on")
 	table.remove (players)
-	s.hooks.WSChangeLevel ()
+	s.hooks.Internal_MapChange ()
 	T.eq (s.W.VotedNextLevel, "pl_goldrush", "the map with none once empty")
 end)
 
@@ -481,12 +481,12 @@ T.test ("a map players picked, or an admin's nextlevel, stands on an empty serve
 	local options = NextMapVote (alice).options
 	Pick (s, alice, 2)
 	table.remove (players)
-	s.hooks.WSChangeLevel ()
+	s.hooks.Internal_MapChange ()
 	T.eq (s.W.VotedNextLevel, options [2], "their pick")
 	local set = Load ({}, { navs = NO_NAV, nextlevel = "cp_steel" })
 	set.match.over = true
 	set.Advance (1)
-	set.hooks.WSChangeLevel ()
+	set.hooks.Internal_MapChange ()
 	T.eq (set.W.VotedNextLevel, nil, "the admin's nextlevel left alone")
 end)
 
@@ -496,12 +496,12 @@ T.test ("with players on, or every map meshed, the drawn map stands", function (
 	s.match.over = true
 	s.Advance (1)
 	local options = NextMapVote (alice).options
-	s.hooks.WSChangeLevel ()
+	s.hooks.Internal_MapChange ()
 	T.eq (s.W.VotedNextLevel, options [1], "players on: the draw")
 	local meshed = Load ({})
 	meshed.match.over = true
 	meshed.Advance (1)
-	meshed.hooks.WSChangeLevel ()
+	meshed.hooks.Internal_MapChange ()
 	T.eq (meshed.W.VotedNextLevel ~= nil and meshed.W.VotedNextLevel ~= meshed.map, true, "every map meshed: the draw")
 end)
 
@@ -512,7 +512,7 @@ T.test ("a vote still running when the level changes is counted first", function
 	s.Advance (1)
 	local options = NextMapVote (alice).options
 	Pick (s, alice, 2)
-	s.hooks.WSChangeLevel ()
+	s.hooks.Internal_MapChange ()
 	T.eq (s.W.VotedNextLevel,                    options [2], "known before the change")
 	T.eq (Last (bob, "game_vote_state").running, false,       "over")
 end)

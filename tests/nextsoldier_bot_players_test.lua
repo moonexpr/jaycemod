@@ -249,7 +249,7 @@ end)
 T.test ("the debug layer shows a bot player's engine stack", function ()
 	local soldier = New ()
 	local found = {}
-	hooks.WSNbDebugNpcs (found)
+	hooks.NBDebugNpcs (found)
 	local name, frames = found [soldier.ent]:Stack ()
 	T.eq (name,            "player",          "its class")
 	T.eq (frames [1].name, "TacticalMonitor", "what the engine runs")
@@ -318,12 +318,12 @@ end)
 T.test ("the debug layer reads its head's lines, only when it has one", function ()
 	local soldier = New ()
 	local found = {}
-	hooks.WSNbDebugNpcs (found)
+	hooks.NBDebugNpcs (found)
 	T.eq (found [soldier.ent].LookLines, nil, "no head, no lines")
 	soldier.head, soldier.debug = true, nil
 	environment.nextbot2.engine.LookLines = function (_, name, now) return { name .. " " .. now } end
 	function soldier.ent:Nick () return "bot" end
-	hooks.WSNbDebugNpcs (found)
+	hooks.NBDebugNpcs (found)
 	T.eq (found [soldier.ent]:LookLines (7) [1], "bot 7", "its name and the game's time")
 end)
 

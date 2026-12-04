@@ -128,7 +128,7 @@ local TO_RUNNING =
 	"doors_unlock",
 	"state RND_RUNNING",
 	"output OnStateEnterRoundRunning",
-	"hook WSRoundActive"
+	"hook TeamplayRoundActive"
 }
 
 -- A round from PREGAME to RND_RUNNING at T0 + 1 + PREROUND_SECONDS.
@@ -189,7 +189,7 @@ T.test ("a full-round win scores, switches teams and resets the map after the bo
 			"score " .. RED .. " 1",
 			"publish_win " .. RED,
 			"state TEAM_WIN",
-			"hook WSRoundWin " .. RED,
+			"hook TeamplayRoundWin " .. RED,
 			"win_song " .. RED,
 			"output OnWonByTeam1"
 		}, "the win")
@@ -222,7 +222,7 @@ T.test ("a mini-round win keeps the map, clears the last stage's gore and scores
 		{
 			"publish_win " .. BLUE,
 			"state TEAM_WIN",
-			"hook WSRoundWin " .. BLUE,
+			"hook TeamplayRoundWin " .. BLUE,
 			"win_song " .. BLUE,
 			"output OnWonByTeam2"
 		}, "the win")
@@ -311,7 +311,7 @@ T.test ("sudden death's timer out is a tie: both teams take the point, and the n
 			"publish_win " .. NOBODY,
 			"restore_timers",
 			"state TEAM_WIN",
-			"hook WSRoundWin " .. NOBODY,
+			"hook TeamplayRoundWin " .. NOBODY,
 			"win_song " .. NOBODY
 		}, "the timer runs out")
 	round:Think (T0 + 40, World ())
@@ -639,7 +639,7 @@ T.test ("with SetStalemateOnTimelimit the time limit ends the round: the leader 
 			"respawn_team " .. BLUE,
 			"publish_win " .. BLUE,
 			"state TEAM_WIN",
-			"hook WSRoundWin " .. BLUE,
+			"hook TeamplayRoundWin " .. BLUE,
 			"win_song " .. BLUE,
 			"output OnWonByTeam2"
 		}, "BLU leads; the time limit win adds no score")
@@ -1548,7 +1548,7 @@ T.test ("an A/D round: setup, time added by a capture, overtime while capping, t
 			"score " .. RED .. " 1",
 			"publish_win " .. RED,
 			"state TEAM_WIN",
-			"hook WSRoundWin " .. RED,
+			"hook TeamplayRoundWin " .. RED,
 			"win_song " .. RED,
 			"output OnWonByTeam1"
 		}, "RED defended")
