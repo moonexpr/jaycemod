@@ -1,9 +1,9 @@
 local T = dofile ("tests/harness.lua")
 local Fake = dofile ("tests/fake_actor.lua")
-local Hazards = T.require ("features.hazards.model")
-local Pumpkin = T.require ("features.hazards.pumpkin_bomb")
-local GenericBomb = T.require ("features.hazards.generic_bomb")
-local Zapper = T.require ("features.hazards.zapper")
+local Hazards = T.require ("games.gameplay.hazards")
+local Pumpkin = T.require ("games.gameplay.hazards.pumpkin_bomb")
+local GenericBomb = T.require ("games.gameplay.hazards.generic_bomb")
+local Zapper = T.require ("games.gameplay.hazards.zapper")
 local Combat = gameplay.combat
 local Teams = gameplay.teams
 local Holiday = T.require ("features.holiday.model")
@@ -489,9 +489,10 @@ end)
 local ENTITIES = "addons/sandcastle/gamemodes/wetsands/entities/entities/"
 local BINDINGS =
 {
-	"tf_pumpkin_bomb.lua",
-	"tf_generic_bomb.lua",
-	"halloween_zapper.lua",
+	"base_hazard_bomb/init.lua",
+	"tf_pumpkin_bomb/init.lua",
+	"tf_generic_bomb/init.lua",
+	"halloween_zapper/init.lua",
 	"tf_halloween_gift_spawn_location.lua",
 	"tf_halloween_gift_pickup.lua"
 }
