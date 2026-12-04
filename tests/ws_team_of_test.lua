@@ -1,6 +1,6 @@
 -- sh_core.lua's WS.TeamOf: the playable team an entity fights for, else UNASSIGNED. A player's
--- is its own; any other entity's is the one the gamemode set on it (WS.SetTeamMember's
--- ws_team), which a soldier also answers as its Team. A NextBot that is no soldier (a path
+-- is its own; any other entity's is its Team (a soldier's), else the one it belongs to
+-- (team_manager.OwnerOf, here as a client reads it). A NextBot that is no soldier (a path
 -- follower sent along a lane, a bot player's navigator) has no Team of its own, and is answered
 -- all the same: NextSoldier's sight asks every body it keeps.
 local T = dofile ("tests/harness.lua")
@@ -37,7 +37,7 @@ T.test ("a player's team is its own", function ()
 end)
 
 T.test ("a NextBot with no Team of its own fights for the team set on it", function ()
-	local follower = Entity ({ nw = { ws_team = WS.TEAM_BLUE } })
+	local follower = Entity ({ nw = { [team_manager.OWNER_NW] = WS.TEAM_BLUE } })
 	T.eq (WS.TeamOf (follower), WS.TEAM_BLUE, "BLU")
 end)
 

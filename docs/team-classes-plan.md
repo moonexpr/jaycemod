@@ -1,0 +1,229 @@
+# Team classes and team-owned entities: plan
+
+Status: proposed, for the operator's review. Nothing below is built.
+
+The goal, in the operator's words: move the team rules into Sandcastle so the
+two copies become one, "as well as an extension to support team-owned entities.
+Set up three classes for now: HL2, cstrike, and black mesa." The classes go in
+Wetsands.
+
+Paths are under `addons/sandcastle/gamemodes/` unless they start with `tests/`
+or `docs/`. `S/` is `sandcastle/gamemode/`, `W/` is `wetsands/gamemode/`, `WE/`
+is `wetsands/entities/entities/`.
+
+## 0. Decisions taken
+
+| Question | Answer |
+|---|---|
+| What a class is | A team class: a game's two sides, registered with a manager as gamerules are with `game_manager` |
+| Where the classes live | Wetsands; the mechanism lives in Sandcastle |
+| Ownership | One ownership API in Sandcastle, replacing Wetsands' four; each class names the entity classes its sides own |
+| Team numbers | The gamemode keeps RED (2) and BLU (3); a class assigns its sides to them |
+| How a map picks its class | The gamerules decide: a game names its team class among its rules |
+
+What the history says: `docs/foundation-simplification-plan.md` and
+`docs/research/foundation-admission-rule.md` (Amendment 2) already planned to
+"split team identity from TF2's team numbers when a CS:S mode becomes a real
+consumer". This is that split: team identity (the classes, ownership) goes to
+Sandcastle, and TF2's team rules stay in Wetsands' `gameplay.teams`.
+`docs/entity-ownership-plan.md` is a different subject (entities owning their
+own state); "team-owned" is used here to keep the two apart.
+
+## 1. What is duplicated today
+
+| Rule | Wetsands (`W/includes/gameplay/teams.lua`) | Sandcastle |
+|---|---|---|
+| Auto-assign (GetAutoTeam) | `AutoTeam(red, blue)` | `logic_sc_teamrules`' `AutoTeam` |
+| Unbalance limit | `WouldUnbalance(counts, ...)` | `logic_sc_teamrules:WouldUnbalance`, on `team.NumPlayers` |
+| Scramble | `Scramble(players, first)`: best first, alternating | `logic_sc_teamrules:Scramble`: best first, to the lighter team, a tie at random (the same deal with a random first) |
+| Friendly fire | `FriendlySpared` | `logic_sc_teamrules:PlayerShouldTakeDamage` |
+| The menu as data | `TeamMenu` | `S/hud/cl_team_menu.lua`'s `Build` |
+| Balancing | `Unbalanced`, `SwitchesRequired`, `BalanceScore`, `PickBalanceSwitches` | not ported |
+
+Not duplicated, and staying in Wetsands because they are TF2's and read
+Wetsands' round states: `ParseJoinTeam`, `ResolveJoin`, `Humiliated`,
+`BonusCrits`, `LastStandCrits`, `FilterPasses`, `VisualizerBlocks`,
+`VisualizerVisible`, `RegenerateAllowed`, `HearsBroadcast`, `TeamMenuAllowed`,
+`TeamPlay`, `MayPickTeam`, `TeamMenuReaction`.
+
+## 2. Design
+
+### 2.1 Entities and who depends on whom
+
+    Wetsands team_class/*.lua ──registers──> team_manager <──reads── game_manager (rules: team_class)
+    Wetsands gamerules/game_{hl2,cstrike,blackmesa}.lua ──names──> a team class
+    Wetsands gameplay.teams (TF2 rules) ──re-exports──> team_manager's rules
+    wartactics, gameplay.rounds, friendly_id ──read──> gameplay.teams (unchanged)
+    Sandcastle logic_sc_teamrules, cl_team_menu ──read──> team_manager
+    Wetsands sv_teams, cl_teams, every WS.TeamNumber caller ──read──> team_manager
+
+Nothing in Sandcastle reaches Wetsands (`tests/ws_sandcastle_stands_alone_test.lua`).
+wartactics keeps reading the games tier, never a gamemode library.
+
+### 2.2 `S/includes/modules/team_manager.lua` (new)
+
+A global library, `module ("team_manager")`, included from `S/shared.lua`
+beside `game_manager`: GMod's `team` library taken further, as `net2` is the
+net library's. Three parts:
+
+**Rules** (pure, moved from `gameplay.teams`; tests move with them):
+`RED`, `BLUE`, `UNASSIGNED`, `FIRST_GAME_TEAM`; `EnemyOf`, `AutoTeam`,
+`WouldUnbalance`, `Unbalanced`, `SwitchesRequired`, `BalanceScore`,
+`PickBalanceSwitches`, `ScrambleDue`, `Scramble`, `FriendlySpared`, `TeamMenu`.
+Two changes on the way:
+
+- `PickBalanceSwitches` sorts with a stable index tie-break in place of
+  foundation's `list.select.TopK` (Sandcastle has no foundation). Same order:
+  TopK breaks a tie toward the earlier item.
+- `TeamMenu`'s cancel is offered when the player's team is one of the menu's
+  choices, in place of "not UNASSIGNED". That means the same thing for Wetsands
+  (0, RED, BLU, 1) and makes it right for Sandcastle, whose unassigned players
+  are GMod's 1001 and spectators GMod's 1002.
+
+**Team classes** (registry, as `game_manager`'s):
+`RegisterClass(name, class)` refuses a class whose sides are not exactly RED
+and BLUE, or one naming an entity class on both sides; `GetClass(name)`;
+`Current()` → the class named by `game_manager.GetCurrentScenario():GetRules ().team_class`,
+or nil (no class: nothing is owned by its class). A class:
+
+    {
+        [team_manager.RED]  = { label = "Rebels",  spawns = { ... }, owns = { "npc_citizen", ... } },
+        [team_manager.BLUE] = { label = "Combine", spawns = { ... }, owns = { "npc_combine_s", ... } }
+    }
+
+**Ownership** (the extension):
+
+| Function | Realm | Does |
+|---|---|---|
+| `SetOwner(ent, team)` | server | Records the team (nil lets go), networks it (`NW2Int`), remembers the last, runs hook `TeamOwnerChanged(ent, team, old)` |
+| `OwnerOf(ent)` | shared | A player's `Team()`; else the entity's own `GetTeamNumber()` when it defines one (TF2's name for it); else the recorded owner; else `UNASSIGNED` |
+| `LastOwnerOf(ent)` | server | The team it last fought for (a soldier let go as it dies, before its killer is credited) |
+| `Owned(team)` | server | The living entities a team owns, players aside |
+| `Claim(ent)` | server | Gives the entity to the side of the current class that owns its entity class |
+
+`OnEntityCreated` claims on the next tick (a class's keyvalues have arrived by
+then), and `InitPostEntity` and `PostCleanupMap` claim every entity, so the map's
+own NPCs are claimed once the gamerules have enabled their games. An entity
+already given a team by `SetOwner` is never re-claimed.
+
+### 2.3 What converges on it
+
+| Today (Wetsands) | After |
+|---|---|
+| `WS.SetTeamMember(ent, team)` | `team_manager.SetOwner`; the faction join and the economy account move to a `TeamOwnerChanged` hook |
+| `WS.TeamNumber`, `WS.LastTeamNumber` | `team_manager.OwnerOf`, `LastOwnerOf` |
+| `WS.TeamMembers(team)` | `team_manager.Owned(team)` |
+| `ent:GetNW2Int ("ws_team", ...)` (8 readers) | `team_manager.OwnerOf(ent)` |
+| `base_obj`'s `GetObjTeam`, a piece's `GetTeamNum` | Each also answers `GetTeamNumber()`; the NetworkVars stay, since the editors and Hammer set them |
+| `WS.TeamOf` | Stays, Wetsands' filter of `OwnerOf` down to the playing teams |
+
+About 170 call sites across 60 files, renamed mechanically, one commit per row.
+
+### 2.4 The three classes (Wetsands)
+
+`W/team_class/{hl2,cstrike,blackmesa}.lua`, each included by hand from
+`W/shared.lua` (as `player_class/` files are), each ending in
+`team_manager.RegisterClass`. Sides follow Sandcastle's spawn mapping today
+(rebels and terrorists on RED):
+
+| Class | RED | BLU | Spawns | Owns |
+|---|---|---|---|---|
+| `hl2` | Rebels | Combine | `info_player_rebel` / `info_player_combine` | RED: `npc_citizen`, `npc_alyx`, `npc_barney`, `npc_eli`, `npc_kleiner`, `npc_magnusson`, `npc_monk`, `npc_mossman`, `npc_vortigaunt`, `npc_dog`, `npc_fisherman`. BLU: `npc_combine_s`, `npc_metropolice`, `npc_hunter`, `npc_strider`, `npc_helicopter`, `npc_combinegunship`, `npc_combinedropship`, `npc_manhack`, `npc_cscanner`, `npc_clawscanner`, `npc_rollermine`, `npc_stalker`, `npc_turret_floor`, `npc_turret_ceiling`, `npc_turret_ground`, `npc_combine_camera`, `npc_sniper`, `npc_breen` |
+| `cstrike` | Terrorists | Counter-Terrorists | `info_player_terrorist` / `info_player_counterterrorist` | none: CS:S has no NPCs, and Wetsands' own bomb and hostage entities set their team themselves |
+| `blackmesa` | HECU | Black Mesa staff | `info_player_marine` / `info_player_scientist` | RED: `npc_human_grunt`, `npc_human_commander`, `npc_human_medic`, `npc_human_grenadier`. BLU: `npc_human_scientist`, `npc_human_scientist_female`, `npc_human_security` |
+
+Black Mesa's spawn and NPC class names are from the Valve Developer Community's
+list of Black Mesa entities; `npc_human_grenadier` and
+`npc_human_scientist_female` are still to verify there before they go in.
+`npc_human_assassin` (Black Ops) is left out: it is hostile to both sides.
+
+### 2.5 The gamerules that name them (Wetsands)
+
+`W/gamerules/game_{hl2,cstrike,blackmesa}.lua`, included by hand in
+`W/shared.lua`: `PRIORITY = -1` (never deciding a round, as `game_teamplay`),
+`Applies` when the map has either of the class's spawn entities, and
+`GetRules` returning `{ team_class = "<name>" }`. A TF2 map plays none of them,
+so it has no class and owns nothing by class: its entities answer
+`GetTeamNumber` as they do today.
+
+## 3. Phases (each a commit, tests first)
+
+1. **Rules down.** `tests/team_manager_test.lua` takes the moved rules' cases
+   from `tests/players_teams_test.lua` and `tests/players_teams_menu_test.lua`
+   (plus the stable tie-break and the cancel cases); `team_manager.lua` passes
+   them; the harness loads it beside `game_manager`; `gameplay.teams`
+   re-exports what it moved; `logic_sc_teamrules` and `cl_team_menu` call it.
+2. **Ownership.** Tests on fake entities for `SetOwner`, `OwnerOf`'s order,
+   `LastOwnerOf`, `Owned`, the hook; then the §2.3 renames, one row at a time.
+3. **Classes.** Tests for `RegisterClass`' refusals and `Current`; the three
+   classes; the gamerules that name them; `Claim` on creation and on cleanup.
+4. **Check on the live server** on an HL2 map: an `npc_combine_s` spawned is
+   BLU's (`team_manager.OwnerOf`), and a TF2 map's soldiers are unchanged.
+
+Groups to check: `games`, `ws`, `rounds`, `features`, `war`, `tooling`.
+
+## 4. Open, and risks
+
+- **Black Mesa's entities don't exist in GMod.** GMod ships HL2DM's and CS:S's
+  spawn entities but not Black Mesa's, so a Black Mesa map's
+  `info_player_marine` is dropped as the map loads, and `game_blackmesa`
+  could never apply. Wetsands needs point entities of those two names
+  (`WE/info_player_marine.lua`, `WE/info_player_scientist.lua`), to verify on
+  the server first. Black Mesa's NPCs exist only where an addon defines them
+  under those class names.
+- **Ownership isn't hostility.** An HL2 NPC owned by BLU still takes its
+  dispositions from the engine's class relationships, not from its team, so
+  a Combine soldier owned by BLU won't fire on RED players for that reason.
+  Driving dispositions from ownership is a follow-up.
+- **HL2 can flip a turret or a rollermine** (Alyx hacks them); the class gives
+  them to the Combine at creation, and a hack would need a `SetOwner`.
+- **Left as they are:** Sandcastle still has no automatic balancing; the two
+  menus' drawing code stays duplicated; unassigned and spectator keep two
+  numbers each (0/1001 and 1/1002).
+
+## 5. As built
+
+All three phases are in. The operator stopped new tests after phase 1
+("no test for now"), so phases 2 and 3 have none of their own. Only
+`ws_team_of_test` changed, because it set the old `ws_team` key directly.
+
+Where the build departs from §2:
+
+- **The `WS.*` ownership names are kept as aliases.** `WS.SetTeamMember`,
+  `TeamNumber`, `LastTeamNumber` and `TeamMembers` are now
+  `team_manager.SetOwner`, `OwnerOf`, `LastOwnerOf` and `Owned`;
+  `WS.MembersInside` reads `AllOwned`. This keeps one store without
+  rewriting about 90 call sites with no tests over them. Renaming the
+  callers is mechanical follow-up work.
+- **`ws_team` is still written.** NextSoldier's `base_nextsoldier` answers
+  its `Team()` from it, and it runs on any gamemode, so it cannot read
+  `team_manager`. Wetsands' `TeamOwnerChanged` hook mirrors the owner into
+  it. Retiring the key means NextSoldier reading a team through its host
+  port.
+- **Buildings answer `GetTeamNumber`** (`base_obj`, from `ObjTeam`). Gameplay
+  pieces do not. Their `GetTeamNum` was never read as their team, and
+  making it one would change who passes their filters.
+- **`WS.TeamOf` and `cl_conditions` now see a building's team.** Before,
+  they answered UNASSIGNED, because nothing set `ws_team` on a building.
+  Team Tint is held to NPCs and NextBots, as its header says.
+- **`logic_sc_teamrules`** reads `OwnerOf`, and falls back to the map's
+  `TeamNum` keyvalue for an entity nobody set on a team.
+- **Gamerules** are one base, `game_team_class` (PRIORITY -1, enabled at
+  `InitPostEntity` when the map has either side's spawns), and a one-line
+  file per class.
+- **Side spawns** (`sv_teams_spawn.lua`) come from the current class, and
+  from CS:S's `SIDE_CLASSES` when no class is current.
+- **Models.** `GM:PlayerSetModel` keeps the player's `cl_playermodel` when
+  their side offers it. Otherwise it picks one of the side's models by
+  `UserID`. `GM:PlayerSetHandsModel` uses the side's hands. HL2 and CS:S use
+  GMod's own models. Black Mesa uses BMCE (2949422677, with 2949416975)
+  and HECU - Remastered (1855801445), added to `.workbench/gmod.toml`.
+
+Unverified:
+
+- No live-server run.
+- Black Mesa staff use the refugee hands, because no BMCE hands model was
+  confirmed.
+- Nothing yet renames RED/BLU in `team.SetUp` or the team menu to a class's
+  side names. The labels are on the class (`SideOf(team).name`) but no one
+  reads them.

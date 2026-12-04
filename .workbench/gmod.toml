@@ -30,6 +30,10 @@ bmesa_weapons = "3490724227"
 bmesa_npc_weapons = "3497164530"
 custom_loadout = "2675972006"
 sound_browser = "2718685926"
+# the blackmesa team class's player models (team_class/blackmesa.lua); HL2's and CS:S's are GMod's own
+bmce_playermodels = "2949422677"  # BMCE: Playermodels [Enhanced and Expanded]: Black Mesa's staff and its HECU marines
+bmce_shared = "2949416975"        # BMCE Shared Content, which the playermodels require
+hecu_remastered = "1855801445"    # HECU - Remastered (P.M. and NPCs); its NPCs carry HL2's weapons, so not its required 253749547
 
 [downloads]  # needed whether or not the operator subscribes: steamcmd's downloads
 hostage_civilian = "3172805326"  # TF2 Classified Civilian/VIP, its npc_civilian models
