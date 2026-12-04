@@ -45,7 +45,7 @@ local function FakeEngine ()
 end
 
 -- The module loaded afresh over engine (nil: no binary), its GMod in world: the map, its files
--- (path -> data), what was read, the time.
+-- (path -> data), what was read, the time, the physics environment's gravity.
 local function LoadFlight (engine, world)
 	world.read = {}
 	local loaded
@@ -60,6 +60,7 @@ local function LoadFlight (engine, world)
 			SOLID_BBOX           = 2,
 			FSOLID_NOT_STANDABLE = 16,
 			game                 = { GetMap = function () return world.map end },
+			physenv              = { GetGravity = function () return Vec (0, 0, -world.gravity) end },
 			nodegraph            = { Decode = function (data) return { decoded = data } end },
 			file                 =
 			{
@@ -76,7 +77,7 @@ local function LoadFlight (engine, world)
 end
 
 local function World ()
-	return { map = "gm_test", files = { ["maps/graphs/gm_test.ain"] = "ain" }, now = 12 }
+	return { map = "gm_test", files = { ["maps/graphs/gm_test.ain"] = "ain" }, now = 12, gravity = 450 }
 end
 
 -- A bot as its locomotion is made over it: what it was set to, its physics object (nil: none);
@@ -155,6 +156,16 @@ T.test ("made, it hands the binary its measures, where it is and the time, and i
 	T.eq (loco.operator,    bot)
 	T.eq (config.force, nil, "no motor given: the base flyer's")
 	T.eq (config.turn, nil)
+end)
+
+T.test ("it hands the binary the physics environment's gravity, downward, as it is when made", function ()
+	local engine, world, bot = FakeEngine (), World (), FakeBot ()
+	local Flight = LoadFlight (engine, world)
+	Flight.New (bot, Config ())
+	world.gravity = 800
+	Flight.New (bot, Config ())
+	T.eq (engine.adopted [1].config.gravity, 450, "what its braking reckons its push against")
+	T.eq (engine.adopted [2].config.gravity, 800, "a life made after it changed")
 end)
 
 T.test ("its motor's limits, when given, are handed the binary", function ()
