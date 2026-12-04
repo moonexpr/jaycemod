@@ -18,7 +18,8 @@ local KEYVALUES =
 	startdisabled = ParseFlag
 }
 
-local OUTPUTS = { ondropped = true, onexpired = true }
+-- Its outputs by their lower-case names, each to the name it is fired by.
+local OUTPUTS = { ondropped = "OnDropped", onexpired = "OnExpired" }
 
 function ENT:KeyValue (key, value)
 	key = string.lower (key)
@@ -27,7 +28,7 @@ function ENT:KeyValue (key, value)
 	if KEYVALUES [key] then
 		self.keyvalues [key] = KEYVALUES [key] (value)
 	elseif OUTPUTS [key] then
-		self:StoreOutput (key, value)
+		self:StoreOutput (OUTPUTS [key], value)
 	end
 end
 
@@ -50,7 +51,7 @@ local INPUTS =
 function ENT:AcceptInput (name, activator, caller, value)
 	local input = INPUTS [string.lower (name)]
 	if not input then return false end
-	input (self, value)
+	input (self, value, activator, caller)
 	return true
 end
 ```
@@ -67,10 +68,11 @@ end
 - **Parsed values live in `self.keyvalues`.** It is created in both `KeyValue` and `Initialize`,
   because GMod sets a map's keyvalues before `Initialize` runs, and an entity made by
   `ents.Create` may get none at all.
-- **Outputs are a set, `OUTPUTS`, of lower-case names** stored with `StoreOutput` and fired
-  with `TriggerOutput` under their Hammer names.
-- **Each input is a method, `ENT:InputX`**, as in Source's `CBaseEntity::InputX`, taking the
-  input's `value` (and `activator`, `caller` if it needs them). It can be called and tested
+- **Outputs go through `OUTPUTS`**, each lower-case name mapped to the name it is fired by
+  (`ondropped = "OnDropped"`), and are stored under that name. GMod's `StoreOutput` and
+  `TriggerOutput` match names exactly, so an output stored under the lower-case name never fires.
+- **Each input is a method, `ENT:InputX`**, as in Source's `CBaseEntity::InputX`, taking
+  `(value, activator, caller)`, as many of them as it needs. It can be called and tested
   directly, apart from the I/O system.
 - **`INPUTS` comes after the methods it names**, since it reads `ENT.InputX` as the file loads,
   and maps each lower-case input name to its method. `AcceptInput` lower-cases the name, calls

@@ -55,7 +55,11 @@ local function World ()
 		function ent:NextThink () end
 		function ent:SetNotSolid () end
 		function ent:TriggerOutput (output, activator, data) world.fired [#world.fired + 1] = { output, data } end
-		function ent:StoreOutput () end
+		-- GMod's base_entity keeps an output under the name it is stored by, and fires it by name
+		function ent:StoreOutput (name)
+			self.stored = self.stored or {}
+			self.stored [name] = true
+		end
 		return ent
 	end
 	return world
@@ -131,6 +135,15 @@ T.test ("a bot's team is the host's to say, asked as a method of the host", func
 	nextbot2.host.current = saved
 	T.eq (ok,                                  true, tostring (told))
 	T.eq (ok and told.closed [1] or "unbound", true, "the host's team, not the bot's own")
+end)
+
+T.test ("a map's outputs are kept under the names they fire by, however the map spells them", function ()
+	local world = World ()
+	local placed = world.New ()
+	placed:KeyValue ("ondropped", "relay,Trigger,,0,-1")
+	placed:KeyValue ("OnExpired", "relay,Trigger,,0,-1")
+	T.eq (placed.stored and placed.stored.OnDropped, true, "OnDropped")
+	T.eq (placed.stored and placed.stored.OnExpired, true, "OnExpired")
 end)
 
 T.test ("a drop fires OnDropped and an expiry OnExpired, each with the annotation's name", function ()
