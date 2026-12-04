@@ -153,6 +153,18 @@ T.test ("made, it hands the binary its measures, where it is and the time, and i
 	T.eq (config.yaw,       90)
 	T.eq (config.now,       12)
 	T.eq (loco.operator,    bot)
+	T.eq (config.force, nil, "no motor given: the base flyer's")
+	T.eq (config.turn, nil)
+end)
+
+T.test ("its motor's limits, when given, are handed the binary", function ()
+	local engine, world, bot = FakeEngine (), World (), FakeBot ()
+	local config = Config ()
+	config.force, config.turn = 500, { calm = 350, inspecting = 500, alarmed = 800 }
+	LoadFlight (engine, world).New (bot, config)
+	local handed = engine.adopted [1].config
+	T.eq (handed.force,        500)
+	T.eq (handed.turn.alarmed, 800)
 end)
 
 T.test ("made, it gives the bot a physics box, woken, that nothing stands on", function ()

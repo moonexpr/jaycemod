@@ -13,7 +13,7 @@ local StateChart = generator.state_chart
 
 for _, name in ipairs ({ "PATROL_REACH", "PATROL_REST", "FOLLOW_DISTANCE", "FOLLOW_LOSE", "PHOTO_NEAR", "PHOTO_FAR",
 	"PHOTO_MIN_DELAY", "PHOTO_MAX_DELAY", "INSPECT_LENGTH", "INSPECT_DELAY", "ATTACK_DISTANCE", "ATTACK_RANGE",
-	"ATTACK_MIN_DELAY", "ATTACK_MAX_DELAY", "EVACUATE_HEALTH", "HURT_WINDOW", "EVACUATE_DISTANCE", "EVACUATE_SECONDS" }) do
+	"ATTACK_MIN_DELAY", "ATTACK_MAX_DELAY", "ATTACK_HEIGHT", "FOLLOW_HEIGHT", "EVACUATE_HEALTH", "HURT_WINDOW", "EVACUATE_DISTANCE", "EVACUATE_SECONDS" }) do
 		T.defined (Scanner [name], name)
 	end
 
@@ -29,6 +29,8 @@ T.test ("its distances and times are HL2's", function ()
 	T.eq (Scanner.FOLLOW_LOSE,      1500, "SCANNER_CIT_INSPECT_FLY_DIST")
 	T.eq (Scanner.ATTACK_DISTANCE,  225,  "between SCANNER_ATTACK_NEAR_DIST and _FAR_DIST")
 	T.eq (Scanner.ATTACK_RANGE,     350,  "SCANNER_ATTACK_RANGE")
+	T.eq (Scanner.ATTACK_HEIGHT,    150,  "MoveToAttack's height over its enemy: SCANNER_ATTACK_NEAR_DIST")
+	T.eq (Scanner.FOLLOW_HEIGHT,    32,   "MoveToPhotograph's height over whom it inspects")
 	T.eq (Scanner.ATTACK_MIN_DELAY, 8,    "SCANNER_ATTACK_MIN_DELAY")
 	T.eq (Scanner.ATTACK_MAX_DELAY, 12,   "SCANNER_ATTACK_MAX_DELAY")
 	T.eq (Scanner.EVACUATE_HEALTH,  0.75, "3 * sk_scanner_health / 4")
@@ -117,6 +119,27 @@ T.test ("alone, it patrols its spots, resting at each", function ()
 	me:Tick (Scanner.PATROL_REST)
 	me:Tick ()
 	T.eq (me.flown.y, 500, "rested: the next spot")
+end)
+
+-- HL2's IdealGoalForMovement: back from them across the ground, its height over theirs its own
+-- (the flyer lifts it off the floor), whatever height it flies at now.
+T.test ("it holds its attack over its enemy and its inspection over whom it inspects, as HL2's", function ()
+	for _, z in ipairs ({ 0, 300 }) do
+		local me = Running ()
+		me.pos = { x = 0, y = 0, z = z }
+		me:Tick ()
+		me.target, me.targetPos = "citizen", { x = 1000, y = 0, z = 64 }
+		me:Tick ()
+		me:Tick ()
+		T.near (Geometry.Distance2D (me.flown, me.targetPos), Scanner.FOLLOW_DISTANCE, 0.01, "inspecting, back")
+		T.eq (me.flown.y, 0,                          "toward them")
+		T.eq (me.flown.z, 64 + Scanner.FOLLOW_HEIGHT, "inspecting, over their eyes, from " .. z)
+		me.enemy, me.enemyPos = "player", { x = 0, y = 600, z = -40 }
+		me:Tick ()
+		me:Tick ()
+		T.near (Geometry.Distance2D (me.flown, me.enemyPos), Scanner.ATTACK_DISTANCE, 0.01, "attacking, back")
+		T.eq (me.flown.z, -40 + Scanner.ATTACK_HEIGHT, "attacking, over its feet, from " .. z)
+	end
 end)
 
 -- Into its photograph range: 2D, strictly between PHOTO_NEAR and PHOTO_FAR.
@@ -315,6 +338,37 @@ local function FakeFlight ()
 	return flight
 end
 
+-- GMod's HL2 classes (CLASS_*), as its enumerations number them.
+local CLASSES =
+{
+	CLASS_NONE              = 0,
+	CLASS_PLAYER            = 1,
+	CLASS_PLAYER_ALLY       = 2,
+	CLASS_PLAYER_ALLY_VITAL = 3,
+	CLASS_ANTLION           = 4,
+	CLASS_BARNACLE          = 5,
+	CLASS_BULLSEYE          = 6,
+	CLASS_CITIZEN_PASSIVE   = 7,
+	CLASS_CITIZEN_REBEL     = 8,
+	CLASS_COMBINE           = 9,
+	CLASS_COMBINE_GUNSHIP   = 10,
+	CLASS_CONSCRIPT         = 11,
+	CLASS_HEADCRAB          = 12,
+	CLASS_MANHACK           = 13,
+	CLASS_METROPOLICE       = 14,
+	CLASS_MILITARY          = 15,
+	CLASS_SCANNER           = 16,
+	CLASS_STALKER           = 17,
+	CLASS_VORTIGAUNT        = 18,
+	CLASS_ZOMBIE            = 19,
+	CLASS_PROTOSNIPER       = 20,
+	CLASS_MISSILE           = 21,
+	CLASS_FLARE             = 22,
+	CLASS_EARTH_FAUNA       = 23,
+	CLASS_HACKED_ROLLERMINE = 24,
+	CLASS_COMBINE_HUNTER    = 25
+}
+
 -- Its server files run as the server runs them, in env: init.lua and the shared.lua it includes
 -- (behavior.lua is the one the test loaded); ENT, and the flyer it asked.
 local function LoadScanner (flight)
@@ -329,8 +383,19 @@ local function LoadScanner (flight)
 			CLIENT             = false,
 			SERVER             = true,
 			HULL_TINY_CENTERED = HULL_TINY_CENTERED,
-			nextbot2           = setmetatable ({ locomotion = { flight = flight or FakeFlight () } }, { __index = nextbot2 })
+			nextbot2           = setmetatable ({ locomotion = { flight = flight or FakeFlight () } }, { __index = nextbot2 }),
+			BaseClass          = { VisionPace = function (self, now) self.paced = now end },
+			D_HT               = 1,
+			D_NU               = 4,
+			D_LI               = 3,
+			ignorePlayers      = false
 		}, { __index = _G })
+	-- HL2's classes as GMod numbers them
+	for name, class in pairs (CLASSES) do env [name] = class end
+	env.GetConVar = function (name)
+		assert (name == "ai_ignoreplayers", name)
+		return { GetBool = function () return env.ignorePlayers end }
+	end
 	function env.include (path)
 		if path == "behavior.lua" then return Scanner end
 		return setfenv (assert (loadfile (T.File (SCANNER .. path))), env) ()
@@ -385,7 +450,11 @@ T.test ("its locomotion is NextBot2's flyer, by HL2's scanner's measures", funct
 	T.eq (config.hover, 72,  "SCANNER_NOSPOTLIGHT_FLY_HEIGHT")
 	T.eq (config.mins, ENT.HULL_MINS)
 	T.eq (config.maxs, ENT.HULL_MAXS)
-	T.eq (config.hull, HULL_TINY_CENTERED, "the air node links a tiny centred hull flies")
+	T.eq (config.hull,                             HULL_TINY_CENTERED, "the air node links a tiny centred hull flies")
+	T.eq (config.force,                            500,                "CNPC_BaseScanner::ClampMotorForces")
+	T.eq (config.turn ~= nil and config.turn.calm, 350,                "GetHeadTurnRate")
+	T.eq (config.turn.inspecting,                  500,                "CNPC_CScanner's, with someone to inspect")
+	T.eq (config.turn.alarmed,                     800,                "with an enemy")
 	T.eq (type (config.random), "function")
 end)
 
@@ -408,6 +477,122 @@ T.test ("a flyer refused refuses the spawn, saying why", function ()
 	local ok, why = pcall (LoadScanner (flight).Components.locomotion.make, FakeBot ())
 	T.eq (ok, false)
 	T.eq (tostring (why):find ("CLuaLocomotion is not in server.dll", 1, true) ~= nil, true, tostring (why))
+end)
+
+-- A player, or an NPC of an HL2 class.
+local function Person (class)
+	local person = { class = class }
+	function person:IsPlayer () return self.class == nil end
+	function person:IsNPC () return self.class ~= nil end
+	function person:Classify () return self.class end
+	return person
+end
+
+-- A scanner over a fake vision that keeps the relations it was given, in a world of players and
+-- NPCs.
+local function Relating (players, npcs)
+	local ENT, env = LoadScanner ()
+	env.player = { Iterator = function () return ipairs (players) end }
+	env.ents = { FindByClass = function (pattern) assert (pattern == "npc_*", pattern) return npcs end }
+	local bot = setmetatable ({ relations = {} }, { __index = ENT })
+	bot.vision = {}
+	function bot.vision.SetRelation (_, other, disposition, priority) bot.relations [other] = { disposition, priority } end
+	return bot, env
+end
+
+-- CLuaNextBotVision never calls into Lua: whom it hates is its relations', which the scanner
+-- sets as HL2's classes say. Its Disposition is its base's, the vision's answer.
+T.test ("whom it fights is its vision's: it leaves Disposition to it", function ()
+	local ENT = LoadScanner ()
+	T.eq (rawget (ENT, "Disposition"), nil)
+end)
+
+-- hl2_gamerules.cpp's InitDefaultAIRelationships, CLASS_SCANNER's row. A citizen in GMod is
+-- CLASS_PLAYER_ALLY (CNPC_Citizen::Classify; CLASS_CITIZEN_PASSIVE only under the map's
+-- citizens_passive or gordon_precriminal), so hated.
+T.test ("its vision regards each as HL2's scanner does, by class", function ()
+	local C = CLASSES
+	local hated = { C.CLASS_PLAYER_ALLY, C.CLASS_PLAYER_ALLY_VITAL, C.CLASS_CITIZEN_REBEL, C.CLASS_ANTLION,
+		C.CLASS_CONSCRIPT, C.CLASS_VORTIGAUNT, C.CLASS_HACKED_ROLLERMINE }
+	local liked = { C.CLASS_COMBINE, C.CLASS_COMBINE_GUNSHIP, C.CLASS_COMBINE_HUNTER, C.CLASS_MANHACK,
+		C.CLASS_METROPOLICE, C.CLASS_MILITARY, C.CLASS_SCANNER, C.CLASS_STALKER, C.CLASS_PROTOSNIPER }
+	local neutral = { C.CLASS_NONE, C.CLASS_CITIZEN_PASSIVE, C.CLASS_ZOMBIE, C.CLASS_HEADCRAB, C.CLASS_BARNACLE }
+	local npcs, expect = {}, {}
+	local ply = Person ()
+	local bot, env = Relating ({ ply }, npcs)
+	for _, group in ipairs ({ { hated, env.D_HT }, { liked, env.D_LI }, { neutral, env.D_NU } }) do
+		for _, class in ipairs (group [1]) do
+			local npc = Person (class)
+			npcs [#npcs + 1], expect [npc] = npc, group [2]
+		end
+	end
+	bot:VisionPace (10)
+	T.eq (bot.paced,               10,       "its base's pace kept")
+	T.eq (bot.relations [ply] [1], env.D_HT, "a player")
+	for npc, disposition in pairs (expect) do
+		T.eq (bot.relations [npc] [1], disposition, "class " .. npc.class)
+	end
+end)
+
+T.test ("ai_ignoreplayers turned is taken up within a second", function ()
+	local ply = Person ()
+	local bot, env = Relating ({ ply }, {})
+	bot:VisionPace (10)
+	env.ignorePlayers = true
+	bot:VisionPace (10.5)
+	T.eq (bot.relations [ply] [1], env.D_HT, "not before its interval")
+	bot:VisionPace (11)
+	T.eq (bot.relations [ply] [1], env.D_NU, "neutral once it looks again")
+end)
+
+-- HL2's scanner looks every think (CAI_BaseNPC's GetSenses, 0.1 s), within CAI_Senses' 2048
+-- units, a cone whose half's cosine is its m_flFieldOfView of 0.2 (CNPC_BaseScanner::Spawn), and
+-- fights whom it sees at once. NextBot2's vision, calm, looks once a second and waits a tenth
+-- before it recognizes: one glimpse between two looks, and it never fights at all.
+T.test ("it looks as HL2's scanner does: always at its quickest, its cone, no reaction delay", function ()
+	local ENT = LoadScanner ()
+	T.eq (ENT.Sight.reaction, 0,    "it recognizes whom it sees at once")
+	T.eq (ENT.Sight.range,    2048, "CAI_Senses' look distance")
+	T.eq (math.abs (ENT.Sight.fieldOfView - 2 * math.deg (math.acos (0.2))) < 1e-9, true,
+		"a dot of 0.2 from its facing: " .. tostring (ENT.Sight.fieldOfView))
+	local hurry, violence, adherence = ENT.ScanFactors ({}, 10)
+	T.eq (hurry, 1, "it looks as often as a vision can")
+	T.eq (violence,  0)
+	T.eq (adherence, 1)
+end)
+
+-- MoveToAttack aims from its enemy's last known position, its origin (GetEnemyLKP); an
+-- inspection from whom it inspects' eyes (InspectTargetPosition).
+T.test ("it aims from its enemy's feet and from the eyes of whom it inspects", function ()
+	local ENT = LoadScanner ()
+	local someone = Thing (Vec (1, 2, 3))
+	function someone:EyePos () return Vec (1, 2, 67) end
+	function someone:WorldSpaceCenter () return Vec (1, 2, 36) end
+	local bot = setmetatable ({}, { __index = ENT })
+	function bot:Enemy () return someone end
+	function bot:Target () return someone end
+	T.eq (bot:EnemyPosition ().z,  3,  "its feet")
+	T.eq (bot:TargetPosition ().z, 67, "their eyes")
+end)
+
+-- Its vision keeps only the hostile it sees (CLuaNextBotVision's sight), so whom it inspects,
+-- the neutral, is in its sight by its own eyes (HL2's FVisible).
+T.test ("whom it inspects is in sight by its own eyes, not its vision's", function ()
+	local ENT, env = LoadScanner ()
+	local citizen = Person (CLASSES.CLASS_CITIZEN_PASSIVE)
+	function citizen:Health () return 50 end
+	function citizen:IsFlagSet () return false end
+	function citizen:EyePos () return Vec (100, 0, 0) end
+	local here = Vec (0, 0, 0)
+	function here:DistToSqr (p) return p.x * p.x + p.y * p.y + p.z * p.z end
+	env.ents = { FindInSphere = function () return { citizen } end }
+	env.FL_NOTARGET = 128
+	local bot = setmetatable ({ vision = { Visible = function () return false end } }, { __index = ENT })
+	function bot:WorldSpaceCenter () return here end
+	function bot:Visible (ent) return self.sees == ent end
+	T.eq (bot:FindTarget (), nil, "out of its sight")
+	bot.sees = citizen
+	T.eq (bot:FindTarget (), citizen, "in its sight, though its vision keeps no neutral")
 end)
 
 T.finish ()
