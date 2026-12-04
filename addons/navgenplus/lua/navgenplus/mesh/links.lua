@@ -6,7 +6,7 @@
 -- jumpers (navmesh.LaySprintJump: NextBot2's registry, base_nextbot2's sv_jumps). Candidates
 -- are reckoned at mp_nav_sprint_run, a fast class's run: each bot then makes only those its own
 -- run and jump carry. Swept mp_nav_batch a tick, to keep the tick short, the seams then the
--- jumps; once the map's mesh has loaded and after a generation, since the links live only in
+-- jumps, each reckoned on the mesh as it stands when its sweep starts; once the map's mesh has loaded and after a generation, since the links live only in
 -- memory. A sweep that links anything runs the hook LINKED (NavGenPlusLinked): routes planned
 -- before may lack the ways just linked.
 --   Crossable(a, b[, hullMins, hullMaxs]) -> whether a walker crosses the link from area a into
@@ -109,7 +109,21 @@ function Links.Crossable (a, b, hullMins, hullMaxs)
 	return clear
 end
 
-local function BridgeSprintJumps (byId, areas)
+-- The mesh as it stands: its areas by id, and each { id, lo, hi } for navgenplus.gaps. Read
+-- afresh for each sweep: an area a repair removed just before (Ramps, Smoothing) leaves the mesh
+-- a tick after Bridge, which the sprint jumps, reckoned once the seams are swept, come after.
+local function Snapshot ()
+	local byId, areas = {}, {}
+	for i, area in ipairs (navmesh.GetAllNavAreas ()) do
+		local extent = area:GetExtentInfo ()
+		byId [area:GetID ()] = area
+		areas [i] = { id = area:GetID (), lo = Point (extent.lo), hi = Point (extent.hi) }
+	end
+	return byId, areas
+end
+
+local function BridgeSprintJumps ()
+	local byId, areas = Snapshot ()
 	local gravity = GetConVar ("sv_gravity"):GetFloat ()
 	local limits = { run = Convars.SPRINT_RUN:GetFloat (), height = Walker.Body ().jump, gravity = gravity, drop = Convars.SPRINT_DROP:GetFloat () }
 	local candidates = NavGaps.SprintCandidates (areas,
@@ -144,12 +158,7 @@ function Links.Bridge ()
 	crossableByHull = {}
 	Clearance.Clear ()
 	if not Walker.Usable () then return end
-	local byId, areas = {}, {}
-	for i, area in ipairs (navmesh.GetAllNavAreas ()) do
-		local extent = area:GetExtentInfo ()
-		byId [area:GetID ()] = area
-		areas [i] = { id = area:GetID (), lo = Point (extent.lo), hi = Point (extent.hi) }
-	end
+	local byId, areas = Snapshot ()
 	local candidates = NavGaps.Candidates (areas,
 		function (id, x, y) return byId [id]:GetZ (Vector (x, y, 0)) end,
 		function (from, to) return byId [from]:IsConnected (byId [to]) end)
@@ -169,7 +178,7 @@ function Links.Bridge ()
 			timer.Remove (Links.GAP_TIMER)
 			print (format ("Navigation mesh: linked %d of %d seams between areas", linked, #candidates))
 			if linked > 0 then hook.Run (Links.LINKED) end
-			BridgeSprintJumps (byId, areas)
+			BridgeSprintJumps ()
 		end
 	end)
 end

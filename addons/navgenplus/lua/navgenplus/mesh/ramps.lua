@@ -1,7 +1,7 @@
 -- The stairs the generator broke, by the map's slanted player clips, each made one ramp
 -- (navgenplus.stairs' Slopes and Plan, from the map's brush lumps); the mesh saved when any was,
--- so a map is repaired once. An area removed leaves the mesh a tick later, so the save and then
--- done wait for it.
+-- so a map is repaired once. An area removed leaves the mesh after the frame's timers, so the save
+-- and then done wait Walker.REMOVED_WAIT for the fragments to go.
 --   Repair(done) -> the broken flights made ramps, then done()
 local NavStairs = navgenplus.stairs
 local Host = navgenplus.host
@@ -65,7 +65,7 @@ function Ramps.Repair (done)
 	end
 	print (format ("Navigation mesh: %d of %d clipped stairs repaired", repaired, #slopes))
 	if repaired == 0 then return done () end
-	timer.Simple (0, function ()
+	timer.Simple (Walker.REMOVED_WAIT, function ()
 		navmesh.Save ()
 		done ()
 	end)

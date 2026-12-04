@@ -6,8 +6,8 @@
 -- data/navgenplus/<map>.txt, and a mesh saved since (a new generation, an editor's) is smoothed
 -- again.
 --   Smooth(done[, again]) -> smooths the mesh unless it was for this nav file (again: even so),
---     then done(); saved when anything changed. An area removed leaves the mesh a tick later,
---     so the save and done wait for it
+--     then done(); saved when anything changed. An area removed leaves the mesh after the
+--     frame's timers, so the save and done wait Walker.REMOVED_WAIT for the slivers merged
 --   Smoothed() -> whether this nav file was
 local Corners, Holes, Merge, Notches = navgenplus.corners, navgenplus.holes, navgenplus.merge, navgenplus.notches
 local NavGaps = navgenplus.gaps
@@ -185,7 +185,7 @@ function Smoothing.Smooth (done, again)
 	local merged, absorbed = MergeSlivers ()
 	local said = "Navigation mesh: smoothed: %d corners put back, %d areas grown to the walls, %d laid in holes, %d merged into %d"
 	print (format (said, corners, grown, filled, absorbed + merged, merged))
-	timer.Simple (0, function ()
+	timer.Simple (Walker.REMOVED_WAIT, function ()
 		if corners + grown + filled + merged > 0 then navmesh.Save () end
 		file.CreateDir (MARKER_DIR)
 		file.Write (Marker (), tostring (file.Time (NavFile (), "GAME")))
