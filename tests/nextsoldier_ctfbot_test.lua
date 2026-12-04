@@ -26,6 +26,14 @@ local function Me (fields)
 	return me
 end
 
+-- MvM's bomb carrier (npc_ctfbot): it builds nothing and carries no wrench, so it answers nothing
+-- of a building to tend.
+local function Carrier (fields)
+	local me = Me (fields)
+	me.BuildingToTend, me.WithinWrenchReach, me.SwingAt = nil, nil, nil
+	return me
+end
+
 local function Named (result, kind, name, reason)
 	T.eq (result.type, kind, "the result's kind")
 	if name then T.eq (result.action.name, name, "the action") end
@@ -67,8 +75,18 @@ end)
 
 local SENTRY = { x = 400 }
 
-T.test ("a building of its team to tend buries what it runs under its tending, but for the flag", function ()
-	local interrupt = CTFBot.InitialAction (ENGINE).scenario.interrupts [2]
+T.test ("a carrier that builds nothing is never asked for a building to tend", function ()
+	local interrupts = CTFBot.InitialAction (ENGINE).scenario.interrupts
+	for _, interrupt in ipairs (interrupts) do
+		interrupt.when (Carrier ())
+		interrupt.when (Carrier ({ carrying = true }))
+	end
+	T.eq (#interrupts,                   1,             "its delivery alone")
+	T.eq (interrupts [1].action ().name, "DeliverFlag", "its delivery")
+end)
+
+T.test ("a soldier built to tend: a building of its team buries what it runs under its tending, but for the flag", function ()
+	local interrupt = CTFBot.InitialAction (ENGINE, { tends = true }).scenario.interrupts [2]
 	T.eq (interrupt.when (Me ()),                                   false,           "nothing to tend")
 	T.eq (interrupt.when (Me ({ tend = SENTRY })),                  true,            "a building")
 	T.eq (interrupt.when (Me ({ tend = SENTRY, carrying = true })), false,           "the flag first")

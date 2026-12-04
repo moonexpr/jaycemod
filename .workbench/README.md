@@ -2,7 +2,7 @@
 
 <!-- Written by `dt devtools/index`: edit the tools' first lines, not this file. -->
 
-## Tools (34)
+## Tools (35)
 
 | Tool | What |
 |---|---|
@@ -17,6 +17,7 @@
 | `bin/gamemode_art.py` | Render the gamemode's menu art from its SVG master. |
 | `bin/gmod_plugin.py` | Puts the gmod plugin's tools on sys.path, for this repo's benches and probes |
 | `bin/kill_icons_art.py` | Draw HL2's weapons as TF2 kill icons, in PhotoCraft. |
+| `bin/luals_meta.py` | Write foundation's globals as LuaLS sees them, so the editor knows list.queue and the rest. |
 | `bin/map_census.py` | Census of the entity classes TF2 maps use that Sandcastle does not provide. |
 | `bin/map_view.py` | Render a view of a .vmf to a PNG, through hammer-mcp's render_vmf_view. |
 | `bin/native_linux.py` | Build the repo's binary modules for GMod's Linux server (srcds.py --runtime docker). |
