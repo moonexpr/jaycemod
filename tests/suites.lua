@@ -42,7 +42,7 @@ return
 	{
 		name = "nextsoldier",
 		about = "NextBot2, the NextBot base, and NextSoldier, the soldier on it (their addon): movement, senses, body, behaviours, the response rules it speaks by",
-		tests = { "nextbot2_*", "nextsoldier_*", "air_traversal_*", "addons_nextsoldier", "responserules*", "combine_voice_pack" },
+		tests = { "nextbot2_*", "nextsoldier_*", "addons_nextsoldier", "responserules*", "combine_voice_pack" },
 		sources =
 		{
 			"addons/nextsoldier/", G .. "sh_nextsoldier_host.lua", "tests/fake_soldier.lua", "tests/fake_room.lua", "tests/fake_legs.lua",

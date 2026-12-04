@@ -16,7 +16,6 @@ local RANK =
 	gameplay = 3,
 	nextbot2 = 4,
 	navgenplus = 4,
-	air_traversal = 4,
 	nextsoldier = 5,
 	wartactics = 5,
 	bridge = 6
@@ -239,16 +238,8 @@ local NEXTBOT2 =
 	["extensions/navmesh"]         = "nextbot2",
 	["extensions/path"]            = "nextbot2",
 	["extensions/pursuit"]         = "nextbot2",
-	["locomotion/path_delegate"]   = "nextbot2"
-}
-
--- includes/air_traversal/'s modules: a flyer's maths and routes (HL2's physics flyer, its routes
--- over a map's air nodes), a library of its own in NextSoldier's addon on foundation alone, beside
--- NextBot2, which its flyers (nextbot_cscanner) include.
-local AIR_TRAVERSAL =
-{
-	["flight"]  = "air_traversal",
-	["airways"] = "air_traversal"
+	["locomotion/path_delegate"]   = "nextbot2",
+	["locomotion/flight"]          = "nextbot2"
 }
 
 -- navgenplus/'s modules: NavGen+, the nav mesh's generation improved, its own addon on
@@ -329,7 +320,6 @@ local TREES =
 	{ dir = T.ROOT .. "includes/", prefix = "^games%.", category = GAMES, pending = {} },
 	{ dir = T.File ("nextbot2/"), prefix = "^nextbot2%.", category = NEXTBOT2, pending = {} },
 	{ dir = T.File ("navgenplus/"), prefix = "^navgenplus%.", category = NAVGENPLUS, pending = {} },
-	{ dir = T.File ("includes/air_traversal/"), prefix = "^air_traversal%.", category = AIR_TRAVERSAL, pending = {} },
 	{ dir = T.File ("nextsoldier/"), prefix = "^nextsoldier%.", category = NEXTSOLDIER, pending = {} },
 	{ dir = T.File ("wartactics/"), prefix = "^wartactics%.", category = WARTACTICS, pending = {} }
 }
@@ -415,8 +405,7 @@ T.test ("nextsoldier and wartactics read nothing of each other, nor nextbot2 and
 		nextsoldier = { "^wartactics%.", "^navgenplus%." },
 		wartactics = { "^nextsoldier%.", "^nextbot2%." },
 		nextbot2 = { "^navgenplus%." },
-		navgenplus = { "^nextbot2%.", "^nextsoldier%.", "^wartactics%." },
-		air_traversal = { "^nextbot2%.", "^nextsoldier%.", "^navgenplus%.", "^wartactics%." }
+		navgenplus = { "^nextbot2%.", "^nextsoldier%.", "^wartactics%." }
 	}
 	for _, tree in ipairs (TREES) do
 		for module, category in pairs (tree.category) do
