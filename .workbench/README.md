@@ -41,7 +41,7 @@
 | `bin/tf2_server_content.py` | Extract the TF2 models a dedicated GMod server needs, for the in-game harness. |
 | `bin/vendor_source_sdk.sh` | Copies the Source SDK 2013 files foundation's crate builds against from a local clone |
 
-## Experiments (13)
+## Experiments (14)
 
 Each folder holds its scripts, a README and its results (`results/`, ignored by git).
 
@@ -56,6 +56,7 @@ Each folder holds its scripts, a README and its results (`results/`, ignored by 
 | `experiments/hostage-survey/` | how does the AI war's hostage rescue play on each CS:S map, and where do the maps need hotfixes? | open |
 | `experiments/ingame/` | do Sandcastle's features work in game, map by map? | open |
 | `experiments/nav-seeds/` | does seeding the nav generator at a spawn's origin, rather than at the floor under it, leave the spikes and holes seen at TF2 spawns, and does dropping the seed to the floor (`sv_nav.lua`'s `SeedGround`) remove them? | answered |
+| `experiments/nextbot-trace-hitboxes/` | why does NextBot2's Linux trace (`nextbot2.engine.TraceLine`) stop at a NextBot's collision box where `util.TraceLine` stops at its hitboxes, and what makes the two equal? | answered |
 | `experiments/ns-bench/` | where do soldiers fail to walk on real geometry? | open |
 | `experiments/routes/` | what do the server's route searches cost, and do they answer the same when told the blockers and spawn rooms as data up front instead of asking Lua rules area by area? | open, but `record_routes |
 | `experiments/stranding-ab/` | how often do the AI war's soldiers get stuck, one checkout's gamemode against another's? | open |
