@@ -55,8 +55,12 @@
 		// LuaLS (sumneko.lua) with the GMod API from luttje/glua-api-snippets, installed by
 		// LuaLS's Addon Manager as "garrysmod" (https://wiki.facepunch.com/gmod/LuaLanguageServer).
 		// Set here, not in a folder's .vscode/settings.json, so every folder above gets them.
+		// foundation's Lua, and its globals as its indexes publish them (.workbench/bin/luals_meta.py
+		// writes that file: run it on a fresh checkout and when an index changes)
 		"Lua.workspace.library": [
-			"${addons}/garrysmod/module/library"
+			"${addons}/garrysmod/module/library",
+			"${workspaceFolder:home}/addons/foundation/lua",
+			"${workspaceFolder:home}/.workbench/artifacts/luals"
 		],
 		"Lua.runtime.version": "LuaJIT",
 		"Lua.runtime.special": {
