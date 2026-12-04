@@ -5,16 +5,19 @@ native/layout/linux64.json) against the compiler's own rules rather than a readi
 the binaries.
 
 clang compiles a probe of the SDK's headers twice, never linking: once as MSVC
-(x86_64-pc-windows-msvc, win64's ABI) and once as Itanium (x86_64-apple-darwin with the SDK's macOS
-configuration: LP64 Itanium, which lays these classes out as x86_64 Linux does). Each class's record and
-vtable layouts come from clang's -fdump-record-layouts and -fdump-vtable-layouts. The
-probe calls one virtual of each class, which makes clang compute its vtable.
+(x86_64-pc-windows-msvc, win64's ABI) and once as Itanium: on Linux as linux64 itself
+(x86_64-pc-linux-gnu, the SDK's Linux configuration), on a Mac as the SDK's macOS build
+(x86_64-apple-darwin: LP64 Itanium, which lays these classes out as x86_64 Linux does). Each
+class's record and vtable layouts come from clang's -fdump-record-layouts and
+-fdump-vtable-layouts. The probe calls one virtual of each class, which makes clang compute its
+vtable: NextBot's, and the engine interfaces NextBot2's world calls by slot (IEngineTrace,
+IVEngineServer).
 
 The SDK checkout is the 2025 TF2 update, which adds VScript to NextBot (a GetScriptDesc
 slot and an HSCRIPT field in INextBotComponent) that GMod's build has not got. --gmod
 (the default) compiles through an overlay of the NextBot headers with those taken out.
 
-No sysroot is needed. Itanium uses macOS's headers. MSVC uses only
+No sysroot is needed. Itanium uses the host's own headers. MSVC uses only
 clang's builtin headers, an empty stub for every other system header, and a shim declaring
 the few C runtime names the SDK's headers use: layout never depends on them.
 
@@ -26,11 +29,13 @@ import argparse
 import glob
 import json
 import os
+import platform
 import re
 import shutil
 import subprocess
 import sys
 import tempfile
+from dataclasses import dataclass
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import nextbot_layout  # noqa: E402
@@ -55,7 +60,11 @@ PROBE_CLASSES = {
     "Action": f"Action<{ACTOR}>",
     "Behavior": f"Behavior<{ACTOR}>",
     "NextBotCombatCharacter": ACTOR,
+    "IEngineTrace": "IEngineTrace",
+    "IVEngineServer": "IVEngineServer",
 }
+# The engine interfaces have no destructor to call: the probe calls a virtual of each instead.
+ENGINE_PROBES = {"IEngineTrace": "p->GetStatByIndex(0, false);", "IVEngineServer": "p->GetClusterCount();"}
 
 PROBE = """\
 #include "cbase.h"
@@ -66,8 +75,11 @@ PROBE = """\
 #include "NextBotBodyInterface.h"
 #include "NextBotIntentionInterface.h"
 #include "NextBotLocomotionInterface.h"
+#include "eiface.h"
+#include "engine/IEngineTrace.h"
 """ + "".join(
-    f"void probe_{i}({cls} *p) {{ delete p; }}\n" for i, cls in enumerate(PROBE_CLASSES.values())
+    f"void probe_{i}({cls} *p) {{ {ENGINE_PROBES.get(cls, 'delete p;')} }}\n"
+    for i, cls in enumerate(PROBE_CLASSES.values())
 )
 
 # What the SDK's headers ask of MSVC's C runtime: declarations only, for a parse.
@@ -118,13 +130,27 @@ int ispunct(int); int isspace(int); int isupper(int); int isxdigit(int);
 namespace std { using ::sqrtf; using ::strchr; }
 """
 
-DEFINES = {
-    "msvc": ["-DWIN32", "-D_WIN32", "-D_WIN64", "-DPLATFORM_64BITS", "-DCOMPILER_MSVC", "-DCOMPILER_MSVC64",
-             "-fms-extensions", "-fms-compatibility"],
-    # the SDK's own macOS build: LP64 Itanium, as linux64, on the headers this machine has
-    "itanium": ["-DPOSIX", "-DOSX", "-D_OSX", "-DPLATFORM_64BITS", "-DGNUC", "-DCOMPILER_GCC"],
-}
-TRIPLE = {"msvc": "x86_64-pc-windows-msvc", "itanium": "x86_64-apple-darwin"}
+MSVC = ["-DWIN32", "-D_WIN32", "-D_WIN64", "-DPLATFORM_64BITS", "-DCOMPILER_MSVC", "-DCOMPILER_MSVC64",
+        "-fms-extensions", "-fms-compatibility"]
+ITANIUM = ["-DPOSIX", "-DPLATFORM_64BITS", "-DGNUC", "-DCOMPILER_GCC"]
+
+
+@dataclass(frozen=True)
+class Target:
+    """What clang compiles the probe as for one ABI: its triple and the SDK's defines for it."""
+    triple: str
+    defines: tuple
+
+    @classmethod
+    def of(cls, abi, system):
+        """`abi`'s target on a host whose platform.system() is `system`: MSVC is win64's anywhere;
+        Itanium is linux64 itself on Linux, else the SDK's own macOS build (LP64 Itanium, as
+        linux64), each on the headers the host has."""
+        if abi == "msvc":
+            return cls("x86_64-pc-windows-msvc", tuple(MSVC))
+        if system == "Linux":
+            return cls("x86_64-pc-linux-gnu", tuple(ITANIUM + ["-DLINUX", "-D_LINUX"]))
+        return cls("x86_64-apple-darwin", tuple(ITANIUM + ["-DOSX", "-D_OSX"]))
 
 # The VScript the 2025 update put into NextBot's headers, which GMod's build lacks.
 VSCRIPT = [
@@ -161,12 +187,13 @@ def includes(sdk, first):
 
 def compile_abi(abi, sdk, first, work):
     """clang's record and vtable dumps of the probe, as text, for one ABI."""
+    target = Target.of(abi, platform.system())
     probe = os.path.join(work, "probe.cpp")
     with open(probe, "w") as out:
         out.write(PROBE)
     flags = ["-std=gnu++17", "-w", "-ferror-limit=0", "-S", "-emit-llvm", "-o", os.devnull,
              "-Xclang", "-fdump-record-layouts", "-Xclang", "-fdump-vtable-layouts",
-             "-DGAME_DLL", "-DNEXT_BOT"] + DEFINES[abi]
+             "-DGAME_DLL", "-DNEXT_BOT"] + list(target.defines)
     stub = os.path.join(work, f"stub_{abi}")
     os.makedirs(stub, exist_ok=True)
     flags += ["-isystem", stub, "-D__restrict="]  # RESTRICT on a member function: no layout in it
@@ -178,7 +205,7 @@ def compile_abi(abi, sdk, first, work):
         resource = subprocess.run(["clang++", "-print-resource-dir"], capture_output=True, text=True,
                                   check=True).stdout.strip()
         flags += ["-nostdinc", "-nostdinc++", "-isystem", os.path.join(resource, "include"), "-include", "crt_shim.h"]
-    cmd = ["clang++", "-target", TRIPLE[abi]] + flags + includes(sdk, first) + [probe]
+    cmd = ["clang++", "-target", target.triple] + flags + includes(sdk, first) + [probe]
     for _ in range(60):  # stub each system header the target's sysroot lacks
         run = subprocess.run(cmd, capture_output=True, text=True)
         missing = re.search(r"fatal error: '([^']+)' file not found", run.stderr)
@@ -398,7 +425,7 @@ def main():
             json.dump(result, out, indent=2)
     if args.write:
         saved = {"sdk": sdk_revision(args.sdk), "without_vscript": not args.vscript, "actor": ACTOR,
-                 "abis": {abi: {"triple": TRIPLE[abi], "records": result[abi]["records"],
+                 "abis": {abi: {"triple": Target.of(abi, platform.system()).triple, "records": result[abi]["records"],
                                 "vtables": {k: table(result[abi]["vtables"], v) for k, v in PROBE_CLASSES.items()
                                             if table(result[abi]["vtables"], v)}}
                           for abi in result}}
