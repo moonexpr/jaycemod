@@ -14,6 +14,8 @@
 --     arc and finds floor at the landing
 --   FloorReach(p, dir, mask) -> how far the floor goes on from p at its level along dir
 --   STEP: a step's height, as a Vector up
+--   REMOVED_WAIT: seconds an area or ladder removed is waited for before the mesh is saved or
+--	 read again: it leaves the mesh after the frame's timers, so a timer of 0 still finds it
 local Clearance, NavGaps = navgenplus.clearance, navgenplus.gaps
 local Host = navgenplus.host
 local Trajectory = math.trajectory
@@ -23,6 +25,7 @@ navgenplus.mesh = navgenplus.mesh or {}
 navgenplus.mesh.walker = Walker
 
 Walker.STEP = Vector (0, 0, NavGaps.STEP_HEIGHT)
+Walker.REMOVED_WAIT = 0.5
 local STEP = Walker.STEP
 -- the floor under a seam is looked for under the feet, not the shoulders
 local FLOOR_MINS, FLOOR_MAXS = Vector (-12, -12, 0), Vector (12, 12, 1)

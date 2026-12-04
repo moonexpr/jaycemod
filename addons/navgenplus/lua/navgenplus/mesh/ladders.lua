@@ -15,6 +15,7 @@
 --     ladder removed does not go at once, its areas holding it till then, so the new ones wait
 --   REBUILD_TIMER
 local Host = navgenplus.host
+local Walker = navgenplus.mesh.walker
 local abs, huge, max, min, sqrt = math.abs, math.huge, math.max, math.min, math.sqrt
 local format, match, lower = string.format, string.match, string.lower
 
@@ -37,9 +38,6 @@ local LADDER_OVER = 32
 local FLOOR_DEPTH = 1000
 -- A ladder's foot this near a func_simpleladder's (across the ground, and in height) is its.
 local SAME_FOOT = 32
--- Seconds a removed ladder is waited for: it goes after the frame's timers, so
--- a timer of 0 would save it beside its replacement.
-local REMOVED_WAIT = 0.5
 
 local function ParseVector (value)
 	local x, y, z = match (value or "", "^%s*(%S+)%s+(%S+)%s+(%S+)%s*$")
@@ -354,7 +352,7 @@ end
 
 function Ladders.Rebuild (say)
 	for _, ladder in ipairs (Existing ()) do ladder:Remove () end
-	timer.Create (Ladders.REBUILD_TIMER, REMOVED_WAIT, 1, function ()
+	timer.Create (Ladders.REBUILD_TIMER, Walker.REMOVED_WAIT, 1, function ()
 		local ladders = Ladders.Marks ()
 		local created, skipped = Ladders.Create (ladders)
 		say ("Navigation mesh: " .. created .. " ladders built, " .. skipped .. " skipped of the map's " .. #ladders)
