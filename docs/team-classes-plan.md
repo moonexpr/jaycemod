@@ -242,9 +242,20 @@ one an addon registered keeps the addon's name and hands.
 
 | Class | Team class | Loadout |
 |---|---|---|
-| `player_combatant_hl2` | hl2, and any team naming none | HL2's set, the gravity gun |
-| `player_combatant_cstrike` | cstrike | Simple Weapons' CS:S set |
-| `player_combatant_blackmesa` | blackmesa | the Black Mesa pack's set, but the gluon gun |
+| `player_combatant_hl2` | hl2, and any team naming none | Sandbox's HL2 set as `weapon_balance` tunes it, the gravity gun |
+| `player_combatant_cstrike` | cstrike | our `cstrike_weapons` SWEPs, each with a full reserve of its ammo type |
+| `player_combatant_blackmesa` | blackmesa | the Workshop's Black Mesa pack, but the gluon gun |
+
+**CS:S and Black Mesa are untuned, for later.** No weapon should kill from
+full health in one hit unless the shot takes high skill. `sv_hits.lua`
+already holds every weapon to that as a last word: `Balance.Cap` keeps any
+player's or soldier's hit on a fighter under `HIT_CAP` (80%) of its health,
+but a skill shot's (a scoped sniper's, a backstab), and turns the rest into
+knockback. So an unscoped AWP or a CS:S headshot leaves its victim alive, but
+the damage under the cap is CS:S's own (`weapon_balance` leaves a CS:S hit
+whole: no range falloff of ours, no crits) and the Black Mesa pack's is the
+Workshop's as it ships. Their tuning is damage, range and rate by
+`weapon_balance`'s measures, as HL2's has.
 
 `WS.SetTeamClasses` puts the side's class in RED's and BLU's `team.SetClass`:
 at `CreateTeams`, when no game has named a team class, and on the server again
@@ -285,9 +296,6 @@ set GMod's `TEAM_SPECTATOR` (1002).
   now has one, so an NPC on BLU (a claimed Combine) can rescue.
 - **Black Mesa staff** use the refugee hands, unless BMCE registers its
   models itself, with its own hands.
-- **CS:S ammo.** `GiveCStrike` gives Simple Weapons' CS:S guns and no
-  reserve ammo, as it did before; whether their default clips are enough is
-  unchecked.
 - **The client's team classes** stay as `CreateTeams` set them: only the
   server sets them again once the map loads, and only it spawns players.
 - **Whether the Workshop addons register their models** is unknown offline;

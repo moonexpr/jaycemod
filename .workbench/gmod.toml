@@ -38,7 +38,8 @@ hecu_remastered = "1855801445"    # HECU - Remastered (P.M. and NPCs); its NPCs 
 [downloads]  # needed whether or not the operator subscribes: steamcmd's downloads
 hostage_civilian = "3172805326"  # TF2 Classified Civilian/VIP, its npc_civilian models
 easy_navmesh_editor = "527885257"
-# every item in the Simple Weapons collection; the player classes' loadouts use the base, CS:S and HL2 Extended
+# every item in the Simple Weapons collection; no combatant's loadout uses them now (player_class/: HL2's stock set,
+# cstrike_weapons, the Black Mesa pack), only simple_weapon_loadout's HL2 Extended helpers name them
 simple_weapons = "2821862386"
 simple_weapons_css = "2821865508"
 simple_weapons_hl2e = "2832566843"
