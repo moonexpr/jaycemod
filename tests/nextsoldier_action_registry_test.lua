@@ -162,4 +162,16 @@ T.test ("every loaded action answers its families' responders", function ()
 	T.eq (next (Registry.Unanswered ()), nil)
 end)
 
+-- nextbot2.behavior.action loaded again (a live reload, or a loader including NextBot2 after its
+-- autorun did): the root it registers is refilled from its Base, which must be whole by then, or
+-- every action's New loses the fields it is given (the city scanner's actions their state).
+T.test ("nextbot2.behavior.action loaded again, its root keeps its methods: New takes fields", function ()
+	local Action = nextbot2.behavior.action
+	local Kept = Action.Extend ("ReloadKept")
+	T.eq (Kept:New ({ state = 1 }).state, 1, "before")
+	dofile (T.File ("nextbot2/behavior/action.lua"))
+	T.eq (Kept:New ({ state = 1 }).state, 1,          "after")
+	T.eq (type (Kept.HoldLegs),           "function", "and the root's other methods")
+end)
+
 T.finish ()
