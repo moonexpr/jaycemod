@@ -1,6 +1,6 @@
 # NavGen+ obstacles: physics props on the nav mesh
 
-**Status: proposed (2026-12-05).** Two phases: phase 1 judges each settled physics prop's
+**Status: phase 1 under way (2026-12-05): `navgenplus.cells` moved out of `holes`, its plans unchanged; the live checks (§3) still to run.** Two phases: phase 1 judges each settled physics prop's
 silhouette against the areas under it and tells the routes, the mesh untouched; phase 2 cuts the
 mesh round it, only if phase 1's live check shows routes still failing where an area is open on
 paper and blocked in fact.
