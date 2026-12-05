@@ -57,7 +57,7 @@ Each folder holds its scripts, a README and its results (`results/`, ignored by 
 | `experiments/hostage-survey/` | how does the AI war's hostage rescue play on each CS:S map, and where do the maps need hotfixes? | open |
 | `experiments/ingame/` | do Sandcastle's features work in game, map by map? | open |
 | `experiments/nav-seeds/` | does seeding the nav generator at a spawn's origin, rather than at the floor under it, leave the spikes and holes seen at TF2 spawns, and does dropping the seed to the floor (`sv_nav.lua`'s `SeedGround`) remove them? | answered |
-| `experiments/navgenplus-obstacle-api/` | does GMod's Lua give NavGen+'s obstacles what phase 1 assumes (docs/navgenplus-obstacles-plan.md §3): a nav area blocked and unblocked from Lua, a block that outlasts the engine's own re-check, and a settled prop's collision convexes and sleep? | open |
+| `experiments/navgenplus-obstacle-api/` | does GMod's Lua give NavGen+'s obstacles what phase 1 assumes (docs/navgenplus-obstacles-plan.md §3): a nav area blocked and unblocked from Lua, a block that outlasts the engine's own re-check, and a settled prop's collision convexes and sleep? | answered (2026-12-05), GMod's Linux x64 server |
 | `experiments/ns-bench/` | where do soldiers fail to walk on real geometry? | open |
 | `experiments/routes/` | what do the server's route searches cost, and do they answer the same when told the blockers and spawn rooms as data up front instead of asking Lua rules area by area? | open, but `record_routes |
 | `experiments/stranding-ab/` | how often do the AI war's soldiers get stuck, one checkout's gamemode against another's? | open |

@@ -121,7 +121,7 @@ T.test ("an empty grid has no largest rectangle and no rectangles", function ()
 	T.eq (#grid:Rectangles (4), 0)
 end)
 
-T.test ("a flat floor is cut into rectangles covering each cell once, the largest first", function ()
+T.test ("a flat floor is cut into rectangles covering each cell once, taken the largest first", function ()
 	local grid = Grid ({ "000000", "00..00", "000000" })
 	local rects = grid:Rectangles (4)
 	local covered, last = {}, math.huge
@@ -142,6 +142,26 @@ T.test ("a flat floor is cut into rectangles covering each cell once, the larges
 	T.eq (count,             grid:Count (),          "every cell")
 	T.eq (covered ["25,15"], nil,                    "never an empty one")
 	T.eq (Lines (grid),      "000000/00..00/000000", "the grid cut is unchanged")
+end)
+
+T.test ("a plane over a rectangle holding an empty cell, or off the grid, is refused", function ()
+	local grid = Grid ({ "0.", "00" })
+	local ok, err = pcall (grid.Plane, grid, 1, 1, 2, 2)
+	T.eq (ok, false)
+	T.eq (tostring (err):find ("navgenplus.cells", 1, true) ~= nil, true,  "a named refusal: " .. tostring (err))
+	T.eq (pcall (grid.Plane, grid, 1, 2, 3, 2),                     false, "off the grid")
+	T.eq (pcall (grid.Plane, grid, 1, 2, 2, 2),                     true,  "a full one")
+end)
+
+T.test ("a rectangle split past the spike gives its pieces in its place, before a smaller one taken later", function ()
+	-- the 2 by 8 strip is taken first (16 cells) and split in two halves of 8; the 3 by 3
+	-- block (9) is taken after it, so the halves come first though smaller
+	local grid = Grid ({ "00009999.000", "00009999.000", ".........000" })
+	local sizes = {}
+	for i, rect in ipairs (grid:Rectangles (2)) do
+		sizes [i] = (rect.hi.x - rect.lo.x) * (rect.hi.y - rect.lo.y) / 100
+	end
+	T.eq (table.concat (sizes, ","), "8,8,9")
 end)
 
 T.test ("a sloped floor is one rectangle on its plane", function ()

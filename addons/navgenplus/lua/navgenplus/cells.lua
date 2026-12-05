@@ -11,9 +11,10 @@
 -- grid:Flood(starts) -> the grid of the cells joined side to side to the starts ({ c, r }s)
 -- grid:Largest() -> c0, r0, c1, r1: the largest rectangle of cells held, or nil
 -- grid:Plane(c0, r0, c1, r1) -> at(x, y), stray: the plane the rectangle's floor fits, and the
---   farthest a cell strays from it
--- grid:Rectangles(spike) -> { { lo, hi, at } }: every cell held, cut into rectangles, the largest
---   first, each split in two along its longer side while a cell strays more than spike
+--   farthest a cell strays from it; refused over a rectangle with a cell empty or off the grid
+-- grid:Rectangles(spike) -> { { lo, hi, at } }: every cell held, cut into rectangles taken the
+--   largest first, each split in two along its longer side while a cell strays more than spike;
+--   the pieces of a split come in its place, so one may be smaller than a rectangle after it
 local abs, error, floor, ipairs, max, setmetatable = math.abs, error, math.floor, ipairs, math.max, setmetatable
 local remove = table.remove
 module ("navgenplus.cells")
@@ -163,7 +164,17 @@ local function Plane (grid, cells, c0, r0, c1, r1)
 	return at, stray
 end
 
-function Grid:Plane (c0, r0, c1, r1) return Plane (self, self.cells, c0, r0, c1, r1) end
+function Grid:Plane (c0, r0, c1, r1)
+	for c = c0, c1 do
+		for r = r0, r1 do
+			if not self:Get (c, r) then
+				error ("navgenplus.cells: a plane over " .. c0 .. "," .. r0 .. " to " .. c1 .. "," .. r1 ..
+					" holds no floor at " .. c .. "," .. r, 2)
+			end
+		end
+	end
+	return Plane (self, self.cells, c0, r0, c1, r1)
+end
 
 -- A rectangle of cells on its plane, split in two along its longer side while it strays.
 local function Cut (grid, cells, spike, c0, r0, c1, r1, out)
