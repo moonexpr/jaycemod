@@ -232,14 +232,15 @@ spawns are picked from `team.GetSpawnPoints`. Scores were already
 **A combat class dresses its players**, by team: its `TeamModels` (team →
 paths), applied in `player_combatant`'s `SetModel` (the player's
 `cl_playermodel` when the team's list has it, else one by `UserID`;
-`ModelOn`, which the class menu's preview reads too). The HL2 class wears
-rebels on RED and the Combine on BLU, CS:S terrorists and CTs, Black Mesa
-the HECU and the staff, whatever the map. Hands are player_manager's:
+`ModelOn`, which the class menu's preview reads too), whatever the map: RED
+the rebels' side of every game (HL2's resistance, CS:S's Terrorists, Black
+Mesa's staff), BLU the order's (the Combine, the CTs, the HECU), as the
+role table below gives them. Hands are player_manager's:
 `player_default`'s `GetHandsModel` finds them from the model's name, so
 Wetsands overrides neither `PlayerSetModel` nor `PlayerSetHandsModel`. HL2's
 and CS:S's are GMod's models, registered with their hands. Black Mesa's are
 BMCE's (2949422677, with 2949416975) and HECU - Remastered's (1855801445), in
-`.workbench/gmod.toml`; `player_combatant_blackmesa.lua` registers each
+`.workbench/gmod.toml`; `sh_blackmesa_models.lua` (`WS.PlayerModels`) registers each
 model the addons left unregistered (`AddValidModel`, `AddValidHands`,
 category "Black Mesa"), and one an addon registered keeps its name and hands.
 
@@ -249,10 +250,8 @@ default first in RED's and BLU's `team.SetClass`), and random. The menu opens
 as a player joins RED or BLU, on `changeclass` and on F3 (`gm_showspare1`,
 but while the player may vote, when F3 is a vote's option), and shows each
 class in the model it gives on the player's team, named by the faction it
-makes them there (the class's `FactionNames`, read by `FactionOn`: the HL2
-class is "Rebels" on RED and "Combine" on BLU, CS:S "Terrorists" and
-"Counter-Terrorists", Black Mesa "HECU" and "Black Mesa Staff"; the teams
-stay RED and BLU). It sends `joinclass`
+makes them there (the class's `FactionNames`, read by `FactionOn`, else its
+`DisplayName`: the roles are named for the role). It sends `joinclass`
 (`sv_classes.lua`), which the server checks against the team's classes and
 keeps as the player's pick (NW2 `ws_chosen_class`); a spawn plays as the
 pick when the team offers it, else the team's default. As in TF2, a live
@@ -260,14 +259,28 @@ player in their own team's active respawn room respawns as it at once
 (unless a spawn lock holds); anyone else alive is told "*You will respawn
 as <faction>", and a dead player waits for their wave.
 
-**Each team class's side plays as a combatant class**, all on
-`player_combatant`, each its loadout from `simple_weapon_loadout.lua`:
+**The combat classes are TF2's nine roles** (`player_combatant_<role>`, on
+`player_combatant`), each dressed from HL2, CS:S and Black Mesa, its `Kit`
+given full by `SimpleWeaponLoadout.GiveKit`, its health TF2's and its pace
+TF2's speed scaled so a medium class (300) walks and runs as Sandbox does
+(`GM.CombatantPace`). Every team class's sides default to the Soldier; a
+team offering none plays `player_combatant` (Sandbox's HL2 set, the tools).
 
-| Class | Team class | Loadout |
-|---|---|---|
-| `player_combatant_hl2` | hl2's default, and any team offering none | Sandbox's HL2 set as `weapon_balance` tunes it, the gravity gun |
-| `player_combatant_cstrike` | cstrike's default | our `cstrike_weapons` SWEPs, each with a full reserve of its ammo type |
-| `player_combatant_blackmesa` | blackmesa's default | the Workshop's Black Mesa pack, but the gluon gun |
+| Role | RED | BLU | Kit | TF2 speed, health |
+|---|---|---|---|---|
+| Scout | Alyx | a Combine assassin (`police_fem` until the Workshop gives one) | HL2 shotgun, Alyx gun, crowbar | 400, 125 |
+| Soldier | rebels (`group03`) | Combine soldier | RPG, shotgun, crowbar | 240, 200 |
+| Pyro | BM cleansuit scientist | CS:S gas-mask CT | gluon gun, shotgun, crowbar | 300, 175 |
+| Demoman | CS:S Phoenix, Leet | HECU marines | frags, satchels, tripmines, crowbar | 280, 175 |
+| Heavy | CS:S Arctic Avenger | Combine Elite | M249, shotgun, fists | 230, 300 |
+| Engineer | BM engineers, workers | Civil Protection | shotgun, pistol, crowbar | 300, 125 |
+| Medic | rebel medics (`group03m`) | Dr. Mossman (until a HECU medic's model) | medkit, MP5, crowbar | 320, 150 |
+| Sniper | CS:S Guerilla | CS:S SAS, SWAT | AWP, TMP, knife | 300, 125 |
+| Spy | Barney | G-Man | .357, knife | 320, 125 |
+
+Still to come: the roles' own abilities (a medigun's beam, building
+`base_obj`'s objects, disguise and cloak, afterburn) and the gluon gun's
+tuning, held meanwhile by `HIT_CAP`.
 
 **CS:S and Black Mesa are untuned, for later.** No weapon should kill from
 full health in one hit unless the shot takes high skill. `sv_hits.lua`

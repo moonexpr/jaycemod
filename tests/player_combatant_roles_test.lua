@@ -1,0 +1,174 @@
+-- The nine combat classes are TF2's roles, each dressed from Half-Life 2, Counter-Strike: Source
+-- and Black Mesa: RED the rebels' side (HL2's resistance, CS:S's Terrorists, Black Mesa's staff),
+-- BLU the order's (the Combine, CS:S's Counter-Terrorists, the HECU).
+local T = dofile ("tests/harness.lua")
+
+local ROLES = { "scout", "soldier", "pyro", "demoman", "heavy", "engineer", "medic", "sniper", "spy" }
+local TEAM_RED, TEAM_BLUE = 2, 3
+
+-- A player recording what is done to them, in order.
+local function Player ()
+	local done = {}
+	local function Record (name) return function (_, what) done [#done + 1] = what and name .. " " .. what or name end end
+	return
+	{
+		StripWeapons = Record ("strip"),
+		RemoveAllAmmo = Record ("ammo"),
+		Give = Record ("give"),
+		SetAmmo = function () end,
+		GiveAmmo = function () end,
+		SwitchToDefaultWeapon = Record ("switch")
+	}, done
+end
+
+-- The gamemode as the class files see it: the weapon helper faked (GiveKit gives each weapon
+-- named) and player_combatant's own rules loaded, so a role reads them as it will in game.
+local function Environment ()
+	local registered = {}
+	local GM =
+	{
+		SimpleWeaponLoadout =
+		{
+			GiveKit = function (ply, kit) for _, name in ipairs (kit) do ply:Give (name) end end
+		}
+	}
+	local env = setmetatable (
+		{
+			WS = { TEAM_UNASSIGNED = 0, TEAM_SPECTATOR = 1, TEAM_RED = TEAM_RED, TEAM_BLUE = TEAM_BLUE },
+			DEFINE_BASECLASS = function () end,
+			GM = GM,
+			player_manager =
+			{
+				RegisterClass = function (name, definition) registered [name] = definition end,
+				TranslateToPlayerModelName = function () return "registered" end
+			}
+		}, { __index = _G }
+	)
+	local function Load (path) setfenv (assert (loadfile (T.ROOT .. path)), env) () end
+	Load ("sh_blackmesa_models.lua")
+	Load ("player_class/player_combatant.lua")
+	return Load, registered, GM
+end
+
+local Load, registered, GM = Environment ()
+for _, role in ipairs (ROLES) do Load ("player_class/player_combatant_" .. role .. ".lua") end
+local function Role (role) return registered ["player_combatant_" .. role] end
+
+T.test ("each role registers its class, named for the role", function ()
+	for _, role in ipairs (ROLES) do
+		T.eq (Role (role) ~= nil,             true,     role .. " is registered")
+		T.eq (type (Role (role).DisplayName), "string", role .. " has a name for the class menu")
+	end
+end)
+
+T.test ("each role dresses RED and BLU, and never in the same model", function ()
+	for _, role in ipairs (ROLES) do
+		local models = Role (role).TeamModels
+		T.eq (#models [TEAM_RED] > 0 and #models [TEAM_BLUE] > 0, true, role .. " has models on both teams")
+		local red = {}
+		for _, model in ipairs (models [TEAM_RED]) do red [model:lower ()] = true end
+		for _, model in ipairs (models [TEAM_BLUE]) do
+			T.eq (red [model:lower ()], nil, role .. ": " .. model .. " is on one team only")
+		end
+	end
+end)
+
+T.test ("no model is worn by two roles on one team, so a player's role shows", function ()
+	for _, t in ipairs ({ TEAM_RED, TEAM_BLUE }) do
+		local wornBy = {}
+		for _, role in ipairs (ROLES) do
+			for _, model in ipairs (Role (role).TeamModels [t]) do
+				local key = model:lower ()
+				T.eq (wornBy [key], nil, model .. " is " .. role .. "'s alone on team " .. t)
+				wornBy [key] = role
+			end
+		end
+	end
+end)
+
+T.test ("each role arms from empty hands with its own kit", function ()
+	for _, role in ipairs (ROLES) do
+		local player, done = Player ()
+		-- as player_manager runs a class: the player's instance, reading through to the class
+		Role (role).Loadout (setmetatable ({ Player = player }, { __index = Role (role) }))
+		T.eq (done [1], "strip", role .. ": the hands emptied first")
+		local given = {}
+		for _, what in ipairs (done) do
+			local weapon = what:match ("^give (.+)$")
+			if weapon then given [#given + 1] = weapon end
+		end
+		T.eq (#given,       #Role (role).Kit, role .. ": its kit, whole")
+		T.eq (done [#done], "switch",         role .. ": then a weapon in hand")
+	end
+end)
+
+T.test ("the medium roles move as Sandbox does, the others in proportion to TF2's speeds", function ()
+	local Pace = GM.CombatantPace
+	local walk, run = Pace.Of (Pace.MEDIUM)
+	T.eq (walk, Pace.WALK, "a medium role walks at Sandbox's speed")
+	T.eq (run,  Pace.RUN,  "and runs at it")
+	local scout, heavy = Role ("scout"), Role ("heavy")
+	for _, role in ipairs (ROLES) do
+		local class = Role (role)
+		T.eq (class.RunSpeed / class.WalkSpeed,   Pace.RUN / Pace.WALK, role .. " runs as Sandbox does, for its walk")
+		T.eq (class.WalkSpeed <= scout.WalkSpeed, true,                 role .. " is no faster than the scout")
+		T.eq (class.WalkSpeed >= heavy.WalkSpeed, true,                 role .. " is no slower than the heavy")
+		T.eq (class.MaxHealth <= heavy.MaxHealth, true,                 role .. " has no more health than the heavy")
+		T.eq (class.StartHealth,                  class.MaxHealth,      role .. " spawns whole")
+	end
+end)
+
+T.test ("shared.lua offers the nine roles, in TF2's menu order, and nothing else", function ()
+	local file = assert (io.open (T.ROOT .. "shared.lua"))
+	local shared = file:read ("*a")
+	file:close ()
+	local list = assert (shared:match ("WS%.COMBAT_CLASSES%s*=%s*(%b{})"), "WS.COMBAT_CLASSES is a table")
+	local offered = {}
+	for name in list:gmatch ('"([%w_]+)"') do offered [#offered + 1] = name end
+	T.eq (#offered, #ROLES, "nine classes")
+	for i, role in ipairs (ROLES) do T.eq (offered [i], "player_combatant_" .. role, "class " .. i) end
+	for _, role in ipairs (ROLES) do
+		local path = "player_class/player_combatant_" .. role .. ".lua"
+		T.eq (shared:find ('Include%s*%("' .. path .. '"%)') ~= nil,      true, path .. " is included")
+		T.eq (shared:find ('AddCSLuaFile%s*%("' .. path .. '"%)') ~= nil, true, path .. " is sent to clients")
+	end
+end)
+
+-- The team classes (team_class/), loaded with a team_manager that keeps what they register.
+local function TeamClasses ()
+	local classes = {}
+	local env = setmetatable (
+		{
+			team_manager =
+			{
+				RED = TEAM_RED,
+				BLUE = TEAM_BLUE,
+				RegisterClass = function (name, class) classes [name] = class end
+			}
+		}, { __index = _G }
+	)
+	for _, name in ipairs ({ "hl2", "cstrike", "blackmesa" }) do
+		setfenv (assert (loadfile (T.ROOT .. "team_class/" .. name .. ".lua")), env) ()
+	end
+	return classes
+end
+
+T.test ("every team class's side plays a role by default", function ()
+	for name, class in pairs (TeamClasses ()) do
+		for t, side in pairs (class.sides) do
+			T.eq (Role (side.player_class:match ("^player_combatant_(%w+)$") or "") ~= nil, true,
+				name .. " side " .. t .. " defaults to a role")
+		end
+	end
+end)
+
+T.test ("Black Mesa's HECU fight for BLU, its staff for RED, as the roles dress them", function ()
+	local sides = TeamClasses ().blackmesa.sides
+	T.eq (sides [TEAM_BLUE].spawns [1], "info_player_marine",    "the marines spawn on BLU")
+	T.eq (sides [TEAM_RED].spawns [1],  "info_player_scientist", "the staff spawn on RED")
+	local owned = {}
+	for _, class in ipairs (sides [TEAM_BLUE].owns) do owned [class] = true end
+	T.eq (owned.npc_human_grunt, true, "BLU owns the grunts")
+end)
+
+T.finish ()

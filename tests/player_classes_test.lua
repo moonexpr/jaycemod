@@ -4,7 +4,6 @@ local ROOT = T.ROOT
 local WEAPON_HELPER = "player_class/simple_weapon_loadout.lua"
 local CLASS_FILES = {
 	{ path = "player_class/player_combatant.lua", name = "player_combatant", base = "player_sandbox", driver = true },
-	{ path = "player_class/player_combatant_cstrike.lua", name = "player_combatant_cstrike", base = "player_base", driver = true },
 	{ path = "player_class/player_sandcastle.lua", name = "player_sandcastle", base = "player_default", driver = true },
 	{ path = "player_class/player_spectator.lua", name = "player_spectator", base = "player_default" },
 }
@@ -149,7 +148,6 @@ T.test("default combatant, CS:S combatant, and Sandcastle use their weapon drive
 
 	for _, path in ipairs({
 		"player_class/player_combatant.lua",
-		"player_class/player_combatant_cstrike.lua",
 		"player_class/player_sandcastle.lua",
 	}) do
 		local definition
@@ -173,7 +171,6 @@ T.test("default combatant, CS:S combatant, and Sandcastle use their weapon drive
 		-- HL2 Extended's, the CS:S combatant CS:S's, Sandcastle HL2's
 		local FAMILIES = {
 			["player_class/player_combatant.lua"] = { simple_hl2_ = true, simple_hl2e_ = true },
-			["player_class/player_combatant_cstrike.lua"] = { simple_css_ = true },
 			["player_class/player_sandcastle.lua"] = { simple_hl2_ = true },
 		}
 		local families = {}

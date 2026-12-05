@@ -7,9 +7,15 @@ local T = dofile ("tests/harness.lua")
 local CLASSES =
 {
 	"player_class/player_combatant.lua",
-	"player_class/player_combatant_hl2.lua",
-	"player_class/player_combatant_cstrike.lua",
-	"player_class/player_combatant_blackmesa.lua"
+	"player_class/player_combatant_scout.lua",
+	"player_class/player_combatant_soldier.lua",
+	"player_class/player_combatant_pyro.lua",
+	"player_class/player_combatant_demoman.lua",
+	"player_class/player_combatant_heavy.lua",
+	"player_class/player_combatant_engineer.lua",
+	"player_class/player_combatant_medic.lua",
+	"player_class/player_combatant_sniper.lua",
+	"player_class/player_combatant_spy.lua"
 }
 
 -- A player recording what is done to them, in order.
@@ -44,7 +50,10 @@ local function Load (path)
 			}
 		}, { __index = _G }
 	)
-	setfenv (assert (loadfile (T.ROOT .. path)), env) ()
+	-- what a role reads as it loads: the Workshop's models and player_combatant's pace
+	for _, first in ipairs ({ "sh_blackmesa_models.lua", "player_class/player_combatant.lua", path }) do
+		setfenv (assert (loadfile (T.ROOT .. first)), env) ()
+	end
 	return registered
 end
 
