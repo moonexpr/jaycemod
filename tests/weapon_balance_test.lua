@@ -193,6 +193,21 @@ T.test ("the magnums punch: knockback, harder on a headshot, and no headshot cri
 	end
 end)
 
+-- A player holding a melee weapon runs a little faster: HL2's crowbar and stunstick, Black Mesa's
+-- crowbar, the CS:S knife, or any weapon an addon holds as melee; anything else, at their own speed.
+T.test ("a melee weapon held runs a little faster", function ()
+	T.defined (Balance.MELEE_SPEED, "melee speed")
+	T.eq (Balance.MELEE_SPEED > 1, true, "faster, not slower")
+	for _, class in ipairs ({ "weapon_crowbar", "weapon_stunstick", "weapon_bmesa_crowbar", "weapon_knife" }) do
+		T.eq (Balance.HeldSpeed (class, "normal"), Balance.MELEE_SPEED, class)
+	end
+	for _, holdType in ipairs ({ "melee", "melee2", "knife", "fist" }) do
+		T.eq (Balance.HeldSpeed ("an_addons_weapon", holdType), Balance.MELEE_SPEED, "held as " .. holdType)
+	end
+	T.eq (Balance.HeldSpeed ("weapon_357", "revolver"),       1, "a gun")
+	T.eq (Balance.HeldSpeed ("weapon_physcannon", "physgun"), 1, "the gravity gun")
+end)
+
 -- The explosives push along the blast, lifted by their own lift, without
 -- the crossbow's headshot bonus.
 T.test ("a weapon without a headshot bonus knocks back the same on a headshot", function ()
