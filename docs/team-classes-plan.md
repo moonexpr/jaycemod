@@ -248,13 +248,17 @@ combat class on every map (`WS.COMBAT_CLASSES`, the map's team class's
 default first in RED's and BLU's `team.SetClass`), and random. The menu opens
 as a player joins RED or BLU, on `changeclass` and on F3 (`gm_showspare1`,
 but while the player may vote, when F3 is a vote's option), and shows each
-class in the model it gives on the player's team. It sends `joinclass`
+class in the model it gives on the player's team, named by the faction it
+makes them there (the class's `FactionNames`, read by `FactionOn`: the HL2
+class is "Rebels" on RED and "Combine" on BLU, CS:S "Terrorists" and
+"Counter-Terrorists", Black Mesa "HECU" and "Black Mesa Staff"; the teams
+stay RED and BLU). It sends `joinclass`
 (`sv_classes.lua`), which the server checks against the team's classes and
 keeps as the player's pick (NW2 `ws_chosen_class`); a spawn plays as the
 pick when the team offers it, else the team's default. As in TF2, a live
 player in their own team's active respawn room respawns as it at once
 (unless a spawn lock holds); anyone else alive is told "*You will respawn
-as ...", and a dead player waits for their wave.
+as <faction>", and a dead player waits for their wave.
 
 **Each team class's side plays as a combatant class**, all on
 `player_combatant`, each its loadout from `simple_weapon_loadout.lua`:
