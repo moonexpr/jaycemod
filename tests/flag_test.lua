@@ -645,8 +645,7 @@ T.test ("a scenario can keep a flag from being taken", function ()
 	local world = { rules = { FlagMayBeCapped = false }, team = { [carrier] = BLUE } }
 	local model = FlagState.New ({ team = RED })
 	local ent = FlagEntity (EntityClass (nil, world), model)
-	world.inside = { [ent] = { carrier } }
-	ent:Think ()
+	ent:Touch (carrier)
 	T.eq (model:Carrier (), nil, "left alone")
 end)
 
@@ -693,13 +692,15 @@ local function Bounded (ent)
 	return ent
 end
 
-T.test ("with no gamemode's answer a flag goes by players: team, life and who stands on it", function ()
-	local inside, away, dead = Player (BLUE, true, INSIDE), Player (BLUE, true, Point (9, 9, 9)), Player (BLUE, false, INSIDE)
-	local world = { noAnswers = true, players = { away, dead, inside } }
+T.test ("with no gamemode's answer a flag goes by players: team, life and who touches it", function ()
+	local inside, dead = Player (BLUE, true, INSIDE), Player (BLUE, false, INSIDE)
+	local world = { noAnswers = true, players = { dead, inside } }
 	local model = FlagState.New ({ team = RED })
-	local ent = Bounded (FlagEntity (EntityClass (nil, world), model))
-	ent:Think ()
-	T.eq (model:Carrier (), inside, "the living player on it, of a team that may")
+	local ent = FlagEntity (EntityClass (nil, world), model)
+	ent:Touch (dead)
+	T.eq (model:Carrier (), nil, "not by the dead")
+	ent:Touch (inside)
+	T.eq (model:Carrier (), inside, "the living player touching it, of a team that may")
 	inside.Alive = function () return false end
 	ent:Think ()
 	T.eq (model:State (), Flag.DROPPED, "dropped when it dies")
@@ -814,7 +815,7 @@ T.test ("a restored capture zone networks its state", function ()
 	local world = {}
 	local zones = CaptureZones (world, { { team = RED, center = "red's" } })
 	zones [1]:SetEnabled (false)
-	T.eq (zones [1].enabled,                      false,    "set")
+	T.eq (zones [1].enabled,                   false,    "set")
 	T.eq (world.globals ["flag_zone_" .. RED], "origin", "networked")
 end)
 
@@ -866,7 +867,7 @@ T.test ("Reset takes a carried flag from its carrier and home, firing its own ou
 	T.eq (table.concat (ent.fired, ","), "OnDrop:carrier,OnReturn:carrier", "dropped, then returned")
 	T.eq (model:State (),                Flag.HOME,                         "home")
 	T.eq (ent.pos,                       "home",                            "at home")
-	T.eq (ent.nw.flag_state,          Flag.HOME,                         "networked")
+	T.eq (ent.nw.flag_state,             Flag.HOME,                         "networked")
 end)
 
 T.test ("Reset returns a dropped flag and leaves one at home alone", function ()
@@ -1010,8 +1011,7 @@ T.test ("a flag at home is picked up by who stands on it", function ()
 	local world = { team = { [carrier] = BLUE } }
 	local model = FlagState.New ({ team = RED })
 	local ent = FlagEntity (EntityClass (nil, world), model)
-	world.inside = { [ent] = { carrier } }
-	ent:Think ()
+	ent:Touch (carrier)
 	T.eq (model:Carrier (),              carrier,                                  "taken")
 	T.eq (ent.parent,                    carrier,                                  "on its back")
 	T.eq (table.concat (ent.fired, ","), "OnPickup:carrier,OnPickupTeam2:carrier", "fired")
