@@ -82,6 +82,11 @@ local function Load(server, client)
 		return held
 	end
 	function ply:SetFOV(fov) self.fov = fov end
+	function ply:GetNW2String(key, default)
+		local value = self.nw2 and self.nw2[key]
+		if value == nil then return default end
+		return value
+	end
 	players[1] = ply
 
 	local function NewPoint(index, team)

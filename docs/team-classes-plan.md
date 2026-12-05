@@ -226,25 +226,44 @@ spawns are picked from `team.GetSpawnPoints`. Scores were already
 `team.AddScore`/`SetScore`/`GetScore` throughout.
 
 **Team classes** are `team_manager.RegisterClass` with sides of `spawns`,
-`owns`, `player_class` (required) and `models`. A game, `game_team_class` (PRIORITY -1),
-picks one where the map has its spawns. `GM:PlayerSetModel` dresses players
-from the current side. Hands are player_manager's: `player_default`'s
-`GetHandsModel` finds them from the model's name, so Wetsands overrides no
-`PlayerSetHandsModel`. HL2 and CS:S use GMod's models, which GMod registers
-with their hands. Black Mesa uses BMCE (2949422677, with 2949416975) and
-HECU - Remastered (1855801445), in `.workbench/gmod.toml`;
-`team_class/blackmesa.lua` registers each model the addons left
-unregistered (`AddValidModel`, `AddValidHands`, category "Black Mesa"), and
-one an addon registered keeps the addon's name and hands.
+`owns` and `player_class` (required: the side's default class). A game,
+`game_team_class` (PRIORITY -1), picks one where the map has its spawns.
+
+**A combat class dresses its players**, by team: its `TeamModels` (team →
+paths), applied in `player_combatant`'s `SetModel` (the player's
+`cl_playermodel` when the team's list has it, else one by `UserID`;
+`ModelOn`, which the class menu's preview reads too). The HL2 class wears
+rebels on RED and the Combine on BLU, CS:S terrorists and CTs, Black Mesa
+the HECU and the staff, whatever the map. Hands are player_manager's:
+`player_default`'s `GetHandsModel` finds them from the model's name, so
+Wetsands overrides neither `PlayerSetModel` nor `PlayerSetHandsModel`. HL2's
+and CS:S's are GMod's models, registered with their hands. Black Mesa's are
+BMCE's (2949422677, with 2949416975) and HECU - Remastered's (1855801445), in
+`.workbench/gmod.toml`; `player_combatant_blackmesa.lua` registers each
+model the addons left unregistered (`AddValidModel`, `AddValidHands`,
+category "Black Mesa"), and one an addon registered keeps its name and hands.
+
+**Players pick their class** (TF2's class menu, `cl_classes.lua`): every
+combat class on every map (`WS.COMBAT_CLASSES`, the map's team class's
+default first in RED's and BLU's `team.SetClass`), and random. The menu opens
+as a player joins RED or BLU, on `changeclass` and on F3 (`gm_showspare1`,
+but while the player may vote, when F3 is a vote's option), and shows each
+class in the model it gives on the player's team. It sends `joinclass`
+(`sv_classes.lua`), which the server checks against the team's classes and
+keeps as the player's pick (NW2 `ws_chosen_class`); a spawn plays as the
+pick when the team offers it, else the team's default. As in TF2, a live
+player in their own team's active respawn room respawns as it at once
+(unless a spawn lock holds); anyone else alive is told "*You will respawn
+as ...", and a dead player waits for their wave.
 
 **Each team class's side plays as a combatant class**, all on
 `player_combatant`, each its loadout from `simple_weapon_loadout.lua`:
 
 | Class | Team class | Loadout |
 |---|---|---|
-| `player_combatant_hl2` | hl2, and any team naming none | Sandbox's HL2 set as `weapon_balance` tunes it, the gravity gun |
-| `player_combatant_cstrike` | cstrike | our `cstrike_weapons` SWEPs, each with a full reserve of its ammo type |
-| `player_combatant_blackmesa` | blackmesa | the Workshop's Black Mesa pack, but the gluon gun |
+| `player_combatant_hl2` | hl2's default, and any team offering none | Sandbox's HL2 set as `weapon_balance` tunes it, the gravity gun |
+| `player_combatant_cstrike` | cstrike's default | our `cstrike_weapons` SWEPs, each with a full reserve of its ammo type |
+| `player_combatant_blackmesa` | blackmesa's default | the Workshop's Black Mesa pack, but the gluon gun |
 
 **CS:S and Black Mesa are untuned, for later.** No weapon should kill from
 full health in one hit unless the shot takes high skill. `sv_hits.lua`
@@ -257,11 +276,12 @@ whole: no range falloff of ours, no crits) and the Black Mesa pack's is the
 Workshop's as it ships. Their tuning is damage, range and rate by
 `weapon_balance`'s measures, as HL2's has.
 
-`WS.SetTeamClasses` puts the side's class in RED's and BLU's `team.SetClass`:
-at `CreateTeams`, when no game has named a team class, and on the server again
-once `game_team_class` has enabled the map's. A spawn plays as its team's
-class not deriving from `player_spectator` (`WS.Spectator.PlayClassOf`), else
-HL2's: GMod's own teams, outside team play, name none.
+`WS.SetTeamClasses` gives RED and BLU every combat class in `team.SetClass`,
+the side's class first: at `CreateTeams`, when no game has named a team
+class, and on the server again once `game_team_class` has enabled the map's.
+A spawn plays as the player's pick among its team's classes not deriving from
+`player_spectator`, else the first (`WS.Spectator.PlayClassOf`), else HL2's:
+GMod's own teams, outside team play, offer none.
 
 **Each team observes in a player class of its own** (`team.SetClass` in
 `GM:CreateTeams`; the class among a team's deriving from `player_spectator`,
@@ -271,7 +291,7 @@ marked `IsSpectator`):
 |---|---|---|
 | unassigned | `player_spectator_fixed` | held where it is; neutral points and unassigned players |
 | spectator | `player_spectator` | free roam; every point and player |
-| RED, BLU | `player_spectator_team`, the side's `player_class` | its own players and points (an owned control point's), first person and chase, never free roam |
+| RED, BLU | `player_spectator_team`, every combat class (the side's `player_class` first) | its own players and points (an owned control point's), first person and chase, never free roam |
 
 The rules are the classes' methods (`EnterMode`, `MayRoam`, `MayUsePoint`,
 `MayWatch`, `WatchesOnDeath`, `PlayerSpawnAsSpectator`), run through
@@ -297,6 +317,9 @@ set GMod's `TEAM_SPECTATOR` (1002).
 - **Black Mesa staff** use the refugee hands, unless BMCE registers its
   models itself, with its own hands.
 - **The client's team classes** stay as `CreateTeams` set them: only the
-  server sets them again once the map loads, and only it spawns players.
+  server sets them again once the map loads, so the menu may list the
+  classes in another order than the server's, never other classes.
+- **The class menu** has not been seen on a client: its layout, the
+  preview's camera and the idle sequence are untried.
 - **Whether the Workshop addons register their models** is unknown offline;
   either way a player's hands follow the model's registered name.
