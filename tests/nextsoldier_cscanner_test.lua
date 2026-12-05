@@ -11,9 +11,10 @@ local Registry = action_registry
 local Geometry = math.geometry
 local StateChart = generator.state_chart
 
-for _, name in ipairs ({ "PATROL_REACH", "PATROL_REST", "FOLLOW_DISTANCE", "FOLLOW_LOSE", "PHOTO_NEAR", "PHOTO_FAR",
-	"PHOTO_MIN_DELAY", "PHOTO_MAX_DELAY", "INSPECT_LENGTH", "INSPECT_DELAY", "ATTACK_DISTANCE", "ATTACK_RANGE",
-	"ATTACK_MIN_DELAY", "ATTACK_MAX_DELAY", "ATTACK_HEIGHT", "FOLLOW_HEIGHT", "EVACUATE_HEALTH", "HURT_WINDOW", "EVACUATE_DISTANCE", "EVACUATE_SECONDS" }) do
+for _, name in ipairs ({ "PATROL_REACH", "PATROL_REST", "FOLLOW_DISTANCE", "PHOTO_NEAR", "PHOTO_FAR", "PHOTO_SPEED",
+	"PHOTO_FACING", "PHOTO_MIN_DELAY", "PHOTO_MAX_DELAY", "PHOTO_FLASH", "INSPECT_LENGTH", "INSPECT_DELAY",
+	"ATTACK_DISTANCE", "ATTACK_RANGE", "ATTACK_FACING", "PRE_FLASH", "SUIT_SHARE", "ATTACK_MIN_DELAY", "ATTACK_MAX_DELAY",
+	"ATTACK_HEIGHT", "FOLLOW_HEIGHT", "EVACUATE_HEALTH", "HURT_WINDOW", "EVACUATE_DISTANCE", "EVACUATE_SECONDS" }) do
 		T.defined (Scanner [name], name)
 	end
 
@@ -26,7 +27,12 @@ T.test ("its distances and times are HL2's", function ()
 	T.eq (Scanner.PHOTO_MAX_DELAY, 10)
 	T.eq (Scanner.INSPECT_LENGTH,   5,    "SCANNER_CIT_INSPECT_LENGTH")
 	T.eq (Scanner.INSPECT_DELAY,    10,   "SCANNER_CIT_INSPECT_DELAY")
-	T.eq (Scanner.FOLLOW_LOSE,      1500, "SCANNER_CIT_INSPECT_FLY_DIST")
+	T.eq (Scanner.PHOTO_SPEED,      64,   "COND_CSCANNER_CAN_PHOTOGRAPH: under 64 a second")
+	T.eq (Scanner.PHOTO_FACING,     4,    "and its yaw within 4 degrees of the way to them")
+	T.eq (Scanner.PHOTO_FLASH,      0.1,  "TASK_CSCANNER_PHOTOGRAPH's SetWait (0.1) before its next wait")
+	T.eq (Scanner.ATTACK_FACING,    0.7,  "MeleeAttack1Conditions' flDot")
+	T.eq (Scanner.PRE_FLASH,        1,    "TASK_CSCANNER_ATTACK_PRE_FLASH's SetWait (1)")
+	T.eq (Scanner.SUIT_SHARE,       0.5,  "GetGoalDistance, IsEnemyPlayerInSuit")
 	T.eq (Scanner.ATTACK_DISTANCE,  225,  "between SCANNER_ATTACK_NEAR_DIST and _FAR_DIST")
 	T.eq (Scanner.ATTACK_RANGE,     350,  "SCANNER_ATTACK_RANGE")
 	T.eq (Scanner.ATTACK_HEIGHT,    150,  "MoveToAttack's height over its enemy: SCANNER_ATTACK_NEAR_DIST")
@@ -39,35 +45,66 @@ end)
 
 local YES, NO = Action.ANSWER_YES, Action.ANSWER_NO
 
--- A scanner as its actions see it: where it is, its health and clock, its draws (0 to 1), who it
--- inspects and who it fights (each a handle and where it is), when it was last hurt and from
--- where, the spots it patrols; what it was told to fly to, whom it photographed and whom it
--- flashed are the test's to read. Ask goes to the machine running it, as a bot's intention would.
+-- A scanner as its actions see it: where it is, its health and clock, its draws (0 to 1), whom it
+-- would inspect if it looked now (seen, at seenPos) and whom it inspects (target, at targetPos,
+-- kept from Inspect until Release), whom it fights (each a handle and where it is), when it was
+-- last hurt and from where, the spots it patrols, its speed, how far its facing is off the way to
+-- what it looks at (degrees), whether it sees whom it inspects, whether its enemy wears the suit;
+-- what it was told to fly to, whom it photographed, pre-flashed and flashed are the test's to read.
+-- Ask goes to the machine running it, as a bot's intention would.
 local function Fake ()
-	local me = { pos = { x = 0, y = 0, z = 0 }, health = 40, maxHealth = 40, now = 0, draw = 0.5, spots = {},
-		flown = nil, hovering = false, photos = {}, flashes = {} }
+	local me =
+	{
+		pos = { x = 0, y = 0, z = 0 },
+		health = 40,
+		maxHealth = 40,
+		now = 0,
+		draw = 0.5,
+		spots = {},
+		speed = 0,
+		off = 0,
+		sees = true,
+		suited = false,
+		flown = nil,
+		hovering = false,
+		photos = {},
+		preflashes = {},
+		flashes = {},
+		inspected = 0
+	}
 	function me:Now () return self.now end
 	function me:Random () return self.draw end
 	function me:Health () return self.health end
 	function me:MaxHealth () return self.maxHealth end
 	function me:Position () return self.pos end
+	function me:Speed () return self.speed end
+	function me:YawTo (p) return self.off end
 	function me:Target () return self.target end
 	function me:TargetPosition () return self.targetPos end
+	function me:Inspect ()
+		self.inspected = self.inspected + 1
+		self.target, self.targetPos = self.seen, self.seenPos
+		return self.target
+	end
+	function me:Release () self.target, self.targetPos = nil, nil end
+	function me:Sees (who) return self.sees end
 	function me:Enemy () return self.enemy end
 	function me:EnemyPosition () return self.enemyPos end
+	function me:EnemyInSuit () return self.suited end
 	function me:HurtSince (t) return self.hurtAt ~= nil and self.hurtAt > t end
 	function me:HurtFrom () return self.hurtFrom end
 	function me:PatrolSpot () return table.remove (self.spots, 1) end
 	function me:FlyTo (p) self.flown, self.hovering = p, false end
 	function me:Hover () self.flown, self.hovering = nil, true end
 	function me:Photograph (who) self.photos [#self.photos + 1] = { who = who, at = self.now } end
+	function me:PreFlash (who) self.preflashes [#self.preflashes + 1] = { who = who, at = self.now } end
 	function me:Flash (who) self.flashes [#self.flashes + 1] = { who = who, at = self.now } end
 	function me:Ask (name) return self.machine:Query (self, name) end
 	return me
 end
 
--- A scanner running its monitor, updated at its clock.
-local function Running ()
+-- A scanner running its monitor, updated at its clock, just made.
+local function Fresh ()
 	local me = Fake ()
 	me.machine = StateChart.Behavior:New (Scanner.ScannerMonitor:New ())
 	function me:Tick (seconds)
@@ -81,6 +118,19 @@ local function Running ()
 		end
 	end
 	return me
+end
+
+-- A scanner running its monitor past the wait it is made with before it inspects anyone.
+local function Running ()
+	local me = Fresh ()
+	me:Tick ()
+	me:Tick (Scanner.INSPECT_DELAY)
+	return me
+end
+
+-- Someone to inspect comes into its sight at pos: it locks on to them when it next looks.
+local function Show (me, who, pos)
+	me.seen, me.seenPos = who, pos
 end
 
 -- What a draw of 0.5 makes of a range.
@@ -121,14 +171,26 @@ T.test ("alone, it patrols its spots, resting at each", function ()
 	T.eq (me.flown.y, 500, "rested: the next spot")
 end)
 
+-- CNPC_CScanner::Spawn: m_fCheckCitizenTime = curtime + SCANNER_CIT_INSPECT_DELAY.
+T.test ("just made, it inspects no one for its first INSPECT_DELAY", function ()
+	local me = Fresh ()
+	Show (me, "citizen", { x = 300, y = 0, z = 0 })
+	me:Tick ()
+	me:Tick (Scanner.INSPECT_DELAY - 0.5)
+	T.eq (me:Doing (), "ScannerPatrol")
+	T.eq (me.inspected, 0, "it has not looked")
+	me:Tick (0.6)
+	me:Tick ()
+	T.eq (me:Doing (), "ScannerFollow", "its wait over")
+end)
+
 -- HL2's IdealGoalForMovement: back from them across the ground, its height over theirs its own
 -- (the flyer lifts it off the floor), whatever height it flies at now.
 T.test ("it holds its attack over its enemy and its inspection over whom it inspects, as HL2's", function ()
 	for _, z in ipairs ({ 0, 300 }) do
 		local me = Running ()
 		me.pos = { x = 0, y = 0, z = z }
-		me:Tick ()
-		me.target, me.targetPos = "citizen", { x = 1000, y = 0, z = 64 }
+		Show (me, "citizen", { x = 1000, y = 0, z = 64 })
 		me:Tick ()
 		me:Tick ()
 		T.near (Geometry.Distance2D (me.flown, me.targetPos), Scanner.FOLLOW_DISTANCE, 0.01, "inspecting, back")
@@ -142,22 +204,30 @@ T.test ("it holds its attack over its enemy and its inspection over whom it insp
 	end
 end)
 
+-- CNPC_BaseScanner::GetGoalDistance: SCANNER_FLY_ATTACK's distance halved for IsEnemyPlayerInSuit.
+T.test ("a player in the suit it attacks from half as far", function ()
+	local me = Running ()
+	me.enemy, me.enemyPos, me.suited = "player", { x = 0, y = 600, z = 0 }, true
+	me:Tick ()
+	me:Tick ()
+	T.near (Geometry.Distance2D (me.flown, me.enemyPos), Scanner.ATTACK_DISTANCE * Scanner.SUIT_SHARE, 0.01)
+end)
+
 -- Into its photograph range: 2D, strictly between PHOTO_NEAR and PHOTO_FAR.
 local function Inspected (me)
 	me.pos = { x = me.targetPos.x - Scanner.FOLLOW_DISTANCE, y = 0, z = 0 }
 end
 
-T.test ("one it sees it inspects: it holds off, photographs them in range, and again after a wait", function ()
+T.test ("one it sees it inspects: it holds off, photographs them in range, and not again so soon", function ()
 	local me = Running ()
-	me:Tick ()
-	me.target, me.targetPos = "citizen", { x = 1000, y = 0, z = 0 }
+	Show (me, "citizen", { x = 1000, y = 0, z = 0 })
 	me:Tick ()
 	me:Tick ()
 	T.eq (me:Doing (), "ScannerFollow")
 	T.near (Geometry.Distance2D (me.flown, me.targetPos), Scanner.FOLLOW_DISTANCE, 0.01, "holds off")
 	T.eq (#me.photos, 0, "out of range: no photograph")
 	me:Tick (Scanner.INSPECT_LENGTH + 1)
-	T.eq (me:Doing (), "ScannerFollow", "its inspection only counts from when it arrives")
+	T.eq (me:Doing (), "ScannerFollow", "its inspection only counts from its photograph")
 	Inspected (me)
 	me:Tick ()
 	T.eq (#me.photos, 1, "in range: a photograph")
@@ -167,10 +237,31 @@ T.test ("one it sees it inspects: it holds off, photographs them in range, and a
 	T.eq (#me.photos, 1, "not again so soon")
 end)
 
+-- COND_CSCANNER_CAN_PHOTOGRAPH (CNPC_CScanner::GatherConditions): in range, under 64 a second,
+-- its yaw within 4 degrees of the way to them, nothing between.
+T.test ("it photographs only once slowed, facing them, nothing between", function ()
+	local me = Running ()
+	Show (me, "citizen", { x = 300, y = 0, z = 0 })
+	me:Tick ()
+	me:Tick ()
+	Inspected (me)
+	me.speed = Scanner.PHOTO_SPEED
+	me:Tick ()
+	T.eq (#me.photos, 0, "at PHOTO_SPEED: too fast")
+	me.speed, me.off = Scanner.PHOTO_SPEED - 1, Scanner.PHOTO_FACING
+	me:Tick ()
+	T.eq (#me.photos, 0, "PHOTO_FACING off: not facing them")
+	me.off, me.sees = Scanner.PHOTO_FACING - 1, false
+	me:Tick ()
+	T.eq (#me.photos, 0, "something between")
+	me.sees = true
+	me:Tick ()
+	T.eq (#me.photos, 1)
+end)
+
 T.test ("too near, it photographs no one until it has backed off", function ()
 	local me = Running ()
-	me:Tick ()
-	me.target, me.targetPos = "citizen", { x = 300, y = 0, z = 0 }
+	Show (me, "citizen", { x = 300, y = 0, z = 0 })
 	me:Tick ()
 	me:Tick ()
 	me.pos = { x = me.targetPos.x - Scanner.PHOTO_NEAR, y = 0, z = 0 }
@@ -181,10 +272,9 @@ T.test ("too near, it photographs no one until it has backed off", function ()
 	T.eq (#me.photos, 1)
 end)
 
-T.test ("its inspection over, it lets them be until it looks again", function ()
+T.test ("its inspection over, it lets them go until it looks again", function ()
 	local me = Running ()
-	me:Tick ()
-	me.target, me.targetPos = "citizen", { x = 300, y = 0, z = 0 }
+	Show (me, "citizen", { x = 300, y = 0, z = 0 })
 	me:Tick ()
 	me:Tick ()
 	Inspected (me)
@@ -193,16 +283,17 @@ T.test ("its inspection over, it lets them be until it looks again", function ()
 	me:Tick (Scanner.INSPECT_LENGTH)
 	me:Tick ()
 	T.eq (me:Doing (),             "ScannerPatrol", "inspected: back to its patrol")
+	T.eq (me.target,               nil,             "let go")
 	T.eq (me:Ask ("ShouldFollow"), NO,              "not again so soon")
 	me:Tick (Scanner.INSPECT_DELAY)
 	me:Tick ()
 	T.eq (me:Doing (), "ScannerFollow", "its delay over: it inspects again")
 end)
 
-T.test ("one that moves off is followed, its inspection kept, and photographed again after a drawn wait", function ()
+-- MovingToInspectTarget: m_fInspectEndTime refreshed only until its photograph is taken.
+T.test ("one that moves off is followed, until INSPECT_LENGTH after its photograph", function ()
 	local me = Running ()
-	me:Tick ()
-	me.target, me.targetPos = "citizen", { x = 300, y = 0, z = 0 }
+	Show (me, "citizen", { x = 300, y = 0, z = 0 })
 	me:Tick ()
 	me:Tick ()
 	Inspected (me)
@@ -210,32 +301,38 @@ T.test ("one that moves off is followed, its inspection kept, and photographed a
 	me:Tick ()
 	T.eq (#me.photos, 1)
 	me.targetPos = { x = 800, y = 0, z = 0 }
-	me:Tick (Scanner.PHOTO_MIN_DELAY - 0.5)
-	T.eq (me:Doing (), "ScannerFollow", "following them, its inspection is not over")
+	me:Tick (Scanner.INSPECT_LENGTH - 0.5)
+	T.eq (me:Doing (),      "ScannerFollow", "following them")
+	T.eq (me.flown.x > 600, true,            "where they went")
 	Inspected (me)
-	me:Tick ()
-	T.eq (#me.photos, 1, "its wait not over")
 	me:Tick (0.6)
-	T.eq (#me.photos, 2, "PHOTO_MIN_DELAY on a draw of 0")
+	T.eq (me:Doing (), "ScannerPatrol", "its inspection over, though they moved off")
+	T.eq (#me.photos,  1,               "one photograph: the next waits on its flash and draw")
 end)
 
-T.test ("one too far away is let go", function ()
+-- SetInspectTargetToEnt: whom it inspects is its target until the inspection ends, wherever they go.
+T.test ("whom it inspects it keeps, however far they go or whoever else comes near", function ()
 	local me = Running ()
-	me:Tick ()
-	me.target, me.targetPos = "citizen", { x = 200, y = 0, z = 0 }
+	Show (me, "citizen", { x = 200, y = 0, z = 0 })
 	me:Tick ()
 	me:Tick ()
 	T.eq (me:Doing (), "ScannerFollow")
-	me.targetPos = { x = Scanner.FOLLOW_LOSE + 1, y = 0, z = 0 }
+	me.targetPos = { x = 3000, y = 0, z = 0 }
+	Show (me, "another", { x = 100, y = 0, z = 0 })
 	me:Tick ()
 	me:Tick ()
-	T.eq (me:Doing (), "ScannerPatrol")
+	T.eq (me:Doing (), "ScannerFollow")
+	T.eq (me.target,         "citizen", "the first")
+	T.eq (me.flown.x > 2000, true,      "after them")
 end)
+
+-- A flash: TASK_CSCANNER_ATTACK_PRE_FLASH (red, a second), then TASK_CSCANNER_ATTACK_FLASH and
+-- its blind; the next no sooner than its drawn delay.
+local function Flashed (me) me:Tick (Scanner.PRE_FLASH) end
 
 T.test ("an enemy it attacks, over anyone it inspects, flashing it in range on a drawn delay", function ()
 	local me = Running ()
-	me:Tick ()
-	me.target, me.targetPos = "citizen", { x = 200, y = 0, z = 0 }
+	Show (me, "citizen", { x = 200, y = 0, z = 0 })
 	me:Tick ()
 	me:Tick ()
 	me.enemy, me.enemyPos = "player", { x = 0, y = 600, z = 0 }
@@ -243,25 +340,55 @@ T.test ("an enemy it attacks, over anyone it inspects, flashing it in range on a
 	me:Tick ()
 	T.eq (me:Doing (), "ScannerAttack", "attacking comes first")
 	T.near (Geometry.Distance2D (me.flown, me.enemyPos), Scanner.ATTACK_DISTANCE, 0.01, "holds off")
-	T.eq (#me.flashes, 0, "out of range")
+	T.eq (#me.preflashes, 0, "out of range")
 	me.pos = { x = 0, y = 600 - Scanner.ATTACK_RANGE, z = 0 }
 	me:Tick ()
-	T.eq (#me.flashes, 1, "at its range: a flash")
+	T.eq (#me.preflashes, 1, "at its range: its red pre-flash")
+	T.eq (me.preflashes [1].who, "player")
+	T.eq (#me.flashes, 0, "not yet the flash")
+	Flashed (me)
+	T.eq (#me.flashes, 1, "the flash, a second on")
 	T.eq (me.flashes [1].who, "player")
 	local delay = Middle (Scanner.ATTACK_MIN_DELAY, Scanner.ATTACK_MAX_DELAY)
+	local before = #me.preflashes
 	me:Tick (delay - 0.5)
-	T.eq (#me.flashes, 1, "not before its delay")
+	T.eq (#me.preflashes, before, "not before its delay")
 	me:Tick (0.6)
-	T.eq (#me.flashes, 2)
+	T.eq (#me.preflashes > before, true)
 	me.enemy, me.enemyPos = nil, nil
 	me:Tick ()
 	me:Tick ()
 	T.eq (me:Doing (), "ScannerFollow", "its enemy gone: back to whom it inspected")
 end)
 
+-- MeleeAttack1Conditions: COND_NOT_FACING_ATTACK below a dot of 0.7 between its facing and the way
+-- to its enemy, across the ground.
+T.test ("it flashes only facing its enemy", function ()
+	local me = Running ()
+	me.enemy, me.enemyPos = "player", { x = 300, y = 0, z = 0 }
+	me.off = math.deg (math.acos (Scanner.ATTACK_FACING)) + 1
+	me:Tick ()
+	me:Tick ()
+	T.eq (#me.preflashes, 0, "not facing it")
+	me.off = math.deg (math.acos (Scanner.ATTACK_FACING)) - 1
+	me:Tick ()
+	T.eq (#me.preflashes, 1)
+end)
+
+-- SCHED_CSCANNER_ATTACK_FLASH is interrupted only by a new enemy or its death.
+T.test ("its flash begun goes off, though its enemy moves out of its range", function ()
+	local me = Running ()
+	me.enemy, me.enemyPos = "player", { x = 300, y = 0, z = 0 }
+	me:Tick ()
+	me:Tick ()
+	T.eq (#me.preflashes, 1)
+	me.enemyPos = { x = 2000, y = 0, z = 0 }
+	Flashed (me)
+	T.eq (#me.flashes, 1)
+end)
+
 T.test ("hurt badly fighting, it fights on: HL2's scanner takes cover only when alert", function ()
 	local me = Running ()
-	me:Tick ()
 	me.enemy, me.enemyPos = "player", { x = 300, y = 0, z = 0 }
 	me:Tick ()
 	me:Tick ()
@@ -274,7 +401,6 @@ end)
 
 T.test ("hurt with no enemy, below three quarters of its health, it takes cover away from the hurt, once", function ()
 	local me = Running ()
-	me:Tick ()
 	me.health = me.maxHealth * Scanner.EVACUATE_HEALTH - 1
 	me.hurtAt, me.hurtFrom = me.now, { x = 300, y = 0, z = 0 }
 	me:Tick ()
@@ -295,7 +421,6 @@ end)
 
 T.test ("hurt at three quarters of its health, it shrugs it off", function ()
 	local me = Running ()
-	me:Tick ()
 	me.health = me.maxHealth * Scanner.EVACUATE_HEALTH
 	me.hurtAt, me.hurtFrom = me.now, { x = 300, y = 0, z = 0 }
 	me:Tick ()
@@ -305,7 +430,6 @@ end)
 
 T.test ("a hurt older than its window is no reason to take cover", function ()
 	local me = Running ()
-	me:Tick ()
 	me.health, me.hurtAt, me.hurtFrom = 1, me.now, { x = 300, y = 0, z = 0 }
 	me:Tick (Scanner.HURT_WINDOW + 0.1)
 	T.eq (me:Ask ("ShouldEvacuate"), NO)
@@ -313,11 +437,10 @@ end)
 
 T.test ("its answers, as the soldier's intention is asked them", function ()
 	local me = Running ()
-	me:Tick ()
 	T.eq (me:Ask ("ShouldFollow"),   NO)
 	T.eq (me:Ask ("ShouldAttack"),   NO)
 	T.eq (me:Ask ("ShouldEvacuate"), NO)
-	me.target, me.targetPos = "citizen", { x = 200, y = 0, z = 0 }
+	Show (me, "citizen", { x = 200, y = 0, z = 0 })
 	T.eq (me:Ask ("ShouldFollow"), YES, "its patrol says so before it follows")
 end)
 
@@ -593,6 +716,94 @@ T.test ("whom it inspects is in sight by its own eyes, not its vision's", functi
 	T.eq (bot:FindTarget (), nil, "out of its sight")
 	bot.sees = citizen
 	T.eq (bot:FindTarget (), citizen, "in its sight, though its vision keeps no neutral")
+end)
+
+-- A scanner whose inspection is looked for in a world of the given people, each in its sight.
+local function Inspecting (people)
+	local ENT, env = LoadScanner ()
+	env.ents = { FindInSphere = function () return people end }
+	env.FL_NOTARGET = 128
+	env.IsValid = function (x) return x ~= nil end
+	local here = Vec (0, 0, 0)
+	function here:DistToSqr (p) return p.x * p.x + p.y * p.y + p.z * p.z end
+	local bot = setmetatable ({}, { __index = ENT })
+	function bot:WorldSpaceCenter () return here end
+	function bot:Visible () return true end
+	return bot, env
+end
+
+-- Someone alive, at x across the ground from it.
+local function Alive (person, x)
+	function person:Health () return 50 end
+	function person:IsFlagSet () return false end
+	function person:EyePos () return Vec (x, 0, 0) end
+	return person
+end
+
+-- CNPC_CScanner::IsValidInspectTarget: only the liked are never inspected. A hated player it sees
+-- is its enemy and fought first, but one out of its vision's cone it still flies to inspect.
+T.test ("it inspects whom it does not like, a hated player too", function ()
+	local ply = Alive (Person (), 100)
+	local bot = Inspecting ({ ply })
+	T.eq (bot:FindTarget (), ply)
+end)
+
+-- SetInspectTargetToEnt and ClearInspectTarget: kept from when it is picked until let go.
+T.test ("whom it inspects it keeps until it lets them go", function ()
+	local PASSIVE = CLASSES.CLASS_CITIZEN_PASSIVE
+	local first, nearer = Alive (Person (PASSIVE), 300), Alive (Person (PASSIVE), 50)
+	local people = { first }
+	local bot = Inspecting (people)
+	T.eq (bot:Target (), nil, "no one until it looks")
+	T.eq (bot:Inspect (), first)
+	people [2] = nearer
+	T.eq (bot:Target (), first, "kept, though another is nearer")
+	bot:Release ()
+	T.eq (bot:Target (), nil)
+	T.eq (bot:Inspect (), nearer, "looked again: the nearest")
+end)
+
+-- CNPC_BaseScanner::IsEnemyPlayerInSuit.
+T.test ("its enemy in the suit is a player who wears it", function ()
+	local bot = Inspecting ({})
+	local ply = Person ()
+	function ply:IsSuitEquipped () return self.suit == true end
+	function bot:Enemy () return self.enemy end
+	T.eq (bot:EnemyInSuit (), false, "no enemy")
+	bot.enemy = ply
+	T.eq (bot:EnemyInSuit (), false, "a player without it")
+	ply.suit = true
+	T.eq (bot:EnemyInSuit (), true)
+	bot.enemy = Person (CLASSES.CLASS_CITIZEN_REBEL)
+	T.eq (bot:EnemyInSuit (), false, "an NPC")
+end)
+
+-- GatherConditions' UTIL_AngleDiff (GetAbsAngles ().y, VecToYaw (...)), taken whole.
+T.test ("how far its facing is off the way to a point, across the ground", function ()
+	local bot = Inspecting ({})
+	function bot:GetPos () return Vec (0, 0, 0) end
+	function bot:GetAngles () return { p = 30, y = 90, r = 0 } end
+	T.near (bot:YawTo (Vec (0, 100, 500)), 0,   1e-9, "ahead, whatever its height")
+	T.near (bot:YawTo (Vec (100, 0, 0)),   90,  1e-9, "to its right")
+	T.near (bot:YawTo (Vec (-100, 0, 0)),  90,  1e-9, "to its left, the same")
+	T.near (bot:YawTo (Vec (0, -100, 0)),  180, 1e-9, "behind")
+end)
+
+T.test ("its speed is its physics object's", function ()
+	local bot = Inspecting ({})
+	local velocity = Vec (30, 40, 0)
+	function velocity:Length () return 50 end
+	function bot:GetPhysicsObject () return { GetVelocity = function () return velocity end } end
+	T.eq (bot:Speed (), 50)
+end)
+
+-- Whether nothing opaque stands between it and them (GatherConditions' MASK_BLOCKLOS trace):
+-- GMod's Visible.
+T.test ("it sees whom it inspects by its own eyes", function ()
+	local bot = Inspecting ({})
+	function bot:Visible (who) return who == "seen" end
+	T.eq (bot:Sees ("seen"),   true)
+	T.eq (bot:Sees ("hidden"), false)
 end)
 
 T.finish ()
