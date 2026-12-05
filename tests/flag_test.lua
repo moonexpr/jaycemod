@@ -317,7 +317,7 @@ end
 -- An entity's class, loaded as the server loads it, and the globals it set.
 -- world is what it asks of the gamemode and the map:
 -- { rules (the scenario's, every key optional), team (ent -> team),
--- inside (ent -> who stands on it), dead (ent), byClass (class -> entities), scored }.
+-- dead (ent), byClass (class -> entities), scored }.
 local function EntityClass (trace, world, file)
 	world = world or {}
 	world.scored = world.scored or {}
@@ -347,7 +347,6 @@ local function EntityClass (trace, world, file)
 	{
 		FlagTeam = function (ent) return (world.team or {}) [ent] end,
 		FlagCarrierAlive = function (ent) return ent ~= world.dead end,
-		FlagMembersInside = function (ent) return (world.inside or {}) [ent] or {} end,
 		FlagEvent = function (_, e) world.events [#world.events + 1] = e.kind end
 	}
 	local scenario = { GetRules = function () return world.rules or {} end }
@@ -428,8 +427,8 @@ end
 local RESET_ZONE_FILE = "addons/sandcastle/gamemodes/sandcastle/entities/entities/func_respawnflag.lua"
 local CAPTURE_ZONE_FILE = "addons/sandcastle/gamemodes/sandcastle/entities/entities/func_capturezone.lua"
 
--- A zone of file's class, `crossed` saying whether a carrier's move passes through it.
-local function Zone (file, world, _, crossed)
+-- A zone of file's class, `within` saying whether a point is in it.
+local function Zone (file, world, _, within)
 	local fired = {}
 	return setmetatable (
 		{
@@ -437,7 +436,7 @@ local function Zone (file, world, _, crossed)
 			team = NOBODY,
 			fired = fired,
 			TriggerOutput = function (_, name, activator) fired [#fired + 1] = name .. ":" .. tostring (activator) end,
-			Crossed = crossed,
+			PointIsWithin = within,
 			WorldSpaceCenter = function (self) return self.center end
 		}, { __index = EntityClass (nil, world, file) })
 end
@@ -454,6 +453,11 @@ local function CaptureZones (world, specs)
 	end
 	world.byClass = { func_capturezone = zones }
 	return zones
+end
+
+-- The flag on carrier's back, as the zones find it: among its children.
+local function CarryOnBack (carrier, ent)
+	carrier.GetChildren = function () return { ent } end
 end
 
 local function FlagCarriedBy (world, carrier, team)
@@ -681,19 +685,8 @@ local function Player (team, alive, at)
 		}, { __tostring = function () return "player" end })
 end
 
--- Bounds that hold whatever is at INSIDE and nothing else.
-local INSIDE = Point (0, 0, 0)
-local function Bounded (ent)
-	ent.OBBMins = function () return Point (-1, -1, -1) end
-	ent.OBBMaxs = function () return Point (1, 1, 1) end
-	ent.WorldToLocal = function (_, pos)
-		return { WithinAABox = function () return pos == INSIDE end }
-	end
-	return ent
-end
-
 T.test ("with no gamemode's answer a flag goes by players: team, life and who touches it", function ()
-	local inside, dead = Player (BLUE, true, INSIDE), Player (BLUE, false, INSIDE)
+	local inside, dead = Player (BLUE, true, Point (0, 0, 0)), Player (BLUE, false, Point (0, 0, 0))
 	local world = { noAnswers = true, players = { dead, inside } }
 	local model = FlagState.New ({ team = RED })
 	local ent = FlagEntity (EntityClass (nil, world), model)
@@ -704,16 +697,6 @@ T.test ("with no gamemode's answer a flag goes by players: team, life and who to
 	inside.Alive = function () return false end
 	ent:Think ()
 	T.eq (model:State (), Flag.DROPPED, "dropped when it dies")
-end)
-
-T.test ("with no gamemode's answer a capture zone goes by where the carrier is", function ()
-	local carrier = Player (BLUE, true, INSIDE)
-	local world = { noAnswers = true }
-	local ent, model = FlagCarriedBy (world, carrier, BLUE)
-	local zone = Bounded (Zone (CAPTURE_ZONE_FILE, world))
-	T.eq (zone:TakeFlag (ent, Player (BLUE, true, Point (9, 9, 9))), false,        "someone away from it")
-	T.eq (model:State (),                                            Flag.CARRIED, "still carried")
-	T.eq (zone:TakeFlag (ent, carrier),                              true,         "the carrier inside it")
 end)
 
 T.test ("a zone caps for its own team's carriers, or any team's when it has none", function ()
@@ -758,15 +741,13 @@ T.test ("a flag's think networks the tally", function ()
 	T.eq (globals.flag_caplimit, world.limit, "networked")
 end)
 
-T.test ("a capture is networked by the think that made it", function ()
+T.test ("a capture is networked as it is made", function ()
 	local carrier = Carrier ()
 	local world = { globals = {} }
 	local ent = FlagCarriedBy (world, carrier, BLUE)
 	local zone = Zone (CAPTURE_ZONE_FILE, world)
-	world.inside = { [zone] = { carrier } }
-	world.byClass = { func_capturezone = { zone } }
 	world.onScore = function (team) world.tally:Capture (team, world.limit) end
-	ent:Think ()
+	zone:TakeFlag (ent, carrier)
 	T.eq (world.globals ["flag_caps_" .. BLUE], 1, "already counted")
 end)
 
@@ -880,23 +861,22 @@ T.test ("Reset returns a dropped flag and leaves one at home alone", function ()
 	T.eq (#ent.fired, 1, "already home")
 end)
 
-T.test ("a respawn zone resets a flag whose carrier crossed it", function ()
-	local zone = Zone (RESET_ZONE_FILE, {}, nil, function () return true end)
-	local ent = FlagCarriedBy ({}, Carrier (), BLUE)
-	T.eq (zone:CarrierCrossed (ent, "from", "to"), true,                              "taken")
-	T.eq (table.concat (ent.fired, ","),           "OnDrop:carrier,OnReturn:carrier", "the flag's outputs")
-	T.eq (#zone.fired,                             0,                                 "none of its own")
+T.test ("a respawn zone resets the flag its toucher carries", function ()
+	local zone = Zone (RESET_ZONE_FILE)
+	local carrier = Carrier ()
+	local ent = FlagCarriedBy ({}, carrier, BLUE)
+	CarryOnBack (carrier, ent)
+	zone:Touch (carrier)
+	T.eq (table.concat (ent.fired, ","), "OnDrop:carrier,OnReturn:carrier", "the flag's outputs")
+	T.eq (#zone.fired,                   0,                                 "none of its own")
 end)
 
-T.test ("a respawn zone leaves a flag alone when disabled or not crossed", function ()
-	local crossed = Zone (RESET_ZONE_FILE, {}, nil, function () return true end)
-	crossed.enabled = false
-	local missed = Zone (RESET_ZONE_FILE, {}, nil, function () return false end)
-	for _, zone in ipairs ({ crossed, missed }) do
-		local ent = FlagCarriedBy ({}, Carrier (), BLUE)
-		T.eq (zone:CarrierCrossed (ent, "from", "to"), false, "not taken")
-		T.eq (#ent.fired,                              0,     "nothing fired")
-	end
+T.test ("a respawn zone leaves a flag alone when disabled", function ()
+	local zone = Zone (RESET_ZONE_FILE)
+	zone.enabled = false
+	local ent = FlagCarriedBy ({}, Carrier (), BLUE)
+	T.eq (zone:ResetFlag (ent), false, "not taken")
+	T.eq (#ent.fired,           0,     "nothing fired")
 end)
 
 T.test ("the zones take their own inputs", function ()
@@ -919,7 +899,6 @@ T.test ("a capture zone takes a flag from a carrier inside it, and the game scor
 	local world = {}
 	local ent, model = FlagCarriedBy (world, carrier, BLUE)
 	local zone = Zone (CAPTURE_ZONE_FILE, world)
-	world.inside = { [zone] = { carrier } }
 	T.eq (zone:TakeFlag (ent, carrier),   true,                                   "captured")
 	T.eq (model:State (),                 Flag.HOME,                              "home")
 	T.eq (table.concat (ent.fired, ","),  "OnCapture:carrier,OnCapTeam2:carrier", "the flag's outputs")
@@ -929,19 +908,18 @@ T.test ("a capture zone takes a flag from a carrier inside it, and the game scor
 	T.eq (world.events [#world.events],   Flag.CAPTURE,                           "the gamemode told")
 end)
 
-T.test ("a capture zone refuses when disabled, another team's, or the carrier is outside", function ()
+T.test ("a capture zone refuses when disabled or another team's", function ()
 	local carrier = Carrier ()
 	local cases =
 	{
-		function (zone, world) zone.enabled = false; world.inside = { [zone] = { carrier } } end,
-		function (zone, world) zone.team = RED; world.inside = { [zone] = { carrier } } end,
-		function (zone, world) world.inside = { [zone] = {} } end
+		function (zone) zone.enabled = false end,
+		function (zone) zone.team = RED end
 	}
 	for i, case in ipairs (cases) do
 		local world = {}
 		local ent, model = FlagCarriedBy (world, carrier, BLUE)
 		local zone = Zone (CAPTURE_ZONE_FILE, world)
-		case (zone, world)
+		case (zone)
 		T.eq (zone:TakeFlag (ent, carrier), false,        "case " .. i)
 		T.eq (model:State (),               Flag.CARRIED, "still carried")
 		T.eq (#zone.fired,                  0,            "no outputs")
@@ -953,7 +931,6 @@ T.test ("a capture does not score when the mode's flags score nothing", function
 	local world = { rules = { FlagScores = false } }
 	local ent = FlagCarriedBy (world, carrier, BLUE)
 	local zone = Zone (CAPTURE_ZONE_FILE, world)
-	world.inside = { [zone] = { carrier } }
 	zone:TakeFlag (ent, carrier)
 	T.eq (#world.scored, 0, "unscored")
 end)
@@ -980,28 +957,13 @@ T.test ("a flag carried into its team's active respawn room drops", function ()
 	T.eq (model:State (), Flag.DROPPED, "dropped")
 end)
 
-T.test ("a flag sweeps its carrier's path through the respawn zones", function ()
-	local carrier = Carrier (Point (0, 0, 100))
-	local world = {}
-	local seen
-	local zone = { CarrierCrossed = function (_, _, from, to) seen = { from, to } return false end }
-	world.byClass = { func_respawnflag = { zone } }
-	local ent = FlagCarriedBy (world, carrier, BLUE)
-	ent:Think ()
-	carrier.at = Point (0, 0, 0)
-	ent:Think ()
-	T.eq (seen [1].z, 100, "from where it was at the last think")
-	T.eq (seen [2].z, 0,   "to where it is")
-end)
-
-T.test ("a flag thinks its carrier into a capture zone", function ()
+T.test ("a capture zone takes the flag its toucher carries", function ()
 	local carrier = Carrier ()
 	local world = {}
 	local ent, model = FlagCarriedBy (world, carrier, BLUE)
+	CarryOnBack (carrier, ent)
 	local zone = Zone (CAPTURE_ZONE_FILE, world)
-	world.inside = { [zone] = { carrier } }
-	world.byClass = { func_capturezone = { zone } }
-	ent:Think ()
+	zone:Touch (carrier)
 	T.eq (model:State (), Flag.HOME, "captured")
 	T.eq (#zone.fired,    2,         "by the zone")
 end)
@@ -1050,7 +1012,7 @@ end)
 
 T.test ("a carried flag dropped over a respawn zone goes home", function ()
 	local carrier = Carrier (Point (0, 0, 10))
-	local zone = { enabled = true, Crossed = function () return true end, CarrierCrossed = function () return false end }
+	local zone = { enabled = true, PointIsWithin = function () return true end }
 	local world = { byClass = { func_respawnflag = { zone } } }
 	local ent, model = FlagCarriedBy (world, carrier, BLUE)
 	ent:Drop (NOW)
