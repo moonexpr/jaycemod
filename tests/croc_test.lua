@@ -151,7 +151,7 @@ local W8_BINDINGS = {
 	WETSANDS .. "merasmus.lua",
 	SANDCASTLE .. "tf_halloween_minigame.lua",
 	SANDCASTLE .. "tf_logic_minigames.lua",
-	SANDCASTLE .. "stub_point.lua",
+	SANDCASTLE .. "point_stub.lua",
 }
 
 local function ReadFile(path)

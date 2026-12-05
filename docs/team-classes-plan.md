@@ -226,7 +226,7 @@ spawns are picked from `team.GetSpawnPoints`. Scores were already
 `team.AddScore`/`SetScore`/`GetScore` throughout.
 
 **Team classes** are `team_manager.RegisterClass` with sides of `spawns`,
-`owns` and `models`. A game, `game_team_class` (PRIORITY -1),
+`owns`, `player_class` (required) and `models`. A game, `game_team_class` (PRIORITY -1),
 picks one where the map has its spawns. `GM:PlayerSetModel` dresses players
 from the current side. Hands are player_manager's: `player_default`'s
 `GetHandsModel` finds them from the model's name, so Wetsands overrides no
@@ -237,6 +237,21 @@ HECU - Remastered (1855801445), in `.workbench/gmod.toml`;
 unregistered (`AddValidModel`, `AddValidHands`, category "Black Mesa"), and
 one an addon registered keeps the addon's name and hands.
 
+**Each team class's side plays as a combatant class**, all on
+`player_combatant`, each its loadout from `simple_weapon_loadout.lua`:
+
+| Class | Team class | Loadout |
+|---|---|---|
+| `player_combatant_hl2` | hl2, and any team naming none | HL2's set, the gravity gun |
+| `player_combatant_cstrike` | cstrike | Simple Weapons' CS:S set |
+| `player_combatant_blackmesa` | blackmesa | the Black Mesa pack's set, but the gluon gun |
+
+`WS.SetTeamClasses` puts the side's class in RED's and BLU's `team.SetClass`:
+at `CreateTeams`, when no game has named a team class, and on the server again
+once `game_team_class` has enabled the map's. A spawn plays as its team's
+class not deriving from `player_spectator` (`WS.Spectator.PlayClassOf`), else
+HL2's: GMod's own teams, outside team play, name none.
+
 **Each team observes in a player class of its own** (`team.SetClass` in
 `GM:CreateTeams`; the class among a team's deriving from `player_spectator`,
 marked `IsSpectator`):
@@ -245,7 +260,7 @@ marked `IsSpectator`):
 |---|---|---|
 | unassigned | `player_spectator_fixed` | held where it is; neutral points and unassigned players |
 | spectator | `player_spectator` | free roam; every point and player |
-| RED, BLU | `player_spectator_team`, `player_combatant_cstrike` | its own players and points (an owned control point's), first person and chase, never free roam |
+| RED, BLU | `player_spectator_team`, the side's `player_class` | its own players and points (an owned control point's), first person and chase, never free roam |
 
 The rules are the classes' methods (`EnterMode`, `MayRoam`, `MayUsePoint`,
 `MayWatch`, `WatchesOnDeath`, `PlayerSpawnAsSpectator`), run through
@@ -270,5 +285,10 @@ set GMod's `TEAM_SPECTATOR` (1002).
   now has one, so an NPC on BLU (a claimed Combine) can rescue.
 - **Black Mesa staff** use the refugee hands, unless BMCE registers its
   models itself, with its own hands.
+- **CS:S ammo.** `GiveCStrike` gives Simple Weapons' CS:S guns and no
+  reserve ammo, as it did before; whether their default clips are enough is
+  unchecked.
+- **The client's team classes** stay as `CreateTeams` set them: only the
+  server sets them again once the map loads, and only it spawns players.
 - **Whether the Workshop addons register their models** is unknown offline;
   either way a player's hands follow the model's registered name.
