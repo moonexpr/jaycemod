@@ -1,6 +1,6 @@
 -- sh_core.lua's WS.TeamOf: the playable team an entity fights for, else UNASSIGNED. A player's
--- is its own; any other entity's is its Team (a soldier's), else the one it belongs to
--- (team_manager.OwnerOf, here as a client reads it). A NextBot that is no soldier (a path
+-- is GMod's; any other entity's is its Entity:Team (Sandcastle's entity extension, loaded here
+-- as a client runs it), whether or not it is a soldier. A NextBot that is no soldier (a path
 -- follower sent along a lane, a bot player's navigator) has no Team of its own, and is answered
 -- all the same: NextSoldier's sight asks every body it keeps.
 local T = dofile ("tests/harness.lua")
@@ -20,15 +20,24 @@ end
 
 local WS = Core ()
 
+-- Sandcastle's Entity:Team, on a client: the networked TeamNum.
+local ENTITY = {}
+do
+	local path = "addons/sandcastle/gamemodes/sandcastle/gamemode/includes/extensions/entity/team.lua"
+	local env = setmetatable ({ CLIENT = true, FindMetaTable = function () return ENTITY end }, { __index = _G })
+	setfenv (assert (loadfile (path)), env) ()
+end
+
 local function Entity (fields)
-	local ent = { nw = fields.nw or {} }
+	local ent = setmetatable ({ nw = fields.nw or {} }, { __index = ENTITY })
 	function ent:IsPlayer () return fields.player == true end
 	function ent:GetNW2Int (key, default)
 		local v = self.nw [key]
 		if v == nil then return default end
 		return v
 	end
-	if fields.team then function ent:Team () return fields.team end end
+	-- a player's Team is GMod's own, on the Player metatable
+	if fields.player then function ent:Team () return fields.team end end
 	return ent
 end
 
@@ -36,8 +45,8 @@ T.test ("a player's team is its own", function ()
 	T.eq (WS.TeamOf (Entity ({ player = true, team = WS.TEAM_RED })), WS.TEAM_RED, "RED")
 end)
 
-T.test ("a NextBot with no Team of its own fights for the team set on it", function ()
-	local follower = Entity ({ nw = { [team_manager.OWNER_NW] = WS.TEAM_BLUE } })
+T.test ("a NextBot that is no soldier is on the team set on it", function ()
+	local follower = Entity ({ nw = { TeamNum = WS.TEAM_BLUE } })
 	T.eq (WS.TeamOf (follower), WS.TEAM_BLUE, "BLU")
 end)
 

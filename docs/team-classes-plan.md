@@ -183,47 +183,66 @@ Groups to check: `games`, `ws`, `rounds`, `features`, `war`, `tooling`.
 
 ## 5. As built
 
-All three phases are in. The operator stopped new tests after phase 1
-("no test for now"), so phases 2 and 3 have none of their own. Only
-`ws_team_of_test` changed, because it set the old `ws_team` key directly.
+All three phases are in, then revised on the operator's review. The
+operator stopped new tests after phase 1 ("no test for now"). Only
+`ws_team_of_test` changed, so that it loads the real `Entity:Team`.
 
-Where the build departs from §2:
+**An entity's team is the entity's own**, as Source's `CBaseEntity` keeps
+it. TF2 holds `m_iTeamNum` on the entity, networked; it is set by
+`ChangeTeam` (the `SetTeam` input), by the `teamnumber` keyvalue, and by
+`TeamNum`, applied on Activate. Sandcastle's Entity extension
+(`includes/extensions/entity/team.lua`) gives every entity:
 
-- **The `WS.*` ownership names are kept as aliases.** `WS.SetTeamMember`,
-  `TeamNumber`, `LastTeamNumber` and `TeamMembers` are now
-  `team_manager.SetOwner`, `OwnerOf`, `LastOwnerOf` and `Owned`;
-  `WS.MembersInside` reads `AllOwned`. This keeps one store without
-  rewriting about 90 call sites with no tests over them. Renaming the
-  callers is mechanical follow-up work.
-- **`ws_team` is still written.** NextSoldier's `base_nextsoldier` answers
-  its `Team()` from it, and it runs on any gamemode, so it cannot read
-  `team_manager`. Wetsands' `TeamOwnerChanged` hook mirrors the owner into
-  it. Retiring the key means NextSoldier reading a team through its host
-  port.
-- **Buildings answer `GetTeamNumber`** (`base_obj`, from `ObjTeam`). Gameplay
-  pieces do not. Their `GetTeamNum` was never read as their team, and
-  making it one would change who passes their filters.
-- **`WS.TeamOf` and `cl_conditions` now see a building's team.** Before,
-  they answered UNASSIGNED, because nothing set `ws_team` on a building.
-  Team Tint is held to NPCs and NextBots, as its header says.
-- **`logic_sc_teamrules`** reads `OwnerOf`, and falls back to the map's
-  `TeamNum` keyvalue for an entity nobody set on a team.
-- **Gamerules** are one base, `game_team_class` (PRIORITY -1, enabled at
-  `InitPostEntity` when the map has either side's spawns), and a one-line
-  file per class.
-- **Side spawns** (`sv_teams_spawn.lua`) come from the current class, and
-  from CS:S's `SIDE_CLASSES` when no class is current.
-- **Models.** `GM:PlayerSetModel` keeps the player's `cl_playermodel` when
-  their side offers it. Otherwise it picks one of the side's models by
-  `UserID`. `GM:PlayerSetHandsModel` uses the side's hands. HL2 and CS:S use
-  GMod's own models. Black Mesa uses BMCE (2949422677, with 2949416975)
-  and HECU - Remastered (1855801445), added to `.workbench/gmod.toml`.
+- `Team()`, in both realms, and `SetTeam(team)` on the server, on a replicated
+  NW2 int, `TeamNum`.
+- The map's `TeamNum` and `teamnumber` keyvalues, applied the frame after
+  spawn.
+- The `SetTeam` input.
+- `OnEntityChangedTeam(ent, oldTeam, newTeam)`, as a player's change runs
+  `OnPlayerChangedTeam`.
 
-Unverified:
+A player's `Team`/`SetTeam` stay GMod's. A scripted entity may answer its
+own: `base_obj` answers from its `ObjTeam`, and the soldiers answer from theirs.
+`team_manager` keeps no ownership.
 
-- No live-server run.
-- Black Mesa staff use the refugee hands, because no BMCE hands model was
-  confirmed.
-- Nothing yet renames RED/BLU in `team.SetUp` or the team menu to a class's
-  side names. The labels are on the class (`SideOf(team).name`) but no one
-  reads them.
+**Wetsands' fighters.** `WS.SetTeamMember(ent, team)` is
+`ent:SetTeam(team or UNASSIGNED)`, and `WS.TeamNumber` is `ent:Team()`.
+Wetsands' `OnEntityChangedTeam` hook does the rest:
+- keeps its own weak set of members (for `TeamMembers` and
+  `MembersInside`) and the last team (for `LastTeamNumber`);
+- opens the account and joins the faction;
+- mirrors the team into `ws_team` for NextSoldier's base, which runs on any
+  gamemode.
+
+A team class's claimed NPCs go through the same hook. A dead NPC leaves the
+scoreboard by `ws_fallen`, keeping its team for the rest of the kill's hooks.
+
+**GMod's team library is the interface.** There are only ever two teams, so
+`CreateTeams` keeps its hard-coded `team.SetUp` (names, colours,
+joinable). A class names no team and no colour. Spawns are
+`team.SetSpawnPoint`: Wetsands gives each team `info_player_teamspawn` and
+every registered class's side spawns (`team_manager.SpawnClasses`). Side
+spawns are picked from `team.GetSpawnPoints`. Scores were already
+`team.AddScore`/`SetScore`/`GetScore` throughout.
+
+**Team classes** are `team_manager.RegisterClass` with sides of `spawns`,
+`owns`, `models` and `hands`. A game, `game_team_class` (PRIORITY -1),
+picks one where the map has its spawns. `GM:PlayerSetModel` and
+`PlayerSetHandsModel` dress players from the current side. HL2 and CS:S
+use GMod's models. Black Mesa uses BMCE (2949422677, with 2949416975) and
+HECU - Remastered (1855801445), in `.workbench/gmod.toml`.
+
+**Not verified:**
+- **No live-server run.** The dev server wasn't reachable from the session.
+- **The engine's own `m_iTeamNum` is not written.** It is unknown whether
+  GMod's `SetSaveValue` reaches it, and whether a client's Lua can read
+  it. The NW2 int is the team Lua reads.
+- **Two scripted classes answer their own `Team`.**
+  `base_nextsoldier_combat` answers its configured team, which the war's
+  let-go on death does not clear. `base_nextsoldier` answers from
+  `ws_team`.
+- **Entities that answer TF2's `GetTeamNumber`** (projectiles, spells,
+  hazards) have not been moved onto `Team`.
+- **The hostage's rescuers** were checked with `other.Team`. Every entity
+  now has one, so an NPC on BLU (a claimed Combine) can rescue.
+- **Black Mesa staff** use the refugee hands.
