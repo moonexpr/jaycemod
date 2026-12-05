@@ -38,8 +38,8 @@ local function Load(server, client)
 				return ({
 					[0] = { "player_spectator_fixed" },
 					[1] = { "player_spectator" },
-					[2] = { "player_spectator_team", "player_combatant_cstrike" },
-					[3] = { "player_spectator_team", "player_combatant_cstrike" },
+					[2] = { "player_spectator_team", "player_combatant_cstrike", "player_combatant_hl2" },
+					[3] = { "player_spectator_team", "player_combatant_cstrike", "player_combatant_hl2" },
 				})[t]
 			end,
 		},
@@ -71,6 +71,8 @@ local function Load(server, client)
 	function ply:RemoveFlags(flags) if self.flags == flags then self.flags = 0 end end
 	function ply:Alive() return self.alive end
 	function ply:IsPlayer() return true end
+	function ply:IsBot() return self.bot == true end
+	function ply:SetNW2String(key, value) self.nw2 = self.nw2 or {} self.nw2[key] = value end
 	function ply:EntIndex() return self.index end
 	function ply:SetPos(pos) self.pos = pos end
 	function ply:SetEyeAngles(angles) self.angles = angles end
@@ -137,6 +139,30 @@ T.test("spawn selects the right class and native spectator spawn behavior", func
 	T.eq(ply.observerMode, 6, "a teamed observer uses roaming mode")
 	T.eq(spectator.SelectSpawnClass(ply, false, false), false, "sandbox play mode is not team observation")
 	T.eq(ply.playerClass, "player_combatant", "gameplay class selection")
+end)
+
+-- TF2's bots choose their own class as they join; a human plays the team's default until they pick.
+T.test("a bot picks one of its team's combat classes at random and keeps it", function()
+	local offered = { player_combatant_cstrike = true, player_combatant_hl2 = true }
+	local picked = {}
+	math.randomseed(1)
+	for _ = 1, 40 do
+		local spectator, bot = Load(true)
+		bot.bot, bot.team, bot.wsTeam = true, 2, 2
+		T.eq(spectator.SelectSpawnClass(bot, true, false), false, "a bot on a team plays")
+		local first = bot.playerClass
+		T.eq(offered[first], true, "one its team offers: " .. tostring(first))
+		spectator.SelectSpawnClass(bot, true, false)
+		T.eq(bot.playerClass, first, "kept at its next spawn")
+		picked[first] = true
+	end
+	T.eq(picked.player_combatant_cstrike and picked.player_combatant_hl2, true, "each class picked by some bot")
+
+	local spectator, human = Load(true)
+	human.team, human.wsTeam = 2, 2
+	spectator.SelectSpawnClass(human, true, false)
+	T.eq(human.playerClass, "player_combatant_cstrike", "a human plays the team's default")
+	T.eq(spectator.ChosenClass(human), "", "and has picked nothing")
 end)
 
 T.test("gamemode spawn bypasses Sandbox's player_sandbox class override", function()

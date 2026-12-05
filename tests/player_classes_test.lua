@@ -138,6 +138,7 @@ T.test("default combatant, CS:S combatant, and Sandcastle use their weapon drive
 	local function NewPlayer()
 		local calls = { weapons = {}, ammo = {} }
 		local ply = {
+			StripWeapons = function() calls.stripped = true end,
 			RemoveAllAmmo = function() calls.removedAmmo = true end,
 			Give = function(_, class) calls.weapons[#calls.weapons + 1] = class end,
 			GiveAmmo = function(_, amount, ammo) calls.ammo[ammo] = amount end,
