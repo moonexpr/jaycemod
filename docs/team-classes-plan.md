@@ -240,7 +240,7 @@ role table below gives them. Hands are player_manager's:
 Wetsands overrides neither `PlayerSetModel` nor `PlayerSetHandsModel`. HL2's
 and CS:S's are GMod's models, registered with their hands. Black Mesa's are
 BMCE's (2949422677, with 2949416975) and HECU - Remastered's (1855801445), in
-`.workbench/gmod.toml`; `sh_blackmesa_models.lua` (`WS.PlayerModels`) registers each
+`.workbench/gmod.toml`; `sh_blackmesa_models.lua` (`WS.BlackMesaModels`) registers each
 model the addons left unregistered (`AddValidModel`, `AddValidHands`,
 category "Black Mesa"), and one an addon registered keeps its name and hands.
 

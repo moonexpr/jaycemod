@@ -70,4 +70,32 @@ T.test ("each combat class takes every weapon away before it gives its own", fun
 	end
 end)
 
+-- GMod's maximum for an ammo type with none set (gmod_maxammo 0 and no type maximum): a kit given
+-- "full" of it would carry without end.
+local NO_MAXIMUM = 9999
+local SMG1, SATCHEL = 4, 21
+
+T.test ("a kit fills each weapon's ammo to its type's maximum, but a type with none", function ()
+	local GM = {}
+	local env = setmetatable (
+		{
+			GM = GM,
+			IsValid = function (value) return value ~= nil end,
+			game = { GetAmmoMax = function (ammo) return ammo == SATCHEL and NO_MAXIMUM or 30 end }
+		}, { __index = _G }
+	)
+	setfenv (assert (loadfile (T.ROOT .. "player_class/simple_weapon_loadout.lua")), env) ()
+	local set = {}
+	local ply =
+	{
+		Give = function (_, class)
+			return { GetPrimaryAmmoType = function () return class == "weapon_bmesa_satchel" and SATCHEL or SMG1 end }
+		end,
+		SetAmmo = function (_, amount, ammo) set [ammo] = amount end
+	}
+	GM.SimpleWeaponLoadout.GiveKit (ply, { "weapon_smg1", "weapon_bmesa_satchel" })
+	T.eq (set [SMG1],    30,  "a type with a maximum is filled to it")
+	T.eq (set [SATCHEL], nil, "a type without one keeps what the weapon came with")
+end)
+
 T.finish ()

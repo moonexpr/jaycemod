@@ -5,6 +5,7 @@ local T = dofile ("tests/harness.lua")
 
 local ROLES = { "scout", "soldier", "pyro", "demoman", "heavy", "engineer", "medic", "sniper", "spy" }
 local TEAM_RED, TEAM_BLUE = 2, 3
+local PLAYER_MODELS = { For = function () return {} end }
 
 -- A player recording what is done to them, in order.
 local function Player ()
@@ -34,7 +35,15 @@ local function Environment ()
 	}
 	local env = setmetatable (
 		{
-			WS = { TEAM_UNASSIGNED = 0, TEAM_SPECTATOR = 1, TEAM_RED = TEAM_RED, TEAM_BLUE = TEAM_BLUE },
+			-- PlayerModels: sh_player_models.lua's, loaded before, which NextSoldier's profiles read
+			WS =
+			{
+				TEAM_UNASSIGNED = 0,
+				TEAM_SPECTATOR  = 1,
+				TEAM_RED        = TEAM_RED,
+				TEAM_BLUE       = TEAM_BLUE,
+				PlayerModels    = PLAYER_MODELS
+			},
 			DEFINE_BASECLASS = function () end,
 			GM = GM,
 			player_manager =
@@ -47,10 +56,14 @@ local function Environment ()
 	local function Load (path) setfenv (assert (loadfile (T.ROOT .. path)), env) () end
 	Load ("sh_blackmesa_models.lua")
 	Load ("player_class/player_combatant.lua")
-	return Load, registered, GM
+	return Load, registered, GM, env.WS
 end
 
-local Load, registered, GM = Environment ()
+local Load, registered, GM, WS = Environment ()
+
+T.test ("the Black Mesa models leave sh_player_models.lua's WS.PlayerModels as it was", function ()
+	T.eq (WS.PlayerModels, PLAYER_MODELS, "WS.PlayerModels kept")
+end)
 for _, role in ipairs (ROLES) do Load ("player_class/player_combatant_" .. role .. ".lua") end
 local function Role (role) return registered ["player_combatant_" .. role] end
 
