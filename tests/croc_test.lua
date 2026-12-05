@@ -1,5 +1,5 @@
 local T = dofile("tests/harness.lua")
-local Hazards = T.require("games.gameplay.hazards")
+local Hazards = gameplay.hazards
 local Croc = T.require("games.gameplay.hazards.croc")
 local Teams = gameplay.teams
 local Actor = npc.actor

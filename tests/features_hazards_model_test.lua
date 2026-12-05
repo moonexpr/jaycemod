@@ -1,6 +1,6 @@
 local T = dofile ("tests/harness.lua")
 local Fake = dofile ("tests/fake_actor.lua")
-local Hazards = T.require ("games.gameplay.hazards")
+local Hazards = gameplay.hazards
 local Pumpkin = T.require ("games.gameplay.hazards.pumpkin_bomb")
 local GenericBomb = T.require ("games.gameplay.hazards.generic_bomb")
 local Zapper = T.require ("games.gameplay.hazards.zapper")
