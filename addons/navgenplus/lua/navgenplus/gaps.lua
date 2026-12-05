@@ -32,8 +32,9 @@ DEEP = 64
 CELL = 256
 
 -- Where to cross from a to b along `axis` ("x" or "y"), the seam's width
--- `gap`, the other axis overlapping by `overlap`; nil, nil when they are
--- not a seam apart that way.
+-- `gap` (above `least`, at most `most`: by default a seam, not touching), the
+-- other axis overlapping by `overlap`; nil, nil when they are not a seam
+-- apart that way.
 local function Crossing (a, b, axis, other, least, most)
 	local gap = max (b.lo [axis] - a.hi [axis], a.lo [axis] - b.hi [axis])
 	local overlap = min (a.hi [other], b.hi [other]) - max (a.lo [other], b.lo [other])
@@ -67,6 +68,12 @@ function Candidates (areas, zAt, linked)
 					seen:Set (a.id, b.id, true)
 					local from, to = Crossing (a, b, "x", "y")
 					if not from then from, to = Crossing (a, b, "y", "x") end
+					-- touching, the generator's to link; but linked one way only, a candidate for the
+					-- way back (it traced a spawn room's door from one side alone)
+					if not from and linked (a.id, b.id) ~= linked (b.id, a.id) then
+						from, to = Crossing (a, b, "x", "y", -1, 0)
+						if not from then from, to = Crossing (a, b, "y", "x", -1, 0) end
+					end
 					if from then
 						from.z, to.z = zAt (a.id, from.x, from.y), zAt (b.id, to.x, to.y)
 						if abs (from.z - to.z) <= STEP_HEIGHT and not (linked (a.id, b.id) and linked (b.id, a.id)) then

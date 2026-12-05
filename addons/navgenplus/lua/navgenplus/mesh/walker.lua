@@ -7,7 +7,8 @@
 --     (crossMins..crossMaxs), whole (crossMins..bodyMaxs), and the height its crouch jump clears
 --   Point(v) -> a Vector as a plain { x, y, z }, which the planners read; ToVector(p) back
 --   Crosses(from, to, mask) -> whether the hull sweeps across from one point to the other, a
---     step up, and finds floor (a clip brush counts) under the middle
+--     step up, past doors and spawn room visualizers, and finds floor (a clip brush counts)
+--     under the middle
 --   BodyFits(lo, hi, side, otherLo, otherHi, z, mask[, hullMins, hullMaxs]) -> whether the
 --     body (or the hull given) fits somewhere along the opening (navgenplus.gaps' FitLines)
 --   ArcClear(candidate, gravity, mask) -> whether the hull sweeps clear along a sprint jump's
@@ -68,9 +69,16 @@ function Walker.Point (v) return { x = v.x, y = v.y, z = v.z } end
 function Walker.ToVector (p) return Vector (p.x, p.y, p.z) end
 local ToVector = Walker.ToVector
 
+-- What a walker passes as the seams are swept: a door, which opens, and a spawn room's
+-- visualizer, which stops the other team alone. Routes are told both as they stand (a gamemode's
+-- blockers and spawn rooms), so neither keeps a seam unlinked.
+local PASSED = { func_door = true, func_door_rotating = true, prop_door_rotating = true, func_respawnroomvisualizer = true }
+
+local function Stops (ent) return not PASSED [ent:GetClass ()] end
+
 function Walker.Crosses (from, to, mask)
 	local body = Walker.Body ()
-	local across = util.TraceHull ({ start = from + STEP, endpos = to + STEP, mins = body.crossMins, maxs = body.crossMaxs, mask = mask })
+	local across = util.TraceHull ({ start = from + STEP, endpos = to + STEP, mins = body.crossMins, maxs = body.crossMaxs, mask = mask, filter = Stops })
 	if across.Hit or across.StartSolid then return false end
 	local middle = (from + to) / 2
 	local below = util.TraceHull ({ start = middle + STEP, endpos = middle - STEP, mins = FLOOR_MINS, maxs = FLOOR_MAXS, mask = mask })

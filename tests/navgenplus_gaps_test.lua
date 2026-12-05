@@ -65,6 +65,23 @@ T.test ("a pair already linked both ways is no candidate; linked one way, it sti
 	T.eq (#Gaps.Candidates ({ a, b }, Flat ({ a, b }), oneWay), 1, "one way")
 end)
 
+-- cp_dustbowl's first spawn room had one way out, through its door, and the generator had linked
+-- it only inward: no route left the room, and its bots pressed against the wall nearest their
+-- point until BLU had taken it.
+T.test ("areas touching but linked one way only are a candidate for the way back", function ()
+	local a, b = Area (1, 0, 0, 100, 100), Area (2, 100, 0, 200, 100)
+	local inward = function (from, to) return from == 2 and to == 1 end
+	local list = Gaps.Candidates ({ a, b }, Flat ({ a, b }), inward)
+	T.eq (#list, 1, "one")
+	local c = list [1]
+	T.eq (c.from.x, 100 - Gaps.INSIDE, "just inside the first")
+	T.eq (c.to.x,   100 + Gaps.INSIDE, "just inside the second")
+	T.eq (c.from.y, 50,                "at the middle of the shared edge")
+	local overlapping = Area (3, 90, 0, 200, 100)
+	local inwardOver = function (from, to) return from == 3 and to == 1 end
+	T.eq (#Gaps.Candidates ({ a, overlapping }, Flat ({ a, overlapping }), inwardOver), 0, "overlapping is no seam")
+end)
+
 T.test ("each pair is found once, among many areas", function ()
 	local areas = {}
 	for i = 0, 9 do areas [#areas + 1] = Area (i + 1, i * 125, 0, i * 125 + 100, 100) end

@@ -25,7 +25,7 @@ local function Area (id, x, y, z, ladders)
 	function a:GetClosestPointOnArea (p) return V (p.x, p.y, z) end
 	function a:GetLadders () return self.ladders end
 	function a:GetHidingSpots () return {} end
-	function a:IsConnected () return false end
+	function a:IsConnected (other) return self.links [other] == true end
 	function a:ConnectTo (other) self.links [other] = true end
 	function a:Remove () self.removed = true end
 	return a
@@ -143,10 +143,13 @@ local function load (t)
 					end
 					return { Hit = t.wall ~= nil and t.wall (tr.start), StartSolid = false, HitPos = tr.endpos }
 				end,
-				-- a sweep straight down onto floor hits it; nothing else does
+				-- a sweep straight down onto floor hits it; one across hits t.across's entity
+				-- unless the trace's filter passes it by; nothing else does
 				TraceHull = function (tr)
 					local down = tr.start.x == tr.endpos.x and tr.start.y == tr.endpos.y and tr.endpos.z < tr.start.z
-					return { Hit = down and t.floor ~= nil and t.floor (tr.endpos) or false, StartSolid = false }
+					if down then return { Hit = t.floor ~= nil and t.floor (tr.endpos) or false, StartSolid = false } end
+					local hits = t.across ~= nil and (tr.filter == nil or tr.filter (t.across))
+					return { Hit = hits or false, StartSolid = false, Entity = hits and t.across or nil }
 				end
 			},
 			navmesh =
@@ -576,6 +579,27 @@ T.test ("an idle server's run tells Begin it is idle, and Finish gets what Begin
 	local t = load ({ loaded = false })
 	navgenplus.mesh.Generate (nil)
 	T.eq (t.begun [1], false, "an admin's is not idle")
+end)
+
+-- An entity across a seam, by its class.
+local function Across (class)
+	local e = { class = class }
+	function e:GetClass () return self.class end
+	return e
+end
+
+-- cp_dustbowl's first spawn room: its door's area linked into the room, not out. A door opens
+-- and a spawn room's visualizer stops only the other team, both told to routes as they stand
+-- (features.npc's blockers, the spawn rooms), so neither keeps a seam from its way back.
+T.test ("a seam linked one way is linked back across a door or a spawn room's visualizer, not a wall", function ()
+	for class, linked in pairs ({ func_door = true, func_respawnroomvisualizer = true, prop_dynamic = false }) do
+		local room, outside = Flat (1, 0, 0, 100, 100), Flat (2, 100, 0, 200, 100)
+		outside:ConnectTo (room)
+		local s = load ({ areas = { room, outside }, floor = function () return true end, across = Across (class) })
+		s.Load ()
+		while s.timers.navgenplus_gaps do s.timers.navgenplus_gaps () end
+		T.eq (room:IsConnected (outside), linked, class)
+	end
 end)
 
 T.finish ()
