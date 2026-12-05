@@ -208,6 +208,23 @@ T.test ("tools, and weapons not measured, are never picked", function ()
 	T.eq (Arms.Pick ({ PHYSGUN, TOOL, SIMPLE }, 500, nil, Usable), nil, "nothing to fight with")
 end)
 
+-- A bot holds what its class armed it with until its first look picks: a medkit, a satchel. Its
+-- orders carry a weapon's reach, so one not measured is held as no weapon at all.
+T.test ("a gun or a melee weapon is measured; tools and what is not profiled are not", function ()
+	T.eq (Arms.Measured (MP5),     true,  "a gun")
+	T.eq (Arms.Measured (CROWBAR), true,  "a melee weapon")
+	T.eq (Arms.Measured (TOOL),    false, "a tool")
+	T.eq (Arms.Measured (SIMPLE),  false, "a weapon not profiled")
+end)
+
+T.test ("the roles' fighting weapons from HL2 are measured", function ()
+	for _, class in ipairs ({ "weapon_rpg", "weapon_fists", "simple_hl2e_alyxgun" }) do
+		T.eq (Arms.Measured (Carried (class)), true, class)
+	end
+	T.eq (Arms.Melee (Carried ("weapon_fists")),     true, "fists are melee")
+	T.eq (Arms.Minimum (Carried ("weapon_rpg")) > 0, true, "a rocket is not fired within its blast")
+end)
+
 T.test ("an empty gun is passed over, and with none left it takes its melee weapon", function ()
 	local function NotShotgun (weapon) return weapon ~= SHOTGUN end
 	T.eq (Arms.Pick (ALL, CLOSE, nil, NotShotgun), MP5, "the next that covers it")
