@@ -226,11 +226,34 @@ spawns are picked from `team.GetSpawnPoints`. Scores were already
 `team.AddScore`/`SetScore`/`GetScore` throughout.
 
 **Team classes** are `team_manager.RegisterClass` with sides of `spawns`,
-`owns`, `models` and `hands`. A game, `game_team_class` (PRIORITY -1),
-picks one where the map has its spawns. `GM:PlayerSetModel` and
-`PlayerSetHandsModel` dress players from the current side. HL2 and CS:S
-use GMod's models. Black Mesa uses BMCE (2949422677, with 2949416975) and
-HECU - Remastered (1855801445), in `.workbench/gmod.toml`.
+`owns` and `models`. A game, `game_team_class` (PRIORITY -1),
+picks one where the map has its spawns. `GM:PlayerSetModel` dresses players
+from the current side. Hands are player_manager's: `player_default`'s
+`GetHandsModel` finds them from the model's name, so Wetsands overrides no
+`PlayerSetHandsModel`. HL2 and CS:S use GMod's models, which GMod registers
+with their hands. Black Mesa uses BMCE (2949422677, with 2949416975) and
+HECU - Remastered (1855801445), in `.workbench/gmod.toml`;
+`team_class/blackmesa.lua` registers each model the addons left
+unregistered (`AddValidModel`, `AddValidHands`, category "Black Mesa"), and
+one an addon registered keeps the addon's name and hands.
+
+**Each team observes in a player class of its own** (`team.SetClass` in
+`GM:CreateTeams`; the class among a team's deriving from `player_spectator`,
+marked `IsSpectator`):
+
+| Team | Classes | Its camera |
+|---|---|---|
+| unassigned | `player_spectator_fixed` | held where it is; neutral points and unassigned players |
+| spectator | `player_spectator` | free roam; every point and player |
+| RED, BLU | `player_spectator_team`, `player_combatant_cstrike` | its own players and points (an owned control point's), first person and chase, never free roam |
+
+The rules are the classes' methods (`EnterMode`, `MayRoam`, `MayUsePoint`,
+`MayWatch`, `WatchesOnDeath`, `PlayerSpawnAsSpectator`), run through
+`player_manager.RunClass`; `WS.Spectator` only coordinates. A dead player is
+put in its team's spectator class in team play only: outside it the dead wait
+in the class they died in, as Sandbox's do. Spawning to observe as anything
+but unassigned joins the spectator team, now Wetsands' (1), where the old code
+set GMod's `TEAM_SPECTATOR` (1002).
 
 **Not verified:**
 - **No live-server run.** The dev server wasn't reachable from the session.
@@ -245,4 +268,7 @@ HECU - Remastered (1855801445), in `.workbench/gmod.toml`.
   hazards) have not been moved onto `Team`.
 - **The hostage's rescuers** were checked with `other.Team`. Every entity
   now has one, so an NPC on BLU (a claimed Combine) can rescue.
-- **Black Mesa staff** use the refugee hands.
+- **Black Mesa staff** use the refugee hands, unless BMCE registers its
+  models itself, with its own hands.
+- **Whether the Workshop addons register their models** is unknown offline;
+  either way a player's hands follow the model's registered name.

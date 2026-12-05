@@ -14,7 +14,7 @@ local ROOTS =
 }
 
 -- keeps every keyvalue and every On* output so a map's connections resolve: it can list none
-local EXCEPTIONS = { ["addons/sandcastle/gamemodes/sandcastle/entities/entities/ws_stub_point.lua"] = true }
+local EXCEPTIONS = { ["addons/sandcastle/gamemodes/sandcastle/entities/entities/stub_point.lua"] = true }
 
 local function Files ()
 	local files = {}

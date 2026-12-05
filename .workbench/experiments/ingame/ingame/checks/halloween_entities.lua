@@ -9,7 +9,7 @@
 -- args: { holiday = the map's holiday_type, classes = { [class] = count placed in the BSP },
 --         stubs = { class... },
 --         engine = { class... } }
-local STUB_BASE = "ws_stub_point"
+local STUB_BASE = "stub_point"
 local GIFT_LOCATION = "tf_halloween_gift_spawn_location"
 
 return function (t)

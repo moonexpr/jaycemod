@@ -791,7 +791,7 @@ end)
 -- it is delivered to: an MvM map's (features/flag/sv.lua).
 local function BombAndHatch (w, noHatch)
 	local bombEnt = Ent (Vector (100, 0, 0))
-	bombEnt.wsHome = Vector (100, 0, 0)
+	bombEnt.home = Vector (100, 0, 0)
 	local bomb =
 	{
 		Team = function () return BLUE end,

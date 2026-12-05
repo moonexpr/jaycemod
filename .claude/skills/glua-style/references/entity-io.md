@@ -70,7 +70,7 @@ end
 - **A derived entity extends its base's I/O.** Its `KeyValue` hands a key it doesn't know to
   `BaseClass.KeyValue`, and its `AcceptInput` hands an input it doesn't have to
   `BaseClass.AcceptInput`, so its own tables list only what it adds.
-- **A stub that accepts what it doesn't know** (`ws_stub_point`: it keeps every keyvalue and
+- **A stub that accepts what it doesn't know** (`stub_point`: it keeps every keyvalue and
   every `On*` output so a map's connections resolve) is the one exception. It can't list its keys,
   so it says so in its header.
 - **Parsed values live in `self.kv`.** It is created in both `KeyValue` and `Initialize`,

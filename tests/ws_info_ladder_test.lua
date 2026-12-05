@@ -12,13 +12,13 @@ local function Load (path, entity, globals)
 	return env.ENT
 end
 
-local base = Load (SANDCASTLE_ENTITIES .. "ws_inert_point.lua", {}, { TRANSMIT_NEVER = 7 })
+local base = Load (SANDCASTLE_ENTITIES .. "inert_point.lua", {}, { TRANSMIT_NEVER = 7 })
 local ladder = setmetatable ({}, { __index = base })
 Load (WETSANDS_ENTITIES .. "info_ladder.lua", ladder)
 
 T.test ("info_ladder inherits the inert point behavior: its keyvalues parsed, its outputs kept", function ()
 	T.eq (ladder.Type, "point",          "entity type")
-	T.eq (ladder.Base, "ws_inert_point", "entity base")
+	T.eq (ladder.Base, "inert_point", "entity base")
 
 	local outputs = {}
 	local entity = setmetatable (

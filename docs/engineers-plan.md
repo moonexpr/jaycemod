@@ -48,7 +48,7 @@ Judgment calls in this plan, for the operator to correct:
 |---|---|
 | Turret gadget | `GADGETS.turret`, `features/aiwar/sv_soldier.lua:524`: one per soldier, a hull-checked step toward the target |
 | Gadget ownership | `features/aiwar/sv_relations.lua`: `AddGadget`, relations, damage credit, `SweepGadgets` on discharge and round end |
-| Hint entities | `bot_hint_sentrygun`, `bot_hint_engineer_nest`, `bot_hint_teleporter_exit`, `func_tfbot_hint` and `func_nobuild` are inert `ws_inert_point` stubs. They keep `enabled` and `team`, but nothing reads them |
+| Hint entities | `bot_hint_sentrygun`, `bot_hint_engineer_nest`, `bot_hint_teleporter_exit`, `func_tfbot_hint` and `func_nobuild` are inert `inert_point` stubs. They keep `enabled` and `team`, but nothing reads them |
 | Nav TF attributes | Missing. `nav_convert.py:333` writes sub-version 0 and drops TF2's attribute u32. `nbdebug`'s `NoAttributes` stands in for the sidecar that was planned |
 | Posts and the front | `field.posts`, `field.forwardPosts`, `GuardPosts`, `scenario:Front(field, team)`, `Controller:BattleLines` |
 | Own spawn | `field.spawns[team]` and `field.bases[team]` |
