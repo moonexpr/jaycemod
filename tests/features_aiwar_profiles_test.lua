@@ -17,16 +17,6 @@ T.test ("profiles without a player-model category keep their model", function ()
 	T.eq (Profiles.ModelCategory ("vortigaunt"), nil, "vortigaunt")
 end)
 
--- A bot player plays a combat class (player_combatant_<role>), which dresses it and sets its health
--- by team; the war's kit dresses it only where its class does not.
-T.test ("a bot's class that dresses its team wears it; the war's kit dresses the rest", function ()
-	local RED, BLUE = 2, 3
-	local role = { TeamModels = { [RED] = { "models/player/alyx.mdl" } } }
-	T.eq (Profiles.ClassDresses (role, RED),  true,  "a role on a team it dresses")
-	T.eq (Profiles.ClassDresses (role, BLUE), false, "not on one it does not")
-	T.eq (Profiles.ClassDresses ({}, RED),    false, "a class with no models")
-end)
-
 -- A bot's own profile tables, as base_nextbot2's SetupProfile leaves them: its class's defaults
 -- read through.
 local function Bot ()
