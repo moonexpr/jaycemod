@@ -27,8 +27,7 @@ local WIRING =
 	"hook InitPostEntity ws_rounds",
 	"hook PostCleanupMap ws_rounds_proxy",
 	"hook RoundWin ws_game_manager",
-	"hook TeamFrag ws_rounds_limits",
-	"hook Think ws_rounds"
+	"hook TeamFrag ws_rounds_limits"
 }
 
 local Inert = setmetatable ({},

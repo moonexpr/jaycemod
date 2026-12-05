@@ -1,8 +1,10 @@
--- round_manager: what a score and a win tell the games and the gamemode.
+-- round_manager: what a score and a win tell the games and the gamemode; the
+-- bonus round after a round's end (TEAM_WIN, mp_bonusroundtime) and the
+-- round's setup, each told to the gamemode as hooks.
 local T = dofile ("tests/harness.lua")
 
 local RED = 2
-local order, teamScores, hookArgs, fired
+local order, teamScores, hookArgs, fired, ran
 local Rounds
 local now, globals = 100, {}
 
@@ -21,11 +23,11 @@ function coroutine.wait (seconds)
 	local ends = now + seconds
 	while now < ends do coroutine.yield () end
 end
--- each convar made, by name: its default, flags, help and range
-local convars = {}
-CreateConVar = function (name, default, flags, help, min, max)
-	convars [name] = { default = default, min = min, max = max }
-	return { GetInt = function () return 3 end }
+-- each convar's value, by name, as the server's admin set it
+local convars = { mp_bonusroundtime = 10 }
+GetConVar = function () end
+CreateConVar = function (name)
+	return { GetInt = function () return convars [name] end }
 end
 team =
 {
@@ -36,7 +38,8 @@ team =
 	NumPlayers = function () return 1 end,
 	Joinable = function () return false end,
 	GetName = function () return "a team" end,
-	GetScore = function () return 0 end
+	GetScore = function () return 0 end,
+	SetScore = function () end
 }
 game_manager =
 {
@@ -47,15 +50,19 @@ game_manager =
 	Active = function () return {} end,
 	-- no game decides the round: what the gamemode declared stands
 	Current = function () return nil end,
-	Tiebreaker = function () end
+	-- the tie a map settles with a game of its own, when it has one
+	tiebreaker = nil,
+	Tiebreaker = function () return game_manager.tiebreaker end,
+	SetBonus = function () end
 }
 hook = { Run = function (name, a, b)
 	order [#order + 1] = "hook:" .. name
+	ran [#ran + 1] = { name = name, a = a, b = b }
 	hookArgs.hook = { a, b }
-	-- what a gamemode answers
+	-- what a gamemode answers (rounds.lua's GM:RoundOutcome)
 	if name == "RoundOutcome" then
 		hookArgs.winner = a
-		Rounds.Declare (a)
+		Rounds.Declare (a, b)
 	end
 end }
 
@@ -65,7 +72,7 @@ Rounds = package.loaded.round_manager
 local Timer = package.loaded.game_timer
 
 local function Fresh ()
-	order, teamScores, hookArgs, fired = {}, {}, {}, {}
+	order, teamScores, hookArgs, fired, ran = {}, {}, {}, {}, {}
 end
 
 -- As GM:Think does, a second at a time.
@@ -145,8 +152,8 @@ T.test ("RoundOutcome fires the gamemode's RoundOutcome with the team and the ou
 	local outcome = { team = RED, reason = 7, forceMapReset = true, switchTeams = false }
 	Rounds.RoundOutcome (outcome)
 	T.eq (table.concat (order, ","), "hook:RoundOutcome", "the hook")
-	T.eq (hookArgs.hook [1],         RED,             "the winner")
-	T.eq (hookArgs.hook [2].reason,  7,               "the caller's reason")
+	T.eq (hookArgs.hook [1],         RED,                 "the winner")
+	T.eq (hookArgs.hook [2].reason,  7,                   "the caller's reason")
 end)
 
 T.test ("an outcome with no team is a stalemate or a tie", function ()
@@ -155,6 +162,185 @@ T.test ("an outcome with no team is a stalemate or a tie", function ()
 	Rounds.RoundOutcome (outcome)
 	T.eq (hookArgs.hook [1], TF_TEAM_UNASSIGNED, "nobody won")
 	T.eq (hookArgs.hook [2], outcome,            "the outcome as given")
+end)
+
+-- The hooks run by name, in order, and each one's first two arguments.
+local function Ran (name)
+	local found = {}
+	for i, call in ipairs (ran) do
+		if call.name == name then found [#found + 1] = { at = i, a = call.a, b = call.b } end
+	end
+	return found
+end
+
+-- Where the round state last changed to state, in the order hooks ran.
+local function Entered (state)
+	local at
+	for i, call in ipairs (ran) do
+		if call.name == "OnRoundStateChanged" and call.a == state then at = i end
+	end
+	return at
+end
+
+-- A new match whose round is set to be won: its bonus round begins.
+local function Won (team, reason)
+	InRound ()
+	Rounds.RoundOutcome ({ team = team, reason = reason })
+	Run (1)
+	T.eq (globals.SandcastleRoundState, ROUND_OVER, "the round over")
+end
+
+-- The bonus round (CTeamplayRoundBasedRules::State_Enter_TEAM_WIN,
+-- State_Think_TEAM_WIN): the time after a round's end, mp_bonusroundtime
+-- long, the winners free to hunt the losers, before the next round prepares.
+
+T.test ("a round's end holds the bonus round for mp_bonusroundtime, then the next round prepares", function ()
+	for _, seconds in ipairs ({ 10, 13 }) do
+		convars.mp_bonusroundtime = seconds
+		Won (RED, 1)
+		Run (seconds - 1)
+		T.eq (globals.SandcastleRoundState, ROUND_OVER, seconds .. " s: the bonus round still on")
+		Run (1)
+		T.eq (globals.SandcastleRoundState, ROUND_PREPARE, seconds .. " s: the next round")
+	end
+	convars.mp_bonusroundtime = 10
+end)
+
+T.test ("RoundBonus and RoundBonusEnd run once each, in order, with the winner and its reason", function ()
+	Won (RED, 1)
+	local bonus = Ran ("RoundBonus")
+	T.eq (#bonus,                              1,    "RoundBonus once")
+	T.eq (bonus [1].a,                         RED,  "the winner")
+	T.eq (bonus [1].b,                         1,    "the caller's reason")
+	T.eq (#Ran ("RoundBonusEnd"),              0,    "not over yet")
+	T.eq (bonus [1].at > Entered (ROUND_OVER), true, "as the round is over")
+	Run (convars.mp_bonusroundtime)
+	local ended = Ran ("RoundBonusEnd")
+	T.eq (#Ran ("RoundBonus"),                    1,    "RoundBonus still once")
+	T.eq (#ended,                                 1,    "RoundBonusEnd once")
+	T.eq (ended [1].at < Entered (ROUND_PREPARE), true, "before the next round prepares")
+end)
+
+T.test ("a round's clock running out has its bonus round too, nobody its winner (SetWinningTeam to nobody)", function ()
+	InRound ()
+	Run (Timer.Remaining (Timer.ROUND))
+	T.eq (globals.SandcastleRoundState, ROUND_OVER, "over")
+	local bonus = Ran ("RoundBonus")
+	T.eq (#bonus,      1,                  "RoundBonus once")
+	T.eq (bonus [1].a, TF_TEAM_UNASSIGNED, "nobody won")
+	Run (convars.mp_bonusroundtime)
+	T.eq (#Ran ("RoundBonusEnd"), 1, "RoundBonusEnd once")
+end)
+
+T.test ("a restart or a halt in the bonus round ends it once", function ()
+	Won (RED)
+	Rounds.Restart ()
+	T.eq (#Ran ("RoundBonusEnd"), 1, "a restart")
+	Rounds.Think (true)
+	Run (convars.mp_bonusroundtime)
+	T.eq (#Ran ("RoundBonusEnd"), 1, "not again as the match starts over")
+
+	Won (RED)
+	Rounds.Think (false)
+	T.eq (#Ran ("RoundBonusEnd"), 1, "gameplay turned off")
+	Rounds.Think (false)
+	T.eq (#Ran ("RoundBonusEnd"), 1, "once")
+end)
+
+T.test ("a tie a tiebreaker settles has one bonus round, after the tiebreaker", function ()
+	game_manager.tiebreaker = "a_tiebreaker"
+	InRound ()
+	Run (Timer.Remaining (Timer.ROUND))
+	T.eq (globals.SandcastleRoundState, ROUND_PREPARE, "the tie goes to the tiebreaker")
+	T.eq (#Ran ("RoundBonus"),          0,             "no bonus round for the tie")
+	game_manager.tiebreaker = nil
+	Run (6)
+	Rounds.RoundOutcome ({ team = RED })
+	Run (1)
+	T.eq (globals.SandcastleRoundState, ROUND_OVER, "the tiebreaker won")
+	T.eq (#Ran ("RoundBonus"),          1,          "its bonus round")
+	T.eq (Ran ("RoundBonus") [1].a,     RED,        "its winner")
+end)
+
+-- Setup (CTeamplayRoundBasedRules::SetSetup, which a map's team_round_timer
+-- calls as its setup starts and ends): RoundSetup as a round in setup starts,
+-- RoundSetupEnd as setup ends.
+
+-- A new match, its round prepared and about to start.
+local function Prepared ()
+	Fresh ()
+	Rounds.Think (false)
+	Run (1)
+	T.eq (globals.SandcastleRoundState, ROUND_PREPARE, "preparing")
+end
+
+local function Index (name)
+	for i, entry in ipairs (order) do
+		if entry == name then return i end
+	end
+end
+
+T.test ("a round in setup runs RoundSetup after its games' RoundStart, and RoundSetupEnd as setup ends", function ()
+	Prepared ()
+	-- the map's timer, told RoundSpawn as the round prepares
+	Rounds.SetSetup (true)
+	T.eq (Rounds.InSetup (),   true, "in setup")
+	T.eq (#Ran ("RoundSetup"), 0,    "not before the round starts")
+	Run (6)
+	T.eq (globals.SandcastleRoundState,                          ROUND_ACTIVE, "the round started")
+	T.eq (#Ran ("RoundSetup"),                                   1,            "RoundSetup once")
+	T.eq (Index ("hook:RoundSetup") > Index ("game:RoundStart"), true,         "after RoundStart")
+	T.eq (#Ran ("RoundSetupEnd"),                                0,            "setup still on")
+	Rounds.SetSetup (false)
+	Rounds.SetSetup (false)
+	T.eq (Rounds.InSetup (),      false, "setup over")
+	T.eq (#Ran ("RoundSetupEnd"), 1,     "RoundSetupEnd once")
+	T.eq (#Ran ("RoundSetup"),    1,     "RoundSetup still once")
+end)
+
+T.test ("a setup turned on while the round is played runs RoundSetup at once", function ()
+	InRound ()
+	Rounds.SetSetup (true)
+	Rounds.SetSetup (true)
+	T.eq (#Ran ("RoundSetup"), 1, "RoundSetup once")
+	Rounds.SetSetup (false)
+	T.eq (#Ran ("RoundSetupEnd"), 1, "RoundSetupEnd once")
+end)
+
+T.test ("a round without setup runs neither RoundSetup nor RoundSetupEnd", function ()
+	InRound ()
+	Rounds.RoundOutcome ({ team = RED })
+	Run (1 + convars.mp_bonusroundtime)
+	T.eq (#Ran ("RoundSetup"),    0, "no RoundSetup")
+	T.eq (#Ran ("RoundSetupEnd"), 0, "no RoundSetupEnd")
+end)
+
+-- The round as TF2's gamerules name it (gamerules_roundstate_t), which
+-- sc_gamerules answers every map entity with: round_manager's interface,
+-- whichever gamemode's round_manager it is.
+
+T.test ("the round's state reads as TF2's: waiting, preround, running, then TEAM_WIN through the bonus round", function ()
+	Fresh ()
+	Rounds.Think (false)
+	T.eq (Rounds.State (), GR_STATE_PREGAME, "waiting for a match")
+	Run (1)
+	T.eq (Rounds.State (), GR_STATE_PREROUND, "preparing")
+	Run (5)
+	T.eq (Rounds.State (), GR_STATE_RND_RUNNING, "running")
+	Rounds.RoundOutcome ({ team = RED })
+	Run (1)
+	T.eq (Rounds.State (),       GR_STATE_TEAM_WIN, "the bonus round")
+	T.eq (Rounds.WinningTeam (), RED,               "won by RED")
+	Run (convars.mp_bonusroundtime)
+	T.eq (Rounds.State (),       GR_STATE_PREROUND,  "the next round")
+	T.eq (Rounds.WinningTeam (), TF_TEAM_UNASSIGNED, "won by nobody yet")
+end)
+
+T.test ("a stalemate's bonus round is TEAM_WIN too, won by nobody (SetWinningTeam to TEAM_UNASSIGNED)", function ()
+	InRound ()
+	Run (Timer.Remaining (Timer.ROUND))
+	T.eq (Rounds.State (),       GR_STATE_TEAM_WIN,  "the bonus round")
+	T.eq (Rounds.WinningTeam (), TF_TEAM_UNASSIGNED, "nobody won")
 end)
 
 T.test ("only RoundOutcome closes a round from outside", function ()
