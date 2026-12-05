@@ -58,8 +58,8 @@ T.test ("the crossbow hits for its own damage and never crits on a headshot", fu
 end)
 
 T.test ("other weapons keep their headshot", function ()
-	local _, headshot = Balance.Shot ("weapon_357", Bullet ({ headshot = true }))
-	T.eq (headshot, true, "the magnum")
+	local _, headshot = Balance.Shot ("weapon_pistol", Bullet ({ headshot = true }))
+	T.eq (headshot, true, "the pistol")
 	local _, melee = Balance.Shot ("weapon_crowbar", Bullet ({ bullet = false, headshot = true }))
 	T.eq (melee, true, "the crowbar")
 	local _, unknown = Balance.Shot (nil, Bullet ({ headshot = true }))
@@ -154,9 +154,43 @@ T.test ("the crossbow knocks back, harder on a headshot", function ()
 	T.eq (push.stagger, bolt.stagger,               "its stagger")
 	T.eq (push.slow,    bolt.staggerSlow,           "its slow")
 	local head = Balance.Knockback ("weapon_crossbow", true)
-	T.eq (head.speed,                              bolt.knockback * bolt.headshotKnockback, "a headshot")
-	T.eq (head.lift,                               head.speed * bolt.lift,                  "lifted by its own speed")
-	T.eq (Balance.Knockback ("weapon_357", false), nil,                                     "no other weapon")
+	T.eq (head.speed,                                 bolt.knockback * bolt.headshotKnockback, "a headshot")
+	T.eq (head.lift,                                  head.speed * bolt.lift, "lifted by its own speed")
+	T.eq (Balance.Knockback ("weapon_pistol", false), nil, "no other gun")
+end)
+
+-- Black Mesa's crossbow is HL2's: its bolt (crossbow_bmesa_bolt) hits as HL2's bolt does, though
+-- its damage is no bullet's, for the crossbow's damage, falling off, never a headshot crit, and
+-- knocks back as hard.
+T.test ("Black Mesa's crossbow is balanced as HL2's", function ()
+	T.eq (Balance.Weapon ("crossbow_bmesa_bolt"), "weapon_bmesa_crossbow", "its bolt")
+	local bolt = Bullet ({ bullet = false, damage = 100, headshot = true, distance = MEDIUM.finish })
+	local damage, headshot, crit = Balance.Shot ("weapon_bmesa_crossbow", bolt)
+	local hl2Damage, hl2Headshot, hl2Crit = Balance.Shot ("weapon_crossbow", Bullet ({ damage = 100, headshot = true, distance = MEDIUM.finish }))
+	T.eq (damage,   hl2Damage,   "its damage, fallen off as HL2's")
+	T.eq (headshot, hl2Headshot, "a headshot does not count")
+	T.eq (crit,     hl2Crit,     "no crit")
+	for _, headshot in ipairs ({ false, true }) do
+		local push, hl2 = Balance.Knockback ("weapon_bmesa_crossbow", headshot), Balance.Knockback ("weapon_crossbow", headshot)
+		T.eq (push.speed, hl2.speed, "as hard, headshot " .. tostring (headshot))
+		T.eq (push.lift,  hl2.lift,  "as high, headshot " .. tostring (headshot))
+	end
+end)
+
+-- The magnums punch rather than kill, as the crossbow does: less damage than a killing shot, no
+-- headshot crit, and a knockback, harder on a headshot. They stay long-range.
+T.test ("the magnums punch: knockback, harder on a headshot, and no headshot crit", function ()
+	for _, class in ipairs ({ "weapon_357", "weapon_bmesa_357" }) do
+		local magnum = W [class]
+		T.eq (magnum.range, Balance.RANGE_LONG, class .. " long-range")
+		local damage, headshot = Balance.Shot (class, Bullet ({ damage = 200, headshot = true, distance = MEDIUM.finish * 2 }))
+		T.eq (damage,   magnum.damage, class .. " its own damage at any range")
+		T.eq (headshot, false,         class .. " a headshot does not count")
+		local body, head = Balance.Knockback (class, false), Balance.Knockback (class, true)
+		T.eq (body.speed,              magnum.knockback,         class .. " a body shot pushes")
+		T.eq (head.speed > body.speed, true,                     class .. " a headshot pushes harder")
+		T.eq (body.lift,               body.speed * magnum.lift, class .. " lifted off the ground")
+	end
 end)
 
 -- The explosives push along the blast, lifted by their own lift, without
