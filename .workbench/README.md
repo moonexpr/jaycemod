@@ -9,7 +9,7 @@
 | `bin/check/check_engine_names.sh` | Whether Garry's Mod already defines a console name: searches the strings of |
 | `bin/check/check_lua.sh` | Check groups of the test suites (tests/suites.lua, one group a major |
 | `bin/check/check_lua_gate.py` | A PreToolUse hook (.claude/settings.json) that keeps an agent's Lua checks |
-| `bin/check/check_names.py` | Check Sandcastle's own names in Lua: no TF2 in them, and every hook and networked var has both ends. |
+| `bin/check/check_names.py` | Check Sandcastle's own names in Lua: no TF2 in them, and every networked var has both ends. |
 | `bin/check/check_totals.sh` | check_totals.sh BASE: the LuaJIT test total never drops, commit by commit. |
 | `bin/check/lua_format.py` | Format Lua (GLua) the way notcake formats gcompute and glib. |
 | `bin/check/run_lua_tests.sh` | Run the given test files (tests/*_test.lua) under LuaJIT from the repo |
@@ -42,7 +42,7 @@
 | `bin/tf2_server_content.py` | Extract the TF2 models a dedicated GMod server needs, for the in-game harness. |
 | `bin/vendor_source_sdk.sh` | Copies the Source SDK 2013 files foundation's crate builds against from a local clone |
 
-## Experiments (13)
+## Experiments (14)
 
 Each folder holds its scripts, a README and its results (`results/`, ignored by git).
 
@@ -57,6 +57,7 @@ Each folder holds its scripts, a README and its results (`results/`, ignored by 
 | `experiments/hostage-survey/` | how does the AI war's hostage rescue play on each CS:S map, and where do the maps need hotfixes? | open |
 | `experiments/ingame/` | do Sandcastle's features work in game, map by map? | open |
 | `experiments/nav-seeds/` | does seeding the nav generator at a spawn's origin, rather than at the floor under it, leave the spikes and holes seen at TF2 spawns, and does dropping the seed to the floor (`sv_nav.lua`'s `SeedGround`) remove them? | answered |
+| `experiments/navgenplus-obstacle-api/` | does GMod's Lua give NavGen+'s obstacles what phase 1 assumes (docs/navgenplus-obstacles-plan.md §3): a nav area blocked and unblocked from Lua, a block that outlasts the engine's own re-check, and a settled prop's collision convexes and sleep? | open |
 | `experiments/ns-bench/` | where do soldiers fail to walk on real geometry? | open |
 | `experiments/routes/` | what do the server's route searches cost, and do they answer the same when told the blockers and spawn rooms as data up front instead of asking Lua rules area by area? | open, but `record_routes |
 | `experiments/stranding-ab/` | how often do the AI war's soldiers get stuck, one checkout's gamemode against another's? | open |
