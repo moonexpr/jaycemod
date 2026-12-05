@@ -9,14 +9,14 @@
 | `bin/check/check_engine_names.sh` | Whether Garry's Mod already defines a console name: searches the strings of |
 | `bin/check/check_lua.sh` | Check groups of the test suites (tests/suites.lua, one group a major |
 | `bin/check/check_lua_gate.py` | A PreToolUse hook (.claude/settings.json) that keeps an agent's Lua checks |
-| `bin/check/check_names.py` | Check Sandcastle's own names in Lua: no TF2 in them, and every hook and networked var has both ends. |
+| `bin/check/check_names.py` | Check Sandcastle's own names in Lua: no TF2 in them, and every networked var has both ends. |
 | `bin/check/check_totals.sh` | check_totals.sh BASE: the LuaJIT test total never drops, commit by commit. |
 | `bin/check/lua_format.py` | Format Lua (GLua) the way notcake formats gcompute and glib. |
 | `bin/check/run_lua_tests.sh` | Run the given test files (tests/*_test.lua) under LuaJIT from the repo |
 | `bin/check/suites.lua` | The test suites grouped by major system: tests/suites.lua names each |
 | `bin/gamemode_art.py` | Render the gamemode's menu art from its SVG master. |
 | `bin/gmod_plugin.py` | Puts the gmod plugin's tools on sys.path, for this repo's benches and probes |
-| `bin/kill_icons_art.py` | Draw HL2's weapons as TF2 kill icons, in PhotoCraft. |
+| `bin/kill_icons_art.py` | Draw HL2's, CS:S's and Black Mesa's weapons as TF2 kill icons, in PhotoCraft. |
 | `bin/luals_meta.py` | Write foundation's globals as LuaLS sees them, so the editor knows list.queue and the rest. |
 | `bin/map_census.py` | Census of the entity classes TF2 maps use that Sandcastle does not provide. |
 | `bin/map_view.py` | Render a view of a .vmf to a PNG, through hammer-mcp's render_vmf_view. |
