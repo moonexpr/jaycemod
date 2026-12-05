@@ -346,7 +346,6 @@ local function EntityClass (trace, world, file)
 	local hooks =
 	{
 		FlagTeam = function (ent) return (world.team or {}) [ent] end,
-		FlagCarrierAlive = function (ent) return ent ~= world.dead end,
 		FlagEvent = function (_, e) world.events [#world.events + 1] = e.kind end
 	}
 	local scenario = { GetRules = function () return world.rules or {} end }
@@ -365,6 +364,7 @@ local function EntityClass (trace, world, file)
 			TEAM_RED = RED,
 			TEAM_BLUE = BLUE,
 			TF_TEAM_UNASSIGNED = NOBODY,
+			OBS_MODE_NONE = 0,
 			NULL = NO_ENTITY,
 			Vector = Point,
 			Angle = function (p, y, r) return { p = p, y = y, r = r } end,
@@ -420,7 +420,10 @@ local function Carrier (pos)
 			WorldSpaceCenter = function (self) return self.at end,
 			GetModel = function () return "models/boneless.mdl" end,
 			LookupBone = function () return nil end,
-			at = pos or Point (0, 0, 0)
+			IsPlayer = function () return false end,
+			Health = function (self) return self.health end,
+			at = pos or Point (0, 0, 0),
+			health = 100
 		}, { __tostring = function () return "carrier" end })
 end
 
@@ -678,6 +681,7 @@ local function Player (team, alive, at)
 			Team = function () return team end,
 			IsPlayer = function () return true end,
 			Alive = function () return alive end,
+			GetObserverMode = function () return 0 end,
 			GetPos = function () return at end,
 			WorldSpaceCenter = function () return at end,
 			GetModel = function () return "models/boneless.mdl" end,
@@ -937,10 +941,11 @@ end)
 
 T.test ("a flag drops when its carrier dies or changes team", function ()
 	local carrier = Carrier (Point (5, 5, 5))
-	local dead = { dead = carrier }
-	local ent, model = FlagCarriedBy (dead, carrier, BLUE)
+	local ent, model = FlagCarriedBy ({}, carrier, BLUE)
+	carrier.health = 0
 	ent:Think ()
 	T.eq (model:State (), Flag.DROPPED, "dead")
+	carrier.health = 100
 	local changed = {}
 	local other, otherModel = FlagCarriedBy (changed, carrier, BLUE)
 	changed.team [carrier] = RED
