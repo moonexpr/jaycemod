@@ -30,7 +30,7 @@ local LAZY =
 	{ WETSANDS, "merasmus" },
 	{ SANDCASTLE, "tf_halloween_minigame" },
 	{ SANDCASTLE, "tf_logic_minigames" },
-	{ SANDCASTLE, "ws_stub_point" }
+	{ SANDCASTLE, "point_stub" }
 }
 
 local function Exists (path)

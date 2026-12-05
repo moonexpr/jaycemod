@@ -65,16 +65,6 @@ T.test("nobody stands alone outside a round being fought", function()
 	end
 end)
 
--- mp_friendlyfire (CTFGameRules::FPlayerCanTakeDamage): off, a teammate's
--- hit hurts nobody but its attacker; those of no team are anyone's.
-T.test("without friendly fire teammates cannot hurt each other; anyone else can", function()
-	T.eq(L.FriendlySpared(false, RED, RED, false), true, "a teammate")
-	T.eq(L.FriendlySpared(false, RED, BLU, false), false, "an enemy")
-	T.eq(L.FriendlySpared(false, RED, RED, true), false, "oneself")
-	T.eq(L.FriendlySpared(false, UNASSIGNED, UNASSIGNED, false), false, "the world and the teamless")
-	T.eq(L.FriendlySpared(true, RED, RED, false), false, "friendly fire on")
-end)
-
 -- mp_forceautoteam, mp_allowspectators (HandleCommand_JoinTeam)
 
 T.test("a join under mp_forceautoteam is auto-assigned; spectating needs mp_allowspectators", function()
@@ -86,28 +76,6 @@ T.test("a join under mp_forceautoteam is auto-assigned; spectating needs mp_allo
 	local refused, why = L.ResolveJoin(SPEC, false, false)
 	T.eq(refused, nil, "no spectating with mp_allowspectators 0")
 	T.eq(why, "Spectating is off on this server.", "and why")
-end)
-
--- mp_scrambleteams_auto (CTFGameRules::ShouldScrambleTeams, HandleScrambleTeams)
-
-T.test("teams are due a scramble once one leads by mp_scrambleteams_auto_windifference", function()
-	T.eq(L.ScrambleDue({ [RED] = 3, [BLU] = 1 }, 2), true, "RED leads by 2")
-	T.eq(L.ScrambleDue({ [RED] = 1, [BLU] = 4 }, 2), true, "BLU leads by 3")
-	T.eq(L.ScrambleDue({ [RED] = 2, [BLU] = 1 }, 2), false, "a lead of 1")
-	T.eq(L.ScrambleDue({ [RED] = 5, [BLU] = 0 }, 0), false, "0 never scrambles")
-end)
-
-T.test("a scramble deals the players out by score, best first, alternating sides", function()
-	local teams = L.Scramble({
-		{ id = 1, score = 5 },
-		{ id = 2, score = 20 },
-		{ id = 3, score = 10 },
-		{ id = 4, score = 10 },
-	}, BLU)
-	T.eq(teams[2], BLU, "the best to the first side")
-	T.eq(teams[3], RED, "the next to the other")
-	T.eq(teams[4], BLU, "a tie goes by id")
-	T.eq(teams[1], RED, "the last")
 end)
 
 T.test("jointeam names resolve case-insensitively", function()
@@ -126,111 +94,6 @@ end)
 
 T.test("jointeam with an unknown name falls to RED as TF2's does", function()
 	T.eq(L.ParseJoinTeam("purple"), RED)
-end)
-
--- GetAutoTeam
-
-T.test("auto team joins the smaller team", function()
-	T.eq(L.AutoTeam(3, 1), BLU, "red heavier")
-	T.eq(L.AutoTeam(1, 3), RED, "blue heavier")
-end)
-
-T.test("auto team on a tie joins BLU so a lone player can push", function()
-	T.eq(L.AutoTeam(0, 0), BLU, "empty")
-	T.eq(L.AutoTeam(4, 4), BLU, "even")
-end)
-
--- WouldChangeUnbalanceTeams
-
-T.test("joining your own team never unbalances", function()
-	T.eq(L.WouldUnbalance({ [RED] = 5, [BLU] = 0 }, RED, RED, 1), false)
-end)
-
-T.test("joining the bigger team past the limit is refused", function()
-	T.eq(L.WouldUnbalance({ [RED] = 1, [BLU] = 0 }, RED, UNASSIGNED, 1), true, "2 vs 0")
-	T.eq(L.WouldUnbalance({ [RED] = 0, [BLU] = 0 }, RED, UNASSIGNED, 1), false, "1 vs 0")
-end)
-
-T.test("leaving a team counts against it", function()
-	-- a BLU player going RED with 1 RED, 2 BLU: 2 vs 1, within limit 1
-	T.eq(L.WouldUnbalance({ [RED] = 1, [BLU] = 2 }, RED, BLU, 1), false, "within")
-	-- a BLU player going RED with 2 RED, 2 BLU: 3 vs 1
-	T.eq(L.WouldUnbalance({ [RED] = 2, [BLU] = 2 }, RED, BLU, 1), true, "over")
-end)
-
-T.test("spectator is always allowed, and limit 0 disables the check", function()
-	T.eq(L.WouldUnbalance({ [RED] = 5, [BLU] = 0 }, SPEC, RED, 1), false, "spec")
-	T.eq(L.WouldUnbalance({ [RED] = 5, [BLU] = 0 }, RED, UNASSIGNED, 0), false, "limit 0")
-end)
-
--- AreTeamsUnbalanced
-
-T.test("teams within the limit are balanced", function()
-	T.eq(L.Unbalanced({ [RED] = 3, [BLU] = 2 }, 1), nil)
-end)
-
-T.test("unbalanced teams name the heavy and light team", function()
-	local heavy, light = L.Unbalanced({ [RED] = 1, [BLU] = 4 }, 1)
-	T.eq(heavy, BLU, "heavy")
-	T.eq(light, RED, "light")
-end)
-
-T.test("limit 0 turns balancing off", function()
-	T.eq(L.Unbalanced({ [RED] = 0, [BLU] = 6 }, 0), nil)
-end)
-
--- Both rules loop over every game team, so they hold for any number of teams.
-local THIRD, NOT_PLAYING = 4, 7 -- a game team TF2 lacks, and a team that is not in counts
-
-T.test("joining is checked against every other team", function()
-	local counts = { [RED] = 1, [BLU] = 1, [THIRD] = 0 }
-	T.eq(L.WouldUnbalance(counts, RED, UNASSIGNED, 1), true, "2 vs 0 against the third team")
-	T.eq(L.WouldUnbalance(counts, THIRD, UNASSIGNED, 1), false, "1 vs 1")
-	T.eq(L.WouldUnbalance(counts, NOT_PLAYING, UNASSIGNED, 1), false, "not a game team")
-end)
-
-T.test("the heaviest and lightest of several teams are compared", function()
-	local heavy, light = L.Unbalanced({ [RED] = 2, [BLU] = 4, [THIRD] = 1 }, 1)
-	T.eq(heavy, BLU, "heavy")
-	T.eq(light, THIRD, "light")
-end)
-
--- BalanceTeams
-
-T.test("switches required is half the difference, rounded down", function()
-	T.eq(L.SwitchesRequired(5, 1), 2, "5-1")
-	T.eq(L.SwitchesRequired(4, 1), 1, "4-1")
-end)
-
-T.test("balance score prefers recent joiners and spares recently switched players", function()
-	T.eq(L.BalanceScore(100, 40, nil), -60, "connected 60s ago")
-	T.eq(L.BalanceScore(100, 40, 50), -10060, "switched 50s ago")
-	T.eq(L.BalanceScore(1000, 40, 50), -960, "switched long ago")
-end)
-
-T.test("balance picks the highest scores first", function()
-	local cands = {
-		{ id = "old", score = -500, alive = false },
-		{ id = "new", score = -10, alive = false },
-		{ id = "mid", score = -100, alive = false },
-	}
-	local picked = L.PickBalanceSwitches(cands, 2, false)
-	T.eq(#picked, 2, "count")
-	T.eq(picked[1], "new", "first")
-	T.eq(picked[2], "mid", "second")
-end)
-
-T.test("mid-round balance only moves dead players, among the best n+2", function()
-	local cands = {
-		{ id = "a", score = -1, alive = true },
-		{ id = "b", score = -2, alive = true },
-		{ id = "c", score = -3, alive = true },
-		{ id = "d", score = -4, alive = false },
-	}
-	T.eq(#L.PickBalanceSwitches(cands, 1, true), 0, "d is outside the best 3")
-	cands[3].alive = false
-	local picked = L.PickBalanceSwitches(cands, 1, true)
-	T.eq(picked[1], "c", "dead candidate within range")
 end)
 
 -- CFilterTFTeam::PassesFilterImpl, with CBaseFilter::PassesFilter's negation
@@ -309,16 +172,6 @@ T.test("a sound for the others is heard by everyone not on the team, spectators 
 	T.eq(L.HearsBroadcast(RED, true, UNASSIGNED), true, "the unassigned")
 end)
 
--- The two teams that play are each other's opponent; no other team has one.
-
-T.test("RED's opponent is BLU and BLU's is RED; a team that does not play has none", function()
-	T.eq(L.EnemyOf(RED), BLU, "RED fights BLU")
-	T.eq(L.EnemyOf(BLU), RED, "BLU fights RED")
-	T.eq(L.EnemyOf(UNASSIGNED), nil, "the unassigned")
-	T.eq(L.EnemyOf(SPEC), nil, "spectators")
-	T.eq(L.EnemyOf(L.HALLOWEEN), nil, "the Halloween team")
-end)
-
 -- Team play: watching and picking a team happen only in a live game.
 
 T.test("teams are played in Gameplay mode once the rounds have left INIT, in any state after", function()
@@ -340,6 +193,22 @@ T.test("a team is picked on any map with rounds past INIT, Sandbox mode too", fu
 		T.eq(L.MayPickTeam(true, state), state ~= STATE.INIT, name)
 	end
 	T.eq(L.MayPickTeam(false, STATE.PREGAME), false, "no tf_gamerules")
+end)
+
+-- The rules any team game plays by are Sandcastle's (team_manager); this
+-- module hands them on beside TF2's own, so Wetsands reads one vocabulary.
+
+T.test("the general team rules are Sandcastle's team_manager's, and its teams the same numbers", function()
+	for _, name in ipairs({
+		"EnemyOf", "AutoTeam", "WouldUnbalance", "Unbalanced", "SwitchesRequired", "BalanceScore",
+		"PickBalanceSwitches", "ScrambleDue", "Scramble", "FriendlySpared", "TeamMenu",
+	}) do
+		T.eq(L[name], team_manager[name], name)
+	end
+	T.eq(L.RED, team_manager.RED, "RED")
+	T.eq(L.BLUE, team_manager.BLUE, "BLU")
+	T.eq(L.UNASSIGNED, team_manager.UNASSIGNED, "unassigned")
+	T.eq(L.FIRST_GAME_TEAM, team_manager.FIRST_GAME_TEAM, "the first game team")
 end)
 
 T.finish()

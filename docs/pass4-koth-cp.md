@@ -819,10 +819,10 @@ fired by the controller on the entity (`TriggerOutput`).
 | trigger_capture_area (C) | capture | as today | as today | as today |
 | tf_logic_koth (K) | koth | timer_length, unlock_point | RoundSpawn, RoundActivate, SetRed/BlueTimer, AddRed/BlueTimer | none (TF2 has none) |
 | tf_logic_cp_timer (M) | capture | controlpoint, timer_length, team_number | RoundSpawn (re-find point) | OnCountdownStart, OnCountdownEnd |
-| trigger_ignite (M) | none (a `ws_trigger_volume`) | burn_duration, damage_percent_per_second, ignite_particle_name, ignite_sound_name | Enable, Disable | none |
+| trigger_ignite (M) | none (a `trigger_occupancy`) | burn_duration, damage_percent_per_second, ignite_particle_name, ignite_sound_name | Enable, Disable | none |
 | tf_logic_on_holiday (M) | holiday | none | Fire | IsHalloween, IsSmissmas, IsTFBirthday, IsFullMoon, IsAprilFools, IsValentines, IsNothing (from `holiday:HolidayActive`) |
 | filter_tf_condition (M, P2) | none | condition, Negated | as a filter | none |
-| tf_logic_medieval (M) | none (a `ws_stub_point`) | none | none | none |
+| tf_logic_medieval (M) | none (a `point_stub`) | none | none | none |
 
 ## 6. Views
 

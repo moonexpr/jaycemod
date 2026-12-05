@@ -34,7 +34,7 @@ T.test("selected player classes register under distinct names and bases", functi
 	for _, class in ipairs(CLASS_FILES) do
 		local registered
 		local env = setmetatable({
-			WS = { TEAM_UNASSIGNED = 0, TEAM_SPECTATOR = 1 },
+			WS = { TEAM_UNASSIGNED = 0, TEAM_SPECTATOR = 1, TEAM_RED = 2, TEAM_BLUE = 3 },
 			DEFINE_BASECLASS = function() end,
 			GM = gamemode,
 			TauntCamera = function() return {} end,
@@ -57,7 +57,7 @@ T.test("every player class's parent is a registered class", function()
 	local registered = { player_default = "player_default", player_sandbox = "player_default" }
 	for _, class in ipairs(CLASS_FILES) do
 		local env = setmetatable({
-			WS = { TEAM_UNASSIGNED = 0, TEAM_SPECTATOR = 1 },
+			WS = { TEAM_UNASSIGNED = 0, TEAM_SPECTATOR = 1, TEAM_RED = 2, TEAM_BLUE = 3 },
 			DEFINE_BASECLASS = function() end,
 			GM = gamemode,
 			TauntCamera = function() return {} end,

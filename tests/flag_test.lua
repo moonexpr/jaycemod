@@ -402,8 +402,8 @@ local function FlagEntity (class, model)
 			GetPos = function (self) return self.pos end,
 			SetSkin = function (self, skin) self.skin = skin end,
 			NextThink = function (self, at) self.nextThink = at end,
-			wsHome = "home",
-			wsHomeAngles = "homeAngles",
+			home = "home",
+			homeAngles = "homeAngles",
 			SetParent = function (self, parent) self.parent = parent end,
 			SetPos = function (self, pos) self.pos = pos end,
 			SetAngles = function (self, angles) self.angles = angles end,
@@ -490,16 +490,16 @@ T.test ("a flag networks its model's state", function ()
 	local model = FlagState.New ({ team = RED })
 	local ent = FlagEntity (class, model)
 	ent:Publish ()
-	T.eq (ent.nw.ws_flag_team,         RED,       "team")
-	T.eq (ent.nw.ws_flag_state,        Flag.HOME, "state")
-	T.eq (ent.nw.ws_flag_enabled,      true,      "enabled")
-	T.eq (ent.nw.ws_flag_carrier,      NO_ENTITY, "no carrier")
-	T.eq (ent.nw.ws_flag_carrier_team, NOBODY,    "no carrier's team")
+	T.eq (ent.nw.flag_team,         RED,       "team")
+	T.eq (ent.nw.flag_state,        Flag.HOME, "state")
+	T.eq (ent.nw.flag_enabled,      true,      "enabled")
+	T.eq (ent.nw.flag_carrier,      NO_ENTITY, "no carrier")
+	T.eq (ent.nw.flag_carrier_team, NOBODY,    "no carrier's team")
 	model:PickUp (CARRIER, BLUE, CTF)
 	ent:Publish ()
-	T.eq (ent.nw.ws_flag_state,        Flag.CARRIED, "carried")
-	T.eq (ent.nw.ws_flag_carrier,      CARRIER,      "its carrier")
-	T.eq (ent.nw.ws_flag_carrier_team, BLUE,         "its carrier's team")
+	T.eq (ent.nw.flag_state,        Flag.CARRIED, "carried")
+	T.eq (ent.nw.flag_carrier,      CARRIER,      "its carrier")
+	T.eq (ent.nw.flag_carrier_team, BLUE,         "its carrier's team")
 end)
 
 T.test ("a flag networks the game's tally", function ()
@@ -507,17 +507,17 @@ T.test ("a flag networks the game's tally", function ()
 	local class, globals = EntityClass (nil, world)
 	world.tally:Capture (BLUE, 5)
 	FlagEntity (class):PublishTally ()
-	T.eq (globals ["ws_flag_caps_" .. RED],  0,    "RED's")
-	T.eq (globals ["ws_flag_caps_" .. BLUE], 1,    "BLU's")
-	T.eq (globals.ws_flag_caplimit,          5,    "the limit")
-	T.eq (globals.ws_flag_scores,            true, "scored")
+	T.eq (globals ["flag_caps_" .. RED],  0,    "RED's")
+	T.eq (globals ["flag_caps_" .. BLUE], 1,    "BLU's")
+	T.eq (globals.flag_caplimit,          5,    "the limit")
+	T.eq (globals.flag_scores,            true, "scored")
 end)
 
 T.test ("a flag networks no tally when no game being played counts captures", function ()
 	local world = { noStanding = true }
 	local class, globals = EntityClass (nil, world)
 	FlagEntity (class):PublishTally ()
-	T.eq (globals.ws_flag_caplimit, nil, "nothing to network")
+	T.eq (globals.flag_caplimit, nil, "nothing to network")
 end)
 
 T.test ("a capture is told to the round manager, adding nothing to the rounds won", function ()
@@ -754,7 +754,7 @@ T.test ("a flag's think networks the tally", function ()
 	local class, globals = EntityClass (nil, world)
 	local ent = FlagEntity (class, FlagState.New ({ team = RED }))
 	ent:Think ()
-	T.eq (globals.ws_flag_caplimit, world.limit, "networked")
+	T.eq (globals.flag_caplimit, world.limit, "networked")
 end)
 
 T.test ("a capture is networked by the think that made it", function ()
@@ -766,15 +766,15 @@ T.test ("a capture is networked by the think that made it", function ()
 	world.byClass = { func_capturezone = { zone } }
 	world.onScore = function (team) world.tally:Capture (team, world.limit) end
 	ent:Think ()
-	T.eq (world.globals ["ws_flag_caps_" .. BLUE], 1, "already counted")
+	T.eq (world.globals ["flag_caps_" .. BLUE], 1, "already counted")
 end)
 
 T.test ("a capture zone networks where each team's carrier takes the flag", function ()
 	local world = {}
 	local zones = CaptureZones (world, { { team = RED, center = "red's" }, { team = BLUE, center = "blu's" } })
 	zones [1]:Publish ()
-	T.eq (world.globals ["ws_flag_zone_" .. RED],  "red's", "RED's zone")
-	T.eq (world.globals ["ws_flag_zone_" .. BLUE], "blu's", "BLU's zone")
+	T.eq (world.globals ["flag_zone_" .. RED],  "red's", "RED's zone")
+	T.eq (world.globals ["flag_zone_" .. BLUE], "blu's", "BLU's zone")
 end)
 
 T.test ("a neutral capture zone serves both teams, and the first enabled zone wins", function ()
@@ -787,27 +787,27 @@ T.test ("a neutral capture zone serves both teams, and the first enabled zone wi
 		}
 	)
 	zones [1]:Publish ()
-	T.eq (world.globals ["ws_flag_zone_" .. RED],  "neutral", "RED's")
-	T.eq (world.globals ["ws_flag_zone_" .. BLUE], "neutral", "BLU's")
+	T.eq (world.globals ["flag_zone_" .. RED],  "neutral", "RED's")
+	T.eq (world.globals ["flag_zone_" .. BLUE], "neutral", "BLU's")
 end)
 
 T.test ("a team with no enabled capture zone networks none", function ()
 	local world = {}
 	local zones = CaptureZones (world, { { team = RED, center = "red's", enabled = false } })
 	zones [1]:Publish ()
-	T.eq (world.globals ["ws_flag_zone_" .. RED], "origin", "none")
+	T.eq (world.globals ["flag_zone_" .. RED], "origin", "none")
 end)
 
 T.test ("a capture zone's inputs network the change", function ()
 	local world = {}
 	local zones = CaptureZones (world, { { team = RED, center = "red's" } })
 	zones [1]:AcceptInput ("Disable")
-	T.eq (world.globals ["ws_flag_zone_" .. RED], "origin", "disabled")
+	T.eq (world.globals ["flag_zone_" .. RED], "origin", "disabled")
 	zones [1]:AcceptInput ("Enable")
-	T.eq (world.globals ["ws_flag_zone_" .. RED], "red's", "enabled")
+	T.eq (world.globals ["flag_zone_" .. RED], "red's", "enabled")
 	zones [1]:AcceptInput ("SetTeam", nil, nil, tostring (BLUE))
-	T.eq (world.globals ["ws_flag_zone_" .. RED],  "origin", "no longer RED's")
-	T.eq (world.globals ["ws_flag_zone_" .. BLUE], "red's",  "BLU's now")
+	T.eq (world.globals ["flag_zone_" .. RED],  "origin", "no longer RED's")
+	T.eq (world.globals ["flag_zone_" .. BLUE], "red's",  "BLU's now")
 end)
 
 T.test ("a restored capture zone networks its state", function ()
@@ -815,13 +815,13 @@ T.test ("a restored capture zone networks its state", function ()
 	local zones = CaptureZones (world, { { team = RED, center = "red's" } })
 	zones [1]:SetEnabled (false)
 	T.eq (zones [1].enabled,                      false,    "set")
-	T.eq (world.globals ["ws_flag_zone_" .. RED], "origin", "networked")
+	T.eq (world.globals ["flag_zone_" .. RED], "origin", "networked")
 end)
 
 T.test ("a flag goes home unparented", function ()
 	local ent = FlagEntity (EntityClass ())
 	ent.parent = CARRIER
-	ent.wsHome, ent.wsHomeAngles = "home", "homeAngles"
+	ent.home, ent.homeAngles = "home", "homeAngles"
 	ent:GoHome ()
 	T.eq (ent.parent, NO_ENTITY,    "let go")
 	T.eq (ent.pos,    "home",       "where it started")
@@ -866,7 +866,7 @@ T.test ("Reset takes a carried flag from its carrier and home, firing its own ou
 	T.eq (table.concat (ent.fired, ","), "OnDrop:carrier,OnReturn:carrier", "dropped, then returned")
 	T.eq (model:State (),                Flag.HOME,                         "home")
 	T.eq (ent.pos,                       "home",                            "at home")
-	T.eq (ent.nw.ws_flag_state,          Flag.HOME,                         "networked")
+	T.eq (ent.nw.flag_state,          Flag.HOME,                         "networked")
 end)
 
 T.test ("Reset returns a dropped flag and leaves one at home alone", function ()

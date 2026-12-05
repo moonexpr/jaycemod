@@ -2,7 +2,7 @@ local T = dofile("tests/harness.lua")
 local ROOT = T.ROOT
 
 local function Load(server, client)
-	local definition
+	local classes = {}
 	local ws = {
 		TEAM_UNASSIGNED = 0,
 		TEAM_SPECTATOR = 1,
@@ -32,12 +32,27 @@ local function Load(server, client)
 		timer = { Simple = function(_, fn) timers[#timers + 1] = fn end },
 		player = { GetAll = function() return players end },
 		ents = { FindByClass = function() return points end },
+		-- Wetsands' CreateTeams: each team's classes, the spectator one among them.
+		team = {
+			GetClass = function(t)
+				return ({
+					[0] = { "player_spectator_fixed" },
+					[1] = { "player_spectator" },
+					[2] = { "player_spectator_team", "player_combatant_cstrike" },
+					[3] = { "player_spectator_team", "player_combatant_cstrike" },
+				})[t]
+			end,
+		},
+		baseclass = { Get = function(name) return classes[name] or {} end },
 		player_manager = {
-			RegisterClass = function(_, class) definition = class end,
+			RegisterClass = function(name, class, base)
+				classes[name] = setmetatable(class, { __index = classes[base] })
+			end,
 			SetPlayerClass = function(ply, class) ply.playerClass = class end,
 			GetPlayerClass = function(ply) return ply.playerClass end,
 			RunClass = function(ply, method, ...)
-				return definition[method]({ Player = ply }, ...)
+				local class = classes[ply.playerClass]
+				return class[method](setmetatable({ Player = ply }, { __index = class }), ...)
 			end,
 		},
 	}, { __index = _G })
@@ -67,6 +82,11 @@ local function Load(server, client)
 		return held
 	end
 	function ply:SetFOV(fov) self.fov = fov end
+	function ply:GetNW2String(key, default)
+		local value = self.nw2 and self.nw2[key]
+		if value == nil then return default end
+		return value
+	end
 	players[1] = ply
 
 	local function NewPoint(index, team)
@@ -87,7 +107,7 @@ local function Load(server, client)
 	end
 
 	return ws.Spectator, ply, {
-		class = definition,
+		class = classes.player_spectator,
 		hooks = hooks,
 		timers = timers,
 		players = players,
@@ -104,7 +124,7 @@ T.test("spawn selects the right class and native spectator spawn behavior", func
 	T.eq(ply.flags, 0, "normal spawns clear the observer-only NPC flag")
 
 	T.eq(spectator.SelectSpawnClass(ply, true, false), true, "unassigned player observes")
-	T.eq(ply.playerClass, "player_spectator", "selects spectator class")
+	T.eq(ply.playerClass, "player_spectator_fixed", "an unassigned player observes in its team's class")
 	spectator.SpawnAsSpectator(ply)
 	T.eq(ply.observerMode, 3, "unassigned player uses fixed mode")
 	T.eq(ply.stripped, true, "spectator spawn strips weapons")
@@ -147,7 +167,7 @@ T.test("death keeps the ragdoll and switches to observer on the next tick", func
 	T.eq(#state.timers, 1, "observer transition is deferred")
 
 	state.timers[1]()
-	T.eq(ply.playerClass, "player_spectator", "death selects the spectator class")
+	T.eq(ply.playerClass, "player_spectator_team", "death selects the team's spectator class")
 	T.eq(ply.observerMode, 3, "no target leaves a team player in fixed observer mode")
 	T.eq(ply.flags, 1024, "spectators are hidden from NPC targeting")
 end)
@@ -155,7 +175,7 @@ end)
 T.test("observer cycling wraps through team points and living teammates", function()
 	local spectator, ply, state = Load(true)
 	ply.team = 2
-	ply.playerClass = "player_spectator"
+	ply.playerClass = "player_spectator_team"
 	ply.observerMode = 3
 	local point = state.NewPoint(10, 2)
 	local teammate = {
@@ -179,7 +199,11 @@ T.test("observer cycling wraps through team points and living teammates", functi
 	teammate.team = 3
 	T.eq(spectator.CanUsePoint(ply, point), true, "same-team observer points are available")
 	ply.team = 1
+	ply.playerClass = "player_spectator"
 	T.eq(spectator.CanUsePoint(ply, point), true, "spectator team may use any observer point")
+	ply.team = 3
+	ply.playerClass = "player_spectator_team"
+	T.eq(spectator.CanUsePoint(ply, point), false, "the other team's observer points are not")
 	T.eq(state.hooks["PlayerUse:player_spectator"](ply), false, "spectators cannot use map entities")
 end)
 
@@ -243,6 +267,7 @@ end)
 T.test("a fixed camera with no target holds the view it was entered with", function()
 	local spectator, ply = Load(true)
 	ply.team = 2
+	ply.playerClass = "player_spectator_team"
 	ply.eye = { p = 1, y = 2, r = 0 }
 	spectator.Observe(ply, nil)
 	T.eq(ply:GetNW2Angle("wsSpectatorFixedAngles"), ply.eye, "no target: Observe holds the view")
@@ -343,7 +368,7 @@ end)
 -- and CTFPlayer::SetObserverMode keeps a team player off ROAMING.
 local function Watching(state, ply, team)
 	ply.team = team
-	ply.playerClass = "player_spectator"
+	ply.playerClass = team == 1 and "player_spectator" or "player_spectator_team"
 	local teammate = {
 		team = 2,
 		index = 2,

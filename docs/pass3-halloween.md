@@ -1008,7 +1008,7 @@ through the caster port:
 
 - `weapons/tf_weapon_spellbook.lua` is a thin SWEP in slot 5. PrimaryAttack
   calls `spells:Cast(owner)`.
-- `tf_spell_pickup` (rewritten on `ws_pickup_base`):
+- `tf_spell_pickup` (rewritten on `pickup_base`):
   - keyvalue `tier`, with skin = tier; model `hwn_spellbook_upright.mdl`, or
     `_major` for tier 1;
   - ValidTouch calls `spells:Pickup(ply, tier)`;
