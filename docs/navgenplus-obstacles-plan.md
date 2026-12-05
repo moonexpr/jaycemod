@@ -1,6 +1,6 @@
 # NavGen+ obstacles: physics props on the nav mesh
 
-**Status: phase 1 under way (2026-12-05): `navgenplus.cells` moved out of `holes`, its plans unchanged; the live checks (§3) still to run.** Two phases: phase 1 judges each settled physics prop's
+**Status: phase 1 under way (2026-12-05): `navgenplus.cells` moved out of `holes`, its plans unchanged; the live checks (§3) answered: all three hold.** Two phases: phase 1 judges each settled physics prop's
 silhouette against the areas under it and tells the routes, the mesh untouched; phase 2 cuts the
 mesh round it, only if phase 1's live check shows routes still failing where an area is open on
 paper and blocked in fact.
@@ -84,7 +84,10 @@ NextBot2 and NextBot2 nothing of NavGen+; the host alone knows both.
 
 ### On the live server (the first thing, before any code)
 
-Not reachable from where this plan was written, so unchecked:
+Answered on GMod's Linux server in Docker, 2026-12-05 (`.workbench/experiments/navgenplus-obstacle-api/`):
+(1) `MarkAsBlocked ()` and `MarkAsUnblocked ()`, no arguments needed; (2) a block held 65 s; (3) the
+convexes come as triangle soups of local-space `{ pos }`s, and a dropped crate sleeps within 2 s.
+The questions were:
 
 1. Whether GMod's Lua has `CNavArea:MarkAsBlocked` and an unblock, and what arguments each takes.
 2. Whether a block set from Lua stays across the engine's `UpdateBlockedAreas`, or is cleared by

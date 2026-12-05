@@ -13,4 +13,17 @@ collision convexes and sleep?
 Run: `dt gmod/lua -f probe.lua`, wait (`lua_wait` on `NAVGENPLUS_PROBE.ready`), then
 `dt gmod/lua -f probe_after.lua`. Each returns JSON.
 
-Results: `results/` (ignored by git). Status: open.
+Results: `results/` (ignored by git). Status: answered (2026-12-05), GMod's Linux x64 server
+in Docker, `gm_construct` (2031 areas), Wetsands:
+
+- `CNavArea:MarkAsBlocked ()` with no argument blocks an area (`IsBlocked ()` and
+  `IsBlocked (-2)` both true); held 65 s through the engine's own re-checks, on an empty
+  server; `MarkAsUnblocked ()` clears it.
+- `SplitEdit`, `MergeEdit` and `MarkObstacleToAvoid` are not on `CNavArea` in Lua: phase 2
+  needs the binary for them, as planned.
+- `PhysObj:GetMeshConvexes ()` gives each convex as a triangle soup of `{ pos }`s in the
+  object's local space: a `wood_crate001a` is 1 convex, 36 points (12 triangles), its corners
+  at about ±20. Points repeat; a silhouette dedupes them or takes them as they are.
+- The crate dropped 48 above the floor was asleep within 2 s (`IsAsleep`), mass 30, motion on.
+- The first crate spawned right after the map came up was gone 8 s later, likely swept by the
+  round's cleanup; one spawned after stayed. Phase 1's registry must hear a prop removed.
