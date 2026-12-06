@@ -23,7 +23,7 @@ first.
 | `wetsands.navsearch` | `told.closed` (id → true) and `told.uncrossable` (from → to → true), checked against the mesh's links (`navsearch.lua:134`, `:216`, `:243`) | area, link |
 | `nextbot2.world.annotations` | `no_pass`, `avoid_pass` on given `areas`; one told, `{ version, closed, factors, must }` (`annotations.lua:195`): **no link seam** | area |
 | NextBot2's native path cost | `closed [to]` and `factors [to]`, read in `path_cost_bind.rs:590` and `path_compute_bind.rs:358`; its `IPathCost` is given `area` and `fromArea`, so a link verdict is expressible but not read | area |
-| `CNavArea:IsBlocked` | read by base_nextbot2's route record (`sv_locomotion.lua:206`) and Wetsands' `ClosedFor` (`features/npc/sv_blockers.lua:307`). **Written by four, none owning it**: the engine's own hull test (an area under a solid brush entity, set again each time the entity is made), the map's `func_nav_blocker`s (on GMod they block nothing and *clear* the flag on their areas each time they spawn, §3), Wetsands' `RefreshBlockers` (`MarkAsUnblocked` on every area under a `func_door`, each refresh, `:200`), and NavGen+ if it writes it | area, per team |
+| `CNavArea:IsBlocked` | read by base_nextbot2's route record (`sv_locomotion.lua:206`) and Wetsands' `ClosedFor` (`features/npc/sv_blockers.lua:307`). **Written by four, none owning it**: the engine's own hull test (an area under a solid brush entity, set again each time the entity is made), the map's `func_nav_blocker`s (on GMod they block no route, the engine's own search included, and *clear* the flag on their areas each time they spawn, §3), Wetsands' `RefreshBlockers` (`MarkAsUnblocked` on every area under a `func_door`, each refresh, `:200`), and NavGen+ if it writes it | area, per team |
 | Engine, unexposed | `CNavArea::SplitEdit`, `MergeEdit` (`nav_area.h:465`), `MarkObstacleToAvoid` (`:312`) | area |
 
 Nothing reads a physics prop. base_nextbot2 steers round what it meets (`Avoid`,
@@ -152,7 +152,10 @@ Where the rule is applied:
     (`annotations.lua:7`). So the finished route is checked: each judged area on it is walked,
     its entry and exit links against the rule. A route that breaks it is searched again with
     the offending step refused outright for that compute (at most `RECHECKS`, 3; past them,
-    refused). **Sound only with that check.**
+    refused). **Sound only with that check.** The refusal is itself a cost: the refused step
+    may be legal by another entry the search would have found, so a recheck can refuse a
+    reachable goal. The bench counts the pairs that reach a recheck, and those a recheck refuses
+    that navsearch routes.
   - **Incomplete**: an area reached first by an entry whose component does not lead on keeps
     that parent, and a legal route by its other entry is not tried, so a reachable goal may be
     refused or reached the long way. The gate counts exactly that.
@@ -171,10 +174,13 @@ so no route enters it. Still:
   judgement)`). A host without the component seam (a mode on GMod's own NextBots) may mark the
   engine's flag for a wholly covered area only. That flag is one bit with no owner, and on a
   map with `func_nav_blocker`s it is wiped under them at every cleanup (§3). So the default
-  host keeps its own set of the areas it blocked, sets each again after every cleanup
-  (`PostCleanupMap`), clears only those, and blocks none under a `func_nav_blocker` (an area
-  with `NAV_MESH_NAV_BLOCKER`, 0x80000000, or under one's box): a crate there gets no flag under
-  the default host, a gap it says at load. Wetsands never writes the flag.
+  host keeps its own set of the areas it blocked, clears only those, and blocks none under a
+  `func_nav_blocker` (an area with `NAV_MESH_NAV_BLOCKER`, 0x80000000, or under one's box): a
+  `BlockNav` the map's I/O fires mid-round would clear the block while the prop still stands, and
+  nothing tells us. A crate there gets no flag under the default host, a gap it says at load. It
+  sets nothing again after a cleanup: off a blocker a block outlives one (measured), under one
+  none is made, and a cleanup sweeps the props with `EntityRemoved` first, which takes ours back.
+  Wetsands never writes the flag.
 
 ### The modules (NavGen+, on foundation alone)
 
@@ -208,6 +214,21 @@ resolved from the search's start and goal by `At` and `Nearest`:
 - `width` becomes `avoid_pass` on the area, its factor rising as the width falls (§5).
   A judgement with every link of one component and a width past the walker's own is dropped
   by name (`navgenplus:<id>`).
+- **With the map's own nav entities.** A map's `func_nav_avoid` and `func_nav_prefer` enter no
+  cost of ours: NextBot2's and navsearch's costs read no `func_nav_cost` multiplier
+  (`wetsands/path/tfbot.lua:9`, `nav-annotations-plan.md` §1; the native costs read none), so
+  on an MvM map the obstacle's `avoid_pass` meets only annotations. Their factors multiply on an
+  area (`annotations.lua:206`): the obstacle's `avoid_pass` on an area a drop prefers by as much
+  cancels to 1, and the narrowing no longer steers. That is a preference lost, not soundness: the
+  components refuse what is impassable, whatever the factors. A closed area drops its factors
+  (`:212`), so `no_pass` wins over both.
+- **`func_nav_prerequisite`** (mannhattan's 12, NextBot2's own entity: a `must_pass` over its
+  volume's areas, its centre a waypoint, `sv_locomotion.lua:445`). A leg to the waypoint is a
+  compute whose goal is that point, so `told.to` is the component nearest it within its area
+  (the goal rule above). Where that area is wholly covered, the leg's goal is the nearest free
+  cell in any area of the volume instead, since a bot passes it within its radius. Where every
+  area of the volume is wholly covered, no route goes through it: the prerequisite is counted
+  visited, and the host is told once by name; a bot does not stand forever before a crate.
 - Wetsands writes no engine flag: a wholly covered area has no link with a component, so no
   route enters it, and `sv_blockers` is left as it is.
 
@@ -230,7 +251,11 @@ pin bump that takes it. PR #35 (foundation's pin, to a commit that exists) merge
    both passes, twin parity), then jaycemod's pin bump.
 4. NextBot2 (nextsoldier): `parts`, `from`, `to` in annotations and the spec, both binds, the
    parent and `m_parentHow` read, the check on the finished route; the fallback when the
-   offsets are not found, stated at load and tested.
+   offsets are not found, stated at load and tested. Then, live: the binary's reading of
+   `m_parent` and `m_parentHow` for each area of a finished route against Lua's
+   `CNavArea:GetParent ()` and `GetParentHow ()` read after the same compute, on a map whose
+   areas share two links (a pair beside a ladder or a drop); one disagreement and the offsets are
+   not taken.
 5. `navgenplus.mesh.obstacles` and the host (jaycemod and sandcastle), then the live check on
    the dev server with `dev.reload` and a saved scenario, returned as data.
 6. The bench and the gate, as an experiment with its scripts and README.
@@ -267,9 +292,14 @@ to 4; 6 needs 5.
   `parts` naming a link the mesh lacks refused by `Told`; with no `parts`, every route as today.
 - `nextbot2_world_annotations_test.lua` and the native pass: the same cases through the cost; a
   case where the engine's one parent an area refuses a legal route, named as the known
-  incompleteness, its answer held so a change to it is seen; a preferred area (`prefer_pass`)
-  that re-parents a judged one after a step out of it was priced, the finished route caught by
-  the check and searched again; the check giving up past `RECHECKS`; the fallback without the
+  incompleteness, its answer held so a change to it is seen; a preferred area that re-parents
+  a judged one after a step out of it was priced, the finished route caught by the check and
+  searched again, on a real layout: mannhattan's areas under a `func_nav_prefer` beside a
+  doorway, the prefer given as a `prefer_pass` drop (the map's entity steers no cost of ours, so
+  a drop is the only way the re-parenting arises today), a crate across the doorway; the
+  obstacle's `avoid_pass` and a `prefer_pass` on one area, their product; a prerequisite whose
+  centre area is covered (the nearest free cell of its volume), and one whose volume is (counted
+  visited, told once); the check giving up past `RECHECKS`; the fallback without the
   parent's offset, still refusing a route across a parted area by the check.
 - `navgenplus_mesh_test.lua` (fakes): a prop settling over an area tells the host once; a
   second settle in the same place tells nothing; waking, and `EntityRemoved`, clear it; two
@@ -295,14 +325,18 @@ Answered on GMod's Linux server in Docker, 2026-12-05, `gm_construct`, Wetsands
 Asked since (2026-12-06, `probe_mvm.lua`, the experiment's README has the table): a block on a
 map with `func_nav_blocker`s. No MvM map TF2 ships has one (all seven on the server checked; they
 use `func_nav_avoid`, `func_nav_prefer` and `func_nav_prerequisite`); of 240 maps, two do, run on
-`koth_sawmill_event` (two, every team, active from the start, unnamed), and on `mvm_decoy` for
-a wave:
+`koth_sawmill_event` (two, every team, active from the start, unnamed) and `pl_patagonia` (one,
+the same), and on `mvm_decoy` for a wave:
 
 - On GMod a `func_nav_blocker` blocks no team: its `BlockNav` sets `NAV_MESH_NAV_BLOCKER` on its
   areas, `IsBlocked` stays false for any team and each one, and a block already there, ours
   included, is cleared. Bound to RED alone, the same. It fires `BlockNav` as it spawns, so the
   round's start and every `CleanUpMap` clear every block under every blocker. `UnblockNav`,
-  `Disable` and `Enable` leave ours. Why is unknown.
+  `Disable` and `Enable` leave ours. Why is unknown. The engine's own search agrees
+  (`probe_blocker_route.lua`, on `koth_sawmill_event` and `pl_patagonia`): a default
+  `Path:Compute` from beside each of the three blockers to its largest area goes in by the same
+  segments with the blocker on, off and on again, and stops short of the same area under a Lua
+  `MarkAsBlocked` (the control).
 - So "a block is cleared by its owner or never" (point 2 above) holds only off a blocker's areas: there, a
   block lasted 170 s through a wave, cleanups and a round restart. Under a blocker it lasts until
   the next cleanup; under a door in Wetsands, until the next refresh (measured: cleared).
@@ -312,8 +346,9 @@ a wave:
   no argument blocks both (team 2 and 3 read blocked).
 - A settled crate blocks no area to the engine, under a blocker or a `func_nav_prefer`.
 
-None of it touches Wetsands' design (it writes no flag). The default host's rule changed
-(§3, blocks owned): its blocks are set again after each cleanup, and none under a blocker.
+None of it touches Wetsands' design (it writes no flag; that `sv_blockers` gets nothing from a
+map's blockers is Wetsands' own, apart from this plan). The default host's rule changed (§3,
+blocks owned): none under a blocker, and none set again after a cleanup.
 
 Asked since (2026-12-06, `probe_trace.lua`): the walker's standing trace (`smooth.lua:89`, the
 host's solid mask, no filter) does meet a settled crate. Over its centre the floor trace lands
@@ -331,8 +366,9 @@ A bench on `dev_nb2_lake`, its props placed by a saved scenario (`scenario_save`
 repeat, props dropped across corridors, doorways and merged areas:
 
 - **Pairs sampled across the map**: 200 (start area, goal area) pairs drawn with a seeded
-  random source from the areas in one connected piece of the mesh, kept when navsearch's route
-  with `parts` passes through or ends in a judged area; not chosen by hand past the props.
+  random source from the areas in one connected piece of the mesh, kept when navsearch's control
+  route (no `parts`) passes through or ends in a judged area, so a pair the props cut off
+  entirely, with no route by `parts` to keep it by, is counted; not chosen by hand past the props.
 - **Both searches, twice**: each pair routed by navsearch (exact) and by `engine.ComputePath`
   (sound by its check, incomplete), with `parts` and again with none (the control run).
 - **Wrong**: with `parts`, the engine refuses a pair navsearch routes, or its route costs more

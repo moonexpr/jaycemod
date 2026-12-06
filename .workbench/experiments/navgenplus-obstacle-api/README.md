@@ -12,12 +12,13 @@ collision convexes and sleep?
 | `probe_cleanup.lua` | A block and a crate through `game.CleanUpMap ()`: the block right after and 5 s on, whether `EntityRemoved` ran; its answer in `NAVGENPLUS_CLEANUP` |
 | `probe_mvm.lua` | One run, a timeline of about 175 s: Lua blocks on areas with and without a `func_nav_blocker` over them through time, a wave, a cleanup and a round restart; a blocker's inputs against ours; a blocker bound to one team; an engine block cleared from Lua; Wetsands' door refresh; crates on a blocker's and a `func_nav_prefer`'s areas. Readings in `NAVGENPLUS_MVM.log` |
 | `probe_trace.lua` | Run twice (a crate dropped, then sampled once asleep): whether the walker's standing trace, `smooth.lua`'s, meets a settled prop |
+| `probe_blocker_route.lua` | Whether the engine's own search routes into a blocker's areas: from beside each blocker to its largest area, a bare NextBot's default `Path:Compute`, the blocker as found, after `BlockNav`, after `UnblockNav`, with a Lua block on the goal (the control) and the blocker back on; computed a second after the bots spawn, its answer in `NAVGENPLUS_BLOCKER_ROUTE` |
 
 Run: `dt gmod/lua -f probe.lua`, wait (`lua_wait` on `NAVGENPLUS_PROBE.ready`), then
 `dt gmod/lua -f probe_after.lua`. Each returns JSON. `dt gmod/lua -f probe_cleanup.lua`, then
 `lua_wait` on `NAVGENPLUS_CLEANUP.ready` and return `util.TableToJSON (NAVGENPLUS_CLEANUP)`.
 
-Results: `results/` (ignored by git). Status: answered (2026-12-05), GMod's Linux x64 server
+Results: `results/` (ignored by git). Status: answered (2026-12-05; nav blockers 2026-12-06), GMod's Linux x64 server
 in Docker, `gm_construct` (2031 areas), Wetsands:
 
 - `CNavArea:MarkAsBlocked ()` with no argument blocks an area (`IsBlocked ()` and
@@ -82,7 +83,7 @@ engine's own: 5 of decoy's under `func_respawnroomvisualizer`s); none under a bl
 
 What it says:
 
-- **On GMod, a `func_nav_blocker` blocks nothing and clears what is there.** Its `BlockNav`
+- **On GMod, a `func_nav_blocker` blocks nothing to `IsBlocked` and clears what is there.** Its `BlockNav`
   sets `NAV_MESH_NAV_BLOCKER` on its areas and leaves `IsBlocked` false for every team, any or
   one, whatever its team; a block already set, ours included, is gone after it. It fires
   `BlockNav` as it spawns, so every cleanup (the round's start, `game.CleanUpMap`) clears every
@@ -92,4 +93,27 @@ What it says:
 - **Ours stands everywhere else**: through 170 s, a wave, cleanups and a round restart.
 - **Wetsands' door refresh clears ours under a door**, as the code says.
 - A settled crate blocks no area to the engine, on a blocker's area or a hint's.
+
+### Nav blockers, by route (2026-12-06, `probe_blocker_route.lua`)
+
+The table above reads `IsBlocked` from Lua. Asked since: whether the engine's own search treats
+a blocker's areas as blocked. A bare `base_nextbot` stood beside each blocker (on an area under
+none), a default `Path ("Follow"):Compute` to the blocker's largest area, the route's last area
+read. Run on `koth_sawmill_event` (both blockers) and `pl_patagonia` (its one; 10,704 areas):
+
+| Blocker | Start → goal | as found | `BlockNav` | `UnblockNav` | Lua block on goal | `BlockNav` again |
+|---|---|---|---|---|---|---|
+| sawmill 1 (36 areas) | 6411 → 5 | reaches (7) | reaches (7) | reaches (7) | stops at 10 (8) | reaches (7) |
+| sawmill 2 (44 areas) | 1366 → 4 | reaches (12) | reaches (12) | reaches (12) | stops at 6311 (4) | reaches (12) |
+| patagonia (4 areas) | 23354 → 18545 | reaches (7) | reaches (7) | reaches (7) | stops at 18878 (21) | reaches (7) |
+
+(segments in brackets.) With the blocker on, the goal carries `NAV_MESH_NAV_BLOCKER`, reads
+unblocked, and the route goes in by the same segments as with it off; the control, a Lua
+`MarkAsBlocked` on the goal, is refused (the route ends short). **So a `func_nav_blocker` blocks
+no route on GMod, the engine's own search included**, not only `IsBlocked` read from Lua.
+
+Not explained: as found, both maps' goal areas lacked the attribute (a blocker `StartDisabled 0`
+fires `BlockNav` as it spawns, and a fresh `game.CleanUpMap` on sawmill set it on both goals,
+read a second on). Something between the round's start and the probe cleared it; not asked.
+The bot needs a tick before it has a nav area: computed at once, every route fails.
 
