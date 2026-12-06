@@ -29,10 +29,8 @@ env.baseclass = { Get = function () return BASE end }
 local ENT = T.LoadEntity (FILE, env)
 
 local function Games ()
-	package.loaded.game_manager, game_manager = nil, nil
 	baseclass = { Set = function () end }
-	dofile ("addons/sandcastle/gamemodes/sandcastle/gamemode/includes/modules/game_manager.lua")
-	env.game_manager = package.loaded.game_manager
+	env.game_manager = T.LoadGameManager ()
 	return env.game_manager
 end
 

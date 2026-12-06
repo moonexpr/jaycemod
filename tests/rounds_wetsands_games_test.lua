@@ -49,8 +49,7 @@ local function Games (wetsands)
 		end
 	}
 	TEAM_RED = TEAM_RED or 2
-	package.loaded.game_manager, game_manager = nil, nil
-	dofile (SANDCASTLE .. "includes/modules/game_manager.lua")
+	T.LoadGameManager ()
 	for _, name in ipairs ({ "game_default", "game_teamplay", "game_control_points" }) do
 		dofile (SANDCASTLE .. "gamerules/" .. name .. ".lua")
 	end

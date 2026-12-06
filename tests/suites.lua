@@ -87,8 +87,9 @@ return
 			SE .. "entities/team_", SE .. "entities/tf_logic_", SE .. "entities/game_", SE .. "entities/func_respawnroom",
 			SE .. "entities/func_capturezone", SE .. "entities/trigger_capture_area", SE .. "entities/item_teamflag",
 			SE .. "entities/info_observer_point", SE .. "entities/sc_gamerules", SE .. "entities/logic_sc_", SE .. "entities/edit_",
-			S .. "hud/", S .. "includes/modules/round_manager.lua", S .. "includes/modules/team_manager.lua", S .. "includes/modules/game_timer.lua",
-			S .. "includes/modules/net2.lua", S .. "includes/modules/game_events.lua", S .. "includes/modules/hit_audit.lua",
+			S .. "hud/", S .. "includes/modules/round_manager.lua", S .. "includes/modules/team_manager.lua", S .. "includes/game_timer.lua",
+			S .. "includes/modules/net2.lua", S .. "includes/modules/game_events.lua", S .. "includes/hit_audit.lua",
+			S .. "includes/cart_hud.lua",
 			S .. "includes/modules/gesture.lua", S .. "gestures/"
 		}
 	},

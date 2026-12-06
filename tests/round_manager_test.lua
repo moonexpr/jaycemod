@@ -53,7 +53,9 @@ game_manager =
 	-- the tie a map settles with a game of its own, when it has one
 	tiebreaker = nil,
 	Tiebreaker = function () return game_manager.tiebreaker end,
-	SetBonus = function () end
+	SetBonus = function () end,
+	-- the clocks, as game_manager hands them out
+	Timer = function () return Timer end
 }
 hook = { Run = function (name, a, b)
 	order [#order + 1] = "hook:" .. name
@@ -66,10 +68,9 @@ hook = { Run = function (name, a, b)
 	end
 end }
 
-dofile ("addons/sandcastle/gamemodes/sandcastle/gamemode/includes/modules/game_timer.lua")
+Timer = dofile ("addons/sandcastle/gamemodes/sandcastle/gamemode/includes/game_timer.lua")
 dofile ("addons/sandcastle/gamemodes/sandcastle/gamemode/includes/modules/round_manager.lua")
 Rounds = package.loaded.round_manager
-local Timer = package.loaded.game_timer
 
 local function Fresh ()
 	order, teamScores, hookArgs, fired, ran = {}, {}, {}, {}, {}

@@ -2,7 +2,7 @@
 -- creates, each at the default its code gives it (commented out where it
 -- needs sv_cheats), and only those. Wetsands' code is its gamemode's, and of
 -- Sandcastle's the games it plays (gamerules/), the libraries it stands on
--- (includes/modules/: net2, hit_audit) and the payload's train watcher;
+-- (net2, includes/hit_audit.lua) and the payload's train watcher;
 -- the rest of Sandcastle is Sandbox's and its TF2 rules' proxies, whose
 -- convars (its tools', its spawn menu's, mp_waitingforplayers_*) no cfg resets.
 local T = dofile ("tests/harness.lua")
@@ -12,7 +12,7 @@ local CODE =
 {
 	"addons/sandcastle/gamemodes/wetsands",
 	"addons/sandcastle/gamemodes/sandcastle/gamemode/gamerules",
-	"addons/sandcastle/gamemodes/sandcastle/gamemode/includes/modules",
+	"addons/sandcastle/gamemodes/sandcastle/gamemode/includes",
 	"addons/sandcastle/gamemodes/sandcastle/entities/entities/team_train_watcher"
 }
 

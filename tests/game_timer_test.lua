@@ -15,8 +15,8 @@ end
 hook = { Run = function (name, id) if name == "GameTimerExpired" then expired [#expired + 1] = id end end }
 round_manager = { RoundOutcome = function (outcome) outcomes [#outcomes + 1] = outcome end }
 
-dofile ("addons/sandcastle/gamemodes/sandcastle/gamemode/includes/modules/game_timer.lua")
-local Timer = package.loaded.game_timer
+-- a plain file returning its table, on no global (game_manager.Timer () hands it out)
+local Timer = dofile ("addons/sandcastle/gamemodes/sandcastle/gamemode/includes/game_timer.lua")
 
 local function Fresh ()
 	now, networked, outcomes, expired = 100, {}, {}, {}
@@ -149,6 +149,10 @@ T.test ("stopping clears a clock; StopAll clears them all", function ()
 	now = 500
 	Timer.Think ()
 	T.eq (#expired, 0, "none runs out")
+end)
+
+T.test ("the clocks are on no global table", function ()
+	T.eq (rawget (_G, "game_timer"), nil, "no global")
 end)
 
 T.finish ()

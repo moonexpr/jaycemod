@@ -145,7 +145,7 @@ sends):
 
 ### The hit auditor
 
-`includes/modules/hit_audit.lua` measures how often a client's bullets hit
+`includes/hit_audit.lua` measures how often a client's bullets hit
 what the server's did. It changes no shot: the server's trace still
 decides.
 

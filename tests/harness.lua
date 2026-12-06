@@ -8,7 +8,16 @@ T.ROOT = "addons/sandcastle/gamemodes/wetsands/gamemode/"
 -- Sandcastle's, which the game's models read.
 TEAM_RED, TEAM_BLUE, TF_TEAM_UNASSIGNED = 2, 3, 0
 baseclass = baseclass or { Set = function () end }
-dofile ("addons/sandcastle/gamemodes/sandcastle/gamemode/includes/modules/game_manager.lua")
+-- game_manager, loaded afresh as the game loads it: GMod's include while it loads, for its clocks
+-- (a gamemode's folder is on the LUA path). The library.
+function T.LoadGameManager ()
+	package.loaded.game_manager, game_manager = nil, nil
+	include = function (path) return dofile ("addons/sandcastle/gamemodes/" .. path) end
+	dofile ("addons/sandcastle/gamemodes/sandcastle/gamemode/includes/modules/game_manager.lua")
+	include = nil
+	return package.loaded.game_manager
+end
+T.LoadGameManager ()
 dofile ("addons/sandcastle/gamemodes/sandcastle/gamemode/includes/modules/team_manager.lua")
 dofile ("addons/sandcastle/gamemodes/sandcastle/gamemode/gamerules/game_default.lua")
 dofile ("addons/sandcastle/gamemodes/sandcastle/gamemode/gamerules/game_ctf.lua")

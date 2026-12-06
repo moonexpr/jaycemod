@@ -9,9 +9,7 @@ GetGlobal2String = function (_, default) return default end
 -- The library starts empty, as it does on each map.
 local function Fresh ()
 	published = {}
-	package.loaded.game_manager, game_manager = nil, nil
-	dofile ("addons/sandcastle/gamemodes/sandcastle/gamemode/includes/modules/game_manager.lua")
-	return package.loaded.game_manager
+	return T.LoadGameManager ()
 end
 
 local function Game (applies, fields)
@@ -153,6 +151,15 @@ T.test ("a class registered as a grenade is one", function ()
 	local Games = Fresh ()
 	Games.RegisterGrenade ("ent_projectile_pipe")
 	T.eq (Games.IsGrenade ("ent_projectile_pipe"), true, "registered")
+end)
+
+T.test ("the game's clocks are game_manager's to hand out, on no global of their own", function ()
+	local Games = Fresh ()
+	local Timer = Games.Timer ()
+	T.eq (Timer.ROUND,               "round", "the round's clock")
+	T.eq (Games.Timer (),            Timer,   "the same clocks each time")
+	T.eq (rawget (_G, "game_timer"), nil,     "no global")
+	T.eq (rawget (_G, "cart_hud"),   nil,     "cart_hud on none")
 end)
 
 T.finish ()
