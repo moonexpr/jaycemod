@@ -9,6 +9,14 @@ local Obstruction = navgenplus.obstruction
 
 local STEP = 10
 
+-- Links by their neighbour and how they are crossed (Source's NavTraverseType: 0 to 3 an edge's
+-- direction, 4 a ladder up, 6 a jump), as the host names them.
+local Link                     = Obstruction.Link
+local NORTH, EAST, SOUTH, WEST = Link (1, 0), Link (2, 1), Link (3, 2), Link (4, 3)
+local DOOR, ALONG, DROP        = Link (5, 3), Link (6, 2), Link (7, 6)
+local NORTH_WEST, NORTH_EAST   = Link (8, 0), Link (9, 0)
+local EDGE_12, LADDER_12       = Link (12, 3), Link (12, 4)
+
 -- An area of cols by rows cells STEP wide at the origin, floor everywhere.
 local function Open (cols, rows)
 	return Cells.New ({ x = 0, y = 0 }, cols, rows, STEP, function () return 0 end)
@@ -35,54 +43,54 @@ end
 -- A corridor 400 long and 80 wide, its two ends linked.
 local function Corridor (polygons)
 	local free = Obstruction.Cover (Open (40, 8), polygons)
-	return Obstruction.Judge (7, free, { west = Side (0, 0, 0, 80), east = Side (400, 0, 400, 80) })
+	return Obstruction.Judge (7, free, { [WEST] = Side (0, 0, 0, 80), [EAST] = Side (400, 0, 400, 80) })
 end
 
-T.test ("with no prop every link is of one component, and nothing narrows", function ()
+T.test ("with no prop every link is of one component, as wide as the area", function ()
 	local judged = Obstruction.Judge (
 		3,
 		Open (40, 40),
 		{
-			north = Side (0, 0, 400, 0),
-			south = Side (0, 400, 400, 400),
-			west  = Side (0, 0, 0, 400),
-			east  = Side (400, 0, 400, 400)
+			[NORTH] = Side (0, 0, 400, 0),
+			[SOUTH] = Side (0, 400, 400, 400),
+			[WEST]  = Side (0, 0, 0, 400),
+			[EAST]  = Side (400, 0, 400, 400)
 		}
 	)
-	T.eq (judged.area,               3)
-	T.eq (judged.components,         1)
-	T.eq (List (judged.links.north), "1")
-	T.eq (List (judged.links.south), "1")
-	T.eq (List (judged.links.west),  "1")
-	T.eq (List (judged.links.east),  "1")
-	T.eq (judged.width,              math.huge)
+	T.eq (judged.area,                 3)
+	T.eq (judged.components,           1)
+	T.eq (List (judged.links [NORTH]), "1")
+	T.eq (List (judged.links [SOUTH]), "1")
+	T.eq (List (judged.links [WEST]),  "1")
+	T.eq (List (judged.links [EAST]),  "1")
+	T.eq (judged.width,                400)
 end)
 
 T.test ("a crate in a corner leaves the links on the far sides joined", function ()
 	local free = Obstruction.Cover (Open (40, 40), { Box (-6, -6, 66, 66) })
-	local judged = Obstruction.Judge (3, free, { east = Side (400, 0, 400, 400), south = Side (0, 400, 400, 400) })
-	T.eq (judged.components,         1)
-	T.eq (List (judged.links.east),  "1")
-	T.eq (List (judged.links.south), "1")
+	local judged = Obstruction.Judge (3, free, { [EAST] = Side (400, 0, 400, 400), [SOUTH] = Side (0, 400, 400, 400) })
+	T.eq (judged.components,           1)
+	T.eq (List (judged.links [EAST]),  "1")
+	T.eq (List (judged.links [SOUTH]), "1")
 	T.eq (judged.width < math.huge, true, "the crate narrows the floor, if no passage between them")
 end)
 
 T.test ("a crate across a corridor's middle severs it: each end its own component", function ()
 	local judged = Corridor ({ Box (180, -10, 220, 90) })
 	T.eq (judged.components, 2)
-	T.eq (List (judged.links.west), "1", "components are numbered column by column")
-	T.eq (List (judged.links.east), "2")
-	T.eq (judged:At (50, 40),       1)
-	T.eq (judged:At (350, 40),      2)
+	T.eq (List (judged.links [WEST]), "1", "components are numbered column by column")
+	T.eq (List (judged.links [EAST]), "2")
+	T.eq (judged:At (50, 40),         1)
+	T.eq (judged:At (350, 40),        2)
 end)
 
 T.test ("a gap one cell wide keeps the corridor whole, its width the cell's", function ()
 	-- rows 1 to 3 (y 0 to 30) and 5 to 8 (y 40 to 80) covered between x 180 and 220
 	local judged = Corridor ({ Box (180, -10, 220, 30), Box (180, 40, 220, 90) })
-	T.eq (judged.components,        1)
-	T.eq (List (judged.links.west), "1")
-	T.eq (List (judged.links.east), "1")
-	T.eq (judged.width,             STEP)
+	T.eq (judged.components,          1)
+	T.eq (List (judged.links [WEST]), "1")
+	T.eq (List (judged.links [EAST]), "1")
+	T.eq (judged.width,               STEP)
 end)
 
 T.test ("the width is the narrowest passage between joined links, not the widest", function ()
@@ -92,24 +100,45 @@ T.test ("the width is the narrowest passage between joined links, not the widest
 	T.eq (judged.width,      3 * STEP)
 end)
 
+T.test ("a gap's width is its cells counted across, odd or even, between props", function ()
+	for _, rows in ipairs ({ 1, 2, 3, 4 }) do
+		local judged = Corridor ({ Box (180, -10, 220, 20), Box (180, 20 + rows * STEP, 220, 90) })
+		T.eq (judged.width, rows * STEP, rows .. " rows open")
+	end
+end)
+
+T.test ("the area's edge bounds a gap as a prop does", function ()
+	for _, rows in ipairs ({ 1, 2, 3, 4 }) do
+		local judged = Corridor ({ Box (180, rows * STEP, 220, 90) })
+		T.eq (judged.width, rows * STEP, rows .. " rows open beside the edge")
+	end
+end)
+
+T.test ("a gap is measured across, along the row or the column, the shorter", function ()
+	-- the corridor turned: 80 wide, 400 long, the gap two columns
+	local free = Obstruction.Cover (Open (8, 40), { Box (-10, 180, 20, 220), Box (40, 180, 90, 220) })
+	local judged = Obstruction.Judge (7, free, { [NORTH] = Side (0, 0, 80, 0), [SOUTH] = Side (0, 400, 80, 400) })
+	T.eq (judged.width, 2 * STEP)
+end)
+
 T.test ("a plugged doorway in a three-link area leaves that link in no component", function ()
 	local free = Obstruction.Cover (Open (40, 40), { Box (-20, 140, 30, 260) })
 	local judged = Obstruction.Judge (
 		3,
 		free,
-		{ door = Side (0, 150, 0, 250), east = Side (400, 0, 400, 400), south = Side (0, 400, 400, 400) }
+		{ [DOOR] = Side (0, 150, 0, 250), [EAST] = Side (400, 0, 400, 400), [SOUTH] = Side (0, 400, 400, 400) }
 	)
-	T.eq (judged.components,         1)
-	T.eq (List (judged.links.door),  "")
-	T.eq (List (judged.links.east),  "1")
-	T.eq (List (judged.links.south), "1")
+	T.eq (judged.components,           1)
+	T.eq (List (judged.links [DOOR]),  "")
+	T.eq (List (judged.links [EAST]),  "1")
+	T.eq (List (judged.links [SOUTH]), "1")
 end)
 
 T.test ("a crate 20 inside a one-link room's doorway parts the doorway from the room", function ()
 	local free = Obstruction.Cover (Open (20, 20), { Box (20, -10, 60, 210) })
-	local judged = Obstruction.Judge (3, free, { door = Side (0, 80, 0, 120) })
-	T.eq (judged.components,        2)
-	T.eq (List (judged.links.door), "1")
+	local judged = Obstruction.Judge (3, free, { [DOOR] = Side (0, 80, 0, 120) })
+	T.eq (judged.components,          2)
+	T.eq (List (judged.links [DOOR]), "1")
 	T.eq (judged:At (150, 100), 2, "the room's far side")
 end)
 
@@ -119,17 +148,17 @@ T.test ("an area merged from three, a prop parting two links from two: two compo
 		3,
 		free,
 		{
-			northWest = Side (0, 0, 100, 0),
-			west      = Side (0, 0, 0, 200),
-			northEast = Side (500, 0, 600, 0),
-			east      = Side (600, 0, 600, 200)
+			[NORTH_WEST] = Side (0, 0, 100, 0),
+			[WEST]       = Side (0, 0, 0, 200),
+			[NORTH_EAST] = Side (500, 0, 600, 0),
+			[EAST]       = Side (600, 0, 600, 200)
 		}
 	)
-	T.eq (judged.components,             2)
-	T.eq (List (judged.links.northWest), "1")
-	T.eq (List (judged.links.west),      "1")
-	T.eq (List (judged.links.northEast), "2")
-	T.eq (List (judged.links.east),      "2")
+	T.eq (judged.components,                2)
+	T.eq (List (judged.links [NORTH_WEST]), "1")
+	T.eq (List (judged.links [WEST]),       "1")
+	T.eq (List (judged.links [NORTH_EAST]), "2")
+	T.eq (List (judged.links [EAST]),       "2")
 end)
 
 T.test ("two props each leaving a gap close it together", function ()
@@ -142,7 +171,7 @@ end)
 T.test ("a polygon wholly outside the area covers nothing", function ()
 	local judged = Corridor ({ Box (1000, 1000, 1100, 1100) })
 	T.eq (judged.components, 1)
-	T.eq (judged.width,      math.huge)
+	T.eq (judged.width, 80, "the corridor's own")
 end)
 
 T.test ("a cell whose centre lies on a polygon's edge is free: the walker only touches it", function ()
@@ -167,37 +196,37 @@ end)
 
 T.test ("a wholly covered area has no component, and no position a nearest one", function ()
 	local judged = Corridor ({ Box (-10, -10, 410, 90) })
-	T.eq (judged.components,        0)
-	T.eq (List (judged.links.west), "")
-	T.eq (List (judged.links.east), "")
-	T.eq (judged:At (50, 40),       nil)
-	T.eq (judged:Nearest (50, 40),  nil)
+	T.eq (judged.components,          0)
+	T.eq (List (judged.links [WEST]), "")
+	T.eq (List (judged.links [EAST]), "")
+	T.eq (judged:At (50, 40),         nil)
+	T.eq (judged:Nearest (50, 40),    nil)
 	T.eq (judged.width, math.huge, "no passage between links to narrow")
 end)
 
 T.test ("a link whose side touches two components is of both", function ()
 	local free = Obstruction.Cover (Open (40, 8), { Box (180, -10, 220, 90) })
-	local judged = Obstruction.Judge (7, free, { along = Side (0, 80, 400, 80) })
-	T.eq (List (judged.links.along), "1,2")
+	local judged = Obstruction.Judge (7, free, { [ALONG] = Side (0, 80, 400, 80) })
+	T.eq (List (judged.links [ALONG]), "1,2")
 end)
 
 T.test ("two links between the same two areas, an edge and a ladder, are judged apart", function ()
 	local free = Obstruction.Cover (Open (40, 8), { Box (180, -10, 220, 90) })
-	local judged = Obstruction.Judge (7, free, { ["12:edge"] = Side (0, 0, 0, 80), ["12:ladder"] = Side (350, 40) })
-	T.eq (List (judged.links ["12:edge"]),   "1")
-	T.eq (List (judged.links ["12:ladder"]), "2")
+	local judged = Obstruction.Judge (7, free, { [EDGE_12] = Side (0, 0, 0, 80), [LADDER_12] = Side (350, 40) })
+	T.eq (List (judged.links [EDGE_12]),   "1")
+	T.eq (List (judged.links [LADDER_12]), "2")
 end)
 
 T.test ("a link's side past the area is taken to the edge cells nearest it", function ()
 	local free = Obstruction.Cover (Open (40, 8), { Box (180, -10, 220, 90) })
-	local judged = Obstruction.Judge (7, free, { drop = Side (450, 40) })
-	T.eq (List (judged.links.drop), "2")
+	local judged = Obstruction.Judge (7, free, { [DROP] = Side (450, 40) })
+	T.eq (List (judged.links [DROP]), "2")
 end)
 
 T.test ("a link with no side is refused, naming it", function ()
-	local ok, err = pcall (Obstruction.Judge, 7, Open (4, 4), { stairs = { from = { x = 0, y = 0 } } })
-	T.eq (ok,                                             false)
-	T.eq (tostring (err):find ("stairs", 1, true) ~= nil, true)
+	local ok, err = pcall (Obstruction.Judge, 7, Open (4, 4), { [Obstruction.Link (5, 4)] = { from = { x = 0, y = 0 } } })
+	T.eq (ok,                                                                false)
+	T.eq (tostring (err):find ("to neighbour 5, crossed 4", 1, true) ~= nil, true)
 end)
 
 T.test ("covering keeps the floor's heights and leaves the grid it was given as it was", function ()
@@ -210,6 +239,34 @@ T.test ("covering keeps the floor's heights and leaves the grid it was given as 
 	T.eq (open:Count (),   4)
 end)
 
+T.test ("a polygon with a vertex repeated covers what it would without", function ()
+	local repeated =
+	{
+		{ x = 180, y = -10 }, { x = 220, y = -10 }, { x = 220, y = -10 }, { x = 220, y = 90 }, { x = 180, y = 90 },
+		{ x = 180, y = -10 }
+	}
+	T.eq (Corridor ({ repeated }).components, 2)
+end)
+
+T.test ("a polygon of one point repeated covers nothing", function ()
+	local point = { x = 200, y = 40 }
+	T.eq (Corridor ({ { point, point, point } }).components, 1)
+end)
+
+T.test ("a link is a whole number from its neighbour and how it is crossed, each one its own", function ()
+	T.eq (type (Link (12, 3)),          "number")
+	T.eq (Link (12, 3) ~= Link (12, 4), true)
+	T.eq (Link (12, 3) ~= Link (13, 3), true)
+	T.eq (Refused (function () Link (12, 9) end), true, "no traverse type 9")
+	T.eq (Refused (function () Link (12, -1) end),  true)
+	T.eq (Refused (function () Link (1.5, 0) end),  true)
+	T.eq (Refused (function () Link ("12", 0) end), true)
+end)
+
+T.test ("a link not made by Link is refused", function ()
+	T.eq (Refused (function () Obstruction.Judge (7, Open (4, 4), { west = Side (0, 0, 0, 40) }) end), true)
+end)
+
 T.test ("a polygon of fewer than three points covers nothing", function ()
 	local free = Obstruction.Cover (Open (4, 4), { { { x = 0, y = 0 }, { x = 40, y = 40 } } })
 	T.eq (free:Count (), 16)
@@ -218,11 +275,11 @@ end)
 T.test ("parts are plain data: links by area, copied, no function or metatable in them", function ()
 	local severed = Corridor ({ Box (180, -10, 220, 90) })
 	local free = Obstruction.Cover (Open (20, 20), {})
-	local open = Obstruction.Judge (9, free, { door = Side (0, 80, 0, 120) })
+	local open = Obstruction.Judge (9, free, { [DOOR] = Side (0, 80, 0, 120) })
 	local parts = Obstruction.Parts ({ severed, open })
-	T.eq (List (parts [7].links.west), "1")
-	T.eq (List (parts [7].links.east), "2")
-	T.eq (List (parts [9].links.door), "1")
+	T.eq (List (parts [7].links [WEST]), "1")
+	T.eq (List (parts [7].links [EAST]), "2")
+	T.eq (List (parts [9].links [DOOR]), "1")
 	local function Plain (value)
 		if type (value) == "function" then return false end
 		if type (value) ~= "table" then return true end
@@ -233,8 +290,8 @@ T.test ("parts are plain data: links by area, copied, no function or metatable i
 		return true
 	end
 	T.eq (Plain (parts), true)
-	parts [7].links.west [1] = 99
-	T.eq (List (severed.links.west), "1", "the judgement is not the parts' to change")
+	parts [7].links [WEST] [1] = 99
+	T.eq (List (severed.links [WEST]), "1", "the judgement is not the parts' to change")
 end)
 
 T.test ("parts refuse two judgements of one area", function ()

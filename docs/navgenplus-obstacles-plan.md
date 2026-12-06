@@ -90,9 +90,12 @@ components its side's free cells touch, none when its side is covered. A link is
 neighbour and how it is crossed (the engine's `NavTraverseType`: an edge's direction, a ladder
 up or down, a jump), so two links between the same two areas, the floor and a ladder, are two.
 `Judge` gives, per area, `links` (link → components), `At (x, y)` → the component of the cell
-under a position, and `width` (the narrowest centre-space bottleneck between two joined links,
-the maximin of the free cells' distance to covered ones along a path, twice over) for the
-steering price.
+under a position, and `width` (the narrowest centre-space bottleneck between two joined
+links: a cell's width is the shorter of its free runs along its row and its column, counted in
+cells, the area's edge ending a run as a prop does, so a gap of any number of cells, odd or
+even, is that many wide; the width is the widest path's narrowest cell, review of #36) for the
+steering price. A link's key is a whole number, `Link (neighbour, how)`, so no string reaches
+navsearch's native twin.
 
 A position in a covered cell has no component of its own: a bot touching a crate stands on the
 inflated silhouette's edge, and one standing on top of a crate is inside it. So:

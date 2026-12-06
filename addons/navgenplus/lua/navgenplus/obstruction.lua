@@ -7,24 +7,28 @@
 -- links of one component: the searches read that from the parts, plain data.
 --
 -- Cover(grid, polygons) -> the grid (navgenplus.cells) less the cells whose centre lies inside a
---   polygon (convex, { x, y } points, either winding; one of fewer than three covers nothing);
---   a centre on a polygon's edge stays free: there the walker only touches the prop
+--   polygon (convex, { x, y } points, either winding; a vertex repeated is passed by, and one of
+--   fewer than three distinct points covers nothing); a centre on a polygon's edge stays free:
+--   there the walker only touches the prop
+-- Link(neighbour, how) -> a link's key, a whole number: its neighbour's id and how it is crossed
+--   (Source's NavTraverseType, 0 to TRAVERSE_TYPES - 1), so two links between the same two areas,
+--   an edge and a ladder, are two; refused for anything else
 -- Judge(area, free, links) -> a judgement: area (its id), components (their count, numbered
---   column by column from 1), links (name -> its components, ascending; { } where its side is
---   covered), width (twice the clearance of the narrowest cell a route between two joined links
---   must cross; math.huge with no two links joined, or nothing covered), and
+--   column by column from 1), links (Link -> its components, ascending; { } where its side is
+--   covered), width (the narrowest a route between two joined links must pass: a cell's width the
+--   shorter of its free runs along its row and its column, in cells times the step, the area's
+--   edge ending a run as a prop does; math.huge with no two links joined), and
 --   judgement:At(x, y) -> the component of the cell under a position, or nil where it is covered;
 --   judgement:Nearest(x, y) -> that of the free cell nearest it (by cells; of a tie, the first
 --   column by column), or nil with none. A position off the grid is taken to its nearest cell.
---   free: the area's raster, a cell held where the centre may stand; links: name -> { from, to },
+--   free: the area's raster, a cell held where the centre may stand; links: Link -> { from, to },
 --   the link's side, a segment of { x, y } (a point for a drop, a jump or a ladder's foot: from
---   is to), taken to the cells it crosses. A link is named by the caller (its neighbour and how
---   it is crossed), so two links between the same two areas are two. A link without from or to
---   is refused, naming it.
--- Parts(judgements) -> told.parts: area id -> { links = { name -> { component, ... } } }, copied,
+--   is to), taken to the cells it crosses. A key not a Link, or a link without from or to, is
+--   refused, naming it.
+-- Parts(judgements) -> told.parts: area id -> { links = { Link -> { component, ... } } }, copied,
 --   no function or metatable in it; two judgements of one area are refused
-local error, huge, ipairs, max, min, pairs, setmetatable, sqrt, tostring =
-error, math.huge, ipairs, math.max, math.min, pairs, setmetatable, math.sqrt, tostring
+local error, ipairs, pairs, setmetatable, tostring, type = error, ipairs, pairs, setmetatable, tostring, type
+local huge, max, min, sqrt = math.huge, math.max, math.min, math.sqrt
 local ceil, floor = math.ceil, math.floor
 local sort = table.sort
 local Cells = navgenplus.cells
@@ -35,23 +39,46 @@ Judgement.__index = Judgement
 
 local SIDES = { { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } }
 
--- Whether p lies strictly inside a convex polygon: on the same side of every edge.
+-- Source's NavTraverseType: GO_NORTH to GO_WEST (0 to 3), ladders up and down, a jump, elevators.
+TRAVERSE_TYPES = 9
+local SPAN = 16
+
+-- Whether a value is a whole number from low up.
+local function Whole (value, low) return type (value) == "number" and value >= low and value % 1 == 0 end
+
+function Link (neighbour, how)
+	if not (Whole (neighbour, 0) and Whole (how, 0) and how < TRAVERSE_TYPES) then
+		error ("navgenplus.obstruction: no link to " .. tostring (neighbour) .. " crossed " .. tostring (how), 2)
+	end
+	return neighbour * SPAN + how
+end
+
+-- A link's key as words, for a refusal.
+local function Named (link)
+	if not Whole (link, 0) then return tostring (link) .. " (not a Link)" end
+	return "to neighbour " .. floor (link / SPAN) .. ", crossed " .. link % SPAN
+end
+
+-- Whether p lies strictly inside a convex polygon: on the same side of every edge (an edge of no
+-- length, a vertex repeated, has no side and is passed by).
 local function Inside (polygon, x, y)
 	local n = #polygon
 	if n < 3 then return false end
 	local sign = 0
 	for i = 1, n do
 		local a, b = polygon [i], polygon [i % n + 1]
-		local cross = (b.x - a.x) * (y - a.y) - (b.y - a.y) * (x - a.x)
-		if cross == 0 then return false end
-		local s = cross > 0 and 1 or -1
-		if sign == 0 then
-			sign = s
-		elseif s ~= sign then
-			return false
+		if a.x ~= b.x or a.y ~= b.y then
+			local cross = (b.x - a.x) * (y - a.y) - (b.y - a.y) * (x - a.x)
+			if cross == 0 then return false end
+			local s = cross > 0 and 1 or -1
+			if sign == 0 then
+				sign = s
+			elseif s ~= sign then
+				return false
+			end
 		end
 	end
-	return true
+	return sign ~= 0
 end
 
 function Cover (grid, polygons)
@@ -77,7 +104,7 @@ end
 local function SideCells (grid, name, side)
 	local from, to = side.from, side.to
 	if not (from and to) then
-		error ("navgenplus.obstruction: link " .. tostring (name) .. " has no side (from and to)", 3)
+		error ("navgenplus.obstruction: the link " .. Named (name) .. " has no side (from and to)", 3)
 	end
 	local dx, dy = to.x - from.x, to.y - from.y
 	local pieces = max (1, ceil (sqrt (dx * dx + dy * dy) / (grid.step / 2)))
@@ -107,36 +134,44 @@ local function Components (free)
 	return label, count
 end
 
--- Each free cell's clearance: the distance from its centre to the nearest covered cell's edge.
-local function Clearances (free)
-	local covered, step = {}, free.step
-	for c = 1, free.cols do
-		for r = 1, free.rows do
-			if free:Get (c, r) == nil then covered [#covered + 1] = { c, r } end
+-- Each free cell's width across: the shorter of its free runs along its row and its column, the
+-- area's edge ending a run as a covered cell does. Counted in cells, so a gap of any number of
+-- them, odd or even, is that many wide.
+local function Across (free)
+	local width, rows, step = {}, free.rows, free.step
+	local function Runs (count, length, at)
+		for line = 1, count do
+			local first = nil
+			for i = 1, length + 1 do
+				local c, r = at (line, i)
+				local held = i <= length and free:Get (c, r) ~= nil
+				if held and not first then first = i end
+				if not held and first then
+					for k = first, i - 1 do
+						local kc, kr = at (line, k)
+						local key = (kc - 1) * rows + kr
+						width [key] = min (width [key] or huge, (i - first) * step)
+					end
+					first = nil
+				end
+			end
 		end
 	end
-	local clear = {}
-	for c, r in free:Each () do
-		local nearest = huge
-		for _, cell in ipairs (covered) do
-			local dc, dr = cell [1] - c, cell [2] - r
-			nearest = min (nearest, dc * dc + dr * dr)
-		end
-		clear [(c - 1) * free.rows + r] = nearest == huge and huge or sqrt (nearest) * step - step / 2
-	end
-	return clear
+	Runs (rows,      free.cols, function (r, c) return c, r end)
+	Runs (free.cols, rows,      function (c, r) return c, r end)
+	return width
 end
 
 -- The narrowest passage between two joined links: the free cells joined widest first (a union of
--- sets of links), each pair of links joined at the clearance of the cell that first joins them,
--- a cell both their sides hold included; the last pair joined is the narrowest.
-local function Width (free, clear, sides)
+-- sets of links), each pair of links joined at the width of the cell that first joins them, a
+-- cell both their sides hold included; the last pair joined is the narrowest.
+local function Width (free, across, sides)
 	local order = {}
 	for c, r in free:Each () do order [#order + 1] = (c - 1) * free.rows + r end
 	local place = {}
 	for i, key in ipairs (order) do place [key] = i end
 	sort (order, function (a, b)
-		if clear [a] ~= clear [b] then return clear [a] > clear [b] end
+		if across [a] ~= across [b] then return across [a] > across [b] end
 		return place [a] < place [b]
 	end)
 	local linksAt = {}
@@ -153,7 +188,7 @@ local function Width (free, clear, sides)
 		if joined [a] [b] then return end
 		joined [b] = joined [b] or {}
 		joined [a] [b], joined [b] [a] = true, true
-		width = min (width, 2 * at)
+		width = min (width, at)
 	end
 	local parent, links, rows = {}, {}, free.rows
 	local function Root (key)
@@ -168,7 +203,7 @@ local function Width (free, clear, sides)
 		parent [key], links [key] = key, {}
 		for i, name in ipairs (own) do
 			links [key] [name] = true
-			for j = i + 1, #own do Join (name, own [j], clear [key]) end
+			for j = i + 1, #own do Join (name, own [j], across [key]) end
 		end
 		local c, r = floor ((key - 1) / rows) + 1, (key - 1) % rows + 1
 		for _, d in ipairs (SIDES) do
@@ -179,7 +214,7 @@ local function Width (free, clear, sides)
 					local ra, rb = Root (key), Root (other)
 					if ra ~= rb then
 						for x in pairs (links [ra]) do
-							for y in pairs (links [rb]) do Join (x, y, clear [key]) end
+							for y in pairs (links [rb]) do Join (x, y, across [key]) end
 						end
 						for name in pairs (links [rb]) do links [ra] [name] = true end
 						parent [rb], links [rb] = ra, nil
@@ -195,6 +230,9 @@ function Judge (area, free, links)
 	local label, count = Components (free)
 	local judged, sides = {}, {}
 	for name, side in pairs (links) do
+		if not Whole (name, 0) or name % SPAN >= TRAVERSE_TYPES then
+			error ("navgenplus.obstruction: the link " .. Named (name) .. " is not one Link made", 2)
+		end
 		local keys, touched, list = SideCells (free, name, side), {}, {}
 		sides [name] = {}
 		for _, key in ipairs (keys) do
@@ -215,7 +253,7 @@ function Judge (area, free, links)
 			area       = area,
 			components = count,
 			links      = judged,
-			width      = Width (free, Clearances (free), sides),
+			width      = Width (free, Across (free), sides),
 			grid       = free,
 			label      = label
 		},
