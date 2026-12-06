@@ -264,6 +264,7 @@ local NAVGENPLUS =
 	["clearance"]     = "navgenplus",
 	["cells"]         = "navgenplus",
 	["obstruction"]   = "navgenplus",
+	["silhouette"]    = "navgenplus",
 	["corners"]       = "navgenplus",
 	["notches"]       = "navgenplus",
 	["holes"]         = "navgenplus",

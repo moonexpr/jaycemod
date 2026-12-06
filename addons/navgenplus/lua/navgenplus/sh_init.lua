@@ -17,6 +17,8 @@
 --              planes
 --   obstruction  an area's free floor against the props on it: its components, each link's,
 --              the narrowest passage between two, a position's component
+--   silhouette   a prop's collision convexes as the walker meets them: clipped to its body's
+--              slab over the floor, hulled each, grown by its half-width
 --   corners    a corner raised off its area's plane put back onto the floor
 --   notches    a flat area grown up to the wall, pillar or area it stopped short of
 --   holes      the floor the generator's grid missed between two areas, found by the stretch
@@ -69,6 +71,7 @@ Load ("navgenplus/stairs.lua")
 Load ("navgenplus/clearance.lua")
 Load ("navgenplus/cells.lua")
 Load ("navgenplus/obstruction.lua")
+Load ("navgenplus/silhouette.lua")
 Load ("navgenplus/corners.lua")
 Load ("navgenplus/notches.lua")
 Load ("navgenplus/holes.lua")
