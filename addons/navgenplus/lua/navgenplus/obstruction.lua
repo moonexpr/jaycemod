@@ -141,8 +141,8 @@ end
 -- number of them, odd or even, is that many wide; and no more than twice its centre's distance to
 -- the nearest covered cell's, so a neck between two corners, which no row or column crosses, is
 -- read within two steps of it (measured on random necks between two boxes: from 0.9 of a step
--- under to 1.8 over; tests/navgenplus_obstruction_test.lua holds it, not a proof). The area's edge is left out of the distance: every link's side lies
--- on it, and the runs already end there.
+-- under to 1.8 over; tests/navgenplus_obstruction_test.lua holds it, not a proof). The area's
+-- edge is left out of the distance: every link's side lies on it, and the runs already end there.
 local function Across (free)
 	local width, rows, step = {}, free.rows, free.step
 	local function Runs (count, length, at)

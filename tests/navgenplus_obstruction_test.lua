@@ -267,7 +267,8 @@ T.test ("a link's side past the area is taken to the edge cells nearest it", fun
 end)
 
 T.test ("a link with no side is refused, naming it", function ()
-	local ok, err = pcall (Obstruction.Judge, 7, Open (4, 4), { [Obstruction.Link (5, 4)] = { from = { x = 0, y = 0 } } })
+	local sideless = { [Obstruction.Link (5, 4)] = { from = { x = 0, y = 0 } } }
+	local ok, err = pcall (Obstruction.Judge, 7, Open (4, 4), sideless)
 	T.eq (ok,                                                                false)
 	T.eq (tostring (err):find ("to neighbour 5, crossed 4", 1, true) ~= nil, true)
 end)
