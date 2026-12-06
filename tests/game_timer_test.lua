@@ -13,7 +13,7 @@ GetGlobal2Float = function (name, default)
 	return value
 end
 hook = { Run = function (name, id) if name == "GameTimerExpired" then expired [#expired + 1] = id end end }
-round_manager = { RoundOutcome = function (outcome) outcomes [#outcomes + 1] = outcome end }
+round_manager = { EndRound = function (outcome) outcomes [#outcomes + 1] = outcome end }
 
 -- a plain file returning its table, on no global (game_manager.Timer () hands it out)
 local Timer = dofile ("addons/sandcastle/gamemodes/sandcastle/gamemode/includes/game_timer.lua")

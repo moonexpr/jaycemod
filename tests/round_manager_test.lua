@@ -120,7 +120,7 @@ end)
 T.test ("a new phase stops every clock of the last one", function ()
 	InRound ()
 	Timer.Start (Timer.TeamClock (RED), 1000, { outcome = { team = RED } })
-	Rounds.RoundOutcome ({ team = RED })
+	Rounds.EndRound ({ team = RED })
 	Run (2)
 	T.eq (globals.SandcastleRoundState,          ROUND_OVER, "over")
 	T.eq (Timer.Running (Timer.TeamClock (RED)), false,      "the team's clock")
@@ -131,7 +131,7 @@ T.test ("a time adjustment moves the clock of the round being played only", func
 	local left = Timer.Remaining (Timer.ROUND)
 	Rounds.AdjustTime ({ team = RED, delta = 10 })
 	T.eq (Timer.Remaining (Timer.ROUND), left + 10, "in the round")
-	Rounds.RoundOutcome ({ team = RED })
+	Rounds.EndRound ({ team = RED })
 	Run (2)
 	left = Timer.Remaining (Timer.ROUND)
 	Rounds.AdjustTime ({ team = RED, delta = 10 })
@@ -148,10 +148,10 @@ T.test ("a score reaches the team, then the games being played, then the gamemod
 	T.eq (hookArgs.hook [1],         info,                                   "the gamemode told what for")
 end)
 
-T.test ("RoundOutcome fires the gamemode's RoundOutcome with the team and the outcome", function ()
+T.test ("EndRound fires the gamemode's RoundOutcome with the team and the result", function ()
 	Fresh ()
 	local outcome = { team = RED, reason = 7, forceMapReset = true, switchTeams = false }
-	Rounds.RoundOutcome (outcome)
+	Rounds.EndRound (outcome)
 	T.eq (table.concat (order, ","), "hook:RoundOutcome", "the hook")
 	T.eq (hookArgs.hook [1],         RED,                 "the winner")
 	T.eq (hookArgs.hook [2].reason,  7,                   "the caller's reason")
@@ -160,7 +160,7 @@ end)
 T.test ("an outcome with no team is a stalemate or a tie", function ()
 	Fresh ()
 	local outcome = { reason = 7, forceMapReset = true }
-	Rounds.RoundOutcome (outcome)
+	Rounds.EndRound (outcome)
 	T.eq (hookArgs.hook [1], TF_TEAM_UNASSIGNED, "nobody won")
 	T.eq (hookArgs.hook [2], outcome,            "the outcome as given")
 end)
@@ -186,7 +186,7 @@ end
 -- A new match whose round is set to be won: its bonus round begins.
 local function Won (team, reason)
 	InRound ()
-	Rounds.RoundOutcome ({ team = team, reason = reason })
+	Rounds.EndRound ({ team = team, reason = reason })
 	Run (1)
 	T.eq (globals.SandcastleRoundState, ROUND_OVER, "the round over")
 end
@@ -235,9 +235,10 @@ end)
 
 T.test ("a restart or a halt in the bonus round ends it once", function ()
 	Won (RED)
-	Rounds.Restart ()
-	T.eq (#Ran ("RoundBonusEnd"), 1, "a restart")
+	Rounds.StartMatchNow ()
+	-- the match takes the request at its next step
 	Rounds.Think (true)
+	T.eq (#Ran ("RoundBonusEnd"), 1, "a restart")
 	Run (convars.mp_bonusroundtime)
 	T.eq (#Ran ("RoundBonusEnd"), 1, "not again as the match starts over")
 
@@ -256,7 +257,7 @@ T.test ("a tie a tiebreaker settles has one bonus round, after the tiebreaker", 
 	T.eq (#Ran ("RoundBonus"),          0,             "no bonus round for the tie")
 	game_manager.tiebreaker = nil
 	Run (6)
-	Rounds.RoundOutcome ({ team = RED })
+	Rounds.EndRound ({ team = RED })
 	Run (1)
 	T.eq (globals.SandcastleRoundState, ROUND_OVER, "the tiebreaker won")
 	T.eq (#Ran ("RoundBonus"),          1,          "its bonus round")
@@ -310,7 +311,7 @@ end)
 
 T.test ("a round without setup runs neither RoundSetup nor RoundSetupEnd", function ()
 	InRound ()
-	Rounds.RoundOutcome ({ team = RED })
+	Rounds.EndRound ({ team = RED })
 	Run (1 + convars.mp_bonusroundtime)
 	T.eq (#Ran ("RoundSetup"),    0, "no RoundSetup")
 	T.eq (#Ran ("RoundSetupEnd"), 0, "no RoundSetupEnd")
@@ -328,7 +329,7 @@ T.test ("the round's state reads as TF2's: waiting, preround, running, then TEAM
 	T.eq (Rounds.State (), GR_STATE_PREROUND, "preparing")
 	Run (5)
 	T.eq (Rounds.State (), GR_STATE_RND_RUNNING, "running")
-	Rounds.RoundOutcome ({ team = RED })
+	Rounds.EndRound ({ team = RED })
 	Run (1)
 	T.eq (Rounds.State (),       GR_STATE_TEAM_WIN, "the bonus round")
 	T.eq (Rounds.WinningTeam (), RED,               "won by RED")
@@ -344,8 +345,98 @@ T.test ("a stalemate's bonus round is TEAM_WIN too, won by nobody (SetWinningTea
 	T.eq (Rounds.WinningTeam (), TF_TEAM_UNASSIGNED, "nobody won")
 end)
 
-T.test ("only RoundOutcome closes a round from outside", function ()
-	T.eq (Rounds.Win, nil, "the old name is gone")
+T.test ("only EndRound closes a round from outside", function ()
+	T.eq (Rounds.Win,          nil, "the old name is gone")
+	T.eq (Rounds.RoundOutcome, nil, "RoundOutcome is EndRound")
+	T.eq (Rounds.Restart,      nil, "Restart is StartMatchNow")
+end)
+
+-- Starting a match, a round or a bonus round from outside: at once, whether or not the match is
+-- waiting for players, its time the preparation before play (ROUND_PREPARE); *Now with none.
+
+T.test ("StartRound replaces the round being played with one prepared setupTime, the scores kept", function ()
+	InRound ()
+	Rounds.AddTeamScore ({ team = RED, score = 3 })
+	Rounds.StartRound (2)
+	Run (1)
+	T.eq (globals.SandcastleRoundState, ROUND_PREPARE, "preparing again")
+	Run (1)
+	T.eq (globals.SandcastleRoundState, ROUND_PREPARE, "for its setup time")
+	Run (1)
+	T.eq (globals.SandcastleRoundState, ROUND_ACTIVE, "then played")
+	T.eq (teamScores [RED],             3,            "the scores kept")
+	T.eq (#Ran ("RoundBonus"),          0,            "the round replaced was won by no one")
+end)
+
+T.test ("StartRoundNow plays at once, even while the match waits for players", function ()
+	Fresh ()
+	Rounds.Think (false)
+	Rounds.SetWaiting (true)
+	Rounds.StartRoundNow ()
+	Run (1)
+	T.eq (globals.SandcastleRoundState, ROUND_ACTIVE, "played")
+	Rounds.SetWaiting (false)
+end)
+
+T.test ("StartMatch clears the scores and prepares its first round prepareTime; StartMatchNow none", function ()
+	InRound ()
+	local cleared = {}
+	local setScore = team.SetScore
+	team.SetScore = function (t, score) cleared [t] = score end
+	Rounds.StartMatch (3)
+	T.eq (cleared [RED],           0, "the scores cleared")
+	T.eq (#Ran ("MatchRestarted"), 1, "told")
+	Run (3)
+	T.eq (globals.SandcastleRoundState, ROUND_PREPARE, "preparing")
+	Run (1)
+	T.eq (globals.SandcastleRoundState, ROUND_ACTIVE, "played")
+	Rounds.StartMatchNow ()
+	Run (1)
+	T.eq (globals.SandcastleRoundState, ROUND_ACTIVE, "played at once")
+	team.SetScore = setScore
+end)
+
+T.test ("StartBonusRound plays the map's sudden death, by default, after its preparation", function ()
+	local bonuses = {}
+	local setBonus = game_manager.SetBonus
+	game_manager.SetBonus = function (name) bonuses [#bonuses + 1] = tostring (name) end
+	game_manager.tiebreaker = "a_tiebreaker"
+	InRound ()
+	Rounds.StartBonusRound (nil, 2)
+	Run (2)
+	T.eq (globals.SandcastleRoundState, ROUND_PREPARE,  "preparing")
+	T.eq (bonuses [#bonuses],           "a_tiebreaker", "the map's sudden death")
+	Run (1)
+	T.eq (globals.SandcastleRoundState, ROUND_ACTIVE, "played")
+	Rounds.EndRound ({ team = RED })
+	Run (1)
+	T.eq (bonuses [#bonuses], "nil", "over")
+	Rounds.StartBonusRoundNow (Rounds.SUDDEN_DEATH)
+	Run (1)
+	T.eq (globals.SandcastleRoundState, ROUND_ACTIVE, "played at once")
+	game_manager.tiebreaker, game_manager.SetBonus = nil, setBonus
+end)
+
+T.test ("a bonus round is refused on a map with none of its type, or a type there is none of", function ()
+	game_manager.tiebreaker = nil
+	T.eq (pcall (Rounds.StartBonusRoundNow, Rounds.SUDDEN_DEATH), false, "no sudden death here")
+	T.eq (pcall (Rounds.StartBonusRoundNow, "no_such_round"),     false, "no such round")
+end)
+
+T.test ("EndMatch ends the match after the round being finished, its result told to MatchEnd", function ()
+	local loaded = 0
+	local load = game.LoadNextMap
+	game.LoadNextMap = function () loaded = loaded + 1 end
+	InRound ()
+	local result = { team = RED }
+	Rounds.EndMatch (result)
+	Rounds.EndRound ({ team = RED })
+	Run (1 + convars.mp_bonusroundtime)
+	local ended = Ran ("MatchEnd")
+	T.eq (#ended,      1,      "MatchEnd once")
+	T.eq (ended [1].a, result, "its result")
+	T.eq (loaded,      1,      "the next map")
+	game.LoadNextMap = load
 end)
 
 T.finish ()

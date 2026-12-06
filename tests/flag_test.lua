@@ -565,7 +565,7 @@ local function CtfGame (limit, flagRules, gameplay, roundState)
 			team = { GetName = function (t) return t == BLUE and "BLU" or "RED" end },
 			CreateConVar = function () return { GetInt = function () return limit end } end,
 			game_manager = { RegisterClass = function (_, tab) game = tab end },
-			round_manager = { RoundOutcome = function (outcome) wins [#wins + 1] = outcome end }
+			round_manager = { EndRound = function (outcome) wins [#wins + 1] = outcome end }
 		}, { __index = _G })
 	setfenv (assert (loadfile ("addons/sandcastle/gamemodes/sandcastle/gamemode/gamerules/game_ctf.lua")), env) ()
 	return game, wins, printed

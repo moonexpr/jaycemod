@@ -336,10 +336,10 @@ same order.
 
 | # | Map | Steps | Pass |
 |---|---|---|---|
-| S1 | koth_viaduct | `mp_bonusroundtime 7`; `round_manager.RoundOutcome ({ team = TEAM_RED, reason = 1 })`; read each second | `RoundBonus (2, 1)` once; state 5 (TEAM_WIN), winner 2 for 7 s; then `RoundBonusEnd` once, before `OnRoundStateChanged (1)`; state 3 |
+| S1 | koth_viaduct | `mp_bonusroundtime 7`; `round_manager.EndRound ({ team = TEAM_RED, reason = 1 })`; read each second | `RoundBonus (2, 1)` once; state 5 (TEAM_WIN), winner 2 for 7 s; then `RoundBonusEnd` once, before `OnRoundStateChanged (1)`; state 3 |
 | S2 | koth_viaduct | as S1 with `mp_bonusroundtime 15`, then `mp_bonusroundtime 2` | 15 s; the convar holds at 5 |
-| S3 | koth_viaduct | `round_manager.RoundOutcome ({ reason = 0 })` (no team) | `RoundBonus (0, 0)`; state 5, winner 0; the HUD timer paused; the spawn room visualizers open |
-| S4 | koth_viaduct | in a bonus round, `round_manager.Restart ()`; again, `sandcastle_gameplay 0` | `RoundBonusEnd` once each; state 1 (pre-game) |
+| S3 | koth_viaduct | `round_manager.EndRound ({ reason = 0 })` (no team) | `RoundBonus (0, 0)`; state 5, winner 0; the HUD timer paused; the spawn room visualizers open |
+| S4 | koth_viaduct | in a bonus round, `round_manager.StartMatchNow ()`; again, `sandcastle_gameplay 0` | `RoundBonusEnd` once each; state 1 (pre-game) |
 | S5 | koth_viaduct **(map path)** | `game_round_win`: `Fire ("SetTeam", "2")`, `Fire ("RoundWin")` | as S1, its reason the entity's `win_reason` |
 | S6 | pl_upward **(map path)** | load the map; play to running; read; the setup cut to 5 s by the HUD timer's `Fire ("SetSetupTime", "5")` (it shortens a setup under way, starts none); read after 6 s | at running: `RoundSetup` once, after `OnRoundStateChanged (2)`, setup true, capture false; after: `RoundSetupEnd` once, setup false, capture true, the setup gates open |
 | S7 | cp_dustbowl **(map path)** | a stage won, the next stage's setup | `RoundSetup` and `RoundSetupEnd` once each a stage |
