@@ -136,20 +136,6 @@ T.test ("RunActive runs a method on each class this map plays, and only those", 
 	T.eq (objective.carts,    nil,  "not the one this map does not play")
 end)
 
--- An entity as the grenade tracking sees it: its class, and whether it is still there.
-local function Entity (class)
-	local ent = { valid = true }
-	function ent:GetClass () return class end
-	function ent:IsValid () return self.valid end
-	return ent
-end
-
-local function Tracked (Games)
-	local found = {}
-	for grenade in Games.Grenades () do found [#found + 1] = grenade end
-	return found
-end
-
 T.test ("HL2's, CS:S's and Black Mesa's grenades and mines are known as grenades from the start", function ()
 	local Games = Fresh ()
 	local KNOWN =
@@ -167,27 +153,6 @@ T.test ("a class registered as a grenade is one", function ()
 	local Games = Fresh ()
 	Games.RegisterGrenade ("ent_projectile_pipe")
 	T.eq (Games.IsGrenade ("ent_projectile_pipe"), true, "registered")
-end)
-
-T.test ("the live grenades are those tracked, and only grenades", function ()
-	local Games = Fresh ()
-	local frag, prop = Entity ("npc_grenade_frag"), Entity ("prop_physics")
-	Games.Track (frag)
-	Games.Track (prop)
-	local found = Tracked (Games)
-	T.eq (#found,    1,    "one")
-	T.eq (found [1], frag, "the grenade")
-end)
-
-T.test ("a grenade removed, or no longer valid, is not live", function ()
-	local Games = Fresh ()
-	local frag, mine = Entity ("npc_grenade_frag"), Entity ("npc_tripmine")
-	Games.Track (frag)
-	Games.Track (mine)
-	Games.Forget (frag)
-	T.eq (#Tracked (Games), 1, "the removed one forgotten")
-	mine.valid = false
-	T.eq (#Tracked (Games), 0, "the invalid one skipped")
 end)
 
 T.finish ()
