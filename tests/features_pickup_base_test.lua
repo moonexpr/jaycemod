@@ -3,7 +3,7 @@
 -- AutoMaterialize off it waits to be enabled. No other kit is made.
 local T = dofile ("tests/harness.lua")
 
-local FILE = "addons/sandcastle/gamemodes/sandcastle/entities/entities/pickup_base.lua"
+local FILE = "addons/sandcastle/gamemodes/sandcastle/entities/entities/pickup_base/init.lua"
 local RED = 2
 
 local now = 0
