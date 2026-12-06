@@ -118,6 +118,7 @@ myFunc(
 - Destructure `require` results: `local hmac = require("openssl").hmac.hmac`.
 - Prefer stable APIs over ones still marked experimental: avoid the `GetNW2Var`/`SetNW2Var` family entirely (GmodStore disallows it, see garrysmod-issues #5455; the API has been marked experimental for years and may change without notice) — use the stable typed counterparts (`GetNWInt`/`SetNWInt`, `GetNWBool`/`SetNWBool`, `GetNWString`/`SetNWString`, `GetNWFloat`, `GetNWEntity`, `GetNWAngle`, `GetNWVector`). There is no generic `SetNWVar` — the stable family is typed by design. Avoid deprecated APIs in new code: `umsg` (use `net`), `self.Owner` (use `GetOwner()`), `self.Weapon` in SWEPs (self is already a weapon, dont need self.Weapon). Prefer the `net` library over network variables; NWVars are for data read every frame where a net message is impractical.
 - Keep nesting depth at three levels or fewer. If a function can't stay flat, split it into several compact sub-functions, each doing one thing.
+- Events before polling: react to the engine's own event for a thing — an entity's `StartTouch`/`Touch`/`EndTouch` (a brush made a trigger: `SetSolid(SOLID_BSP)`, `SetSolidFlags(FSOLID_NOT_SOLID)`, `SetTrigger(true)`), `PhysicsCollide`, `OnTakeDamage`, `Use`, `AcceptInput`, map outputs, or hooks such as `OnEntityCreated`, `EntityRemoved`, `EntityTakeDamage`, `PlayerSpawn` — and reach for `Think`, `Tick` or a repeating `timer` only when no event exists for it. Never scan the world each tick to find what an event would hand you (a zone looping the entities to see which are inside it is a trigger's `Touch`); when polling is the only way, say in a comment which event is missing.
 - Localize frequently used globals at the top of hot files (Think hooks, render loops, tick): `local IsValid = IsValid`, `local RealTime = RealTime`. This skips global table lookups on every call. Verify hot paths with a profiler first and localize what it flags, not everything. LuaJIT caps upvalues per function at 60 — don't overdo it.
 - Cache objects (`Color`, `Material`, `Vector`, `Angle`) once at file scope — never construct them per frame in `DrawHUD`, `Think` or render loops. Add a `DistToSqr` distance check before world-space (3d2d) drawing, plus a visibility check (`CamIsVisible`) where it matters.
 - Register net messages with `util.AddNetworkString` only on the server, at the top of the file or in init — never inside hooks or dynamic functions.
@@ -147,6 +148,7 @@ myFunc(
 - [ ] No unnecessary `IsValid` checks
 - [ ] Globals: unique namespace name, soft cap 5, no bare globals
 - [ ] Nesting depth <= 3
+- [ ] Engine events (touch, collide, damage, use, inputs, entity hooks) before `Think`/`Tick`/timers; any polling says which event is missing
 - [ ] Hook returns: nothing unless blocking; detours call the original
 - [ ] Net: typed writers, rate limiting + validation, server-side authority
 - [ ] No deprecated APIs (umsg, self.Owner, self.Weapon); no NW2Var
