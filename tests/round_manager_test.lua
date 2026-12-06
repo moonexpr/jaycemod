@@ -12,10 +12,11 @@ ROUND_WAITING, ROUND_PREPARE, ROUND_ACTIVE, ROUND_OVER = 0, 1, 2, 3
 CurTime = function () return now end
 local function SetGlobal (name, value) globals [name] = value end
 SetGlobal2Int, SetGlobal2Float = SetGlobal, SetGlobal
-GetGlobal2Float = function (name, default)
+local function GetGlobal (name, default)
 	if globals [name] == nil then return default end
 	return globals [name]
 end
+GetGlobal2Int, GetGlobal2Float = GetGlobal, GetGlobal
 game_events = { Fire = function (name, fields) fired [#fired + 1] = { name = name, fields = fields } end }
 player = { GetAll = function () return {} end }
 game = { CleanUpMap = function () end, LoadNextMap = function () end }
@@ -384,10 +385,13 @@ T.test ("StartMatch clears the scores and prepares its first round prepareTime; 
 	local setScore = team.SetScore
 	team.SetScore = function (t, score) cleared [t] = score end
 	Rounds.StartMatch (3)
-	T.eq (cleared [RED],           0, "the scores cleared")
-	T.eq (#Ran ("MatchRestarted"), 1, "told")
-	Run (3)
+	-- the match takes the command at its next step
+	Run (1)
+	T.eq (cleared [RED],                0,             "the scores cleared")
+	T.eq (#Ran ("MatchRestarted"),      1,             "told")
 	T.eq (globals.SandcastleRoundState, ROUND_PREPARE, "preparing")
+	Run (2)
+	T.eq (globals.SandcastleRoundState, ROUND_PREPARE, "for its time")
 	Run (1)
 	T.eq (globals.SandcastleRoundState, ROUND_ACTIVE, "played")
 	Rounds.StartMatchNow ()
@@ -437,6 +441,18 @@ T.test ("EndMatch ends the match after the round being finished, its result told
 	T.eq (ended [1].a, result, "its result")
 	T.eq (loaded,      1,      "the next map")
 	game.LoadNextMap = load
+end)
+
+T.test ("a Start* refuses a time that is not one, as it is asked", function ()
+	T.eq (pcall (Rounds.StartRound, "soon"), false, "StartRound")
+	T.eq (pcall (Rounds.StartMatch, -1),     false, "StartMatch")
+	T.eq (pcall (Rounds.EndMatch, 3),        false, "EndMatch's result")
+end)
+
+T.test ("the match's state is Main's: the module keeps none of it", function ()
+	T.eq (rawget (Rounds, "state"),    nil, "no phase")
+	T.eq (rawget (Rounds, "winner"),   nil, "no winner")
+	T.eq (rawget (Rounds, "declared"), nil, "no declaration")
 end)
 
 T.finish ()
