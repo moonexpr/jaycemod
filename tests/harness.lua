@@ -51,7 +51,11 @@ T.ADDON_TREES =
 -- locomotion model its bot players include, and its city scanner.
 local NEXTSOLDIER_ROOTS = { "^entities/base_nextbot2/", "^entities/nextbot_cscanner/" }
 
+-- The gamemodes' folders, which GMod's LUA path reaches too (sandcastle/gamemode/...).
+local GAMEMODES = { sandcastle = true, wetsands = true }
+
 function T.File (path)
+	if GAMEMODES [path:match ("^([%w_]+)/gamemode/")] then return "addons/sandcastle/gamemodes/" .. path end
 	for _, root in ipairs (NEXTSOLDIER_ROOTS) do
 		if path:match (root) then return T.ADDON_TREES.nextsoldier .. path end
 	end

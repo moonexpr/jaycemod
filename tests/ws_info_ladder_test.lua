@@ -12,12 +12,13 @@ local function Load (path, entity, globals)
 	return env.ENT
 end
 
-local base = Load (SANDCASTLE_ENTITIES .. "point_inert.lua", {}, { TRANSMIT_NEVER = 7 })
+-- loaded as GMod registers it: its include (the teamplay trait) is GMod's
+local base = T.LoadEntity (SANDCASTLE_ENTITIES .. "point_inert.lua", setmetatable ({ TRANSMIT_NEVER = 7 }, { __index = _G }))
 local ladder = setmetatable ({}, { __index = base })
 Load (WETSANDS_ENTITIES .. "info_ladder.lua", ladder)
 
 T.test ("info_ladder inherits the inert point behavior: its keyvalues parsed, its outputs kept", function ()
-	T.eq (ladder.Type, "point",          "entity type")
+	T.eq (ladder.Type, "point",       "entity type")
 	T.eq (ladder.Base, "point_inert", "entity base")
 
 	local outputs = {}
@@ -36,11 +37,11 @@ T.test ("info_ladder inherits the inert point behavior: its keyvalues parsed, it
 		entity:KeyValue (key, value)
 	end
 
-	T.eq (entity.kv.startdisabled, true, "StartDisabled, however spelled")
-	T.eq (entity.kv.teamnum,       3, "TeamNum as a number")
-	T.eq (entity.kv ["mins.x"],    nil, "the BSP's bounds are the nav generator's, read from the BSP")
-	T.eq (outputs.OnUser1,                "target,Open,,0,-1", "a map's output, under the name it fires by")
-	T.eq (entity:UpdateTransmitState (),  7, "point entity is not transmitted")
+	T.eq (entity.kv.startdisabled,       true, "StartDisabled, however spelled")
+	T.eq (entity.kv.teamnum,             3, "TeamNum as a number")
+	T.eq (entity.kv ["mins.x"],          nil, "the BSP's bounds are the nav generator's, read from the BSP")
+	T.eq (outputs.OnUser1,               "target,Open,,0,-1", "a map's output, under the name it fires by")
+	T.eq (entity:UpdateTransmitState (), 7, "point entity is not transmitted")
 end)
 
 T.finish ()

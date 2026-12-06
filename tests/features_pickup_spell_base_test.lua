@@ -71,7 +71,8 @@ local NATIVE =
 	SetNoDraw = function (self, hidden) self.hidden = hidden end,
 	GetNoDraw = function (self) return self.hidden == true end,
 	TriggerOutput = function () end,
-	GetClass = function () return "tf_spell_pickup" end
+	GetClass = function () return "tf_spell_pickup" end,
+	Team = function (self) return self.team end
 }
 
 local function Book (fields)

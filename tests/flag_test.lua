@@ -440,7 +440,15 @@ local function Zone (file, world, _, within)
 			fired = fired,
 			TriggerOutput = function (_, name, activator) fired [#fired + 1] = name .. ":" .. tostring (activator) end,
 			PointIsWithin = within,
-			WorldSpaceCenter = function (self) return self.center end
+			WorldSpaceCenter = function (self) return self.center end,
+			-- its team, as Sandcastle's entity extension keeps it
+			Team = function (self) return self.team end,
+			-- as the extension's: a change tells the entity
+			SetTeam = function (self, team)
+				local old = self.team
+				self.team = team
+				if team ~= old and self.OnTeamChanged then self:OnTeamChanged (old, team) end
+			end
 		}, { __index = EntityClass (nil, world, file) })
 end
 
@@ -658,7 +666,7 @@ end)
 
 T.test ("the invaders' spawn room keeps the flag when the scenario names them", function ()
 	local carrier = Carrier ()
-	local room = { active = true, team = BLUE, PointIsWithin = function () return true end }
+	local room = { active = true, Team = function () return BLUE end, PointIsWithin = function () return true end }
 	local world = { rules = { FlagInvaders = BLUE }, byClass = { func_respawnroom = { room } } }
 	local ent, model = FlagCarriedBy (world, carrier, BLUE)
 	ent:Think ()
@@ -791,7 +799,8 @@ T.test ("a capture zone's inputs network the change", function ()
 	T.eq (world.globals ["flag_zone_" .. RED], "origin", "disabled")
 	zones [1]:AcceptInput ("Enable")
 	T.eq (world.globals ["flag_zone_" .. RED], "red's", "enabled")
-	zones [1]:AcceptInput ("SetTeam", nil, nil, tostring (BLUE))
+	-- the SetTeam input, as Sandcastle's entity extension takes it
+	zones [1]:SetTeam (BLUE)
 	T.eq (world.globals ["flag_zone_" .. RED],  "origin", "no longer RED's")
 	T.eq (world.globals ["flag_zone_" .. BLUE], "red's",  "BLU's now")
 end)
@@ -891,8 +900,8 @@ T.test ("the zones take their own inputs", function ()
 	T.eq (reset.enabled,                  true,  "enabled")
 	T.eq (reset:AcceptInput ("Nonsense"), false, "unknown")
 	local capture = Zone (CAPTURE_ZONE_FILE)
-	T.eq (capture:AcceptInput ("SetTeam", nil, nil, tostring (BLUE)), true,  "capture setteam")
-	T.eq (capture.team,                                               BLUE,  "its team")
+	-- SetTeam is every entity's, Sandcastle's entity extension's: the zone leaves it
+	T.eq (capture:AcceptInput ("SetTeam", nil, nil, tostring (BLUE)), false, "capture setteam")
 	T.eq (capture:AcceptInput ("Disable"),                            true,  "capture disable")
 	T.eq (capture.enabled,                                            false, "capture disabled")
 	T.eq (capture:AcceptInput ("Nonsense"),                           false, "capture unknown")
@@ -955,7 +964,7 @@ end)
 
 T.test ("a flag carried into its team's active respawn room drops", function ()
 	local carrier = Carrier ()
-	local room = { active = true, team = BLUE, PointIsWithin = function () return true end }
+	local room = { active = true, Team = function () return BLUE end, PointIsWithin = function () return true end }
 	local world = { byClass = { func_respawnroom = { room } } }
 	local ent, model = FlagCarriedBy (world, carrier, BLUE)
 	ent:Think ()

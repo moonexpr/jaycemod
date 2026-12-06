@@ -36,13 +36,16 @@ local function Games ()
 	return env.game_manager
 end
 
+-- GMod's NULL entity: what GetOwner gives for no owner.
+local NULL_ENTITY = { IsValid = function () return false end }
+
 local function Entity (class, team, owner)
 	local ent = { removed = false }
 	function ent:GetClass () return class end
 	function ent:IsValid () return not self.removed end
 	function ent:WorldSpaceCenter () return { x = 0, y = 0, z = 0 } end
 	function ent:Team () return team or UNASSIGNED end
-	function ent:GetOwner () return owner end
+	function ent:GetOwner () return owner or NULL_ENTITY end
 	function ent:Remove () self.removed = true end
 	return ent
 end
@@ -54,6 +57,7 @@ local function Settle ()
 end
 
 local function Zone (fields)
+	function fields:Team () return self.team end
 	return setmetatable (fields, { __index = function (_, key) return ENT [key] or BASE [key] end })
 end
 

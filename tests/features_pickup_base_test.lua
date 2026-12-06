@@ -46,7 +46,9 @@ local NATIVE =
 	EmitSoundTo = function (_, ply, sound) heard [#heard + 1] = { sound = sound, to = ply } end,
 	TriggerOutput = function () end,
 	NextThink = function () end,
-	GetClass = function () return "pickup_base" end
+	GetClass = function () return "pickup_base" end,
+	-- its team, as Sandcastle's entity extension keeps it
+	Team = function (self) return self.team end
 }
 
 -- A pickup of a type, its ENT reading through to its base's as GMod's entities do.
@@ -80,7 +82,7 @@ end
 local function Soldier (health)
 	local npc = { health = health }
 	function npc:IsPlayer () return false end
-	function npc:GetInternalVariable () return RED end
+	function npc:Team () return RED end
 	function npc:GetMaxHealth () return 100 end
 	function npc:Health () return self.health end
 	function npc:SetHealth (health) self.health = health end

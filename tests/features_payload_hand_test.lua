@@ -44,6 +44,9 @@ function ENTITY:GetParent () return self.parent or NULL end
 function ENTITY:GetChildren () return self.children end
 function ENTITY:SetNW2Bool (key, value) self.nw [key] = value end
 function ENTITY:GetNW2Bool (key, default) return self.nw [key] == nil and default or self.nw [key] end
+-- its team, as Sandcastle's entity extension keeps it
+function ENTITY:Team () return self.team or TF_TEAM_UNASSIGNED end
+function ENTITY:SetTeam (team) self.team = team end
 function ENTITY:Fire (input, value) self.fired [#self.fired + 1] = input .. " " .. tostring (value or "") end
 function ENTITY:TriggerOutput (name, _, value)
 	self.fired [#self.fired + 1] = "output " .. name .. " " .. tostring (value or "")
@@ -101,7 +104,11 @@ local function NewWorld (options)
 	env.math = setmetatable ({ Clamp = Clamp }, { __index = math })
 	env.ipairs, env.pairs, env.tonumber, env.tostring = ipairs, pairs, tonumber, tostring
 	env.setmetatable, env.type = setmetatable, type
-	env.include = function (file) return setfenv (assert (loadfile (DIR .. file)), env) () end
+	-- GMod's include: beside the file, else from the LUA path (a gamemode's folder)
+	env.include = function (file)
+		local path = file:find ("/gamemode/", 1, true) and T.File (file) or DIR .. file
+		return setfenv (assert (loadfile (path)), env) ()
+	end
 	env.CurTime = function () return World.now end
 	env.CreateConVar = function (_, default) return { GetFloat = function () return tonumber (default) end } end
 	env.timer = { Simple = function () end }
