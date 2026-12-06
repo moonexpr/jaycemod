@@ -5,7 +5,7 @@
 -- level, at most GAP apart, and the mesh's route between them (no climb over the walker's) longer
 -- than STRETCH times the straight line, or none. The gap and a margin round it are sampled every
 -- STEP with the walker's own traces; the free floor no area covers, flooded from beside the one
--- area, must reach beside the other. It is cut into rectangles, the largest first, each held off
+-- area, must reach beside the other. It is cut (navgenplus.cells) into rectangles, the largest first, each held off
 -- the areas it would overlap, each on the plane its floor fits (split where the floor strays more
 -- than SPIKE from it), and linked to what it touches. A fill that leaves the pair as far apart is
 -- not kept. docs/research/navmesh-hole-repair.md, section 6.
@@ -18,6 +18,7 @@
 local abs, floor, ipairs, max, min, sqrt = math.abs, math.floor, ipairs, math.max, math.min, math.sqrt
 local remove = table.remove
 local Search = graph.search
+local Cells = navgenplus.cells
 module ("navgenplus.holes")
 
 STEP = 8 -- the samples' spacing: under the band a 32-wide walker has in a 48 strip, 16
@@ -168,132 +169,22 @@ local function Box (a, b)
 	return lo, hi
 end
 
--- The free cells between a and b: floor heights by column and row, the component flooded from
--- beside a (whether it joins b is the walk's to say, once filled); nil when the box is too big.
+-- The free cells between a and b (navgenplus.cells): floor heights where the walker stands and
+-- no area on the level covers, the component flooded from beside a (whether it joins b is the
+-- walk's to say, once filled); nil when the box is too big.
 local function Free (nodes, hash, a, b, standable)
 	local lo, hi = Box (a.area, b.area)
 	local cols, rows = floor ((hi.x - lo.x) / STEP), floor ((hi.y - lo.y) / STEP)
 	if cols < 1 or rows < 1 or cols * rows > MAX_CELLS then return nil end
 	local z = (a.height + b.height) / 2
-	local heights, starts = {}, {}
-	for c = 1, cols do
-		heights [c] = {}
-		for r = 1, rows do
-			local x, y = lo.x + (c - 0.5) * STEP, lo.y + (r - 0.5) * STEP
-			if not Covered (nodes, hash, x, y, z) then
-				local h = standable (x, y, z)
-				if h then
-					heights [c] [r] = h
-					if Beside (a.area, x, y) then starts [#starts + 1] = { c, r } end
-				end
-			end
-		end
+	local ground = Cells.New (lo, cols, rows, STEP, function (x, y)
+		if not Covered (nodes, hash, x, y, z) then return standable (x, y, z) end
+	end)
+	local starts = {}
+	for c, r in ground:Each () do
+		if Beside (a.area, ground:Centre (c, r)) then starts [#starts + 1] = { c, r } end
 	end
-	local seen, queue = {}, {}
-	for _, cell in ipairs (starts) do
-		seen [cell [1] .. ":" .. cell [2]] = true
-		queue [#queue + 1] = cell
-	end
-	local head = 1
-	while head <= #queue do
-		local c, r = queue [head] [1], queue [head] [2]
-		head = head + 1
-		for _, d in ipairs ({ { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } }) do
-			local nc, nr = c + d [1], r + d [2]
-			local key = nc .. ":" .. nr
-			if not seen [key] and heights [nc] and heights [nc] [nr] then
-				seen [key] = true
-				queue [#queue + 1] = { nc, nr }
-			end
-		end
-	end
-	local cells = {}
-	for c = 1, cols do
-		cells [c] = {}
-		for r = 1, rows do
-			if seen [c .. ":" .. r] then cells [c] [r] = heights [c] [r] end
-		end
-	end
-	return { lo = lo, cols = cols, rows = rows, cells = cells }
-end
-
--- The largest rectangle of cells left (histograms by column), as c0, r0, c1, r1, or nil.
-local function Largest (free)
-	local best, bc0, br0, bc1, br1 = 0
-	local up = {}
-	for r = 1, free.rows do up [r] = 0 end
-	for c = 1, free.cols do
-		for r = 1, free.rows do up [r] = free.cells [c] [r] and up [r] + 1 or 0 end
-		-- each run of rows, the widest it stands: a stack of increasing heights
-		local stack = {}
-		for r = 1, free.rows + 1 do
-			local height = r <= free.rows and up [r] or 0
-			local start = r
-			while #stack > 0 and stack [#stack] [2] >= height do
-				local top = remove (stack)
-				local area = top [2] * (r - top [1])
-				if area > best then
-					best, bc0, br0, bc1, br1 = area, c - top [2] + 1, top [1], c, r - 1
-				end
-				start = top [1]
-			end
-			stack [#stack + 1] = { start, height }
-		end
-	end
-	if best == 0 then return nil end
-	return bc0, br0, bc1, br1
-end
-
--- The plane a rectangle of cells fits, z = m + sx (x - cx) + sy (y - cy) (a full grid: x and y
--- are uncorrelated), and the farthest a cell strays from it.
-local function Plane (free, c0, r0, c1, r1)
-	local n, sx, sy, sz = 0, 0, 0, 0
-	for c = c0, c1 do
-		for r = r0, r1 do
-			n, sx, sy, sz = n + 1, sx + c, sy + r, sz + free.cells [c] [r]
-		end
-	end
-	local mc, mr, mz = sx / n, sy / n, sz / n
-	local cxx, cxz, cyy, cyz = 0, 0, 0, 0
-	for c = c0, c1 do
-		for r = r0, r1 do
-			local z = free.cells [c] [r] - mz
-			cxx, cxz, cyy, cyz = cxx + (c - mc) ^ 2, cxz + (c - mc) * z, cyy + (r - mr) ^ 2, cyz + (r - mr) * z
-		end
-	end
-	local gc, gr = cxx > 0 and cxz / cxx or 0, cyy > 0 and cyz / cyy or 0
-	local stray = 0
-	for c = c0, c1 do
-		for r = r0, r1 do
-			stray = max (stray, abs (free.cells [c] [r] - (mz + gc * (c - mc) + gr * (r - mr))))
-		end
-	end
-	-- in world units, about the cells' centre
-	local at = function (x, y)
-		local c, r = (x - free.lo.x) / STEP + 0.5, (y - free.lo.y) / STEP + 0.5
-		return mz + gc * (c - mc) + gr * (r - mr)
-	end
-	return at, stray
-end
-
--- The rectangles of cells, each on its plane: split in two along its longer side while it strays.
-local function Rectangles (free, c0, r0, c1, r1, out)
-	local at, stray = Plane (free, c0, r0, c1, r1)
-	if stray > SPIKE and (c1 > c0 or r1 > r0) then
-		if c1 - c0 >= r1 - r0 then
-			local mid = floor ((c0 + c1) / 2)
-			Rectangles (free, c0,      r0, mid, r1, out)
-			Rectangles (free, mid + 1, r0, c1,  r1, out)
-		else
-			local mid = floor ((r0 + r1) / 2)
-			Rectangles (free, c0, r0,      c1, mid, out)
-			Rectangles (free, c0, mid + 1, c1, r1,  out)
-		end
-		return
-	end
-	local lo = { x = free.lo.x + (c0 - 1) * STEP, y = free.lo.y + (r0 - 1) * STEP }
-	local hi = { x = free.lo.x + c1 * STEP, y = free.lo.y + r1 * STEP }
-	out [#out + 1] = { lo = lo, hi = hi, at = at }
+	return ground:Flood (starts)
 end
 
 -- A fill held off each node on its level it overlaps, along the axis it overlaps less; nil
@@ -329,35 +220,26 @@ end
 -- touch on the level; how many nodes there were before, so a fill not kept can be taken back.
 local function Fill (nodes, hash, free, z)
 	local first = #nodes + 1
-	while true do
-		local c0, r0, c1, r1 = Largest (free)
-		if not c0 then break end
-		local rects = {}
-		Rectangles (free, c0, r0, c1, r1, rects)
-		for c = c0, c1 do
-			for r = r0, r1 do free.cells [c] [r] = nil end
-		end
-		for _, rect in ipairs (rects) do
-			local fill = Trim ({ lo = rect.lo, hi = rect.hi }, nodes, hash, z)
-			if fill then
-				fill.z =
-				{
-					nw = rect.at (fill.lo.x, fill.lo.y),
-					ne = rect.at (fill.hi.x, fill.lo.y),
-					se = rect.at (fill.hi.x, fill.hi.y),
-					sw = rect.at (fill.lo.x, fill.hi.y)
-				}
-				local i = #nodes + 1
-				nodes [i] = { area = fill, height = Height (fill), links = {}, fill = true }
-				for _, j in ipairs (hash.Near (fill.lo, fill.hi, STEP)) do
-					local other = nodes [j]
-					if abs (other.height - nodes [i].height) <= STEP_HEIGHT and Touch (fill, other.area) then
-						nodes [i].links [#nodes [i].links + 1] = j
-						other.links [#other.links + 1] = i
-					end
+	for _, rect in ipairs (free:Rectangles (SPIKE)) do
+		local fill = Trim ({ lo = rect.lo, hi = rect.hi }, nodes, hash, z)
+		if fill then
+			fill.z =
+			{
+				nw = rect.at (fill.lo.x, fill.lo.y),
+				ne = rect.at (fill.hi.x, fill.lo.y),
+				se = rect.at (fill.hi.x, fill.hi.y),
+				sw = rect.at (fill.lo.x, fill.hi.y)
+			}
+			local i = #nodes + 1
+			nodes [i] = { area = fill, height = Height (fill), links = {}, fill = true }
+			for _, j in ipairs (hash.Near (fill.lo, fill.hi, STEP)) do
+				local other = nodes [j]
+				if abs (other.height - nodes [i].height) <= STEP_HEIGHT and Touch (fill, other.area) then
+					nodes [i].links [#nodes [i].links + 1] = j
+					other.links [#other.links + 1] = i
 				end
-				hash.Put (i, fill)
 			end
+			hash.Put (i, fill)
 		end
 	end
 	return first
