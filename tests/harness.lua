@@ -60,6 +60,11 @@ T.ADDON_TREES =
 -- locomotion model its bot players include, and its city scanner.
 local NEXTSOLDIER_ROOTS = { "^entities/base_nextbot2/", "^entities/nextbot_cscanner/" }
 
+-- What Sandcastle's GAMEMODE gives an entity's file as it loads (init.lua's GM:CreateTeamplayEntity,
+-- on includes/trait_teamplay.lua).
+T.TEAMPLAY = dofile ("addons/sandcastle/gamemodes/sandcastle/gamemode/includes/trait_teamplay.lua")
+T.GAMEMODE = { CreateTeamplayEntity = function (_, ENT, default) T.TEAMPLAY.Apply (ENT, default) end }
+
 -- The gamemodes' folders, which GMod's LUA path reaches too (sandcastle/gamemode/...).
 local GAMEMODES = { sandcastle = true, wetsands = true }
 
@@ -165,6 +170,8 @@ end
 -- beside the file including it first, then from the LUA root; what the file returns.
 local function RunOnServer (file, env)
 	env.SERVER, env.CLIENT = true, false
+	-- the gamemode an entity's file reads as it loads: Sandcastle's CreateTeamplayEntity
+	if env.GAMEMODE == nil then env.GAMEMODE = T.GAMEMODE end
 	env.AddCSLuaFile = env.AddCSLuaFile or function () end
 	local running = {}
 	local function Run (path)

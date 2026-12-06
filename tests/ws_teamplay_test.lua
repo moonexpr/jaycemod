@@ -112,4 +112,16 @@ T.test ("an entity hears its own team change, before the hook, and only a change
 	T.eq (#ran,          1,          "the hook once")
 end)
 
+T.test ("Sandcastle's gamemode gives an entity the trait, so no entity names its file", function ()
+	local text = io.open ("addons/sandcastle/gamemodes/sandcastle/gamemode/init.lua"):read ("*a")
+	T.eq (text:find ("function GM:CreateTeamplayEntity (ENT, default)", 1, true) ~= nil, true, "GM:CreateTeamplayEntity")
+	local named = {}
+	for _, root in ipairs ({ "addons/sandcastle/gamemodes/sandcastle/entities", "addons/sandcastle/gamemodes/wetsands/entities" }) do
+		local list = io.popen ("grep -rl 'trait_teamplay' " .. root .. " 2>/dev/null")
+		for path in list:lines () do named [#named + 1] = path end
+		list:close ()
+	end
+	T.eq (table.concat (named, ", "), "", "entities that include the trait's file themselves")
+end)
+
 T.finish ()
