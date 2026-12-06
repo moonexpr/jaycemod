@@ -153,6 +153,12 @@ T.test ("a plane over a rectangle holding an empty cell, or off the grid, is ref
 	T.eq (pcall (grid.Plane, grid, 1, 2, 2, 2),                     true,  "a full one")
 end)
 
+T.test ("a plane over an empty range is refused, not a plane of nothing", function ()
+	local grid = Grid ({ "00", "00" })
+	T.eq (pcall (grid.Plane, grid, 2, 1, 1, 2), false, "no columns")
+	T.eq (pcall (grid.Plane, grid, 1, 2, 2, 1), false, "no rows")
+end)
+
 T.test ("a rectangle split past the spike gives its pieces in its place, before a smaller one taken later", function ()
 	-- the 2 by 8 strip is taken first (16 cells) and split in two halves of 8; the 3 by 3
 	-- block (9) is taken after it, so the halves come first though smaller
