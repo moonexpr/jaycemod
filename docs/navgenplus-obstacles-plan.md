@@ -4,7 +4,7 @@
 unchanged; the live checks (§3) answered; §3 revised twice after review: the silhouette clipped
 to a slab, per-convex hulls, one centre-space inflation, and routes by component (a route enters
 and leaves an area by links of one component, starts by its start's and ends by its goal's).
-Open for the operator: the raster by silhouette or by the walker's own traces (§5.1).** Two
+The raster by silhouette, traces as its check (the operator, 2026-12-06, §5.1).** Two
 phases: phase 1 judges each settled physics prop against the areas under it and tells the routes
 which of each area's links still join, the mesh untouched; phase 2 cuts the mesh round it, only
 if phase 1's measured gate (§3) shows routes the engine's search still gets wrong.
@@ -143,8 +143,8 @@ so no route enters it. Still:
 | Module | Kind | What |
 |---|---|---|
 | `navgenplus.cells` | planner | done: `New (lo, cols, rows, step, sample)` → a grid (`sample (x, y, c, r)` → the floor's height or nil); `Get`, `Centre`, `Each`, `Count`, `Flood (starts)`, `Largest`, `Plane (c0, r0, c1, r1)` (a full rectangle only), `Rectangles (spike)` |
-| `navgenplus.silhouette` | planner | (by silhouette, §5.1) `Of (convexes, matrix, floor, slab, half)` → a list of convex polygons on the ground, one a convex that reaches the slab (empty for none): clipped to `slab` (`{ low, high }` above `floor`), hulled per convex, inflated by `half` as the square's Minkowski sum |
-| `navgenplus.obstruction` | planner | `Judge (area, free, links)` → `{ components, links (link → components), width, At (x, y) → component }`: `free` the area's raster (from polygons, or from traces, §5.1), its components, the link sides |
+| `navgenplus.silhouette` | planner | `Of (convexes, matrix, floor, slab, half)` → a list of convex polygons on the ground, one a convex that reaches the slab (empty for none): clipped to `slab` (`{ low, high }` above `floor`), hulled per convex, inflated by `half` as the square's Minkowski sum |
+| `navgenplus.obstruction` | planner | `Judge (area, free, links)` → `{ components, links (link → components), width, At (x, y) → component }`: `free` the area's raster (from the silhouette's polygons; the bench's traced raster is judged the same way, §5.1), its components, the link sides |
 | `navgenplus.mesh.obstacles` | GMod | the props over each area, kept by entity, polled on a timer (`mp_nav_obstacle_poll`), judged when one settles (`PhysObj:IsAsleep` or motion off) and again when it wakes or goes (`EntityRemoved`); tells the host's `Obstructed` and runs `NavGenPlusObstructed (id, judgement)` on each change |
 | `navgenplus.convars` | GMod | `OBSTACLES` (on/off), `OBSTACLE_MASS` (lighter props pass: walkers push them), `OBSTACLE_POLL`, `OBSTACLE_STEP` (the raster's spacing, 8) |
 
@@ -178,7 +178,7 @@ NavGen+ reads nothing of NextBot2 and NextBot2 nothing of NavGen+; the host alon
 
 Each step lands with its tests and, in jaycemod, the pin bump that takes it:
 
-1. NavGen+ (jaycemod): `obstruction`, then `silhouette` or the traced raster (§5.1).
+1. NavGen+ (jaycemod): `obstruction`, then `silhouette`; the traced raster with the bench (§5.1).
 2. foundation: navsearch's (area, component) states, Lua and native.
 3. nextsoldier: `told.parts` in annotations, the spec and both binds; the parent's offset.
 4. NavGen+ and sandcastle: `mesh.obstacles`, the host's `Obstacle` and `Obstructed`.
@@ -189,7 +189,7 @@ Each step lands with its tests and, in jaycemod, the pin bump that takes it:
 ### Tests, written first (`check_lua.sh navgenplus`; `foundation` for navsearch; `nextsoldier` for the told; `ws` for the host)
 
 - `navgenplus_cells_test.lua`: done (18 cases), `holes`' plans unchanged through it.
-- `navgenplus_silhouette_test.lua` (by silhouette): a 40 box on the floor → its footprint grown
+- `navgenplus_silhouette_test.lua`: a 40 box on the floor → its footprint grown
   by `half`; the same box yawed 45° → the yawed square's Minkowski sum, not its bounding box; a
   96-tall locker → its footprint (no vertex in the slab); a plank lying flat under
   `STEP_HEIGHT` → none; a shelf wholly above the walker → none; a box sunk half into the floor
@@ -255,7 +255,8 @@ navsearch routes, or its route costs more than 1.25 times navsearch's.
 Phase 2 goes ahead if more than **2 %** of pairs are wrong (5 of 200). Else it is shelved, and
 the counts are kept in the experiment's README as the reason.
 
-Counted apart, each with its cause (the prop not asleep, under `OBSTACLE_MASS`, a stuck within
+Counted apart: the silhouette against the traces (§5.1), per judged area, the cells they
+disagree on and whether the components differ. Also counted apart, each with its cause (the prop not asleep, under `OBSTACLE_MASS`, a stuck within
 a cell of a passage judged open, other): the stuck recoveries of bots walking the engine's
 routes, which say whether `OBSTACLE_STEP` and the mass floor are right, not whether to cut.
 
@@ -290,21 +291,22 @@ survives an area destroyed under it.
 
 ## 5. Open
 
-1. **The raster: by silhouette or by traces (the operator's).** `holes` already samples free
-   floor with the walker's own hull (`smooth.lua:89`: its floor traced down, then its body
-   above a step, the host's mask, no filter). That trace meets a settled prop (§3, asked
-   2026-12-06), so one trace a cell gives `obstruction` its raster outright (a floor off the
-   area's plane by more than a step counted covered): concavity, the slab, step height,
-   crouch, rotation and the walls all follow, and the centre-space assumption below is no
-   longer needed; `navgenplus.silhouette` is not written. The price: up to about 2,500 traces
-   for a 400 area at step 8, on a settle only, spread over ticks (`list.schedule`), and a
-   filter so bodies standing there (players, bots) are not taken for props; and planners
-   tested on fakes, not on geometry. The goal's words are "silhouette cutting": a traced raster
-   is a sampled silhouette, but not the convex one the goal may mean.
-2. **Centre-space is assumed** (by silhouette). It holds for generated meshes and for NavGen+'s
+1. **The raster: by silhouette, traces as its check (decided by the operator, 2026-12-06).**
+   `holes` already samples free floor with the walker's own hull (`smooth.lua:89`: its floor
+   traced down, then its body above a step, the host's mask, no filter). That trace meets a
+   settled prop (§3, asked 2026-12-06), so one trace a cell could give `obstruction` its raster
+   outright. It was weighed against the silhouette and kept as the silhouette's check:
+   `navgenplus.silhouette` makes the judgement (pure Lua, tested on geometry), and the bench
+   samples the same cells by the walker's traces over the prop's bounding box grown by the
+   walker's half-width (a floor off the area's plane by more than a step counted covered,
+   bodies other than the judged props filtered out). Counted per judged area: the cells the two
+   disagree on, and whether they give the area different components. A disagreement on
+   components is a silhouette bug, or the centre-space assumption failing (5.2), and is
+   reported with the area; it is not part of phase 2's gate.
+2. **Centre-space is assumed** by the silhouette. It holds for generated meshes and for NavGen+'s
    own repairs, which trace the walker's hull; a hand-edited mesh laid flush to its walls makes a
-   passage of one cell beside a wall false. By traces, the walls are measured, and it holds
-   anyway.
+   passage of one cell beside a wall false. The traced check measures the walls, so the bench
+   finds where it fails.
 3. Whether a thrown or rolling prop that never sleeps (a barrel on a slope) is judged by a
    timeout in place, or never.
 4. Whether props the war's soldiers can break (`prop_physics` with health) are `avoid_pass` at
