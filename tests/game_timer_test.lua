@@ -151,6 +151,33 @@ T.test ("stopping clears a clock; StopAll clears them all", function ()
 	T.eq (#expired, 0, "none runs out")
 end)
 
+-- Each clock is a state machine on the server: stopped (none), running or paused; an event its
+-- state has no transition for leaves it as it is.
+T.test ("a clock's state follows its events, and an event out of place changes nothing", function ()
+	Fresh ()
+	local c = "c"
+	T.eq (Timer.State (c), Timer.STOPPED, "none yet")
+	Timer.Resume (c)
+	T.eq (Timer.State (c), Timer.STOPPED, "resuming none starts nothing")
+	Timer.Start (c, 10)
+	T.eq (Timer.State (c), Timer.RUNNING, "started")
+	Timer.Resume (c)
+	T.eq (Timer.State (c), Timer.RUNNING, "resuming one running")
+	Timer.Pause (c)
+	T.eq (Timer.State (c), Timer.PAUSED, "paused")
+	now = now + 100
+	Timer.Think ()
+	T.eq (Timer.State (c), Timer.PAUSED, "a paused one never runs out")
+	Timer.Pause (c)
+	T.eq (Timer.Remaining (c), 10, "pausing one paused keeps its time")
+	Timer.Resume (c)
+	T.eq (Timer.State (c), Timer.RUNNING, "resumed")
+	now = now + 10
+	Timer.Think ()
+	T.eq (Timer.State (c), Timer.STOPPED, "ran out")
+	T.eq (expired [1],     c,             "and said so")
+end)
+
 T.test ("the clocks are on no global table", function ()
 	T.eq (rawget (_G, "game_timer"), nil, "no global")
 end)
