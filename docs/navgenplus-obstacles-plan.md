@@ -1,7 +1,7 @@
 # NavGen+ obstacles: physics props on the nav mesh
 
 **Status: phase 1 under way (2026-12-06): `navgenplus.cells` moved out of `holes`, its plans
-unchanged; the live checks (§3) answered; §3 revised twice after review: the silhouette clipped
+unchanged; the live checks (§3) answered, nav blockers included; §3 revised twice after review: the silhouette clipped
 to a slab, per-convex hulls, one centre-space inflation, and routes by component (a route enters
 and leaves an area by links of one component, starts by its start's and ends by its goal's).
 The raster by silhouette, traces as its check (the operator, 2026-12-06, §5.1).** Two
@@ -23,7 +23,7 @@ first.
 | `wetsands.navsearch` | `told.closed` (id → true) and `told.uncrossable` (from → to → true), checked against the mesh's links (`navsearch.lua:134`, `:216`, `:243`) | area, link |
 | `nextbot2.world.annotations` | `no_pass`, `avoid_pass` on given `areas`; one told, `{ version, closed, factors, must }` (`annotations.lua:195`): **no link seam** | area |
 | NextBot2's native path cost | `closed [to]` and `factors [to]`, read in `path_cost_bind.rs:590` and `path_compute_bind.rs:358`; its `IPathCost` is given `area` and `fromArea`, so a link verdict is expressible but not read | area |
-| `CNavArea:IsBlocked` | read by base_nextbot2's route record (`sv_locomotion.lua:206`) and Wetsands' `ClosedFor` (`features/npc/sv_blockers.lua:307`). **Written by three**: the engine (`func_nav_blocker`), Wetsands' `RefreshBlockers` (`MarkAsUnblocked` on every area under a `func_door`, each refresh, `:200`), and NavGen+ if it writes it | area, per team |
+| `CNavArea:IsBlocked` | read by base_nextbot2's route record (`sv_locomotion.lua:206`) and Wetsands' `ClosedFor` (`features/npc/sv_blockers.lua:307`). **Written by four, none owning it**: the engine's own hull test (an area under a solid brush entity, set again each time the entity is made), the map's `func_nav_blocker`s (on GMod they block nothing and *clear* the flag on their areas each time they spawn, §3), Wetsands' `RefreshBlockers` (`MarkAsUnblocked` on every area under a `func_door`, each refresh, `:200`), and NavGen+ if it writes it | area, per team |
 | Engine, unexposed | `CNavArea::SplitEdit`, `MergeEdit` (`nav_area.h:465`), `MarkObstacleToAvoid` (`:312`) | area |
 
 Nothing reads a physics prop. base_nextbot2 steers round what it meets (`Avoid`,
@@ -133,10 +133,12 @@ so no route enters it. Still:
   it sweeps) judges the area again, and only a changed judgement is told;
 - what a judgement does to routes is the host's (`navgenplus.host`'s new `Obstructed (id,
   judgement)`). A host without the component seam (a mode on GMod's own NextBots) may mark the
-  engine's flag for a wholly covered area only. That flag is one bit with no owner: the
-  default host remembers whether the area was blocked before it, never unblocks an area a
-  `func_nav_blocker` overlaps (one that blocked after NavGen+ did would otherwise be cleared),
-  and unblocks only what it blocked, once its set is empty. Wetsands never writes the flag.
+  engine's flag for a wholly covered area only. That flag is one bit with no owner, and on a
+  map with `func_nav_blocker`s it is wiped under them at every cleanup (§3). So the default
+  host keeps its own set of the areas it blocked, sets each again after every cleanup
+  (`PostCleanupMap`), clears only those, and blocks none under a `func_nav_blocker` (an area
+  with `NAV_MESH_NAV_BLOCKER`, 0x80000000, or under one's box): a crate there gets no flag under
+  the default host, a gap it says at load. Wetsands never writes the flag.
 
 ### The modules (NavGen+, on foundation alone)
 
@@ -224,15 +226,35 @@ Answered on GMod's Linux server in Docker, 2026-12-05, `gm_construct`, Wetsands
 
 1. `MarkAsBlocked ()` and `MarkAsUnblocked ()`, no arguments needed.
 2. A block held 65 s through the engine's own re-checks, **on an empty server with no
-   `func_nav_blocker`**: the engine's re-check had nothing to clear it with, so this says
-   little of a busy map. It also survives `game.CleanUpMap ()` (what a round's start runs):
+   `func_nav_blocker`**: the engine's re-check had nothing to clear it with. It also survives `game.CleanUpMap ()` (what a round's start runs):
    still blocked right after and 5 s on, twice. `CleanUpMap` runs `EntityRemoved` for each prop
-   it sweeps, at once. A block is therefore cleared by its owner or never.
+   it sweeps, at once. On a map with no `func_nav_blocker`, a block is cleared by its owner or
+   never; under a blocker, see below.
 3. The convexes come as triangle soups of local-space `{ pos }`s (a `wood_crate001a`: one
    convex, 36 points); a dropped crate sleeps within 2 s.
 
-Not yet asked: a block on a map with `func_nav_blocker`s, under a round's play (the default host
-rests on it; Wetsands writes no flag).
+Asked since (2026-12-06, `probe_mvm.lua`, the experiment's README has the table): a block on a
+map with `func_nav_blocker`s. No MvM map TF2 ships has one (all seven on the server checked; they
+use `func_nav_avoid`, `func_nav_prefer` and `func_nav_prerequisite`); of 240 maps, two do, run on
+`koth_sawmill_event` (two, every team, active from the start, unnamed), and on `mvm_decoy` for
+a wave:
+
+- On GMod a `func_nav_blocker` blocks no team: its `BlockNav` sets `NAV_MESH_NAV_BLOCKER` on its
+  areas, `IsBlocked` stays false for any team and each one, and a block already there, ours
+  included, is cleared. Bound to RED alone, the same. It fires `BlockNav` as it spawns, so the
+  round's start and every `CleanUpMap` clear every block under every blocker. `UnblockNav`,
+  `Disable` and `Enable` leave ours. Why is unknown.
+- So "a block is cleared by its owner or never" (point 2 above) holds only off a blocker's areas: there, a
+  block lasted 170 s through a wave, cleanups and a round restart. Under a blocker it lasts until
+  the next cleanup; under a door in Wetsands, until the next refresh (measured: cleared).
+- The engine's own blocks (an area under a `func_respawnroomvisualizer`) stay cleared from Lua
+  until a cleanup makes the entity anew, then come back within 5 s.
+- The per-team question has no answer on GMod: no blocker blocks a team. `MarkAsBlocked ()` with
+  no argument blocks both (team 2 and 3 read blocked).
+- A settled crate blocks no area to the engine, under a blocker or a `func_nav_prefer`.
+
+None of it touches Wetsands' design (it writes no flag). The default host's rule changed
+(§3, blocks owned): its blocks are set again after each cleanup, and none under a blocker.
 
 Asked since (2026-12-06, `probe_trace.lua`): the walker's standing trace (`smooth.lua:89`, the
 host's solid mask, no filter) does meet a settled crate. Over its centre the floor trace lands
