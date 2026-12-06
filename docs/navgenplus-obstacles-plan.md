@@ -1,7 +1,7 @@
 # NavGen+ obstacles: physics props on the nav mesh
 
 **Status: phase 1 under way (2026-12-06): `navgenplus.cells` moved out of `holes`, its plans
-unchanged; the live checks (§3) answered, nav blockers included; §3 revised twice after review: the silhouette clipped
+unchanged; the live checks (§3) answered, nav blockers included; §3 revised four times after review: the silhouette clipped
 to a slab, per-convex hulls, one centre-space inflation, and routes by component (a route enters
 and leaves an area by links of one component, starts by its start's and ends by its goal's).
 The raster by silhouette, traces as its check (the operator, 2026-12-06, §5.1).** Two
@@ -86,11 +86,21 @@ cell may be lost or kept by where it falls on the grid; the verdict is as good a
 The free cells are split into components (`cells.Flood`). An area's **link sides** are the
 cells along the edge it shares with each linked area (a link with no shared edge, a drop or a
 jump, takes the cells nearest the neighbour's closest point); each link maps to the
-components its side's free cells touch, none when its side is covered. A start or a goal in the
-area maps to the component of the cell under it (the nearest free cell within a step, or none).
-`Judge` gives, per area, `links` (link → components) and the cells, so a position can be mapped
-later; and `width` (the narrowest centre-space bottleneck between two joined links, the maximin
-of the free cells' distance to covered ones along a path, twice over) for the steering price.
+components its side's free cells touch, none when its side is covered. A link is named by its
+neighbour and how it is crossed (the engine's `NavTraverseType`: an edge's direction, a ladder
+up or down, a jump), so two links between the same two areas, the floor and a ladder, are two.
+`Judge` gives, per area, `links` (link → components), `At (x, y)` → the component of the cell
+under a position, and `width` (the narrowest centre-space bottleneck between two joined links,
+the maximin of the free cells' distance to covered ones along a path, twice over) for the
+steering price.
+
+A position in a covered cell has no component of its own: a bot touching a crate stands on the
+inflated silhouette's edge, and one standing on top of a crate is inside it. So:
+
+- **a start with no component** leaves its area by any link (it is where it is, and the walker
+  steers off the prop; refusing it every link traps it);
+- **a goal with no component** takes the component nearest it within the area, by cell
+  distance; in an area with none (wholly covered), it is refused.
 
 One rule then covers every case the first two drafts split apart, the severed corridor, the
 plugged doorway, the one-link room, the pocket and the partition: **a route enters and leaves
@@ -100,26 +110,52 @@ still walks out west; a goal behind a crate in a room's only doorway is refused;
 an area two passages share takes the passage its entry is on. (The first draft's "uncrossable
 both ways" trapped the first and admitted the second; review, 2026-12-06.)
 
+What crosses a seam is plain data: `told.parts` is area id → `{ links = { [link] = { component,
+... } } }`, and the caller resolves a search's start's and goal's components with `At` before it
+searches (`told.from`, `told.to`: a component, or `ANY` for a start with none). No function
+crosses into a native twin.
+
 Where the rule is applied:
 
 - **navsearch** (`wetsands.navsearch`, `graph.pathfinder`'s A*, the project's own, Lua and
-  native): exact. The search runs on (area, component) states where an area is judged and on
-  areas elsewhere; a judged area's state is reached by a link of that component and leaves by
-  one; the start and goal states are their positions' components. A judged area adds a state a
-  component, nothing else.
+  native): exact. Each face, said:
+  - `New` (a search) runs on (area, component) states where `told.parts` names an area and on
+    areas elsewhere; a judged area's state is reached by a link of that component and leaves by
+    one; its start and goal states are `told.from` and `told.to`. A judged area adds a state a
+    component, nothing else.
+  - `Route ()` returns areas as it does today: a state is left by a link, so two states of one
+    area never follow each other, and the route's areas are its states' areas in order.
+  - `Distances` ignores `parts`, and says so in its header: the rooms and the incursion read it
+    once, at a round's start, before any prop has settled, and a distance over the open mesh is
+    what they want of the map's shape.
+  - `Told` holds `parts` with the rest of what a team knows, checked against the mesh's links
+    once (a link `parts` names that the mesh lacks is refused, as `uncrossable`'s are).
+  - `Calculator` (the cost a Lua-priced `Path:Compute` takes) applies the engine's rule below,
+    so the Lua twin of NextBot2's cost and navsearch's calculator are one rule.
 - **NextBot2** (`engine.ComputePath`): not its own search. It hands the engine's
   `Path::Compute` (`NavAreaBuildPath`) an `IPathCost` of ours (`path_compute.rs`), and the
   engine keeps one parent an area, so (area, component) states cannot be searched in it. The
-  cost is asked `(area, fromArea)`; the rule is put to it with two more facts: the compute's
-  spec carries the start's and the goal's components (it is built per compute,
-  `sv_locomotion.lua:259`), and the cost reads `fromArea`'s own parent in the search (`CNavArea`'s
-  `m_parent`, found as `area_layout.rs` finds `m_costSoFar`; unverified until the binary finds it).
-  A step from X into B is refused when the link X was entered by and the link X → B share no
-  component of X (X the start's area: its start's component), or when B is the goal's area and
-  X → B is not of the goal's component. This is **sound** (it never routes across a parted
-  area) and **incomplete**: an area reached first by an entry whose component does not lead on
-  keeps that parent, and a legal route by its other entry is not tried, so a reachable goal may
-  be refused or reached the long way. The gate counts exactly that.
+  cost is asked `(area, fromArea)`; the rule is put to it with more facts: the compute's spec
+  carries `told.from` and `told.to` (it is built per compute, `sv_locomotion.lua:259`), and the
+  cost reads `fromArea`'s own parent in the search and how it was reached (`CNavArea`'s
+  `m_parent` and `m_parentHow`, found as `area_layout.rs` finds `m_costSoFar`; unverified until
+  the binary finds them), so the link X was entered by is known even where two areas share two
+  links. A step from X into B is refused when the link X was entered by and the link X → B share
+  no component of X (X the start's area: `told.from`), or when B is the goal's area and X → B is
+  not of `told.to`.
+  - **Refusing a step is not enough to be sound.** The engine re-parents an area whenever a
+    cheaper way to it turns up, and reads the route from the parents as they stand at the end.
+    B can be reached through X while X's parent is P (legal), X be re-parented later to a
+    cheaper P′ (the step X → B now illegal), and B keep X: the route comes out P′ → X → B,
+    across the parted area. A* promises no re-parenting after expansion only when no step costs
+    less than its distance, and `prefer_pass` divides a step's cost by its factor
+    (`annotations.lua:7`). So the finished route is checked: each judged area on it is walked,
+    its entry and exit links against the rule. A route that breaks it is searched again with
+    the offending step refused outright for that compute (at most `RECHECKS`, 3; past them,
+    refused). **Sound only with that check.**
+  - **Incomplete**: an area reached first by an entry whose component does not lead on keeps
+    that parent, and a legal route by its other entry is not tried, so a reachable goal may be
+    refused or reached the long way. The gate counts exactly that.
 
 ### Blocks, owned
 
@@ -146,7 +182,7 @@ so no route enters it. Still:
 |---|---|---|
 | `navgenplus.cells` | planner | done: `New (lo, cols, rows, step, sample)` → a grid (`sample (x, y, c, r)` → the floor's height or nil); `Get`, `Centre`, `Each`, `Count`, `Flood (starts)`, `Largest`, `Plane (c0, r0, c1, r1)` (a full rectangle only), `Rectangles (spike)` |
 | `navgenplus.silhouette` | planner | `Of (convexes, matrix, floor, slab, half)` → a list of convex polygons on the ground, one a convex that reaches the slab (empty for none): clipped to `slab` (`{ low, high }` above `floor`), hulled per convex, inflated by `half` as the square's Minkowski sum |
-| `navgenplus.obstruction` | planner | `Judge (area, free, links)` → `{ components, links (link → components), width, At (x, y) → component }`: `free` the area's raster (from the silhouette's polygons; the bench's traced raster is judged the same way, §5.1), its components, the link sides |
+| `navgenplus.obstruction` | planner | `Judge (area, free, links)` → `{ components, links (link → components), width, At (x, y) → component or nil, Nearest (x, y) → component or nil }`: `free` the area's raster (from the silhouette's polygons; the bench's traced raster is judged the same way, §5.1), its components, the link sides; `Parts (judgements)` → `told.parts`, plain data |
 | `navgenplus.mesh.obstacles` | GMod | the props over each area, kept by entity, polled on a timer (`mp_nav_obstacle_poll`), judged when one settles (`PhysObj:IsAsleep` or motion off) and again when it wakes or goes (`EntityRemoved`); tells the host's `Obstructed` and runs `NavGenPlusObstructed (id, judgement)` on each change |
 | `navgenplus.convars` | GMod | `OBSTACLES` (on/off), `OBSTACLE_MASS` (lighter props pass: walkers push them), `OBSTACLE_POLL`, `OBSTACLE_STEP` (the raster's spacing, 8) |
 
@@ -156,18 +192,19 @@ Which props count: `prop_physics*` and what the host names (`navgenplus.host`'s 
 
 ### The host, and the seams it needs
 
-WetSands' `gamemode/sv_nav.lua` answers `Obstacle` and `Obstructed`, and hands each search the
-judged areas as one value, `told.parts` (area id → its judgement: link → components, and
-`At (x, y)`), beside `closed`:
+WetSands' `gamemode/sv_nav.lua` answers `Obstacle` and `Obstructed`, keeps the judgements, and
+hands each search `told.parts` (plain data, §3) beside `closed`, with `told.from` and `told.to`
+resolved from the search's start and goal by `At` and `Nearest`:
 
-- **navsearch** (foundation): its mesh's areas split into (area, component) states where
-  `told.parts` names them (§3's rule); `New`'s start and goal mapped by `At`. Lua twin and
-  native held by the same tests.
-- **NextBot2** (nextsoldier): annotations' told gains `parts`; the native spec carries it with
-  the start's and goal's components; both path-cost binds (`path_cost_bind.rs:590`,
-  `path_compute_bind.rs:358`) refuse a step by §3's rule, reading `fromArea`'s parent. The
-  parent's offset is found by the binary or the rule falls back to the start's and the goal's
-  components alone (still sound for those areas, blind to transit), and says so at load.
+- **navsearch** (foundation): its faces as §3 says. Lua twin and native held by the same tests,
+  `foundation_twin_parity_test.lua` updated.
+- **NextBot2** (nextsoldier): annotations' told gains `parts`, `from` and `to`; the native spec
+  carries them; both path-cost binds (`path_cost_bind.rs:590`, `path_compute_bind.rs:358`)
+  refuse a step by §3's rule, reading `fromArea`'s parent and how it was reached; the finished
+  route is checked and searched again as §3 says. If the binary finds no offset for the parent,
+  the rule falls back to the start's and the goal's areas alone, plus the check on the
+  finished route (still sound, by the check; blind to transit while searching), and says so at
+  load.
 - `width` becomes `avoid_pass` on the area, its factor rising as the width falls (§5).
   A judgement with every link of one component and a width past the walker's own is dropped
   by name (`navgenplus:<id>`).
@@ -178,15 +215,29 @@ NavGen+ reads nothing of NextBot2 and NextBot2 nothing of NavGen+; the host alon
 
 ### The order of the work, across repositories
 
-Each step lands with its tests and, in jaycemod, the pin bump that takes it:
+PR #34 holds this plan and `navgenplus.cells`; it is merged before the modules start, so each
+step below is a PR of its own, one module and its tests, and each lands with, in jaycemod, the
+pin bump that takes it. PR #35 (foundation's pin, to a commit that exists) merges first or with
+#34: step 3 needs a foundation pin that can be checked out.
 
-1. NavGen+ (jaycemod): `obstruction`, then `silhouette`; the traced raster with the bench (§5.1).
-2. foundation: navsearch's (area, component) states, Lua and native.
-3. nextsoldier: `told.parts` in annotations, the spec and both binds; the parent's offset.
-4. NavGen+ and sandcastle: `mesh.obstacles`, the host's `Obstacle` and `Obstructed`.
-5. The bench and the gate.
+1. `navgenplus.obstruction` (jaycemod): pure Lua on `cells`, a raster in, components, link →
+   components, `width`, `At`, `Nearest`, `Parts` out; fed hand-made rasters, no GMod, no
+   silhouette. Everything else reads it, so it goes first and alone.
+2. `navgenplus.silhouette` (jaycemod): clip, hull per convex, the square's Minkowski sum; one
+   fixture built from the real `wood_crate001a` convex the trace probe read (36 points), so a
+   test stands on the engine's data and not only on boxes.
+3. navsearch's (area, component) states (foundation: Lua twin, native twin, the same tests in
+   both passes, twin parity), then jaycemod's pin bump.
+4. NextBot2 (nextsoldier): `parts`, `from`, `to` in annotations and the spec, both binds, the
+   parent and `m_parentHow` read, the check on the finished route; the fallback when the
+   offsets are not found, stated at load and tested.
+5. `navgenplus.mesh.obstacles` and the host (jaycemod and sandcastle), then the live check on
+   the dev server with `dev.reload` and a saved scenario, returned as data.
+6. The bench and the gate, as an experiment with its scripts and README.
+7. Phase 2, only if the gate says so (§4).
 
-1 and 2 need nothing of each other; 3 needs 1's judgement's shape; 4 needs 1 to 3.
+2 and 3 need nothing of each other and follow 1 in either order; 4 needs 1's shape; 5 needs 1
+to 4; 6 needs 5.
 
 ### Tests, written first (`check_lua.sh navgenplus`; `foundation` for navsearch; `nextsoldier` for the told; `ws` for the host)
 
@@ -204,14 +255,22 @@ Each step lands with its tests and, in jaycemod, the pin bump that takes it:
   in none; a crate 20 inside a one-link room's doorway → the link's component and the room's
   far side's differ; an area merged from three, a prop parting two links from two → two
   components of two links; two props each leaving a gap, together closing it → two
-  components; a polygon wholly outside the area → one component.
+  components; a polygon wholly outside the area → one component; a position in a covered cell
+  → `At` nil, `Nearest` the component nearest it; a wholly covered area → `Nearest` nil; a link
+  whose side touches two components → both; two links between the same two areas (an edge and
+  a ladder) → each its own components; `Parts` → plain data (no function in it).
 - `wetsands_navsearch_test.lua`, both passes: a route across a severed corridor refused; one
   starting in its west half to the west found, to the east refused; a goal behind the plugged
   doorway refused, one on its open side found; across a parted area, the passage its entry is
-  on taken; with no `parts`, every route as today.
+  on taken; a start with no component (`ANY`) leaves by any link; two links between the same
+  two areas, one of them severed, routed by the other; `Distances` unchanged by `parts`; a
+  `parts` naming a link the mesh lacks refused by `Told`; with no `parts`, every route as today.
 - `nextbot2_world_annotations_test.lua` and the native pass: the same cases through the cost; a
   case where the engine's one parent an area refuses a legal route, named as the known
-  incompleteness, its answer held so a change to it is seen.
+  incompleteness, its answer held so a change to it is seen; a preferred area (`prefer_pass`)
+  that re-parents a judged one after a step out of it was priced, the finished route caught by
+  the check and searched again; the check giving up past `RECHECKS`; the fallback without the
+  parent's offset, still refusing a route across a parted area by the check.
 - `navgenplus_mesh_test.lua` (fakes): a prop settling over an area tells the host once; a
   second settle in the same place tells nothing; waking, and `EntityRemoved`, clear it; two
   props over one area, one removed → judged again on the other; for the default host, an area
@@ -263,30 +322,59 @@ so the trace draws the inflated silhouette itself (§5.1).
 
 ### Measured, the gate to phase 2
 
-Phase 2 mends one thing: routes the engine's search gets wrong for want of (area, component)
-states, which navsearch gets right. It mends no stuck caused by a prop that has not settled, a
-light one, or the raster's quantisation: a cut is made from the same raster. So the gate counts
-that one thing, and the rest are counted apart, to tune phase 1.
+What the gate decides: whether the engine's borrowed search, with phase 1's rule and check, gets
+enough routes wrong to need a remedy, and which. A prop that has not settled, a light one, or the
+raster's quantisation are no remedy's to mend (a cut is made from the same raster, and navsearch
+reads it too), so they are counted apart, to tune phase 1.
 
 A bench on `dev_nb2_lake`, its props placed by a saved scenario (`scenario_save`) so runs
-repeat: 200 (start, goal) pairs past props dropped across corridors, doorways and merged areas.
-Each pair is routed by both searches over the same judgements: navsearch (exact) and
-`engine.ComputePath` (sound, incomplete). A pair is **wrong** when the engine refuses a pair
-navsearch routes, or its route costs more than 1.25 times navsearch's.
+repeat, props dropped across corridors, doorways and merged areas:
 
-Phase 2 goes ahead if more than **2 %** of pairs are wrong (5 of 200). Else it is shelved, and
-the counts are kept in the experiment's README as the reason.
+- **Pairs sampled across the map**: 200 (start area, goal area) pairs drawn with a seeded
+  random source from the areas in one connected piece of the mesh, kept when navsearch's route
+  with `parts` passes through or ends in a judged area; not chosen by hand past the props.
+- **Both searches, twice**: each pair routed by navsearch (exact) and by `engine.ComputePath`
+  (sound by its check, incomplete), with `parts` and again with none (the control run).
+- **Wrong**: with `parts`, the engine refuses a pair navsearch routes, or its route costs more
+  than 1.25 times navsearch's; and the same pair is not already so in the control run (the two
+  searches' own differences are not phase 1's).
+- **Counted only where the rasters agree**: a pair whose route touches a judged area where the
+  silhouette's components and the traces' differ (§5.1) is left out of the count and listed:
+  there navsearch, the reference, reads a wrong raster too.
+
+A remedy is chosen if more than **2 %** of the pairs counted are wrong (and at least 5). Else
+phase 2 is shelved, and the counts are kept in the experiment's README as the reason.
+
+**Which remedy.** Two mend the engine's incompleteness, and the evidence picks:
+
+- **Route NextBots by navsearch**, the way bot players already walk routes planned outside the
+  engine (`nextbot2.locomotion.nav_route` on `graph.pathfinder`, followed by `path_delegate`),
+  and have the binary build the engine's `Path` from navsearch's route. No id
+  is remapped, no area is destroyed under a route, the mesh stays as the round found it. It
+  needs the binary to fill a `Path`'s segments from a list of areas (a live question, asked
+  first: whether a `Path` filled so is followed as one `Path::Compute` made) and navsearch's
+  search to cost no more than the engine's at the bench's pairs (its time a search, measured).
+- **Cut the mesh** (§4): chosen only if the `Path` cannot be filled from outside, or navsearch's
+  searches cost too much for every NextBot's repaths, and only if GMod's `Path` survives an area
+  destroyed under it (§4's question; a crash rules the cut out, and the navsearch route is then
+  the remedy whatever its cost).
+
+The bench's README states the gate's result, the counts, the time a search of each, and which
+remedy the evidence picks.
 
 Counted apart: the silhouette against the traces (§5.1), per judged area, the cells they
-disagree on and whether the components differ. Also counted apart, each with its cause (the prop not asleep, under `OBSTACLE_MASS`, a stuck within
-a cell of a passage judged open, other): the stuck recoveries of bots walking the engine's
-routes, which say whether `OBSTACLE_STEP` and the mass floor are right, not whether to cut.
+disagree on and whether the components differ; and, each with its cause (the prop not asleep,
+under `OBSTACLE_MASS`, a stuck within a cell of a passage judged open, other), the stuck
+recoveries of bots walking the engine's routes, which say whether `OBSTACLE_STEP` and the mass
+floor are right, not whether to remedy.
 
 ## 4. Phase 2: cut
 
-Only past the gate. Its target is what the engine's search cannot do with phase 1's states: an
-area cut along its components becomes areas the engine's one parent each serves exactly. What it
-adds:
+Only past the gate, and only if it picks the cut over routing by navsearch (§3). Its target is
+what the engine's search cannot do with phase 1's states: an area cut along its components
+becomes areas the engine's one parent each serves exactly. Its two questions are asked live
+before its plan is written in detail: which ids a `SplitEdit` leaves, and whether GMod's `Path`
+survives an area destroyed under it (a crash ends the cut). What it adds:
 
 - **`navgenplus.cut`** (planner): an area minus its covered cells → the rectangles to keep, a
   component at a time (`cells.Rectangles`, each on its floor's plane), their links to each other
@@ -319,16 +407,19 @@ survives an area destroyed under it.
    settled prop (§3, asked 2026-12-06), so one trace a cell could give `obstruction` its raster
    outright. It was weighed against the silhouette and kept as the silhouette's check:
    `navgenplus.silhouette` makes the judgement (pure Lua, tested on geometry), and the bench
-   samples the same cells by the walker's traces over the prop's bounding box grown by the
-   walker's half-width (a floor off the area's plane by more than a step counted covered,
-   bodies other than the judged props filtered out). Counted per judged area: the cells the two
-   disagree on, and whether they give the area different components. A disagreement on
-   components is a silhouette bug, or the centre-space assumption failing (5.2), and is
-   reported with the area; it is not part of phase 2's gate.
+   samples **the whole judged area**, every cell, by the walker's traces (a floor off the
+   area's plane by more than a step counted covered). Its filter admits the world and the
+   area's judged props and nothing else: players, bots and NPCs, closed doors (`func_door*`,
+   `prop_door_rotating`), breakables (`func_breakable*`, `prop_physics` with health not judged)
+   and vehicles are passed through, since a closed door across a link side would otherwise give
+   that link no component. Counted per judged area: the cells the two disagree on, and whether
+   they give the area different components. A disagreement on components is a silhouette bug,
+   or the centre-space assumption failing (5.2); it is reported with the area, and the gate
+   leaves the area out of its count (§3).
 2. **Centre-space is assumed** by the silhouette. It holds for generated meshes and for NavGen+'s
    own repairs, which trace the walker's hull; a hand-edited mesh laid flush to its walls makes a
-   passage of one cell beside a wall false. The traced check measures the walls, so the bench
-   finds where it fails.
+   passage of one cell beside a wall false. The traced check samples the whole area and
+   measures the walls, so the bench finds where it fails.
 3. Whether a thrown or rolling prop that never sleeps (a barrel on a slope) is judged by a
    timeout in place, or never.
 4. Whether props the war's soldiers can break (`prop_physics` with health) are `avoid_pass` at
