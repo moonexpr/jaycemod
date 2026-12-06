@@ -72,7 +72,7 @@ T.test ("a crate in a corner leaves the links on the far sides joined", function
 	T.eq (judged.components,           1)
 	T.eq (List (judged.links [EAST]),  "1")
 	T.eq (List (judged.links [SOUTH]), "1")
-	T.eq (judged.width < math.huge, true, "the crate narrows the floor, if no passage between them")
+	T.eq (judged.width, 400, "the links meet in the corner cell, the area's width across")
 end)
 
 T.test ("a crate across a corridor's middle severs it: each end its own component", function ()
@@ -119,6 +119,42 @@ T.test ("a gap is measured across, along the row or the column, the shorter", fu
 	local free = Obstruction.Cover (Open (8, 40), { Box (-10, 180, 20, 220), Box (40, 180, 90, 220) })
 	local judged = Obstruction.Judge (7, free, { [NORTH] = Side (0, 0, 80, 0), [SOUTH] = Side (0, 400, 80, 400) })
 	T.eq (judged.width, 2 * STEP)
+end)
+
+T.test ("a neck between two props' corners, offset, is read across the corners", function ()
+	-- the corners at (200, 40) and (210, 40): a neck of 10, across the corridor's two halves
+	local level = Corridor ({ Box (-10, -10, 200, 40), Box (210, 40, 410, 90) })
+	T.eq (level.components, 1)
+	T.eq (level.width, 2 * STEP, "10 read 20")
+	-- the corners at (200, 40) and (210, 50): a neck of 14, diagonal
+	local diagonal = Corridor ({ Box (-10, -10, 200, 40), Box (210, 50, 410, 90) })
+	T.eq (diagonal.components, 1)
+	T.eq (diagonal.width, 2 * STEP, "14 read 20")
+end)
+
+T.test ("a neck between two boxes, drawn at random, is read within two steps of it", function ()
+	-- a box up from the corridor's floor to (a, h), and one down from its top from (b, k); the
+	-- neck the shortest of the corners' distance and the straight gaps beside each box
+	local seed = 12345
+	local function Random ()
+		seed = (seed * 1103515245 + 12345) % 2147483648
+		return seed / 2147483648
+	end
+	local judged, worst = 0, 0
+	for _ = 1, 300 do
+		local a, h = 100 + 150 * Random (), 5 + 70 * Random ()
+		local b, k = a + 1 + 60 * Random (), 5 + 70 * Random ()
+		local corridor = Corridor ({ Box (-10, -10, a, h), Box (b, k, 410, 90) })
+		local west, east = corridor.links [WEST], corridor.links [EAST]
+		if corridor.components == 1 and #west > 0 and #east > 0 then
+			local dx, dy = b - a, math.max (0, k - h)
+			local neck = math.min (math.sqrt (dx * dx + dy * dy), 80 - h, k)
+			worst = math.max (worst, math.abs (corridor.width - neck))
+			judged = judged + 1
+		end
+	end
+	T.eq (judged > 250,      true, "most draws leave the corridor whole")
+	T.eq (worst <= 2 * STEP, true, "the worst read " .. worst .. " off")
 end)
 
 T.test ("a plugged doorway in a three-link area leaves that link in no component", function ()
@@ -188,6 +224,13 @@ T.test ("a position in a covered cell has no component; the nearest is the neare
 	T.eq (judged:Nearest (50, 40), 1, "a free cell is its own nearest")
 end)
 
+T.test ("of two free cells as near, the nearest is the first column by column", function ()
+	-- a crate over columns 19 to 21: column 20 is two from 18 and two from 22
+	local judged = Corridor ({ Box (180, -10, 210, 90) })
+	T.eq (judged:At (195, 40),      nil)
+	T.eq (judged:Nearest (195, 40), 1)
+end)
+
 T.test ("a position off the area is taken to its nearest edge cell", function ()
 	local judged = Corridor ({ Box (180, -10, 220, 90) })
 	T.eq (judged:At (-5, 40),  1)
@@ -237,6 +280,13 @@ T.test ("covering keeps the floor's heights and leaves the grid it was given as 
 	T.eq (free:Get (3, 1), nil)
 	T.eq (free:Get (4, 1), 4)
 	T.eq (open:Count (),   4)
+end)
+
+T.test ("a polygon covers alike either way round", function ()
+	local anticlockwise = Box (180, -10, 220, 90)
+	local clockwise = { anticlockwise [4], anticlockwise [3], anticlockwise [2], anticlockwise [1] }
+	T.eq (Corridor ({ anticlockwise }).components, 2)
+	T.eq (Corridor ({ clockwise }).components,     2)
 end)
 
 T.test ("a polygon with a vertex repeated covers what it would without", function ()

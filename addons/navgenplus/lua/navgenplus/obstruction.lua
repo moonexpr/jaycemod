@@ -17,7 +17,9 @@
 --   column by column from 1), links (Link -> its components, ascending; { } where its side is
 --   covered), width (the narrowest a route between two joined links must pass: a cell's width the
 --   shorter of its free runs along its row and its column, in cells times the step, the area's
---   edge ending a run as a prop does; math.huge with no two links joined), and
+--   edge ending a run as a prop does, and no more than twice its distance to the nearest covered
+--   cell: a straight gap exact, a neck between two corners within two steps; math.huge with no
+--   two links joined), and
 --   judgement:At(x, y) -> the component of the cell under a position, or nil where it is covered;
 --   judgement:Nearest(x, y) -> that of the free cell nearest it (by cells; of a tie, the first
 --   column by column), or nil with none. A position off the grid is taken to its nearest cell.
@@ -135,8 +137,12 @@ local function Components (free)
 end
 
 -- Each free cell's width across: the shorter of its free runs along its row and its column, the
--- area's edge ending a run as a covered cell does. Counted in cells, so a gap of any number of
--- them, odd or even, is that many wide.
+-- area's edge ending a run as a covered cell does, counted in cells, so a straight gap of any
+-- number of them, odd or even, is that many wide; and no more than twice its centre's distance to
+-- the nearest covered cell's, so a neck between two corners, which no row or column crosses, is
+-- read within two steps of it (measured on random necks between two boxes: from 0.9 of a step
+-- under to 1.8 over; tests/navgenplus_obstruction_test.lua holds it, not a proof). The area's edge is left out of the distance: every link's side lies
+-- on it, and the runs already end there.
 local function Across (free)
 	local width, rows, step = {}, free.rows, free.step
 	local function Runs (count, length, at)
@@ -159,6 +165,21 @@ local function Across (free)
 	end
 	Runs (rows,      free.cols, function (r, c) return c, r end)
 	Runs (free.cols, rows,      function (c, r) return c, r end)
+	local covered = {}
+	for c = 1, free.cols do
+		for r = 1, rows do
+			if free:Get (c, r) == nil then covered [#covered + 1] = { c, r } end
+		end
+	end
+	for c, r in free:Each () do
+		local nearest = huge
+		for _, cell in ipairs (covered) do
+			local dc, dr = cell [1] - c, cell [2] - r
+			nearest = min (nearest, dc * dc + dr * dr)
+		end
+		local key = (c - 1) * rows + r
+		width [key] = min (width [key], 2 * sqrt (nearest) * step)
+	end
 	return width
 end
 
