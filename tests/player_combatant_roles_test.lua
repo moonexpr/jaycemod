@@ -115,6 +115,28 @@ T.test ("each role arms from empty hands with its own kit", function ()
 	end
 end)
 
+-- The semi-automatics of the games' weapons a kit draws from: a shot a pull of the trigger.
+local SEMI_AUTOMATIC = world.sets.Of (
+	{
+		"weapon_pistol", "weapon_357", "weapon_glock", "weapon_usp", "weapon_p228", "weapon_deagle", "weapon_elite",
+		"weapon_fiveseven", "weapon_xm1014", "weapon_g3sg1", "weapon_sg550", "weapon_bmesa_glock", "weapon_bmesa_357"
+	}
+)
+
+T.test ("each role carries five to seven weapons to choose from, a semi-automatic among them", function ()
+	for _, role in ipairs (ROLES) do
+		local kit = Role (role).Kit
+		T.eq (#kit >= 5 and #kit <= 7, true, role .. ": " .. #kit .. " weapons")
+		local semi, seen = false, {}
+		for _, weapon in ipairs (kit) do
+			semi = semi or SEMI_AUTOMATIC [weapon] == true
+			T.eq (seen [weapon], nil, role .. ": " .. weapon .. " once")
+			seen [weapon] = true
+		end
+		T.eq (semi, true, role .. ": a semi-automatic")
+	end
+end)
+
 T.test ("the medium roles move as Sandbox does, the others in proportion to TF2's speeds", function ()
 	local Pace = GM.CombatantPace
 	local walk, run = Pace.Of (Pace.MEDIUM)
