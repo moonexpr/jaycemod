@@ -177,15 +177,15 @@ local function Weapon(class, lowers)
 	return { GetClass = function() return class end, LowersAtFriends = lowers }
 end
 
-T.test("at a friend within reach the view model tips down and drops, and rises at an attack", function()
+T.test("at a friend within reach the view model tips down and in, as HL2's, and rises at an attack", function()
 	local friend = Player(RED)
 	local client = Client(Player(RED), { friend }, true, true)
 	local weapon, pos, ang = Weapon("weapon_smg1"), View()
 	client.looking, client.now, client.frame = friend, 0, Id.LOWER_TIME
 	local lowPos, lowAng = client.hooks.CalcViewModelView(weapon, nil, pos, ang, pos, ang)
-	T.eq(lowAng.p > ang.p, true, "tipped down")
-	T.eq(lowAng.y, ang.y, "its yaw kept")
-	T.eq(lowPos.z < pos.z, true, "dropped")
+	T.eq(lowAng.p - ang.p > 0 and lowAng.p - ang.p <= 15, true, "tipped down no further than HL2's rifles")
+	T.eq(lowAng.y > ang.y, true, "turned in toward the middle")
+	T.eq(lowPos, pos, "turned about the eye, not moved")
 	client.held, client.now, client.frame = 1, 0.1, Id.RAISE_TIME
 	T.eq(client.hooks.CalcViewModelView(weapon, nil, pos, ang, pos, ang), nil, "an attack raises it: the game's own view")
 end)
