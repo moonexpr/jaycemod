@@ -192,6 +192,7 @@ local NEXTSOLDIER =
 	["behavior/group_identity"]     = "nextsoldier",
 	["behavior/gib_behaviors"]      = "nextsoldier",
 	["behavior/pace"]               = "nextsoldier",
+	["behavior/danger"]             = "nextsoldier",
 	["squad/orders"]                = "nextsoldier",
 	["squad/comms/radio"]           = "nextsoldier",
 	["squad/interactions/director"] = "nextsoldier",
