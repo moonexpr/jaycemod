@@ -17,7 +17,7 @@
 --              planes
 --   obstruction  an area's free floor against the props on it: its components, each link's,
 --              the narrowest passage between two, a position's component
---   silhouette   a prop's collision convexes as the walker meets them: clipped to its body's
+--   convex_silhouette  a prop's collision convexes as the walker meets them: clipped to its body's
 --              slab over the floor, hulled each, grown by its half-width
 --   obstacles  the props over an area judged together on its floor's plane, its link sides
 --              found from its ways, and which props stand over which areas
@@ -74,7 +74,7 @@ Load ("navgenplus/stairs.lua")
 Load ("navgenplus/clearance.lua")
 Load ("navgenplus/cells.lua")
 Load ("navgenplus/obstruction.lua")
-Load ("navgenplus/silhouette.lua")
+Load ("navgenplus/convex_silhouette.lua")
 Load ("navgenplus/obstacles.lua")
 Load ("navgenplus/corners.lua")
 Load ("navgenplus/notches.lua")

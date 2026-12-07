@@ -43,16 +43,16 @@ local function load (t)
 	local env = Env (s, t)
 	local mesh = navgenplus.mesh or {}
 	navgenplus.mesh = mesh
-	for _, name in ipairs ({ "Generate", "RebuildLadders", "Smooth", "RepairStairs", "Bridge" }) do
+	for _, name in ipairs ({ "GenerateMesh", "RebuildLadders", "SmoothMesh", "RepairStairs", "BridgeGaps" }) do
 		mesh [name] = function (...) s.calls [#s.calls + 1] = name return true end
 	end
-	mesh.Usable = function () return t.areas ~= nil and t.areas > 0 end
-	mesh.Smoothed = function () return t.smoothed == true end
+	mesh.MeshUsable = function () return t.areas ~= nil and t.areas > 0 end
+	mesh.MeshSmoothed = function () return t.smoothed == true end
 	mesh.UnderWay = function () return false end
-	mesh.Tell = function (ply, text) if ply then ply.said [#ply.said + 1] = text else s.printed [#s.printed + 1] = text end end
-	mesh.Allowed = function (ply, what)
+	mesh.TellPlayer = function (ply, text) if ply then ply.said [#ply.said + 1] = text else s.printed [#s.printed + 1] = text end end
+	mesh.PlayerAllowed = function (ply, what)
 		if t.refuse then
-			mesh.Tell (ply, "Navigation mesh: you may not " .. what)
+			mesh.TellPlayer (ply, "Navigation mesh: you may not " .. what)
 			return false
 		end
 		return true
@@ -91,7 +91,7 @@ T.test ("the repairs run on command, and tell their caller", function ()
 	s.commands.mp_nav_smooth (ply)
 	s.commands.mp_nav_stairs (ply)
 	s.commands.mp_nav_bridge (ply)
-	T.eq (table.concat (s.calls, ","), "Smooth,RepairStairs,Bridge")
+	T.eq (table.concat (s.calls, ","), "SmoothMesh,RepairStairs,BridgeGaps")
 	T.eq (#ply.said, 3, "each told")
 end)
 
@@ -99,7 +99,7 @@ T.test ("mp_nav_generate and mp_nav_ladders are the pipeline's own, which judge 
 	local s = load ({ areas = 10 })
 	s.commands.mp_nav_generate (nil)
 	s.commands.mp_nav_ladders (nil)
-	T.eq (table.concat (s.calls, ","), "Generate,RebuildLadders")
+	T.eq (table.concat (s.calls, ","), "GenerateMesh,RebuildLadders")
 end)
 
 T.test ("one the host refuses is told, and nothing runs", function ()

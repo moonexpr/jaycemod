@@ -168,8 +168,8 @@ T.test ("a crate across a corridor severs it; its west end and east end apart", 
 	T.eq (judged.components,                       2)
 	T.eq (List (judged.links [Link (1, GO_WEST)]), "1")
 	T.eq (List (judged.links [Link (2, GO_EAST)]), "2")
-	T.eq (judged:At (20, 40),                      1)
-	T.eq (judged:At (380, 40),                     2)
+	T.eq (judged:ComponentAt (20, 40),             1)
+	T.eq (judged:ComponentAt (380, 40),            2)
 end)
 
 T.test ("a crate grown by the walker's half-width leaves a gap only where the walker fits", function ()

@@ -51,14 +51,14 @@ local tracker = Plan.New ()
 local convexes = {}
 
 function Obstacles.WalkerBody ()
-	local hull = Host.Current ().Body ()
+	local hull = Host.CurrentHost ().WalkerHull ()
 	return { half = hull.hullMax.x, low = NavGaps.STEP_HEIGHT, high = hull.hullMax.z - hull.hullMin.z }
 end
 
 function Obstacles.PropCounts (ent, phys)
 	if phys:GetMass () < Convars.OBSTACLE_MASS:GetFloat () or ent:IsPlayerHolding () then return false end
 	local byClass = string.sub (ent:GetClass (), 1, 12) == "prop_physics"
-	local host = Host.Current ()
+	local host = Host.CurrentHost ()
 	if host.IsObstacle then return host.IsObstacle (ent, byClass) == true end
 	return byClass
 end
@@ -189,7 +189,7 @@ function Obstacles.AreasUnder (ent)
 end
 
 local function TellJudgement (id, judgement)
-	local host = Host.Current ()
+	local host = Host.CurrentHost ()
 	local told = host.AreaObstructed or Obstacles.DefaultObstructed
 	told (id, judgement)
 	hook.Run (Obstacles.OBSTRUCTED_HOOK, id, judgement)
@@ -222,7 +222,7 @@ local function HeldStill (held, matrix)
 end
 
 function Obstacles.PollProps ()
-	if not Convars.OBSTACLES:GetBool () or not Walker.Usable () then
+	if not Convars.OBSTACLES:GetBool () or not Walker.MeshUsable () then
 		local judged = tracker:Clear ()
 		for _, id in ipairs (judged) do TellJudgement (id, nil) end
 		return

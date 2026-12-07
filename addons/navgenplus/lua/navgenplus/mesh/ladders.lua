@@ -5,12 +5,12 @@
 -- and connected to the areas at their feet and tops, as Valve's CNavMesh::BuildLadders does,
 -- then saved. GMod's generator changes level once it has saved the mesh, so a run's work after
 -- it is lost: the ladders the mesh lacks are built again as it loads (Build).
---   Marks() -> the map's ladders: { top, bottom, width?, direction?, id }s (direction nil: no
+--   LadderMarks() -> the map's ladders: { top, bottom, width?, direction?, id }s (direction nil: no
 --     cardinal facing found; a func_simpleladder with no side has top nil)
---   Create(ladders) -> created, skipped: each made a nav ladder, connected, the mesh saved when
+--   CreateLadders(ladders) -> created, skipped: each made a nav ladder, connected, the mesh saved when
 --     any was
---   Build() -> the ladders the mesh lacks (none at their feet) built; how many
---   Rebuild(say) -> every nav ladder removed and the map's built again over the mesh as it
+--   BuildLadders() -> the ladders the mesh lacks (none at their feet) built; how many
+--   RebuildLadders(say) -> every nav ladder removed and the map's built again over the mesh as it
 --     stands, its areas kept and the map not reset; saved, as a generation saves them. A
 --     ladder removed does not go at once, its areas holding it till then, so the new ones wait
 --   REBUILD_TIMER
@@ -210,8 +210,8 @@ local function PointLadder (values, dismounts, ladders)
 	}
 end
 
-function Ladders.Marks ()
-	local entities = Host.Current ().MapFile ({ "ENTITIES" }).ENTITIES
+function Ladders.LadderMarks ()
+	local entities = Host.CurrentHost ().MapFile ({ "ENTITIES" }).ENTITIES
 	local ladders, dismounts, records = {}, {}, {}
 	for _, pairs in ipairs (entities) do
 		local values = {}
@@ -285,7 +285,7 @@ local function Connect (native, ladder)
 	return IsValid (native:GetBottomArea ()) and TopConnected (native)
 end
 
-function Ladders.Create (ladders)
+function Ladders.CreateLadders (ladders)
 	local created, skipped = 0, 0
 	for _, ladder in ipairs (ladders) do
 		if ladder.direction then
@@ -332,8 +332,8 @@ local function Stands (foot, ladder)
 		and abs (foot.z - ladder.bottom.z) <= SAME_FOOT
 end
 
-function Ladders.Build ()
-	local marks = Ladders.Marks ()
+function Ladders.BuildLadders ()
+	local marks = Ladders.LadderMarks ()
 	if #marks == 0 then return 0 end
 	local feet, missing = {}, {}
 	for i, ladder in ipairs (Existing ()) do feet [i] = ladder:GetBottom () end
@@ -350,16 +350,16 @@ function Ladders.Build ()
 		if not found then missing [#missing + 1] = ladder end
 	end
 	if #missing == 0 then return 0 end
-	local created = Ladders.Create (missing)
+	local created = Ladders.CreateLadders (missing)
 	print (format ("Navigation mesh: %d of %d missing ladders built", created, #missing))
 	return created
 end
 
-function Ladders.Rebuild (say)
+function Ladders.RebuildLadders (say)
 	for _, ladder in ipairs (Existing ()) do ladder:Remove () end
 	timer.Create (Ladders.REBUILD_TIMER, Walker.REMOVED_WAIT, 1, function ()
-		local ladders = Ladders.Marks ()
-		local created, skipped = Ladders.Create (ladders)
+		local ladders = Ladders.LadderMarks ()
+		local created, skipped = Ladders.CreateLadders (ladders)
 		say ("Navigation mesh: " .. created .. " ladders built, " .. skipped .. " skipped of the map's " .. #ladders)
 	end)
 end

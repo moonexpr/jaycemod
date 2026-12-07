@@ -11,23 +11,23 @@
 -- routes planned before may lack the ways just linked. The commands are navgenplus.commands'.
 -- A part reloaded live is bound here by its table, so reload this file after it.
 --
--- Usable() -> whether a mesh with areas is loaded
--- Masks() -> the host's { solid, brushes }
+-- MeshUsable() -> whether a mesh with areas is loaded
+-- TraceMasks() -> the host's { solid, brushes }
 -- HullClearance(entity, mask[, climb]) -> navgenplus.clearance's, for the entity's hull (and how
 --   high it climbs over what stands across a link)
 -- LinkCrossable(a, b[, hullMins, hullMaxs]) -> whether a walker crosses the link from a into b
--- Bridge() -> sweeps the seams and the sprint jumps afresh
+-- BridgeGaps() -> sweeps the seams and the sprint jumps afresh
 -- RepairStairs(done) -> the broken flights made ramps, then done()
--- Smooth(done[, again]) -> spiked corners, wall notches, holes and slivers smoothed once for each
---   nav file saved (again: even so), then done(); Smoothed() -> whether this nav file was
+-- SmoothMesh(done[, again]) -> spiked corners, wall notches, holes and slivers smoothed once for each
+--   nav file saved (again: even so), then done(); MeshSmoothed() -> whether this nav file was
 -- BuildLadders() -> the map's ladders the mesh lacks built, saved; how many
--- Repair() -> the repairs a loaded mesh gets: ladders, smoothing, stairs, then the bridging
--- Generate(ply) -> generates for ply (nil: the console) when the host allows; whether it started
--- Idle() -> generates for an idle server on a map with no mesh; whether it started
+-- RepairMesh() -> the repairs a loaded mesh gets: ladders, smoothing, stairs, then the bridging
+-- GenerateMesh(ply) -> generates for ply (nil: the console) when the host allows; whether it started
+-- GenerateIdle() -> generates for an idle server on a map with no mesh; whether it started
 -- RebuildLadders(ply) -> the map's ladders built again over the mesh as it stands
 -- UnderWay() -> whether a generation is on
--- Allowed(ply, what) -> whether the host lets ply do what; told why not
--- Tell(ply, text) -> text to ply's chat, or the console's
+-- PlayerAllowed(ply, what) -> whether the host lets ply do what; told why not
+-- TellPlayer(ply, text) -> text to ply's chat, or the console's
 -- OPENING, GENERATING, DONE: the stages the host's Progress is told; LINKED
 local Clearance = navgenplus.clearance
 local Convars = navgenplus.convars
@@ -40,64 +40,65 @@ local Mesh = navgenplus.mesh
 Mesh.OPENING, Mesh.GENERATING, Mesh.DONE = Generation.OPENING, Generation.GENERATING, Generation.DONE
 Mesh.LINKED = Links.LINKED
 
-function Mesh.Usable () return Walker.Usable () end
-function Mesh.Masks () return Walker.Masks () end
-function Mesh.LinkCrossable (a, b, hullMins, hullMaxs) return Links.Crossable (a, b, hullMins, hullMaxs) end
-function Mesh.Bridge () return Links.Bridge () end
-function Mesh.RepairStairs (done) return Ramps.Repair (done) end
-function Mesh.Smooth (done, again) return Smoothing.Smooth (done, again) end
-function Mesh.Smoothed () return Smoothing.Smoothed () end
-function Mesh.BuildLadders () return Ladders.Build () end
+function Mesh.MeshUsable () return Walker.MeshUsable () end
+function Mesh.TraceMasks () return Walker.TraceMasks () end
+function Mesh.LinkCrossable (a, b, hullMins, hullMaxs) return Links.LinkCrossable (a, b, hullMins, hullMaxs) end
+function Mesh.BridgeGaps () return Links.BridgeGaps () end
+function Mesh.RepairStairs (done) return Ramps.RepairStairs (done) end
+function Mesh.SmoothMesh (done, again) return Smoothing.SmoothMesh (done, again) end
+function Mesh.MeshSmoothed () return Smoothing.MeshSmoothed () end
+function Mesh.BuildLadders () return Ladders.BuildLadders () end
 function Mesh.UnderWay () return Generation.UnderWay () end
 
 function Mesh.HullClearance (entity, mask, climb)
 	return Clearance.New (entity, mask, util.TraceHull, Vector, climb)
 end
 
-function Mesh.Tell (ply, text)
+function Mesh.TellPlayer (ply, text)
 	if IsValid (ply) then ply:ChatPrint (text) else print (text) end
 end
 
-function Mesh.Allowed (ply, what)
-	if Host.Current ().Allowed (ply) then return true end
-	Mesh.Tell (ply, "Navigation mesh: you may not " .. what)
+function Mesh.PlayerAllowed (ply, what)
+	if Host.CurrentHost ().PlayerAllowed (ply) then return true end
+	Mesh.TellPlayer (ply, "Navigation mesh: you may not " .. what)
 	return false
 end
 
 -- What follows a generation, and a loaded mesh's smoothing: the stairs, then the bridging.
 local function RepairStairsThenBridge ()
-	Ramps.Repair (Links.Bridge)
+	Ramps.RepairStairs (Links.BridgeGaps)
 end
 
 local function Run (ply, idle)
-	return Generation.Run (ply, idle, function (text) Mesh.Tell (ply, text) end, RepairStairsThenBridge)
+	local function Say (text) Mesh.TellPlayer (ply, text) end
+	return Generation.RunGeneration (ply, idle, Say, RepairStairsThenBridge)
 end
 
-function Mesh.Generate (ply)
-	if not Mesh.Allowed (ply, "generate it") then return false end
+function Mesh.GenerateMesh (ply)
+	if not Mesh.PlayerAllowed (ply, "generate it") then return false end
 	return Run (ply, false)
 end
 
-function Mesh.Idle ()
-	if Mesh.Usable () or Mesh.UnderWay () or navmesh.IsGenerating () then return false end
+function Mesh.GenerateIdle ()
+	if Mesh.MeshUsable () or Mesh.UnderWay () or navmesh.IsGenerating () then return false end
 	if not Run (nil, true) then return false end
 	print ("Navigation mesh: the server is idle and " .. game.GetMap () .. " has none; generating one")
 	return true
 end
 
 function Mesh.RebuildLadders (ply)
-	if not Mesh.Allowed (ply, "build its ladders") then return end
+	if not Mesh.PlayerAllowed (ply, "build its ladders") then return end
 	if Mesh.UnderWay () or navmesh.IsGenerating () then
-		Mesh.Tell (ply, "Navigation mesh: a generation is under way, and builds them")
+		Mesh.TellPlayer (ply, "Navigation mesh: a generation is under way, and builds them")
 		return
 	end
-	Ladders.Rebuild (function (text) Mesh.Tell (ply, text) end)
+	Ladders.RebuildLadders (function (text) Mesh.TellPlayer (ply, text) end)
 end
 
-function Mesh.Repair ()
-	Ladders.Build ()
+function Mesh.RepairMesh ()
+	Ladders.BuildLadders ()
 	if Convars.SMOOTH:GetBool () then
-		Smoothing.Smooth (RepairStairsThenBridge)
+		Smoothing.SmoothMesh (RepairStairsThenBridge)
 	else
 		RepairStairsThenBridge ()
 	end
@@ -107,8 +108,8 @@ end
 -- second at a time, up to mp_nav_load_wait (a map without one never has it).
 hook.Add ("InitPostEntity", "moonexpr/navgenplus/repair", function ()
 	timer.Create (Links.GAP_TIMER, 1, Convars.LOAD_WAIT:GetInt (), function ()
-		if not Mesh.Usable () then return end
+		if not Mesh.MeshUsable () then return end
 		timer.Remove (Links.GAP_TIMER)
-		if Convars.REPAIR:GetBool () then Mesh.Repair () end
+		if Convars.REPAIR:GetBool () then Mesh.RepairMesh () end
 	end)
 end)

@@ -89,7 +89,7 @@ jump, takes the cells nearest the neighbour's closest point); each link maps to 
 components its side's free cells touch, none when its side is covered. A link is named by its
 neighbour and how it is crossed (the engine's `NavTraverseType`: an edge's direction, a ladder
 up or down, a jump), so two links between the same two areas, the floor and a ladder, are two.
-`Judge` gives, per area, `links` (link → components), `At (x, y)` → the component of the cell
+`JudgeFloor` gives, per area, `links` (link → components), `ComponentAt (x, y)` → the component of the cell
 under a position, and `width` (the narrowest centre-space bottleneck between two joined
 links: a cell's width is the shorter of its free runs along its row and its column, counted in
 cells, the area's edge ending a run as a prop does, so a straight gap of any number of cells,
@@ -210,9 +210,9 @@ so no route enters it. Still:
 
 | Module | Kind | What |
 |---|---|---|
-| `navgenplus.cells` | planner | done: `New (lo, cols, rows, step, sample)` → a grid (`sample (x, y, c, r)` → the floor's height or nil); `Get`, `Centre`, `Each`, `Count`, `Flood (starts)`, `Largest`, `Plane (c0, r0, c1, r1)` (a full rectangle only), `Rectangles (spike)` |
-| `navgenplus.silhouette` | planner | done: `Of (convexes, matrix, floor, slab, half)` → a list of convex polygons on the ground, one a convex that reaches the slab (empty for none): clipped to `slab` (`{ low, high }` above `floor`), hulled per convex, inflated by `half` as the square's Minkowski sum |
-| `navgenplus.obstruction` | planner | done: `Cover (grid, polygons)` → the raster; `Judge (area, free, links)` → `{ components, links (link → components), width, At (x, y) → component or nil, Nearest (x, y) → component or nil }`: `free` the area's raster (from the silhouette's polygons; the bench's traced raster is judged the same way, §5.1), its components, the link sides; `Parts (judgements)` → `told.parts`, plain data |
+| `navgenplus.cells` | planner | done: `New (lo, cols, rows, step, sample)` → a grid (`sample (x, y, c, r)` → the floor's height or nil); `Get`, `CellCentre`, `Each`, `Count`, `FloodFrom (starts)`, `LargestRectangle`, `FitPlane (c0, r0, c1, r1)` (a full rectangle only), `CoverRectangles (spike)` |
+| `navgenplus.convex_silhouette` | planner | done: `Of (convexes, matrix, floor, slab, half)` → a list of convex polygons on the ground, one a convex that reaches the slab (empty for none): clipped to `slab` (`{ low, high }` above `floor`), hulled per convex, inflated by `half` as the square's Minkowski sum |
+| `navgenplus.obstruction` | planner | done: `CoverCells (grid, polygons)` → the raster; `JudgeFloor (area, free, links)` → `{ components, links (link → components), width, ComponentAt (x, y) → component or nil, NearestComponent (x, y) → component or nil }`: `free` the area's raster (from the silhouette's polygons; the bench's traced raster is judged the same way, §5.1), its components, the link sides; `ToldParts (judgements)` → `told.parts`, plain data |
 | `navgenplus.mesh.obstacles` | GMod | the props over each area, kept by entity, polled on a timer (`mp_nav_obstacle_poll`), judged when one settles (`PhysObj:IsAsleep` or motion off) and again when it wakes or goes (`EntityRemoved`); tells the host's `AreaObstructed` and runs `NavGenPlusObstructed (id, judgement)` on each change |
 | `navgenplus.convars` | GMod | `OBSTACLES` (on/off), `OBSTACLE_MASS` (lighter props pass: walkers push them), `OBSTACLE_POLL`, `OBSTACLE_STEP` (the raster's spacing, 8) |
 
@@ -266,9 +266,9 @@ pin bump that takes it. PR #35 (foundation's pin, to a commit that exists) merge
 #34: step 3 needs a foundation pin that can be checked out.
 
 1. `navgenplus.obstruction` (jaycemod): pure Lua on `cells`, a raster in, components, link →
-   components, `width`, `At`, `Nearest`, `Parts` out; fed hand-made rasters, no GMod, no
+   components, `width`, `ComponentAt`, `NearestComponent`, `ToldParts` out; fed hand-made rasters, no GMod, no
    silhouette. Everything else reads it, so it goes first and alone.
-2. `navgenplus.silhouette` (jaycemod): clip, hull per convex, the square's Minkowski sum; one
+2. `navgenplus.convex_silhouette` (jaycemod): clip, hull per convex, the square's Minkowski sum; one
    fixture built from the real `wood_crate001a` convex the trace probe read (36 points), so a
    test stands on the engine's data and not only on boxes.
 3. navsearch's (area, component) states (foundation: Lua twin, native twin, the same tests in
@@ -304,7 +304,7 @@ pin bump that takes it. PR #35 (foundation's pin, to a commit that exists) merge
    flag, so a host written before this step still installs. "Wholly covered" means no free
    floor at all, not every link covered: an area whose one link a prop covers is still floor a
    route may end on, and is not blocked. A key two ways share (a jump each way) is judged by
-   both sides (`obstruction.Judge` takes a list). The width becomes `avoid_pass` by
+   both sides (`obstruction.JudgeFloor` takes a list). The width becomes `avoid_pass` by
    `PassFactor` in `sv_nav_obstacles.lua`, 1.05 to 8 as the centre-space width falls from the
    walker's own to none: a first answer to §5's open item 5, not a measured one.
    `func_nav_prerequisite` (a covered waypoint's nearest free cell, a covered volume counted
@@ -376,7 +376,7 @@ to 4; 6 needs 5.
 ### Tests, written first (`check_lua.sh navgenplus`; `foundation` for navsearch; `nextsoldier` for the told; `ws` for the host)
 
 - `navgenplus_cells_test.lua`: done (18 cases), `holes`' plans unchanged through it.
-- `navgenplus_silhouette_test.lua`: a 40 box on the floor → its footprint grown
+- `navgenplus_convex_silhouette_test.lua`: a 40 box on the floor → its footprint grown
   by `half`; the same box yawed 45° → the yawed square's Minkowski sum, not its bounding box; a
   96-tall locker → its footprint (no vertex in the slab); a plank lying flat under
   `STEP_HEIGHT` → none; a shelf wholly above the walker → none; a box sunk half into the floor
@@ -392,7 +392,7 @@ to 4; 6 needs 5.
   components; a polygon wholly outside the area → one component; a position in a covered cell
   → `At` nil, `Nearest` the component nearest it; a wholly covered area → `Nearest` nil; a link
   whose side touches two components → both; two links between the same two areas (an edge and
-  a ladder) → each its own components; `Parts` → plain data (no function in it).
+  a ladder) → each its own components; `ToldParts` → plain data (no function in it).
 - `wetsands_navsearch_test.lua`, both passes: a route across a severed corridor refused; one
   starting in its west half to the west found, to the east refused; a goal behind the plugged
   doorway refused, one on its open side found; across a parted area, the passage its entry is
@@ -551,7 +551,7 @@ survives an area destroyed under it.
    traced down, then its body above a step, the host's mask, no filter). That trace meets a
    settled prop (§3, asked 2026-12-06), so one trace a cell could give `obstruction` its raster
    outright. It was weighed against the silhouette and kept as the silhouette's check:
-   `navgenplus.silhouette` makes the judgement (pure Lua, tested on geometry), and the bench
+   `navgenplus.convex_silhouette` makes the judgement (pure Lua, tested on geometry), and the bench
    samples **the whole judged area**, every cell, by the walker's traces (a floor off the
    area's plane by more than a step counted covered). Its filter admits the world and the
    area's judged props and nothing else: players, bots and NPCs, closed doors (`func_door*`,

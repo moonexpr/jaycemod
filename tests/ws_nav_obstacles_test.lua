@@ -28,7 +28,7 @@ local function Corridor (boxes)
 		[WEST] = { from = { x = 0, y = 0 }, to = { x = 0, y = 80 } },
 		[EAST] = { from = { x = 400, y = 0 }, to = { x = 400, y = 80 } }
 	}
-	return Obstruction.Judge (7, Obstruction.Cover (grid, polygons), sides)
+	return Obstruction.JudgeFloor (7, Obstruction.CoverCells (grid, polygons), sides)
 end
 
 -- The annotator as the host meets it: what it was told, last first.

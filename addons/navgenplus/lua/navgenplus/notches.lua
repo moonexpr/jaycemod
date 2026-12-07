@@ -6,7 +6,7 @@
 -- while a walker stands all over the strip (the caller's traces say); it stops at another
 -- area's edge, and is then linked to it.
 --
--- Plan(areas, clear) -> { { id, lo, hi, z, links (ids it now touches, not linked before) } },
+-- PlanNotches(areas, clear) -> { { id, lo, hi, z, links (ids it now touches, not linked before) } },
 --   one for each area grown, sides in the order north, east, south, west, areas in order: an
 --   area sees what those before it grew into. An area is { id, lo, hi, z = { nw, ne, se, sw },
 --   links? (ids) }; clear(lo, hi, z) -> whether a walker stands all over the box at height z.
@@ -68,7 +68,7 @@ local function Touches (a, b)
 	return false
 end
 
-function Plan (areas, clear)
+function PlanNotches (areas, clear)
 	-- worked on copies, so an area sees what those before it grew into
 	local work = {}
 	for i, area in ipairs (areas) do

@@ -6,7 +6,7 @@
 -- between two links of one component is the area's width. A route enters and leaves an area by
 -- links of one component: the searches read that from the parts, plain data.
 --
--- Cover(grid, polygons) -> the grid (navgenplus.cells) less the cells whose centre lies inside a
+-- CoverCells(grid, polygons) -> the grid (navgenplus.cells) less the cells whose centre lies inside a
 --   polygon (convex, { x, y } points, either winding; a vertex repeated is passed by, and one of
 --   fewer than three distinct points covers nothing); a centre on a polygon's edge stays free:
 --   there the walker only touches the prop
@@ -15,22 +15,22 @@
 --   an edge and a ladder, are two; refused for anything else. wetsands.navsearch's own, the key its
 --   searches read told.parts by: a link out of an area by Link(to, how), the way in from another by
 --   the way back
--- Judge(area, free, links) -> a judgement: area (its id), components (their count, numbered
+-- JudgeFloor(area, free, links) -> a judgement: area (its id), components (their count, numbered
 --   column by column from 1), links (Link -> its components, ascending; { } where its side is
 --   covered), width (the narrowest a route between two joined links must pass: a cell's width the
 --   shorter of its free runs along its row and its column, in cells times the step, the area's
 --   edge ending a run as a prop does, and no more than twice its distance to the nearest covered
 --   cell: a straight gap exact, a neck between two corners within two steps; math.huge with no
 --   two links joined), and
---   judgement:At(x, y) -> the component of the cell under a position, or nil where it is covered;
---   judgement:Nearest(x, y) -> that of the free cell nearest it (by cells; of a tie, the first
+--   judgement:ComponentAt(x, y) -> the component of the cell under a position, or nil where it is covered;
+--   judgement:NearestComponent(x, y) -> that of the free cell nearest it (by cells; of a tie, the first
 --   column by column), or nil with none. A position off the grid is taken to its nearest cell.
 --   free: the area's raster, a cell held where the centre may stand; links: Link -> { from, to },
 --   the link's side, a segment of { x, y } (a point for a drop, a jump or a ladder's foot: from
 --   is to), or a list of them where two ways share one key (a jump each way: Link reverses a
 --   jump to itself, so its landing and its take-off), taken to the cells they cross. A key not a Link, or a link without from or to, is
 --   refused, naming it.
--- Parts(judgements) -> told.parts: area id -> { links = { Link -> { component, ... } } }, copied,
+-- ToldParts(judgements) -> told.parts: area id -> { links = { Link -> { component, ... } } }, copied,
 --   no function or metatable in it; two judgements of one area are refused
 local error, ipairs, pairs, setmetatable, tostring, type = error, ipairs, pairs, setmetatable, tostring, type
 local huge, max, min, sqrt = math.huge, math.max, math.min, math.sqrt
@@ -81,7 +81,7 @@ local function Inside (polygon, x, y)
 	return sign ~= 0
 end
 
-function Cover (grid, polygons)
+function CoverCells (grid, polygons)
 	return Cells.New (grid.lo, grid.cols, grid.rows, grid.step, function (x, y, c, r)
 		local h = grid:Get (c, r)
 		if h == nil then return nil end
@@ -132,7 +132,7 @@ local function Components (free)
 		local key = (c - 1) * free.rows + r
 		if not label [key] then
 			count = count + 1
-			for fc, fr in free:Flood ({ { c, r } }):Each () do label [(fc - 1) * free.rows + fr] = count end
+			for fc, fr in free:FloodFrom ({ { c, r } }):Each () do label [(fc - 1) * free.rows + fr] = count end
 		end
 	end
 	return label, count
@@ -249,7 +249,7 @@ local function Width (free, across, sides)
 	return width
 end
 
-function Judge (area, free, links)
+function JudgeFloor (area, free, links)
 	local label, count = Components (free)
 	local judged, sides = {}, {}
 	for name, side in pairs (links) do
@@ -284,12 +284,12 @@ function Judge (area, free, links)
 	)
 end
 
-function Judgement:At (x, y)
+function Judgement:ComponentAt (x, y)
 	local c, r = CellAt (self.grid, x, y)
 	return self.label [(c - 1) * self.grid.rows + r]
 end
 
-function Judgement:Nearest (x, y)
+function Judgement:NearestComponent (x, y)
 	local grid = self.grid
 	local pc, pr = CellAt (grid, x, y)
 	local best, least
@@ -300,7 +300,7 @@ function Judgement:Nearest (x, y)
 	return best and self.label [best]
 end
 
-function Parts (judgements)
+function ToldParts (judgements)
 	local parts = {}
 	for _, judgement in ipairs (judgements) do
 		local area = judgement.area

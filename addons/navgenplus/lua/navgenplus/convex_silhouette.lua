@@ -21,7 +21,7 @@
 local error, ipairs, tostring = error, ipairs, tostring
 local huge, max, min = math.huge, math.max, math.min
 local sort = table.sort
-module ("navgenplus.silhouette")
+module ("navgenplus.convex_silhouette")
 
 -- How far from a straight line a hull's turn must be to count as one: points this near in line
 -- with their neighbours, or as near each other, are one.
@@ -92,13 +92,14 @@ end
 
 function ConvexSilhouettes (convexes, matrix, floor, slab, half)
 	if not (slab.low < slab.high) then
-		error ("navgenplus.silhouette: a slab from " .. tostring (slab.low) .. " to " .. tostring (slab.high), 2)
+		local span = tostring (slab.low) .. " to " .. tostring (slab.high)
+		error ("navgenplus.convex_silhouette: a slab from " .. span, 2)
 	end
-	if not (half >= 0) then error ("navgenplus.silhouette: a half-width of " .. tostring (half), 2) end
+	if not (half >= 0) then error ("navgenplus.convex_silhouette: a half-width of " .. tostring (half), 2) end
 	local polygons = {}
 	for n, soup in ipairs (convexes) do
 		if #soup % 3 ~= 0 then
-			error ("navgenplus.silhouette: convex " .. n .. " has " .. #soup .. " points, not whole triangles", 2)
+			error ("navgenplus.convex_silhouette: convex " .. n .. " has " .. #soup .. " points, not whole triangles", 2)
 		end
 		local grown = {}
 		for _, p in ipairs (ClipToSlab (soup, matrix, floor + slab.low, floor + slab.high)) do

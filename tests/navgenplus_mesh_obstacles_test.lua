@@ -147,13 +147,13 @@ local function load (t)
 	s.convars = { obstacles = "1", obstacle_mass = "20", obstacle_poll = "1", obstacle_step = "8" }
 	s.host =
 	{
-		Allowed = function () return true end,
-		Begin = function () return true end,
-		Finish = function () end,
-		Progress = function () end,
+		PlayerAllowed = function () return true end,
+		BeginRun = function () return true end,
+		FinishRun = function () end,
+		RunProgress = function () end,
 		MapFile = function () return { ENTITIES = {}, BRUSHES = {} } end,
-		Masks = function () return { solid = 1, brushes = 2 } end,
-		Body = function () return { hullMin = V (-16, -16, 0), hullMax = V (16, 16, 72), jump = 56 } end,
+		TraceMasks = function () return { solid = 1, brushes = 2 } end,
+		WalkerHull = function () return { hullMin = V (-16, -16, 0), hullMax = V (16, 16, 72), jump = 56 } end,
 		IsFloor = function () return false end,
 		AreaObstructed = function (id, judgement) s.told [#s.told + 1] = { id = id, judgement = judgement } end
 	}
@@ -233,7 +233,7 @@ local function load (t)
 			}
 		}, { __index = _G })
 	T.LoadServerInit (T.NAVGENPLUS_INIT, env)
-	navgenplus.host.Install (s.host)
+	navgenplus.host.InstallHost (s.host)
 	s.Obstacles = navgenplus.mesh.obstacles
 	function s.Poll () s.timers [s.Obstacles.POLL_TIMER] () end
 	function s.Remove (e)

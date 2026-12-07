@@ -1,11 +1,11 @@
--- A prop's silhouette on the ground (navgenplus.silhouette): each collision convex put in the
+-- A prop's silhouette on the ground (navgenplus.convex_silhouette): each collision convex put in the
 -- world, clipped to the slab the walker's body fills over the floor, hulled on its own, and grown
 -- by the walker's half-width as the Minkowski sum with an axis-aligned square, so a free cell of
 -- the raster is a place the walker's centre stands. docs/navgenplus-obstacles-plan.md §3.
 local T = dofile ("tests/harness.lua")
 local Cells = navgenplus.cells
 local Obstruction = navgenplus.obstruction
-local ConvexSilhouettes = navgenplus.silhouette.ConvexSilhouettes
+local ConvexSilhouettes = navgenplus.convex_silhouette.ConvexSilhouettes
 
 local SLAB, HALF = { low = 18, high = 72 }, 16
 local IDENTITY = { { 1, 0, 0, 0 }, { 0, 1, 0, 0 }, { 0, 0, 1, 0 }, { 0, 0, 0, 1 } }
@@ -151,7 +151,7 @@ T.test ("a U of three convexes is three polygons, its gap open once rasterised",
 	local polygons = ConvexSilhouettes (u, IDENTITY, 0, SLAB, HALF)
 	T.eq (#polygons, 3)
 	local floor = Cells.New ({ x = -100, y = -100 }, 50, 50, 4, function () return 0 end)
-	local free = Obstruction.Cover (floor, polygons)
+	local free = Obstruction.CoverCells (floor, polygons)
 	T.eq (free:Get (26, 26) ~= nil, true, "the cell at the U's middle, (2, 2), is free")
 	T.eq (free:Get (26, 9),         nil,  "the base, at y -64 to -32 grown, is covered")
 end)

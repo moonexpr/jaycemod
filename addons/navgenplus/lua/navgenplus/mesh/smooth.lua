@@ -5,10 +5,10 @@
 -- Traced once for each mesh saved: the nav file's time after the save is kept in
 -- data/navgenplus/<map>.txt, and a mesh saved since (a new generation, an editor's) is smoothed
 -- again.
---   Smooth(done[, again]) -> smooths the mesh unless it was for this nav file (again: even so),
+--   SmoothMesh(done[, again]) -> smooths the mesh unless it was for this nav file (again: even so),
 --     then done(); saved when anything changed. An area removed leaves the mesh after the
 --     frame's timers, so the save and done wait Walker.REMOVED_WAIT for the slivers merged
---   Smoothed() -> whether this nav file was
+--   MeshSmoothed() -> whether this nav file was
 local Corners, Holes, Merge, Notches = navgenplus.corners, navgenplus.holes, navgenplus.merge, navgenplus.notches
 local NavGaps = navgenplus.gaps
 local Walker = navgenplus.mesh.walker
@@ -18,7 +18,7 @@ local format = string.format
 local Smoothing = {}
 navgenplus.mesh.smooth = Smoothing
 
-local Point = Walker.Point
+local Point = Walker.ToPoint
 local MARKER_DIR = "navgenplus"
 local CORNER_NAMES = { nw = 0, ne = 1, se = 2, sw = 3 }
 -- how far above and below a point its floor is looked for: a step
@@ -32,7 +32,7 @@ local STANDABLE = 0.7
 local function NavFile () return "maps/" .. game.GetMap () .. ".nav" end
 local function Marker () return MARKER_DIR .. "/" .. game.GetMap () .. ".txt" end
 
-function Smoothing.Smoothed ()
+function Smoothing.MeshSmoothed ()
 	return file.Read (Marker (), "DATA") == tostring (file.Time (NavFile (), "GAME"))
 end
 
@@ -89,7 +89,7 @@ end
 local function Standable (x, y, z, mask)
 	local floor = Floor (x, y, z, mask)
 	if not floor then return nil end
-	local body, at = Walker.Body (), Vector (x, y, floor)
+	local body, at = Walker.SweptBody (), Vector (x, y, floor)
 	local tr = util.TraceHull (
 		{
 			start = at, endpos = at, mask = mask,
@@ -113,7 +113,7 @@ local function Link (a, b)
 end
 
 local function PutBackCorners (mask)
-	local plans = Corners.Plan (Models (), function (x, y, z) return Floor (x, y, z, mask) end)
+	local plans = Corners.PlanCorners (Models (), function (x, y, z) return Floor (x, y, z, mask) end)
 	for _, plan in ipairs (plans) do
 		local area = navmesh.GetNavAreaByID (plan.id)
 		for name, index in pairs (CORNER_NAMES) do
@@ -129,7 +129,7 @@ local function GrowNotches (mask)
 	for _, model in ipairs (Models ()) do
 		if not model.ladders then models [#models + 1] = model end
 	end
-	local plans = Notches.Plan (models, function (lo, hi, z) return Clear (lo, hi, z, mask) end)
+	local plans = Notches.PlanNotches (models, function (lo, hi, z) return Clear (lo, hi, z, mask) end)
 	for _, plan in ipairs (plans) do
 		local area = navmesh.GetNavAreaByID (plan.id)
 		Reshape (area, plan.lo, plan.hi, plan.z)
@@ -140,7 +140,7 @@ end
 
 local function FillHoles (mask)
 	local function Stands (x, y, z) return Standable (x, y, z, mask) end
-	local fills, created = Holes.Plan (Models (), Stands, Walker.Body ().jump), {}
+	local fills, created = Holes.PlanFills (Models (), Stands, Walker.SweptBody ().jump), {}
 	for i, plan in ipairs (fills) do
 		local lo, hi = Vector (plan.lo.x, plan.lo.y, plan.z.nw), Vector (plan.hi.x, plan.hi.y, plan.z.se)
 		local area = navmesh.CreateNavArea (lo, hi)
@@ -156,7 +156,7 @@ end
 
 -- The slivers merged; how many rectangles they became, and how many were taken into them.
 local function MergeSlivers ()
-	local plans, absorbed = Merge.Plan (Models ()), 0
+	local plans, absorbed = Merge.PlanMerges (Models ()), 0
 	for _, plan in ipairs (plans) do
 		local keep, gone = navmesh.GetNavAreaByID (plan.keep), {}
 		for _, id in ipairs (plan.absorb) do gone [id] = true end
@@ -176,9 +176,9 @@ local function MergeSlivers ()
 	return #plans, absorbed
 end
 
-function Smoothing.Smooth (done, again)
-	if Smoothing.Smoothed () and not again then return done () end
-	local mask = Walker.Masks ().brushes
+function Smoothing.SmoothMesh (done, again)
+	if Smoothing.MeshSmoothed () and not again then return done () end
+	local mask = Walker.TraceMasks ().brushes
 	local corners = PutBackCorners (mask)
 	local grown = GrowNotches (mask)
 	local filled = FillHoles (mask)

@@ -15,7 +15,7 @@
 -- FloorHeight(area, x, y) -> the height of the area's plane under (x, y), held to its extent
 -- JudgeArea(area, props, body, step) -> navgenplus.obstruction's judgement of the area: its floor
 --   sampled every step from lo (as many cells each way as the extent holds, rounded, a cell at
---   least: every centre within it), each prop's silhouette (navgenplus.silhouette) taken over
+--   least: every centre within it), each prop's silhouette (navgenplus.convex_silhouette) taken over
 --   the area's floor under the prop's own point (a prop at a ramp's top stands on the ramp
 --   there, not at its middle) and covered. props: { convexes, matrix, at = { x, y } }s; body: { half, low, high }, the
 --   walker's half-width and the slab its body fills over the floor
@@ -36,7 +36,7 @@ local floor, max, min = math.floor, math.max, math.min
 local sort = table.sort
 local Cells = navgenplus.cells
 local Obstruction = navgenplus.obstruction
-local Silhouette = navgenplus.silhouette
+local ConvexSilhouette = navgenplus.convex_silhouette
 module ("navgenplus.obstacles")
 
 local GO_NORTH, GO_EAST, GO_SOUTH, GO_WEST = 0, 1, 2, 3
@@ -118,12 +118,12 @@ function JudgeArea (area, props, body, step)
 	local polygons = {}
 	for _, prop in ipairs (props) do
 		local ground = FloorHeight (area, prop.at.x, prop.at.y)
-		local silhouettes = Silhouette.ConvexSilhouettes (prop.convexes, prop.matrix, ground, slab, body.half)
+		local silhouettes = ConvexSilhouette.ConvexSilhouettes (prop.convexes, prop.matrix, ground, slab, body.half)
 		for _, polygon in ipairs (silhouettes) do
 			polygons [#polygons + 1] = polygon
 		end
 	end
-	return Obstruction.Judge (area.id, Obstruction.Cover (grid, polygons), LinkSides (area))
+	return Obstruction.JudgeFloor (area.id, Obstruction.CoverCells (grid, polygons), LinkSides (area))
 end
 
 local function SameList (a, b)

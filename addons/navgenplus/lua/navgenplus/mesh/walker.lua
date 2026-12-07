@@ -1,12 +1,12 @@
 -- The standard walker, as the traces over GMod's navmesh measure it: the host's Body (a TF2
 -- player's hull and crouch jump) as the boxes swept across a seam, along a jump's arc and down
 -- for a floor, kept for the host it was read from. What every part of the pipeline shares:
---   Usable() -> whether a mesh with areas is loaded
---   Masks() -> the host's { solid, brushes }: the masks walkers move under on this map
---   Body() -> { crossMins, crossMaxs, bodyMaxs, jump }: the walker's hull above step height
+--   MeshUsable() -> whether a mesh with areas is loaded
+--   TraceMasks() -> the host's { solid, brushes }: the masks walkers move under on this map
+--   SweptBody() -> { crossMins, crossMaxs, bodyMaxs, jump }: the walker's hull above step height
 --     (crossMins..crossMaxs), whole (crossMins..bodyMaxs), and the height its crouch jump clears
---   Point(v) -> a Vector as a plain { x, y, z }, which the planners read; ToVector(p) back
---   Crosses(from, to, mask) -> whether the hull sweeps across from one point to the other, a
+--   ToPoint(v) -> a Vector as a plain { x, y, z }, which the planners read; ToVector(p) back
+--   CrossesSeam(from, to, mask) -> whether the hull sweeps across from one point to the other, a
 --     step up, past doors and spawn room visualizers, and finds floor (a clip brush counts)
 --     under the middle
 --   BodyFits(lo, hi, side, otherLo, otherHi, z, mask[, hullMins, hullMaxs]) -> whether the
@@ -40,19 +40,19 @@ local SPRINT_STEPS = 8
 
 local bodies = setmetatable ({}, { __mode = "k" })
 
-function Walker.Usable ()
+function Walker.MeshUsable ()
 	return navmesh.IsLoaded () and navmesh.GetNavAreaCount () > 0
 end
 
-function Walker.Masks ()
-	return Host.Current ().Masks ()
+function Walker.TraceMasks ()
+	return Host.CurrentHost ().TraceMasks ()
 end
 
-function Walker.Body ()
-	local host = Host.Current ()
+function Walker.SweptBody ()
+	local host = Host.CurrentHost ()
 	local body = bodies [host]
 	if not body then
-		local hull = host.Body ()
+		local hull = host.WalkerHull ()
 		body =
 		{
 			crossMins = Vector (hull.hullMin.x, hull.hullMin.y, 0),
@@ -65,7 +65,7 @@ function Walker.Body ()
 	return body
 end
 
-function Walker.Point (v) return { x = v.x, y = v.y, z = v.z } end
+function Walker.ToPoint (v) return { x = v.x, y = v.y, z = v.z } end
 function Walker.ToVector (p) return Vector (p.x, p.y, p.z) end
 local ToVector = Walker.ToVector
 
@@ -76,8 +76,8 @@ local PASSED = { func_door = true, func_door_rotating = true, prop_door_rotating
 
 local function Stops (ent) return not PASSED [ent:GetClass ()] end
 
-function Walker.Crosses (from, to, mask)
-	local body = Walker.Body ()
+function Walker.CrossesSeam (from, to, mask)
+	local body = Walker.SweptBody ()
 	local across = util.TraceHull ({ start = from + STEP, endpos = to + STEP, mins = body.crossMins, maxs = body.crossMaxs, mask = mask, filter = Stops })
 	if across.Hit or across.StartSolid then return false end
 	local middle = (from + to) / 2
@@ -88,13 +88,13 @@ end
 -- Whether the standard body fits, or a supplied agent hull fits, somewhere
 -- along the opening (navgenplus.gaps' FitLines, middle first).
 function Walker.BodyFits (lo, hi, side, otherLo, otherHi, z, mask, hullMins, hullMaxs)
-	local body = Walker.Body ()
+	local body = Walker.SweptBody ()
 	local lines = NavGaps.FitLines (lo, hi, side, otherLo, otherHi, z)
 	return Clearance.FitsLines (lines, hullMins or body.crossMins, hullMaxs or body.bodyMaxs, mask, util.TraceHull, Vector)
 end
 
 function Walker.ArcClear (c, gravity, mask)
-	local body = Walker.Body ()
+	local body = Walker.SweptBody ()
 	local last, arc = ToVector (c.from), Trajectory.New (c.from, c.to, c.flight, gravity)
 	for i = 1, SPRINT_STEPS do
 		local p = ToVector (arc:At (i / SPRINT_STEPS))

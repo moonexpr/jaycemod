@@ -53,7 +53,7 @@ end
 -- The pairs a seam apart: { a, b (ids), from, to ({ x, y, z }: where to
 -- cross from a to b) }. zAt(id, x, y): the height of area id there;
 -- linked(fromId, toId): whether the mesh already links them that way.
-function Candidates (areas, zAt, linked)
+function SeamCandidates (areas, zAt, linked)
 	local grid = Grid.New (CELL)
 	for _, area in ipairs (areas) do
 		grid:PutBox ({ x = area.lo.x - GAP_MAX, y = area.lo.y - GAP_MAX }, { x = area.hi.x + GAP_MAX, y = area.hi.y + GAP_MAX }, area)

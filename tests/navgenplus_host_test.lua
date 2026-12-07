@@ -10,38 +10,38 @@ end
 
 T.test ("a host with every method is installed and is the current one", function ()
 	local host = Whole ()
-	T.eq (Host.Install (host), host)
-	T.eq (Host.Current (),     host)
+	T.eq (Host.InstallHost (host), host)
+	T.eq (Host.CurrentHost (),     host)
 end)
 
 T.test ("a host lacking a method is refused, naming it, and the one before stays", function ()
-	local before = Host.Install (Whole ())
+	local before = Host.InstallHost (Whole ())
 	local host = Whole ()
 	host.IsFloor = nil
-	local ok, err = pcall (Host.Install, host)
+	local ok, err = pcall (Host.InstallHost, host)
 	T.eq (ok, false)
 	T.eq (tostring (err):find ("IsFloor", 1, true) ~= nil, true, tostring (err))
-	T.eq (Host.Current (), before)
+	T.eq (Host.CurrentHost (), before)
 end)
 
 T.test ("the obstacles' methods are optional, but a host's own must be functions", function ()
 	local host = Whole ()
-	T.eq (Host.Install (host), host, "without IsObstacle and AreaObstructed")
+	T.eq (Host.InstallHost (host), host, "without IsObstacle and AreaObstructed")
 	host.IsObstacle, host.AreaObstructed = function () end, function () end
-	T.eq (Host.Install (host), host)
+	T.eq (Host.InstallHost (host), host)
 	local odd = Whole ()
 	odd.AreaObstructed = true
-	local ok, err = pcall (Host.Install, odd)
+	local ok, err = pcall (Host.InstallHost, odd)
 	T.eq (ok, false)
 	T.eq (tostring (err):find ("AreaObstructed", 1, true) ~= nil, true, tostring (err))
-	T.eq (Host.Current (), host)
+	T.eq (Host.CurrentHost (), host)
 end)
 
 T.test ("asking for the host before one is installed names what to call", function ()
 	Host.current = nil
-	local ok, err = pcall (Host.Current)
+	local ok, err = pcall (Host.CurrentHost)
 	T.eq (ok, false)
-	T.eq (tostring (err):find ("navgenplus.host.Install", 1, true) ~= nil, true, tostring (err))
+	T.eq (tostring (err):find ("navgenplus.host.InstallHost", 1, true) ~= nil, true, tostring (err))
 end)
 
 T.finish ()

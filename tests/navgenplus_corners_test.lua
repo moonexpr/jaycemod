@@ -13,7 +13,7 @@ end
 local function Flat () return 0 end
 
 T.test ("a corner raised off a flat floor, the floor flat under it, goes back onto the floor", function ()
-	local plan = Corners.Plan ({ Area (7, { nw = 0, ne = 16, se = 0, sw = 0 }) }, Flat)
+	local plan = Corners.PlanCorners ({ Area (7, { nw = 0, ne = 16, se = 0, sw = 0 }) }, Flat)
 	T.eq (#plan,         1)
 	T.eq (plan [1].id,   7)
 	T.eq (plan [1].z.ne, 0)
@@ -21,32 +21,32 @@ T.test ("a corner raised off a flat floor, the floor flat under it, goes back on
 end)
 
 T.test ("a flat area, or a planar slope, is left alone", function ()
-	T.eq (#Corners.Plan ({ Area (1, { nw = 0, ne = 0, se = 0, sw = 0 }) }, Flat), 0)
+	T.eq (#Corners.PlanCorners ({ Area (1, { nw = 0, ne = 0, se = 0, sw = 0 }) }, Flat), 0)
 	-- rising 10 toward +x: nw 0, ne 10, se 10, sw 0
 	local function Ramp (x) return x / 10 end
-	T.eq (#Corners.Plan ({ Area (2, { nw = 0, ne = 10, se = 10, sw = 0 }) }, Ramp), 0)
+	T.eq (#Corners.PlanCorners ({ Area (2, { nw = 0, ne = 10, se = 10, sw = 0 }) }, Ramp), 0)
 end)
 
 T.test ("a corner the floor itself rises to stays: the ground is uneven there", function ()
 	local function Bump (x, y) return (x > 90 and y < 10) and 16 or 0 end
-	T.eq (#Corners.Plan ({ Area (3, { nw = 0, ne = 16, se = 0, sw = 0 }) }, Bump), 0)
+	T.eq (#Corners.PlanCorners ({ Area (3, { nw = 0, ne = 16, se = 0, sw = 0 }) }, Bump), 0)
 end)
 
 T.test ("no floor found under the corner, nothing is changed", function ()
-	T.eq (#Corners.Plan ({ Area (4, { nw = 0, ne = 16, se = 0, sw = 0 }) }, function () return nil end), 0)
+	T.eq (#Corners.PlanCorners ({ Area (4, { nw = 0, ne = 16, se = 0, sw = 0 }) }, function () return nil end), 0)
 end)
 
 T.test ("a corner within the tolerance of the plane is no spike", function ()
-	T.eq (#Corners.Plan ({ Area (5, { nw = 0, ne = Corners.SPIKE, se = 0, sw = 0 }) }, Flat), 0)
+	T.eq (#Corners.PlanCorners ({ Area (5, { nw = 0, ne = Corners.SPIKE, se = 0, sw = 0 }) }, Flat), 0)
 end)
 
 T.test ("a stairs area is a flight, not a spike, and is left alone", function ()
-	T.eq (#Corners.Plan ({ Area (6, { nw = 0, ne = 16, se = 0, sw = 0 }, Corners.NAV_MESH_STAIRS) }, Flat), 0)
+	T.eq (#Corners.PlanCorners ({ Area (6, { nw = 0, ne = 16, se = 0, sw = 0 }, Corners.NAV_MESH_STAIRS) }, Flat), 0)
 end)
 
 T.test ("the floor is looked for just inside the corner, from above it", function ()
 	local asked = {}
-	Corners.Plan ({ Area (8, { nw = 0, ne = 16, se = 0, sw = 0 }) }, function (x, y, z)
+	Corners.PlanCorners ({ Area (8, { nw = 0, ne = 16, se = 0, sw = 0 }) }, function (x, y, z)
 		asked [#asked + 1] = { x = x, y = y, z = z }
 		return 0
 	end)

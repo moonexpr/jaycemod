@@ -16,7 +16,7 @@
 -- kind) is 0 so nothing new stands in its way. When it is done GMod has saved maps/<map>.nav,
 -- the limits are put back, the map is reset (its doors and gates put back), and the one who
 -- started it is told. The host's Progress follows each stage.
---   Run(ply, idle, say, done) -> generates for ply (nil: the console; idle: an idle server's own
+--   RunGeneration(ply, idle, say, done) -> generates for ply (nil: the console; idle: an idle server's own
 --     run) when the host's Begin allows, telling say(text) what happens, and when it is done
 --     runs done() (the repairs that follow a generation) before the host's Progress hears DONE;
 --     whether it started
@@ -59,7 +59,7 @@ end
 
 local function IsFloor (door)
 	local mins, maxs = door:OBBMins (), door:OBBMaxs ()
-	return Host.Current ().IsFloor ({ x = maxs.x - mins.x, y = maxs.y - mins.y, z = maxs.z - mins.z })
+	return Host.CurrentHost ().IsFloor ({ x = maxs.x - mins.x, y = maxs.y - mins.y, z = maxs.z - mins.z })
 end
 
 -- The floor under a map seed, as CNavMesh::FindGroundForNode finds it: from a
@@ -145,18 +145,18 @@ local function LayBridges ()
 	end)
 end
 
-function Generation.Run (ply, idle, say, done)
+function Generation.RunGeneration (ply, idle, say, done)
 	if underWay or navmesh.IsGenerating () then
 		say ("Navigation mesh: already being generated")
 		return false
 	end
-	local host = Host.Current ()
-	local began, resume = host.Begin (ply, idle)
+	local host = Host.CurrentHost ()
+	local began, resume = host.BeginRun (ply, idle)
 	if not began then
 		say ("Navigation mesh: " .. resume)
 		return false
 	end
-	local ladders = Ladders.Marks ()
+	local ladders = Ladders.LadderMarks ()
 	local seeds, hidingSpots = AddWalkableSeeds (ladders)
 	underWay = true
 	local limits = HoldSpawnLimits ()
@@ -165,7 +165,7 @@ function Generation.Run (ply, idle, say, done)
 	local ladderDetails = #ladders > 0 and (", including endpoints of " .. #ladders .. " ladders") or ""
 	say ("Navigation mesh: opening " .. game.GetMap () .. "'s doors, then generating from " .. seeds
 		.. " seeds" .. seedDetails .. ladderDetails .. "; this takes a few minutes")
-	host.Progress (Generation.OPENING)
+	host.RunProgress (Generation.OPENING)
 	local giveUp, generating = CurTime () + Convars.DOOR_WAIT:GetFloat (), false
 	timer.Create (Generation.POLL, 1, 0, function ()
 		if not generating then
@@ -173,18 +173,18 @@ function Generation.Run (ply, idle, say, done)
 			generating = true
 			LayBridges ()
 			navmesh.BeginGeneration ()
-			host.Progress (Generation.GENERATING)
+			host.RunProgress (Generation.GENERATING)
 			return
 		end
 		if navmesh.IsGenerating () then return end
 		timer.Remove (Generation.POLL)
 		underWay = false
-		local laddersCreated, laddersSkipped = Ladders.Create (ladders)
+		local laddersCreated, laddersSkipped = Ladders.CreateLadders (ladders)
 		for limit, value in pairs (limits) do limit:SetString (value) end
 		game.CleanUpMap ()
-		host.Finish (resume)
+		host.FinishRun (resume)
 		done ()
-		host.Progress (Generation.DONE, navmesh.GetNavAreaCount ())
+		host.RunProgress (Generation.DONE, navmesh.GetNavAreaCount ())
 		local ladderSummary = #ladders > 0 and (", " .. laddersCreated .. " ladders created, " .. laddersSkipped .. " skipped") or ""
 		say ("Navigation mesh: done, " .. navmesh.GetNavAreaCount () .. " areas" .. ladderSummary
 			.. ", saved as maps/" .. game.GetMap () .. ".nav; the map was reset")

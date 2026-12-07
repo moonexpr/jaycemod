@@ -168,7 +168,7 @@ local function Traced (area, body, step, mask)
 		if tr.Hit or tr.StartSolid then return nil end
 		return z
 	end)
-	return Obstruction.Judge (model.id, grid, Plan.LinkSides (model))
+	return Obstruction.JudgeFloor (model.id, grid, Plan.LinkSides (model))
 end
 
 -- Whether two judgements part an area alike: components and each link's, the width aside.
@@ -254,7 +254,7 @@ local function Run ()
 	end
 	-- 3. the silhouette against the traces, per judged area
 	local body, step = Obstacles.WalkerBody (), Convars.OBSTACLE_STEP:GetFloat ()
-	local mask = navgenplus.host.Current ().Masks ().solid
+	local mask = navgenplus.host.CurrentHost ().Masks ().solid
 	local disagree, disagreeing = {}, {}
 	for _, judgement in ipairs (judgements) do
 		local traced = Traced (navmesh.GetNavAreaByID (judgement.area), body, step, mask)
@@ -269,14 +269,14 @@ local function Run ()
 	end
 	result.disagreeing = disagreeing
 	-- 4. the searches' faces
-	local parts = Obstruction.Parts (judgements)
+	local parts = Obstruction.ToldParts (judgements)
 	-- the snapshot's judgements, not NavGen+'s live ones: a prop settling meanwhile is no part
 	local byId = {}
 	for _, judgement in ipairs (judgements) do byId [judgement.area] = judgement end
 	local function Component (id, pos)
 		local j = byId [id]
 		if not j then return NavSearch.ANY end
-		return j:At (pos.x, pos.y) or j:Nearest (pos.x, pos.y) or NavSearch.ANY
+		return j:ComponentAt (pos.x, pos.y) or j:NearestComponent (pos.x, pos.y) or NavSearch.ANY
 	end
 	local mesh = SearchMesh ()
 	local told = NavSearch.Told (mesh, { parts = parts })

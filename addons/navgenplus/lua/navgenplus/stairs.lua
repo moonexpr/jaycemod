@@ -5,12 +5,12 @@
 -- break, leaving fragments and gaps no route climbs (cp_5gorge's). A clip says
 -- where the flight is, and one ramp area, along its surface, replaces them.
 --
--- Slope(brush) -> a slope, or nil when the brush is no stair: { along, across (the
+-- BrushSlope(brush) -> a slope, or nil when the brush is no stair: { along, across (the
 --   axes "x" and "y"), rising (1 or -1 along `along`), lo, hi (its bounds), normal,
 --   dist }. A brush is { contents, sides = { { plane = { normal, dist }, bevel } } }.
--- Slopes(brushes) -> the stairs among them.
--- Surface(slope, x, y) -> the clip's height there.
--- Plan(slope, areas) -> what to do about a broken flight, or nil when it is whole
+-- BrushSlopes(brushes) -> the stairs among them.
+-- SlopeSurface(slope, x, y) -> the clip's height there.
+-- PlanRamp(slope, areas) -> what to do about a broken flight, or nil when it is whole
 --   or has no floor to join: { remove (ids), connect (ids), lo, hi, z = { nw, ne, se,
 --   sw } }. An area is { id, lo, hi, z = { nw, ne, se, sw }, links (ids it leads to) };
 --   nw is its lowest x and y, ne the highest x, sw the highest y, se both.
@@ -39,7 +39,7 @@ local function HasClip (contents)
 	return floor (contents / PLAYER_CLIP) % 2 == 1
 end
 
-function Slope (brush)
+function BrushSlope (brush)
 	if not HasClip (brush.contents) then return nil end
 	local lo, hi = { x = -huge, y = -huge, z = -huge }, { x = huge, y = huge, z = huge }
 	local slant
@@ -66,16 +66,16 @@ function Slope (brush)
 	}
 end
 
-function Slopes (brushes)
+function BrushSlopes (brushes)
 	local slopes = {}
 	for _, brush in ipairs (brushes) do
-		local slope = Slope (brush)
+		local slope = BrushSlope (brush)
 		if slope then slopes [#slopes + 1] = slope end
 	end
 	return slopes
 end
 
-function Surface (slope, x, y)
+function SlopeSurface (slope, x, y)
 	local n = slope.normal
 	return (slope.dist - n.x * x - n.y * y) / n.z
 end
@@ -93,7 +93,7 @@ end
 local function Offset (slope, area, coordinate, middle)
 	local x, y = coordinate, middle
 	if slope.along == "y" then x, y = middle, coordinate end
-	return abs (Surface (slope, x, y) - HeightOn (area, x, y))
+	return abs (SlopeSurface (slope, x, y) - HeightOn (area, x, y))
 end
 
 local function Center (area)
@@ -116,8 +116,8 @@ end
 
 -- The clip's height at a coordinate along the flight, midway across the two.
 local function SurfaceAlong (slope, coordinate, middle)
-	if slope.along == "y" then return Surface (slope, middle, coordinate) end
-	return Surface (slope, coordinate, middle)
+	if slope.along == "y" then return SlopeSurface (slope, middle, coordinate) end
+	return SlopeSurface (slope, coordinate, middle)
 end
 
 -- The edge of an area facing up (rising 1) or down the flight.
@@ -230,7 +230,7 @@ local function Near (a, b)
 	return abs (a.x - b.x) <= SAME_FOOTPRINT and abs (a.y - b.y) <= SAME_FOOTPRINT
 end
 
-function Plan (slope, areas)
+function PlanRamp (slope, areas)
 	local feet, tops, fragments, offClip = Sorted (slope, areas)
 	if #feet == 0 or #tops == 0 or Whole (feet, tops, fragments, offClip) then return nil end
 	local along, across, rising = slope.along, slope.across, slope.rising
