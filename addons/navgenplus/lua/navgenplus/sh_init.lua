@@ -13,6 +13,10 @@
 --   gaps       the seams between areas and the sprint jumps across gaps: where to cross, what fits
 --   stairs     a map's slanted player clips read as stairs, and the ramp replacing a broken flight
 --   clearance  whether an agent's hull fits an area and crosses a link, traced and kept
+--   cells      grids of floor cells: sampled, flooded, cut into the largest rectangles on their
+--              planes
+--   obstruction  an area's free floor against the props on it: its components, each link's,
+--              the narrowest passage between two, a position's component
 --   corners    a corner raised off its area's plane put back onto the floor
 --   notches    a flat area grown up to the wall, pillar or area it stopped short of
 --   holes      the floor the generator's grid missed between two areas, found by the stretch
@@ -63,6 +67,8 @@ LoadGMod ("navgenplus/convars.lua")
 Load ("navgenplus/gaps.lua")
 Load ("navgenplus/stairs.lua")
 Load ("navgenplus/clearance.lua")
+Load ("navgenplus/cells.lua")
+Load ("navgenplus/obstruction.lua")
 Load ("navgenplus/corners.lua")
 Load ("navgenplus/notches.lua")
 Load ("navgenplus/holes.lua")
