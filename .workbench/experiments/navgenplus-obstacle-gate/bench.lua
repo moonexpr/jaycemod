@@ -154,13 +154,13 @@ end
 -- (traced with them, two thirds of ctf_2fort's pairs read as a disagreement).
 local function PropsOnly (ent) return ent:GetMoveType () == MOVETYPE_VPHYSICS end
 local function Traced (area, body, step, mask)
-	local model = Obstacles.Area (area)
+	local model = Obstacles.AreaShape (area)
 	local lo, hi = model.lo, model.hi
 	local cols = math.max (1, math.floor ((hi.x - lo.x) / step + 0.5))
 	local rows = math.max (1, math.floor ((hi.y - lo.y) / step + 0.5))
 	local mins, maxs = Vector (-body.half, -body.half, body.low), Vector (body.half, body.half, body.high)
 	local grid = Cells.New (lo, cols, rows, step, function (x, y)
-		local z = Plan.Floor (model, x, y)
+		local z = Plan.FloorHeight (model, x, y)
 		local p = Vector (x, y, z)
 		local tr = util.TraceHull (
 			{ start = p, endpos = p, mins = mins, maxs = maxs, mask = mask, ignoreworld = true, filter = PropsOnly }
@@ -168,7 +168,7 @@ local function Traced (area, body, step, mask)
 		if tr.Hit or tr.StartSolid then return nil end
 		return z
 	end)
-	return Obstruction.Judge (model.id, grid, Plan.Sides (model))
+	return Obstruction.Judge (model.id, grid, Plan.LinkSides (model))
 end
 
 -- Whether two judgements part an area alike: components and each link's, the width aside.
@@ -236,8 +236,8 @@ local function Run ()
 	local resume = CurTime () + 3 * Convars.OBSTACLE_POLL:GetFloat ()
 	while CurTime () < resume do coroutine.yield () end
 	local judged, judgements, cut, cuts = {}, {}, {}, {}
-	for _, id in ipairs (Obstacles.Judged ()) do
-		local judgement = Obstacles.Judgement (id)
+	for _, id in ipairs (Obstacles.JudgedAreas ()) do
+		local judgement = Obstacles.JudgementOf (id)
 		judged [id] = true
 		judgements [#judgements + 1] = judgement
 		local closed = judgement.components ~= 1
@@ -253,7 +253,7 @@ local function Run ()
 		if IsValid (crate) and not crate:GetPhysicsObject ():IsAsleep () then result.awake = result.awake + 1 end
 	end
 	-- 3. the silhouette against the traces, per judged area
-	local body, step = Obstacles.Body (), Convars.OBSTACLE_STEP:GetFloat ()
+	local body, step = Obstacles.WalkerBody (), Convars.OBSTACLE_STEP:GetFloat ()
 	local mask = navgenplus.host.Current ().Masks ().solid
 	local disagree, disagreeing = {}, {}
 	for _, judgement in ipairs (judgements) do

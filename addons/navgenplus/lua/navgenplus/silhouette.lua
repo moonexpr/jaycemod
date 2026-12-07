@@ -5,7 +5,7 @@
 -- growth is the Minkowski sum with an axis-aligned square, exactly: the hull of each point moved
 -- to the square's four corners.
 --
--- Of(convexes, matrix, floor, slab, half) -> { polygon, ... }: one polygon a convex that reaches
+-- ConvexSilhouettes(convexes, matrix, floor, slab, half) -> { polygon, ... }: one polygon a convex that reaches
 --   the slab, none for one that does not, in the convexes' order. Each convex is a triangle soup
 --   of { x, y, z } points in the prop's space (GMod's PhysObj:GetMeshConvexes, its points' pos),
 --   put in the world by matrix (rows { r1, r2, r3, t }, VMatrix:ToTable's); clipped to the slab,
@@ -28,7 +28,7 @@ module ("navgenplus.silhouette")
 local EPSILON = 1e-6
 
 -- A point of the prop's space in the world.
-local function World (m, p)
+local function ToWorld (m, p)
 	local a, b, c = m [1], m [2], m [3]
 	return
 	a [1] * p.x + a [2] * p.y + a [3] * p.z + a [4],
@@ -40,12 +40,12 @@ end
 -- between them, and where each edge of its triangles crosses either plane.
 -- A convex that only touches the slab, its top at the low plane or its bottom at the high (within
 -- EPSILON), has no part in it: the walker steps onto the one and passes under the other.
-local function Clipped (soup, m, low, high)
+local function ClipToSlab (soup, m, low, high)
 	local out = {}
 	local world = {}
 	local top, bottom = -huge, huge
 	for i, p in ipairs (soup) do
-		local x, y, z = World (m, p)
+		local x, y, z = ToWorld (m, p)
 		world [i] = { x = x, y = y, z = z }
 		top, bottom = max (top, z), min (bottom, z)
 		if z >= low and z <= high then out [#out + 1] = { x = x, y = y } end
@@ -69,7 +69,7 @@ local function Cross (o, a, b) return (a.x - o.x) * (b.y - o.y) - (a.y - o.y) * 
 
 -- The convex hull, anticlockwise (Andrew's monotone chain): a point in line with its
 -- neighbours, or repeated, is left out; fewer than three points is no hull.
-local function Hull (points)
+local function ConvexHull (points)
 	sort (points, function (a, b)
 		if a.x ~= b.x then return a.x < b.x end
 		return a.y < b.y
@@ -90,7 +90,7 @@ local function Hull (points)
 	return hull
 end
 
-function Of (convexes, matrix, floor, slab, half)
+function ConvexSilhouettes (convexes, matrix, floor, slab, half)
 	if not (slab.low < slab.high) then
 		error ("navgenplus.silhouette: a slab from " .. tostring (slab.low) .. " to " .. tostring (slab.high), 2)
 	end
@@ -101,13 +101,13 @@ function Of (convexes, matrix, floor, slab, half)
 			error ("navgenplus.silhouette: convex " .. n .. " has " .. #soup .. " points, not whole triangles", 2)
 		end
 		local grown = {}
-		for _, p in ipairs (Clipped (soup, matrix, floor + slab.low, floor + slab.high)) do
+		for _, p in ipairs (ClipToSlab (soup, matrix, floor + slab.low, floor + slab.high)) do
 			grown [#grown + 1] = { x = p.x - half, y = p.y - half }
 			grown [#grown + 1] = { x = p.x + half, y = p.y - half }
 			grown [#grown + 1] = { x = p.x + half, y = p.y + half }
 			grown [#grown + 1] = { x = p.x - half, y = p.y + half }
 		end
-		local hull = #grown > 0 and Hull (grown)
+		local hull = #grown > 0 and ConvexHull (grown)
 		if hull then polygons [#polygons + 1] = hull end
 	end
 	return polygons

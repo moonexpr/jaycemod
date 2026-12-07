@@ -15,17 +15,17 @@
 --   IsFloor(size) -> whether a door this size is a floor (flat and wide: a bridge), laid out by
 --     closing it
 -- Optional (OPTIONAL), NavGen+'s own where a host has none (navgenplus.mesh.obstacles):
---   Obstacle(ent, byClass) -> whether a settled physics prop over the mesh counts as an obstacle
+--   IsObstacle(ent, byClass) -> whether a settled physics prop over the mesh counts as an obstacle
 --     (byClass: whether it is a prop_physics*, NavGen+'s own answer), so a mode keeps its payload
 --     cart out; one under mp_nav_obstacle_mass or held by a player is never asked
---   Obstructed(id, judgement) -> an area's props judged anew (navgenplus.obstruction's
+--   AreaObstructed(id, judgement) -> an area's props judged anew (navgenplus.obstruction's
 --     judgement), or nil: its last prop gone. Told only when the judgement changes. Without it,
---     NavGen+ marks the engine's flag for a wholly covered area, owned (mesh.obstacles' Blocks)
+--     NavGen+ marks the engine's flag for a wholly covered area, owned (mesh.obstacles' BlockCovered)
 local error, ipairs, pairs, type = error, ipairs, pairs, type
 module ("navgenplus.host")
 
 METHODS = { "Allowed", "Begin", "Finish", "Progress", "MapFile", "Masks", "Body", "IsFloor" }
-OPTIONAL = { Obstacle = true, Obstructed = true }
+OPTIONAL = { IsObstacle = true, AreaObstructed = true }
 
 current = nil
 

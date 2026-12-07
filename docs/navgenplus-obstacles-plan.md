@@ -184,7 +184,7 @@ Where the rule is applied:
     that parent, and a legal route by its other entry is not tried, so a reachable goal may be
     refused or reached the long way. The gate counts exactly that.
 
-### Blocks, owned
+### Blocks, owned (`BlockCovered`)
 
 The engine's flag has other writers (§1): Wetsands' door refresh clears it under every door,
 and the round's `game.CleanUpMap` leaves a Lua block standing (§3's live checks). With routes by
@@ -194,8 +194,8 @@ so no route enters it. Still:
 - NavGen+ keeps, per area, the set of props over it and the judgement their union gives; a
   change of the set (a settle, a wake, an `EntityRemoved`, which `CleanUpMap` runs for each prop
   it sweeps) judges the area again, and only a changed judgement is told;
-- what a judgement does to routes is the host's (`navgenplus.host`'s new `Obstructed (id,
-  judgement)`). A host without the component seam (a mode on GMod's own NextBots) may mark the
+- what a judgement does to routes is the host's (`navgenplus.host`'s new `AreaObstructed
+  (id, judgement)`). A host without the component seam (a mode on GMod's own NextBots) may mark the
   engine's flag for a wholly covered area only. That flag is one bit with no owner, and on a
   map with `func_nav_blocker`s it is wiped under them at every cleanup (§3). So the default
   host keeps its own set of the areas it blocked, clears only those, and blocks none under a
@@ -213,16 +213,16 @@ so no route enters it. Still:
 | `navgenplus.cells` | planner | done: `New (lo, cols, rows, step, sample)` → a grid (`sample (x, y, c, r)` → the floor's height or nil); `Get`, `Centre`, `Each`, `Count`, `Flood (starts)`, `Largest`, `Plane (c0, r0, c1, r1)` (a full rectangle only), `Rectangles (spike)` |
 | `navgenplus.silhouette` | planner | done: `Of (convexes, matrix, floor, slab, half)` → a list of convex polygons on the ground, one a convex that reaches the slab (empty for none): clipped to `slab` (`{ low, high }` above `floor`), hulled per convex, inflated by `half` as the square's Minkowski sum |
 | `navgenplus.obstruction` | planner | done: `Cover (grid, polygons)` → the raster; `Judge (area, free, links)` → `{ components, links (link → components), width, At (x, y) → component or nil, Nearest (x, y) → component or nil }`: `free` the area's raster (from the silhouette's polygons; the bench's traced raster is judged the same way, §5.1), its components, the link sides; `Parts (judgements)` → `told.parts`, plain data |
-| `navgenplus.mesh.obstacles` | GMod | the props over each area, kept by entity, polled on a timer (`mp_nav_obstacle_poll`), judged when one settles (`PhysObj:IsAsleep` or motion off) and again when it wakes or goes (`EntityRemoved`); tells the host's `Obstructed` and runs `NavGenPlusObstructed (id, judgement)` on each change |
+| `navgenplus.mesh.obstacles` | GMod | the props over each area, kept by entity, polled on a timer (`mp_nav_obstacle_poll`), judged when one settles (`PhysObj:IsAsleep` or motion off) and again when it wakes or goes (`EntityRemoved`); tells the host's `AreaObstructed` and runs `NavGenPlusObstructed (id, judgement)` on each change |
 | `navgenplus.convars` | GMod | `OBSTACLES` (on/off), `OBSTACLE_MASS` (lighter props pass: walkers push them), `OBSTACLE_POLL`, `OBSTACLE_STEP` (the raster's spacing, 8) |
 
-Which props count: `prop_physics*` and what the host names (`navgenplus.host`'s new `Obstacle
+Which props count: `prop_physics*` and what the host names (`navgenplus.host`'s new `IsObstacle
 (ent)` → whether it counts, so a mode keeps its payload cart and held props out), over
 `OBSTACLE_MASS`, not held by a player.
 
 ### The host, and the seams it needs
 
-WetSands' `gamemode/sv_nav.lua` answers `Obstacle` and `Obstructed`, keeps the judgements, and
+WetSands' `gamemode/sv_nav.lua` answers `IsObstacle` and `AreaObstructed`, keeps the judgements, and
 hands each search `told.parts` (plain data, §3) beside `closed`, with `told.from` and `told.to`
 resolved from the search's start and goal by `At` and `Nearest`:
 
@@ -299,8 +299,8 @@ pin bump that takes it. PR #35 (foundation's pin, to a commit that exists) merge
    Done, with these departures. The judging is a pure planner, `navgenplus.obstacles` (an area
    as plain data, its link sides from its ways out and in, the floor under each prop from the
    area's plane, a tracker of props over areas that tells a judgement only when it changes),
-   under a thin `navgenplus.mesh.obstacles` on GMod. `Obstacle` and `Obstructed` are optional
-   host methods: a host without them gets the class rule and `Blocks`, the default host's owned
+   under a thin `navgenplus.mesh.obstacles` on GMod. `IsObstacle` and `AreaObstructed` are
+   optional host methods: a host without them gets the class rule and `BlockCovered`, the default host's owned
    flag, so a host written before this step still installs. "Wholly covered" means no free
    floor at all, not every link covered: an area whose one link a prop covers is still floor a
    route may end on, and is not blocked. A key two ways share (a jump each way) is judged by

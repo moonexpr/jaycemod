@@ -155,7 +155,7 @@ local function load (t)
 		Masks = function () return { solid = 1, brushes = 2 } end,
 		Body = function () return { hullMin = V (-16, -16, 0), hullMax = V (16, 16, 72), jump = 56 } end,
 		IsFloor = function () return false end,
-		Obstructed = function (id, judgement) s.told [#s.told + 1] = { id = id, judgement = judgement } end
+		AreaObstructed = function (id, judgement) s.told [#s.told + 1] = { id = id, judgement = judgement } end
 	}
 	if t.host then t.host (s.host) end
 	local function Value (name, default) return s.convars [string.sub (name, 8)] or default end
@@ -235,7 +235,7 @@ local function load (t)
 	T.LoadServerInit (T.NAVGENPLUS_INIT, env)
 	navgenplus.host.Install (s.host)
 	s.Obstacles = navgenplus.mesh.obstacles
-	function s.Poll () s.timers [s.Obstacles.TIMER] () end
+	function s.Poll () s.timers [s.Obstacles.POLL_TIMER] () end
 	function s.Remove (e)
 		for i, held in ipairs (s.entities) do if held == e then table.remove (s.entities, i) end end
 		for _, fn in pairs (s.hooks.EntityRemoved) do fn (e) end
@@ -273,14 +273,14 @@ end)
 T.test ("a prop whose physics is no mesh never counts, and the props after it are judged", function ()
 	local s = load ({ entities = { Across (30, { sphere = true }), Across (40) } })
 	s.Poll ()
-	T.eq (s.Told (),                        "7:2")
-	T.eq (s.Obstacles.Judgement (7) ~= nil, true)
+	T.eq (s.Told (),                          "7:2")
+	T.eq (s.Obstacles.JudgementOf (7) ~= nil, true)
 end)
 
 T.test ("a prop's floor is read under its box's centre, not its model's origin", function ()
 	local prop = Across (40, { origin = V (30, 0, 0) })
 	local s = load ({ entities = { prop } })
-	local at = s.Obstacles.Prop (prop, prop.phys).at
+	local at = s.Obstacles.PropShape (prop, prop.phys).at
 	T.eq (at.x, 200)
 	T.eq (at.y, 40)
 end)
@@ -293,7 +293,7 @@ T.test ("a prop settling again a little further on is judged again, and tells no
 	prop.centre = prop.centre + V (2, 0, 0)
 	s.Poll ()
 	T.eq (s.Told (), "", "severed still: the same judgement")
-	T.eq (s.Obstacles.Judgement (7).components, 2)
+	T.eq (s.Obstacles.JudgementOf (7).components, 2)
 end)
 
 T.test ("a prop waking is let go: its area told cleared", function ()
@@ -303,8 +303,8 @@ T.test ("a prop waking is let go: its area told cleared", function ()
 	s.Told ()
 	prop.phys.asleep = false
 	s.Poll ()
-	T.eq (s.Told (),              "7:nil")
-	T.eq (#s.Obstacles.Judged (), 0)
+	T.eq (s.Told (),                   "7:nil")
+	T.eq (#s.Obstacles.JudgedAreas (), 0)
 	prop.phys.motion = false
 	s.Poll ()
 	T.eq (s.Told (), "7:2", "frozen (its motion off) is settled, awake or not")
@@ -327,7 +327,7 @@ T.test ("two props over one area, one removed: judged again on the other", funct
 	T.eq (s.Told (), "7:2")
 	s.Remove (a)
 	T.eq (s.Told (), "7:1")
-	T.eq (#s.Obstacles.Judged (), 1, "still judged, on the other")
+	T.eq (#s.Obstacles.JudgedAreas (), 1, "still judged, on the other")
 end)
 
 T.test ("a prop under mp_nav_obstacle_mass, or held, is never judged", function ()
@@ -350,7 +350,7 @@ T.test ("the host's Obstacle decides which props count, told whether NavGen+'s c
 		{
 			entities = { cart, crate },
 			host = function (host)
-				host.Obstacle = function (ent, byClass)
+				host.IsObstacle = function (ent, byClass)
 					asked [ent:EntIndex ()] = byClass
 					return ent == cart
 				end
@@ -361,7 +361,7 @@ T.test ("the host's Obstacle decides which props count, told whether NavGen+'s c
 	T.eq (asked [40], false)
 	T.eq (asked [41], true)
 	T.eq (s.Told (), "7:2", "the cart counts, the crate the host refused does not")
-	T.eq (#s.Obstacles.Judged (), 1)
+	T.eq (#s.Obstacles.JudgedAreas (), 1)
 end)
 
 T.test ("without a host's Obstacle, only prop_physics* count", function ()
@@ -380,7 +380,7 @@ T.test ("a repair linking a judged area judges it again: its new link named", fu
 	Link (areas [2], GO_NORTH, north)
 	s.Linked ()
 	T.eq (s.Told (), "7:2")
-	local judgement = s.Obstacles.Judgement (7)
+	local judgement = s.Obstacles.JudgementOf (7)
 	T.eq (table.concat (judgement.links [navgenplus.obstruction.Link (9, GO_NORTH)], ","), "2", "its east half's")
 end)
 
@@ -393,7 +393,7 @@ T.test ("a link one way into a judged area is named by the way back", function (
 	areas [2].incoming [GO_SOUTH] = { drop }
 	local s = load ({ areas = areas, entities = { Across (40) } })
 	s.Poll ()
-	local judgement = s.Obstacles.Judgement (7)
+	local judgement = s.Obstacles.JudgementOf (7)
 	T.eq (table.concat (judgement.links [navgenplus.obstruction.Link (11, GO_SOUTH)], ","), "1")
 end)
 
@@ -406,7 +406,7 @@ T.test ("a ladder up into a judged area is named, though only its foot lists it"
 	Ladder (1, foot, V (300, -100, -150), areas [2], V (300, 40, 0), { foot })
 	local s = load ({ areas = areas, entities = { Across (40) } })
 	s.Poll ()
-	local judgement = s.Obstacles.Judgement (7)
+	local judgement = s.Obstacles.JudgementOf (7)
 	local link = navgenplus.obstruction.Link (12, GO_LADDER_DOWN)
 	T.eq (table.concat (judgement.links [link] or { "unnamed" }, ","), "2", "east of the crate")
 end)
@@ -418,7 +418,7 @@ T.test ("a ladder down from a judged area is named, though only its head lists i
 	Ladder (1, foot, V (300, -100, -150), areas [2], V (60, 40, 0), { areas [2] })
 	local s = load ({ areas = areas, entities = { Across (40) } })
 	s.Poll ()
-	local judgement = s.Obstacles.Judgement (7)
+	local judgement = s.Obstacles.JudgementOf (7)
 	local link = navgenplus.obstruction.Link (12, GO_LADDER_DOWN)
 	T.eq (table.concat (judgement.links [link] or { "unnamed" }, ","), "1", "west of the crate")
 end)
@@ -432,10 +432,10 @@ T.test ("a ladder built after a judgement is named once the links' hook runs", f
 	local s = load ({ areas = areas, entities = { Across (40) } })
 	s.Poll ()
 	local link = navgenplus.obstruction.Link (12, GO_LADDER_DOWN)
-	T.eq (s.Obstacles.Judgement (7).links [link], nil, "no ladder yet")
+	T.eq (s.Obstacles.JudgementOf (7).links [link], nil, "no ladder yet")
 	Ladder (1, foot, V (300, -100, -150), areas [2], V (300, 40, 0), { foot })
 	s.Linked ()
-	T.eq (table.concat (s.Obstacles.Judgement (7).links [link] or { "unnamed" }, ","), "2")
+	T.eq (table.concat (s.Obstacles.JudgementOf (7).links [link] or { "unnamed" }, ","), "2")
 end)
 
 T.test ("mp_nav_obstacles off lets every prop go, each area told cleared", function ()
@@ -451,7 +451,7 @@ end)
 
 -- NavGen+'s own Obstructed, for a host without one.
 
-local function Bare (host) host.Obstructed = nil end
+local function Bare (host) host.AreaObstructed = nil end
 
 -- A crate over the whole corridor.
 local function Over (index) return Prop (index, -20, -20, 0, 420, 100, 40) end

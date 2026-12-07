@@ -1,25 +1,25 @@
 -- Whether every move into an area, by a side or a ladder either way, crosses a key NavGen+'s judging
--- names in that area (Plan.Sides of mesh.obstacles' Area): a key unnamed reads as covered, and no
+-- names in that area (Plan.LinkSides of mesh.obstacles' Area): a key unnamed reads as covered, and no
 -- route enters a judged area by it. Also the ladder index's time. (dt gmod/lua -f naming.lua)
 local O, Plan = navgenplus.mesh.obstacles, navgenplus.obstacles
 local Link = wetsands.navsearch.Link
 local REVERSE = { [0] = 2, 3, 0, 1, 5, 4 }
 -- The links' hook clears the index and judges again what is judged, which makes it again when
 -- anything is (a map's own props): so the cold time is the hook's, the index and those judgements.
-local judged = #O.Judged ()
+local judged = #O.JudgedAreas ()
 local began = SysTime ()
 hook.Run (navgenplus.mesh.links.LINKED)
-local ladders = O.Ladders ()
+local ladders = O.LadderIndex ()
 local indexMs = (SysTime () - began) * 1000
 began = SysTime ()
-local again = O.Ladders ()
+local again = O.LadderIndex ()
 local warmMs = (SysTime () - began) * 1000
 assert (again == ladders, "the index was made again")
 local cache = {}
 local function Sides (x)
 	local id = x:GetID ()
 	if cache [id] == nil then
-		local ok, sides = pcall (Plan.Sides, O.Area (x, ladders))
+		local ok, sides = pcall (Plan.LinkSides, O.AreaShape (x, ladders))
 		cache [id] = ok and sides or false
 	end
 	return cache [id]

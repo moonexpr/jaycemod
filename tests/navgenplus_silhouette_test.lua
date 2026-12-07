@@ -5,7 +5,7 @@
 local T = dofile ("tests/harness.lua")
 local Cells = navgenplus.cells
 local Obstruction = navgenplus.obstruction
-local Silhouette = navgenplus.silhouette
+local ConvexSilhouettes = navgenplus.silhouette.ConvexSilhouettes
 
 local SLAB, HALF = { low = 18, high = 72 }, 16
 local IDENTITY = { { 1, 0, 0, 0 }, { 0, 1, 0, 0 }, { 0, 0, 1, 0 }, { 0, 0, 0, 1 } }
@@ -36,6 +36,9 @@ local function Cuboid (x0, y0, z0, x1, y1, z1)
 	}
 	return Soup (points, faces)
 end
+
+-- How many polygons one convex unmoved, on a floor at 0, gives.
+local function CountAtOrigin (convex) return #ConvexSilhouettes ({ convex }, IDENTITY, 0, SLAB, HALF) end
 
 -- A pyramid on a square base at z0, half-width w, its apex at z1 over the centre.
 local function Pyramid (w, z0, z1)
@@ -70,13 +73,13 @@ local function Refused (fn)
 end
 
 T.test ("a 40 box on the floor is its footprint grown by the walker's half-width", function ()
-	local polygons = Silhouette.Of ({ Cuboid (-20, -20, 0, 20, 20, 40) }, IDENTITY, 0, SLAB, HALF)
+	local polygons = ConvexSilhouettes ({ Cuboid (-20, -20, 0, 20, 20, 40) }, IDENTITY, 0, SLAB, HALF)
 	T.eq (#polygons,            1)
 	T.eq (Shape (polygons [1]), "-36.000,-36.000 36.000,-36.000 36.000,36.000 -36.000,36.000")
 end)
 
 T.test ("each polygon winds anticlockwise, with no point repeated and none in line", function ()
-	local polygon = Silhouette.Of ({ Cuboid (-20, -20, 0, 20, 20, 40) }, IDENTITY, 0, SLAB, HALF) [1]
+	local polygon = ConvexSilhouettes ({ Cuboid (-20, -20, 0, 20, 20, 40) }, IDENTITY, 0, SLAB, HALF) [1]
 	for i = 1, #polygon do
 		local a, b, c = polygon [i], polygon [i % #polygon + 1], polygon [(i + 1) % #polygon + 1]
 		local cross = (b.x - a.x) * (c.y - b.y) - (b.y - a.y) * (c.x - b.x)
@@ -85,7 +88,7 @@ T.test ("each polygon winds anticlockwise, with no point repeated and none in li
 end)
 
 T.test ("a box yawed 45 degrees is the turned square's Minkowski sum, not its bounding box", function ()
-	local polygon = Silhouette.Of ({ Cuboid (-20, -20, 0, 20, 20, 40) }, Placed (45, 0, 0, 0), 0, SLAB, HALF) [1]
+	local polygon = ConvexSilhouettes ({ Cuboid (-20, -20, 0, 20, 20, 40) }, Placed (45, 0, 0, 0), 0, SLAB, HALF) [1]
 	local r = 20 * math.sqrt (2) + HALF
 	T.eq (#polygon, 8)
 	T.eq (
@@ -100,40 +103,40 @@ T.test ("a box yawed 45 degrees is the turned square's Minkowski sum, not its bo
 end)
 
 T.test ("a box is placed by its matrix, and the slab stands on the floor given", function ()
-	local polygons = Silhouette.Of ({ Cuboid (-20, -20, 0, 20, 20, 40) }, Placed (0, 100, 200, 50), 50, SLAB, HALF)
+	local polygons = ConvexSilhouettes ({ Cuboid (-20, -20, 0, 20, 20, 40) }, Placed (0, 100, 200, 50), 50, SLAB, HALF)
 	T.eq (Shape (polygons [1]), "64.000,164.000 136.000,164.000 136.000,236.000 64.000,236.000")
-	T.eq (#Silhouette.Of ({ Cuboid (-20, -20, 0, 20, 20, 40) }, Placed (0, 0, 0, 50), 0, SLAB, HALF), 1)
-	T.eq (#Silhouette.Of ({ Cuboid (-20, -20, 0, 20, 20, 10) }, Placed (0, 0, 0, 80), 0, SLAB, HALF), 0, "above")
+	T.eq (#ConvexSilhouettes ({ Cuboid (-20, -20, 0, 20, 20, 40) }, Placed (0, 0, 0, 50), 0, SLAB, HALF), 1)
+	T.eq (#ConvexSilhouettes ({ Cuboid (-20, -20, 0, 20, 20, 10) }, Placed (0, 0, 0, 80), 0, SLAB, HALF), 0, "above")
 end)
 
 T.test ("a 96-tall locker, no vertex in the slab, still fills it: its footprint", function ()
-	local polygons = Silhouette.Of ({ Cuboid (-15, -10, 0, 15, 10, 96) }, IDENTITY, 0, SLAB, HALF)
+	local polygons = ConvexSilhouettes ({ Cuboid (-15, -10, 0, 15, 10, 96) }, IDENTITY, 0, SLAB, HALF)
 	T.eq (#polygons,            1)
 	T.eq (Shape (polygons [1]), "-31.000,-26.000 31.000,-26.000 31.000,26.000 -31.000,26.000")
 end)
 
 T.test ("a plank lying flat under the step height is stepped over: no polygon", function ()
-	T.eq (#Silhouette.Of ({ Cuboid (-40, -10, 0, 40, 10, 4) }, IDENTITY, 0, SLAB, HALF), 0)
+	T.eq (CountAtOrigin (Cuboid (-40, -10, 0, 40, 10, 4)), 0)
 end)
 
 T.test ("a prop whose top is the slab's foot, or whose bottom is its head, only touches: no polygon", function ()
-	T.eq (#Silhouette.Of ({ Cuboid (-20, -20, 0, 20, 20, 18) }, IDENTITY, 0, SLAB, HALF),   0, "18 tall: stepped onto")
-	T.eq (#Silhouette.Of ({ Cuboid (-20, -20, 72, 20, 20, 90) }, IDENTITY, 0, SLAB, HALF),  0, "its foot at the head")
-	T.eq (#Silhouette.Of ({ Cuboid (-20, -20, 0, 20, 20, 18.5) }, IDENTITY, 0, SLAB, HALF), 1, "a half past it counts")
+	T.eq (CountAtOrigin (Cuboid (-20, -20, 0, 20, 20, 18)),   0, "18 tall: stepped onto")
+	T.eq (CountAtOrigin (Cuboid (-20, -20, 72, 20, 20, 90)),  0, "its foot at the head")
+	T.eq (CountAtOrigin (Cuboid (-20, -20, 0, 20, 20, 18.5)), 1, "a half past it counts")
 end)
 
 T.test ("a shelf wholly above the walker is walked under: no polygon", function ()
-	T.eq (#Silhouette.Of ({ Cuboid (-40, -10, 80, 40, 10, 90) }, IDENTITY, 0, SLAB, HALF), 0)
+	T.eq (CountAtOrigin (Cuboid (-40, -10, 80, 40, 10, 90)), 0)
 end)
 
 T.test ("a box sunk into the floor counts by the part of it in the slab", function ()
-	T.eq (#Silhouette.Of ({ Cuboid (-20, -20, -20, 20, 20, 20) }, IDENTITY, 0, SLAB, HALF), 1, "its top in the slab")
-	T.eq (#Silhouette.Of ({ Cuboid (-20, -20, -20, 20, 20, 10) }, IDENTITY, 0, SLAB, HALF), 0, "its top under it")
+	T.eq (CountAtOrigin (Cuboid (-20, -20, -20, 20, 20, 20)), 1, "its top in the slab")
+	T.eq (CountAtOrigin (Cuboid (-20, -20, -20, 20, 20, 10)), 0, "its top under it")
 end)
 
 T.test ("a pyramid sunk into the floor is its cross-section at the slab's foot, not its base", function ()
 	-- base half-width 40 at z -20, apex at z 60: at z 18 the half-width is 40 * (1 - 38 / 80) = 21
-	local polygons = Silhouette.Of ({ Pyramid (40, -20, 60) }, IDENTITY, 0, SLAB, HALF)
+	local polygons = ConvexSilhouettes ({ Pyramid (40, -20, 60) }, IDENTITY, 0, SLAB, HALF)
 	T.eq (#polygons,            1)
 	T.eq (Shape (polygons [1]), "-37.000,-37.000 37.000,-37.000 37.000,37.000 -37.000,37.000")
 end)
@@ -145,7 +148,7 @@ T.test ("a U of three convexes is three polygons, its gap open once rasterised",
 		Cuboid (50, -60, 0, 60, 60, 40),   -- the right arm
 		Cuboid (-60, -60, 0, 60, -50, 40)  -- the base
 	}
-	local polygons = Silhouette.Of (u, IDENTITY, 0, SLAB, HALF)
+	local polygons = ConvexSilhouettes (u, IDENTITY, 0, SLAB, HALF)
 	T.eq (#polygons, 3)
 	local floor = Cells.New ({ x = -100, y = -100 }, 50, 50, 4, function () return 0 end)
 	local free = Obstruction.Cover (floor, polygons)
@@ -160,7 +163,7 @@ T.test ("an arch's top above the slab leaves its two legs alone", function ()
 		Cuboid (40, -10, 0, 60, 10, 100),
 		Cuboid (-60, -10, 100, 60, 10, 120)
 	}
-	local polygons = Silhouette.Of (arch, IDENTITY, 0, SLAB, HALF)
+	local polygons = ConvexSilhouettes (arch, IDENTITY, 0, SLAB, HALF)
 	T.eq (#polygons,            2)
 	T.eq (Shape (polygons [1]), "-76.000,-26.000 -24.000,-26.000 -24.000,26.000 -76.000,26.000")
 	T.eq (Shape (polygons [2]), "24.000,-26.000 76.000,-26.000 76.000,26.000 24.000,26.000")
@@ -173,7 +176,7 @@ T.test ("the real wood_crate001a, settled on the floor, is its footprint grown, 
 		for k, p in ipairs (convex) do convexes [n] [k] = { x = p [1], y = p [2], z = p [3] } end
 	end
 	-- its lowest point, -19.9458 in its space, on the floor
-	local polygons = Silhouette.Of (convexes, Placed (0, 0, 0, 19.9458), 0, SLAB, HALF)
+	local polygons = ConvexSilhouettes (convexes, Placed (0, 0, 0, 19.9458), 0, SLAB, HALF)
 	T.eq (#polygons,            1)
 	T.eq (Shape (polygons [1]), "-36.027,-35.869 35.943,-35.869 35.943,35.880 -36.027,35.880")
 	-- the walker's standing trace out from its centre (probe_trace.lua) hit it at 24 and was free
@@ -181,11 +184,11 @@ T.test ("the real wood_crate001a, settled on the floor, is its footprint grown, 
 	local east = -math.huge
 	for _, p in ipairs (polygons [1]) do east = math.max (east, p.x) end
 	T.eq (east > 24 and east < 40, true)
-	T.eq (#Silhouette.Of (convexes, Placed (30, 0, 0, 19.9458), 0, SLAB, HALF) [1], 8, "yawed, an octagon")
+	T.eq (#ConvexSilhouettes (convexes, Placed (30, 0, 0, 19.9458), 0, SLAB, HALF) [1], 8, "yawed, an octagon")
 end)
 
 T.test ("no convexes, no polygons", function ()
-	T.eq (#Silhouette.Of ({}, IDENTITY, 0, SLAB, HALF), 0)
+	T.eq (#ConvexSilhouettes ({}, IDENTITY, 0, SLAB, HALF), 0)
 end)
 
 T.test ("a convex edge-on, flat in the ground's plane, grows to a strip; with no half, nothing", function ()
@@ -194,17 +197,17 @@ T.test ("a convex edge-on, flat in the ground's plane, grows to a strip; with no
 		{ { -20, 0, 0 }, { 20, 0, 0 }, { 20, 0, 40 }, { -20, 0, 40 } },
 		{ { 1, 2, 3 }, { 1, 3, 4 } }
 	)
-	local polygons = Silhouette.Of ({ sheet }, IDENTITY, 0, SLAB, HALF)
+	local polygons = ConvexSilhouettes ({ sheet }, IDENTITY, 0, SLAB, HALF)
 	T.eq (Shape (polygons [1]), "-36.000,-16.000 36.000,-16.000 36.000,16.000 -36.000,16.000")
-	T.eq (#Silhouette.Of ({ sheet }, IDENTITY, 0, SLAB, 0), 0, "a line covers no cell's centre")
+	T.eq (#ConvexSilhouettes ({ sheet }, IDENTITY, 0, SLAB, 0), 0, "a line covers no cell's centre")
 end)
 
 T.test ("a slab with no height, a half-width under zero, or a soup not of triangles is refused", function ()
 	local box = Cuboid (-20, -20, 0, 20, 20, 40)
-	T.eq (Refused (function () Silhouette.Of ({ box }, IDENTITY, 0, { low = 72, high = 18 }, HALF) end), true)
-	T.eq (Refused (function () Silhouette.Of ({ box }, IDENTITY, 0, { low = 18, high = 18 }, HALF) end), true)
-	T.eq (Refused (function () Silhouette.Of ({ box }, IDENTITY, 0, SLAB, -1) end),                      true)
-	T.eq (Refused (function () Silhouette.Of ({ { box [1], box [2] } }, IDENTITY, 0, SLAB, HALF) end),   true)
+	T.eq (Refused (function () ConvexSilhouettes ({ box }, IDENTITY, 0, { low = 72, high = 18 }, HALF) end), true)
+	T.eq (Refused (function () ConvexSilhouettes ({ box }, IDENTITY, 0, { low = 18, high = 18 }, HALF) end), true)
+	T.eq (Refused (function () ConvexSilhouettes ({ box }, IDENTITY, 0, SLAB, -1) end),                      true)
+	T.eq (Refused (function () ConvexSilhouettes ({ { box [1], box [2] } }, IDENTITY, 0, SLAB, HALF) end),   true)
 end)
 
 T.finish ()
