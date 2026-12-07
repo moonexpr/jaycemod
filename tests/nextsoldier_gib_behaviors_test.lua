@@ -43,6 +43,7 @@ local function Member (order, place)
 	function me:LegsSay (line) self.said [#self.said + 1] = line end
 	function me:LegsDanger () return self.danger end
 	function me:LegsContact () return self.contact == true end
+	function me:LegsTeammates () return self.teammates or {} end
 	function me:LegsRepath () self.repaths = self.repaths + 1 end
 	function me:LegsRelease () self.released = self.released + 1 end
 	function me:LegsThreat () return self.threat end

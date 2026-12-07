@@ -1,7 +1,7 @@
 -- features/aiwar/sv_bot_legs.lua: the legs' port over the AI war's bot soldier: its legs' goal over
--- its orders' and under a pin, its walk's failures told to the trees, the dangers it senses, and the
--- mesh's word on spots, seats and the way from a danger. Over fakes of the mesh, the engine and the
--- world's pipes.
+-- its orders' and under a pin, its walk's failures told to the trees, the dangers it senses, its
+-- teammates, and the mesh's word on spots, seats and the way from a danger. Over fakes of the mesh,
+-- the engine and the world's pipes.
 local T = dofile ("tests/harness.lua")
 local GIB = nextsoldier.behavior.gib_behaviors
 local GAIT = GIB.GAIT
@@ -278,6 +278,32 @@ T.test ("its pace's situation: its orders' hurry, its reaction, and whether it m
 	situation = soldier:LegsPace ()
 	T.eq (situation.hurry, true)
 	T.eq (situation.movingBackward, true, "backing away from where it looks")
+end)
+
+-- A fire team's member standing at pos, its handle an entity the soldier may or may not see.
+local function Teammate (pos, gone)
+	local ent = { pos = pos, gone = gone }
+	function ent:GetPos () return self.pos end
+	return { handle = ent }
+end
+
+T.test ("its teammates are its fire team's other members, where each stands and whether it sees them", function ()
+	local soldier = NewSoldier ()
+	soldier:SenseTeammates ()
+	T.eq (#soldier:LegsTeammates (), 0, "no war: none")
+	local me = { handle = soldier.ent }
+	local seen, hidden, gone = Teammate (Vec (200, 0, 0)), Teammate (Vec (0, 300, 0)), Teammate (Vec (50, 50, 0), true)
+	me.fireTeam = { members = { [0] = me, [1] = seen, [2] = hidden, [3] = gone } }
+	soldier.controller.war = { Member = function (_, handle) return handle == soldier.ent and me or nil end }
+	soldier.ent.IsLineOfSightClear = function (_, ent) return ent ~= hidden.handle end
+	soldier:SenseTeammates ()
+	local teammates = soldier:LegsTeammates ()
+	T.eq (#teammates, 2, "the others still there, not itself")
+	local byX = {}
+	for _, teammate in ipairs (teammates) do byX [teammate.at.x] = teammate end
+	T.eq (byX [200].visible, true,  "in a clear line")
+	T.eq (byX [0].visible,   false, "hidden")
+	T.eq (byX [0].at.y,      300,   "where it stands")
 end)
 
 T.finish ()

@@ -18,9 +18,9 @@ casualties, behaviour throttling (`engine.Pace`), route scatter
 | # | Piece | Lands in | Realm | Status |
 | --- | --- | --- | --- | --- |
 | 1 | Exposure set and look-around | `nextbot2.body.area_exposure` (new) | Lua | done |
-| 2 | Pace from exposure and the group | `nextsoldier.behavior.pace` (new), read by `gib_behaviors` | Lua | module done; the legs' read with the war's legs port |
-| 3 | Danger tiers for self and friends, the availability gate | `nextsoldier.behavior.danger` (new) | Lua | module done; the hosts' reads next |
-| 4 | Orphan ownership and coverage count | `nextsoldier.behavior.group_identity` | Lua | functions done; the legs' reads next |
+| 2 | Pace from exposure and the group | `nextsoldier.behavior.pace` (new), read by `gib_behaviors` | Lua | done |
+| 3 | Danger tiers for self and teammates, the availability gate | `nextsoldier.behavior.danger` (new) | Lua | module done; the main tree's firing read next |
+| 4 | Orphan ownership and coverage count | `nextsoldier.behavior.group_identity`, read by `gib_behaviors` from `LegsTeammates()` | Lua | done (orphan ownership awaits a host with squads) |
 | 5 | Near-threat target by head turn | `nb_vision/closest.rs` (the contact pick) | Rust | done |
 | 6 | Heard threats in the known set | `nb_vision/known.rs`, `nextbot_vision.rs` (`HeardDraws`) | Rust | done |
 | 7 | Retreat as a danger-weighted search | `nextbot2.locomotion.retreat_search` (`PlanRetreat`) | Lua | done (docs/nextlegs-war-bots-plan.md) |
@@ -86,11 +86,11 @@ functions turn it into `GAIT` for `LegsHeadFor`. Test:
 Two tiers: DANGEROUS, it will reach us (alert or close, or far but with
 `MANY` (3) others within `PACK` (250) of it), and IMMEDIATE, it attacks now
 (within `VERY_CLOSE` (100), raging at us, line clear). Judged for the bot
-and for each friend: the attack fires only on a threat dangerous to any of
+and for each teammate: the attack fires only on a threat dangerous to any of
 them. `Available(me, now)`: not hit in the last `HIT_GRACE` (1 s), no
 immediate threat, able to move; every helping behaviour is gated by it.
 
-Module `nextsoldier.behavior.danger`: `Rate(me, threat, friends, now) ->
+Module `nextsoldier.behavior.danger`: `Rate(me, threat, teammates, now) ->
 TIER`, `Available(me, now)`, over the soldier port (`EnemyPosition`,
 `RangeTo`, `LineClear`, `LastHurtAt`). The monitors' `ShouldAttack` and
 `RetreatToCover`'s threat read it. Test: `tests/nextsoldier_danger_test.lua`.
@@ -101,9 +101,9 @@ TIER`, `Available(me, now)`, over the soldier port (`EnemyPosition`,
 `GetTimeSinceAnyFriendVisible`.
 
 A member alone is owned by the one teammate closest by travel distance;
-the rest ignore it, so one breaks off. `Coverage(me)` counts friends
+the rest ignore it, so one breaks off. `Coverage(me)` counts teammates
 within `NEIGHBOR` (300) with line of sight; a member with none is uncovered
-and stays close. Out of sight of every friend for `WORRY` (3 s): regroup.
+and stays close. Out of sight of every teammate for `WORRY` (3 s): regroup.
 `group_identity` gains `Orphan(order, me, travel)` and `Coverage(order, me,
 sees)`; `LegsStayClose` and `LegsRegroup` read them. Test: in
 `tests/nextsoldier_group_identity_test.lua`.
@@ -122,7 +122,7 @@ twin where the vision has one. Test in the crate.
 `FAR_HEARING` is heard with a chance falling from 1 at `NEAR_HEARING`, then
 recognized after 0.3 to 1.0 s. An entry never seen lives `AUDIBLE_MEMORY`
 (5 s), a seen one `MEMORY` (30 s) after last sight. Damage adds the
-attacker; a special dominating a friend is forced in. `known.rs` gains the
+attacker; a special dominating a teammate is forced in. `known.rs` gains the
 audible set and the two memories; `Hear` already exists on the vision.
 
 ## 7. Retreat search
@@ -140,7 +140,7 @@ place of `Behind`.
 ## 8. Hindrance
 
 `survivorbehavior.cpp`: `IsHindrance`. Wait for a blocker across the path
-unless hurrying or near the goal; friends never hinder (a knot of friends
+unless hurrying or near the goal; teammates never hinder (a knot of teammates
 deadlocks); a visible enemy does. NextSoldier's intention walks queries
 already; the binding answers `IsHindrance` from the main tree, and
 `TacticalMonitor` answers it as above.

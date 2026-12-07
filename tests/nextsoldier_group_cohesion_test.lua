@@ -1,8 +1,8 @@
 -- nextsoldier.behavior.group_identity's cohesion, as L4D2's SurvivorTeamSituation keeps it: how
--- many friends cover a member (within NEIGHBOR_RANGE with a clear line), which members are
+-- many teammates cover a member (within NEIGHBOR_RANGE with a clear line), which members are
 -- orphaned (no other within NEIGHBOR_RANGE), which orphan is a member's own to go and cover (the
 -- one it is nearest to by travel, nearer than any other member), and when a member out of sight
--- of every friend for WORRY_TIME should regroup.
+-- of every teammate for WORRY_TIME should regroup.
 local T = dofile ("tests/harness.lua")
 local GroupIdentity = nextsoldier.behavior.group_identity
 
@@ -13,15 +13,15 @@ T.test ("the tuning is defined", function ()
 	T.defined (GroupIdentity.WORRY_TIME,     "WORRY_TIME")
 end)
 
-T.test ("coverage counts the friends near enough and in a clear line", function ()
+T.test ("coverage counts the teammates near enough and in a clear line", function ()
 	local near = GroupIdentity.NEIGHBOR_RANGE - 1
-	local friends =
+	local teammates =
 	{
 		{ at = P (near, 0), visible = true },
 		{ at = P (0, near), visible = false },
 		{ at = P (GroupIdentity.NEIGHBOR_RANGE + 1, 0), visible = true }
 	}
-	T.eq (GroupIdentity.Coverage (P (0, 0), friends), 1)
+	T.eq (GroupIdentity.Coverage (P (0, 0), teammates), 1)
 	T.eq (GroupIdentity.Coverage (P (0, 0), {}), 0, "alone")
 end)
 
@@ -67,7 +67,7 @@ T.test ("an orphan is never its own; of two the nearer is owned", function ()
 	T.eq (GroupIdentity.OwnedOrphan ("me", members, Travel ({ ["me>x"] = 2000, ["me>y"] = 3000 })), "x")
 end)
 
-T.test ("out of sight of every friend for the worry time, a member should regroup", function ()
+T.test ("out of sight of every teammate for the worry time, a member should regroup", function ()
 	T.eq (GroupIdentity.OutOfTouch (GroupIdentity.WORRY_TIME + 0.1), true)
 	T.eq (GroupIdentity.OutOfTouch (GroupIdentity.WORRY_TIME),       false)
 	T.eq (GroupIdentity.OutOfTouch (0),                              false)
