@@ -1,20 +1,22 @@
--- Wetsands' combat classes die as Sandcastle's expressive players do in one way: a death by a blast
--- or a hard impact bursts the body (the death gesture's Burst, the death_gibs effect) and leaves no
--- ragdoll. Their class answers the gamemode's DoDeath (Sandcastle's DoPlayerDeath runs it) true for
--- a burst, which drops the ragdoll; any other death keeps it. Found by a soldier blown up whole.
+-- Wetsands' combat classes die as Sandcastle's expressive players do: the death gesture's Died,
+-- which bursts the body on a blast or a hard impact (the death_gibs effect) and cans a crit's death
+-- (one of the model's death sequences). Their class answers the gamemode's DoDeath (Sandcastle's
+-- DoPlayerDeath runs it) with Died's answer: true for a burst or a canned body, which drops the
+-- engine's ragdoll; any other death keeps it. Wetsands voices its deaths itself (sv_voices.lua), so
+-- the gesture is given no voice. Found by a soldier blown up whole, then by crits no longer canned.
 local T = dofile ("tests/harness.lua")
 
 local TEAM_RED, TEAM_BLUE = 2, 3
 
--- The combat class as the gamemode loads it, its death gesture's Burst answering manner and
--- recording who and what it was asked of.
-local function Combatant (manner)
+-- The combat class as the gamemode loads it, its death gesture's Died answering leaves (whether
+-- the death leaves its own body or none) and recording what it was asked.
+local function Combatant (leaves)
 	local registered, asked = {}, {}
 	local death =
 	{
-		Burst = function (body, dmg)
-			asked [#asked + 1] = { body = body, dmg = dmg }
-			return manner
+		Died = function (body, voice, dmg, now)
+			asked [#asked + 1] = { body = body, voice = voice, dmg = dmg, now = now }
+			return leaves
 		end
 	}
 	local env = setmetatable (
@@ -28,6 +30,7 @@ local function Combatant (manner)
 				PlayerModels    = { For = function () return {} end }
 			},
 			DEFINE_BASECLASS = function () end,
+			CurTime = function () return 42 end,
 			GM = { SimpleWeaponLoadout = {} },
 			baseclass = { Get = function (name) return name == "player_death" and death or nil end },
 			player_manager =
@@ -43,15 +46,17 @@ local function Combatant (manner)
 	return class, asked
 end
 
-T.test ("a death that bursts the body leaves no ragdoll", function ()
-	local class, asked = Combatant (1)
-	T.eq (class:DoDeath ("attacker", "a blast"), true,         "the gamemode drops the ragdoll")
-	T.eq (asked [1].body,                        "the player", "its own body bursts")
-	T.eq (asked [1].dmg,                         "a blast",    "by the blow that killed it")
+T.test ("a death that bursts or cans the body leaves no ragdoll of the engine's", function ()
+	local class, asked = Combatant (true)
+	T.eq (class:DoDeath ("attacker", "a crit"), true,         "the gamemode drops the ragdoll")
+	T.eq (asked [1].body,                       "the player", "its own body")
+	T.eq (asked [1].dmg,                        "a crit",     "by the blow that killed it")
+	T.eq (asked [1].now,                        42,           "now")
+	T.eq (asked [1].voice,                      nil,          "voiced by Wetsands, not the gesture")
 end)
 
 T.test ("any other death keeps the ragdoll", function ()
-	local class = Combatant (nil)
+	local class = Combatant (false)
 	T.eq (class:DoDeath ("attacker", "a bullet"), false)
 end)
 
