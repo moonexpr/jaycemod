@@ -50,6 +50,7 @@ local function Member (order, place)
 		self.waysAsked, self.wayAsked = self.waysAsked + 1, { at = at, range = range }
 		return self.wayFrom
 	end
+	function me:LegsPace () return self.pace or { exposedArea = 0, reaction = 0.5 } end
 	return me
 end
 
@@ -306,6 +307,28 @@ T.test ("staying close, the leader keeps to its place; with no leader, each does
 	order:Leave (squad [1].me)
 	squad [2].action:Update (squad [2].me)
 	T.eq (squad [2].me.spot, squad [2].me.place, "leaderless")
+end)
+
+T.test ("a mode's gait is held to the member's pace: a run walks where pace says walk, a rest still rests", function ()
+	local Pace = nextsoldier.behavior.pace
+	local far = GIB.STAY_CLOSE_RANGE * 3
+	local _, squad = Close (2, { { x = 0, y = 0, z = 0 }, { x = far, y = 0, z = 0 } })
+	local me, action = squad [2].me, squad [2].action
+	action:Update (me)
+	T.eq (me.gait, GAIT.RUN, "too far: running, its pace a run")
+	me.pace = { movingBackward = true, exposedArea = 0, reaction = 0.5 }
+	T.eq (Pace.Choose (me.pace), Pace.PACE.WALK, "its pace a walk")
+	action:Update (me)
+	T.eq (me.gait, GAIT.WALK, "held to a walk")
+	me.pace = { hurry = true, exposedArea = 0, reaction = 0.5 }
+	action:Update (me)
+	T.eq (me.gait, GAIT.RUN, "told to hurry: running again")
+	local order = Muster ()
+	order:SetMode (MODE.STATIONARY)
+	local rester, rest = OnOrder (order, { x = 100, y = 0, z = 0 })
+	rester.pace = { hurry = true, exposedArea = 0, reaction = 0.5 }
+	rest:Update (rester)
+	T.eq (rester.gait, GAIT.REST, "a rest rests whatever its pace")
 end)
 
 T.test ("a member strayed far from its squad's point regroups, running for its place", function ()

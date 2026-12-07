@@ -30,6 +30,7 @@ function F.Member (order, place)
 	function me:LegsRelease () self.released = (self.released or 0) + 1 end
 	function me:LegsThreat () return self.threat end
 	function me:LegsWayFrom () return self.wayFrom end
+	function me:LegsPace () return self.pace or { exposedArea = 0, reaction = 0.5 } end
 	return me
 end
 

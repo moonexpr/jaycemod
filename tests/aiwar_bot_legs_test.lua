@@ -12,7 +12,12 @@ local VectorMeta =
 {
 	__add = function (a, b) return Vec (a.x + b.x, a.y + b.y, a.z + b.z) end,
 	__sub = function (a, b) return Vec (a.x - b.x, a.y - b.y, a.z - b.z) end,
-	__index = { Distance = function (a, b) return math.sqrt ((a.x - b.x) ^ 2 + (a.y - b.y) ^ 2 + (a.z - b.z) ^ 2) end }
+	__index =
+	{
+		Distance = function (a, b) return math.sqrt ((a.x - b.x) ^ 2 + (a.y - b.y) ^ 2 + (a.z - b.z) ^ 2) end,
+		Length2D = function (a) return math.sqrt (a.x ^ 2 + a.y ^ 2) end,
+		Dot = function (a, b) return a.x * b.x + a.y * b.y + a.z * b.z end
+	}
 }
 Vec = function (x, y, z) return setmetatable ({ x = x, y = y, z = z }, VectorMeta) end
 
@@ -97,6 +102,8 @@ local function NewSoldier ()
 	function ent:GetHullDuck () return Vec (-24, -24, 0), Vec (24, 24, 62) end
 	function ent:GetGravity () return 1 end
 	function ent:GetJumpPower () return 289 end
+	function ent:GetVelocity () return self.velocity or Vec (0, 0, 0) end
+	function ent:EyeAngles () return { Forward = function () return Vec (1, 0, 0) end } end
 	function ent:IsLineOfSightClear () return true end
 	function ent:Say (line, team) self.said [#self.said + 1] = { line, team } end
 	function ent:Nick () return "Bot" end
@@ -104,6 +111,7 @@ local function NewSoldier ()
 		{
 			ent = ent,
 			team = RED,
+			reaction = 0.4,
 			moveTarget = goal,
 			gait = "run",
 			controller = { plans = { Spawn = function (_, plan) plan () end, CheckYield = function () return false end } },
@@ -160,7 +168,7 @@ T.test ("resting, it walks to its spot and stands within reach of it", function 
 	T.eq (soldier.steer, nil, "within reach: it stands")
 end)
 
-T.test ("its walk stalled while the legs drive, the trees hear OnStuck; its orders' walk stalling tells nothing", function ()
+T.test ("its walk stalled while the legs drive, the trees hear OnStuck; its orders' tells none", function ()
 	local soldier = NewSoldier ()
 	soldier.RangeTo = function () return 1000 end
 	soldier.CanWalkTo = function () return false end
@@ -200,7 +208,7 @@ local function Pipe (team, x, radius)
 	return pipe
 end
 
-T.test ("an enemy pipe within its blast's reach is the danger near; its own team's, or one farther, is none", function ()
+T.test ("an enemy pipe within its blast's reach is the danger near; its own team's or one farther is none", function ()
 	local soldier = NewSoldier ()
 	pipes = { Pipe (BLUE, 100, 146), Pipe (BLUE, 150, 146), Pipe (RED, 50, 146), Pipe (BLUE, 400, 146) }
 	soldier:SenseDangers ()
@@ -255,6 +263,21 @@ T.test ("the rest of the port: what it says, who it is with, its hurts and conta
 	local drawn = soldier:LegsDraw ()
 	T.eq (drawn >= 0 and drawn < 1, true)
 	T.eq (soldier:Now (),           1)
+end)
+
+T.test ("its pace's situation: its orders' hurry, its reaction, and whether it moves against its view", function ()
+	local soldier = NewSoldier ()
+	local situation = soldier:LegsPace ()
+	T.eq (situation.hurry,    false)
+	T.eq (situation.reaction, 0.4)
+	T.eq (situation.movingBackward, false, "standing")
+	T.eq (situation.exposedArea,    0,     "a player counts no exposure yet")
+	T.eq (situation.buddyRange,     nil,   "no buddy")
+	soldier.hurry = true
+	soldier.ent.velocity = Vec (-100, 0, 0)
+	situation = soldier:LegsPace ()
+	T.eq (situation.hurry, true)
+	T.eq (situation.movingBackward, true, "backing away from where it looks")
 end)
 
 T.finish ()
