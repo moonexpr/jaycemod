@@ -147,13 +147,13 @@ T.test("the weapon lowers at a friend within reach, while teams play, unless it 
 	for _, name in ipairs({ "LOWER_RANGE", "RAISE_HOLD", "LOWER_TIME", "RAISE_TIME" }) do T.defined(Id[name], name) end
 	T.eq(Id.LOWER_RANGE, 600, "HL2's CHECK_FRIENDLY_RANGE, 50 feet")
 	local near, far = Id.LOWER_RANGE - 1, Id.LOWER_RANGE + 1
-	T.eq(Id.Lowers(true, RED, RED, near, nil), true, "a friend within reach")
-	T.eq(Id.Lowers(true, RED, RED, far, nil), false, "too far off")
-	T.eq(Id.Lowers(true, RED, BLUE, near, nil), false, "an enemy")
-	T.eq(Id.Lowers(false, RED, RED, near, nil), false, "Sandbox mode has no friends")
-	T.eq(Id.Lowers(true, RED, nil, near, nil), false, "something with no team")
-	T.eq(Id.Lowers(true, RED, RED, near, Id.RAISE_HOLD - 0.1), false, "it fired lately: held raised")
-	T.eq(Id.Lowers(true, RED, RED, near, Id.RAISE_HOLD), true, "the hold over")
+	T.eq(Id.LowersWeapon(true, RED, RED, near, nil), true, "a friend within reach")
+	T.eq(Id.LowersWeapon(true, RED, RED, far, nil), false, "too far off")
+	T.eq(Id.LowersWeapon(true, RED, BLUE, near, nil), false, "an enemy")
+	T.eq(Id.LowersWeapon(false, RED, RED, near, nil), false, "Sandbox mode has no friends")
+	T.eq(Id.LowersWeapon(true, RED, nil, near, nil), false, "something with no team")
+	T.eq(Id.LowersWeapon(true, RED, RED, near, Id.RAISE_HOLD - 0.1), false, "it fired lately: held raised")
+	T.eq(Id.LowersWeapon(true, RED, RED, near, Id.RAISE_HOLD), true, "the hold over")
 end)
 
 T.test("the posture moves toward lowered over LOWER_TIME, and back up faster over RAISE_TIME", function()
