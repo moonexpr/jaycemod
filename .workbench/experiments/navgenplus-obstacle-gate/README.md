@@ -18,7 +18,7 @@ that call.
 |---|---|
 | `bench.lua` | One run on the live server: drops props by a seeded draw, waits for NavGen+'s judgements, draws the pairs, routes each four ways, counts; writes `data/navgenplus_gate/<map>_<seed>_<props>.json` |
 | `summary.lua` | The last run's counts and its counted wrong pairs (`dt gmod/lua -f summary.lua`) |
-| `aggregate.py` | Every run in `results/` as one table |
+| `aggregate.py` | Every run in `results/` as one table, and the cells' table of the runs that counted them |
 | `naming.lua` | Whether every move into an area (a side or a ladder, either way) crosses a key its judgement names; and the ladder index's time (`dt gmod/lua -f naming.lua`) |
 
 ## How to run
@@ -47,7 +47,8 @@ A run repeats: gm_construct seed 1, run twice, gave the same draws, judgements, 
 3. Each judged area's silhouette raster against a traced one (§5.1): the walker's hull at each
    cell, on the floor's plane, against physics props only (the world's walls are the mesh's own
    edges, which the silhouette does not model; traced with them, two thirds of ctf_2fort's
-   pairs read as a disagreement). A pair touching a disagreeing area is left out.
+   pairs read as a disagreement). A pair touching a disagreeing area is left out. The cells are
+   counted too: shape, stale and untracked ("The silhouette cell by cell", below).
 4. **The gate's draw** (the plan's): pairs from the piece, kept where navsearch's control route
    (no parts) touches a judged area. **The cut stratum**, apart from the gate: pairs starting
    beside a cut area (one the props part, empty, or close a link of), kept where the control
@@ -119,6 +120,53 @@ navsearch's. One was read on the live server: gm_construct seed 2's refusal cros
 joins 2217 and 943. That shape matches the one-parent incompleteness: the area is parented by
 component 2 and cannot be left toward 102. It was not traced to the costs. The other five were
 not read.
+
+## The silhouette cell by cell (seed 1, 2026-12-07)
+
+Asked after the gate, from the idea in L4D2's nav voxelizer (rasterising the world by hull
+traces; none of its code read into the repository): how exactly does the convex silhouette
+cover what a walker's hull meets? Step 3 counts every judged area's cells three ways:
+
+- **Shape**: the silhouette judged afresh from the props NavGen+ holds, against the walker's
+  hull traced at each cell centre on the floor's plane, against those props alone. Both sample
+  the same centres with the same box, so a difference is geometry, not the 8-unit raster.
+  **Over**: covered by the silhouette alone (a route refused that fits). **Under**: by the
+  traces alone (a route promised through a prop).
+- **Stale**: the judgement NavGen+ kept against the fresh one.
+- **Untracked**: cells only a prop NavGen+ does not hold yet covers (one still awake).
+
+| Map | Seed | Props placed | Cells | Both free | Both covered | Over (silhouette alone) | Under (traces alone) | Stale (kept vs fresh) | Untracked (awake) |
+|---|---|---|---|---|---|---|---|---|---|
+| cp_dustbowl | 1 | 40 | 30268 | 25587 | 4679 | 2 (0.01 %) | 0 (0.00 %) | 0 | 0 |
+| ctf_2fort | 1 | 40 | 36736 | 32463 | 4269 | 4 (0.01 %) | 0 (0.00 %) | 0 | 49 |
+| gm_construct | 1 | 40 | 76981 | 72293 | 4687 | 1 (0.00 %) | 0 (0.00 %) | 174 | 0 |
+| cp_dustbowl | 1 | 150 | 93173 | 77290 | 15859 | 9 (0.01 %) | 15 (0.02 %) | 93 | 0 |
+| ctf_2fort | 1 | 150 | 94758 | 79127 | 15626 | 5 (0.01 %) | 0 (0.00 %) | 186 | 49 |
+| gm_construct | 1 | 131 | 302010 | 287196 | 14812 | 2 (0.00 %) | 0 (0.00 %) | 97 | 0 |
+
+Each run reproduced its row of the gate above (judged, cut, wrong, counted). gm_construct at 40
+ran before the untracked column; it had no prop awake.
+
+**The shape is exact but for one case.** Over: 23 cells of 633,896, single cells at a prop's
+edge. Under: 15 cells, all cp_dustbowl at 150, all two `furniturecouch001a`s (areas 204 and
+249) whose seat convex tops out at 18.42 and 18.57 above the floor under the couch's centre,
+half a unit over the walker's step (the slab's floor, 18). The silhouette measures the slab
+from that one floor height; the floor falls 0.7 across the couch, so toward its low side the
+seat stands higher over the floor than the slab allows for, and the traces meet it there.
+Only a surface within a unit or so of step height on a sloped area shows it. Clipping each
+convex against the height over the area's plane at each point, not over one floor height,
+would make it exact on planar floors. Not done: NavGen+'s code, the operator's call.
+
+**Stale is a tracker trait, not the silhouette.** `navgenplus.obstacles`' tracker keeps the
+first of two judgements that route alike (`SameJudgement`: components, links, width) and tells
+the host only a change, so a raster that changed under them (a prop settling beside another
+without parting the area any differently) is thrown away: gm_construct's area 2229 kept its
+table's 65 cells after two couches settled over it (239). The parts bots route by are right;
+the host's `ComponentAt`, which places a start or goal under a prop, reads the old raster.
+`tests/navgenplus_obstacles_test.lua` pins the trait ("the first kept while nothing changed").
+Whether a changed raster should count as a change is the operator's call.
+
+**Untracked** is NavGen+'s rule, not an error: a prop is judged once asleep.
 
 ## Three bugs in step 4's rule, found here and fixed (moonexpr/nextsoldier 4f6d813)
 

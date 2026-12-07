@@ -39,6 +39,8 @@ class Run:
     gate: Stratum
     cut_stratum: Stratum
     cells: dict[str, int] | None
+    stale: int | None
+    untracked: int | None
 
     @classmethod
     def parse(cls, raw: dict) -> "Run":
@@ -48,6 +50,8 @@ class Run:
             raw["unplaced"], raw["navMs"],
             raw["engineMs"], Stratum.parse(raw["strata"]["gate"]), Stratum.parse(raw["strata"]["cut"]),
             raw.get("cells"),
+            raw["stale"]["under"] + raw["stale"]["over"] if "stale" in raw else None,
+            raw.get("untracked"),
         )
 
 
@@ -81,15 +85,16 @@ def cell_table(runs: list[Run]) -> str:
     """The silhouette's raster against the traced one, cell by cell, for the runs that counted it."""
     lines = [
         "| Map | Seed | Props placed | Cells | Both free | Both covered"
-        " | Over (silhouette alone) | Under (traces alone) |",
-        "|" + "---|" * 8,
+        " | Over (silhouette alone) | Under (traces alone) | Stale (kept vs fresh) | Untracked (awake) |",
+        "|" + "---|" * 10,
     ]
     for r in (r for r in runs if r.cells):
         c = r.cells
         total = c["free"] + c["covered"] + c["over"] + c["under"]
         lines.append(
             f"| {r.map} | {r.seed} | {r.props} | {total} | {c['free']} | {c['covered']}"
-            f" | {c['over']} ({100 * c['over'] / total:.2f} %) | {c['under']} ({100 * c['under'] / total:.2f} %) |"
+            f" | {c['over']} ({100 * c['over'] / total:.2f} %) | {c['under']} ({100 * c['under'] / total:.2f} %)"
+            f" | {'' if r.stale is None else r.stale} | {'' if r.untracked is None else r.untracked} |"
         )
     return "\n".join(lines)
 
