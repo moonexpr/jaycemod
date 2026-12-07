@@ -90,9 +90,14 @@ components its side's free cells touch, none when its side is covered. A link is
 neighbour and how it is crossed (the engine's `NavTraverseType`: an edge's direction, a ladder
 up or down, a jump), so two links between the same two areas, the floor and a ladder, are two.
 `Judge` gives, per area, `links` (link → components), `At (x, y)` → the component of the cell
-under a position, and `width` (the narrowest centre-space bottleneck between two joined links,
-the maximin of the free cells' distance to covered ones along a path, twice over) for the
-steering price.
+under a position, and `width` (the narrowest centre-space bottleneck between two joined
+links: a cell's width is the shorter of its free runs along its row and its column, counted in
+cells, the area's edge ending a run as a prop does, so a straight gap of any number of cells,
+odd or even, is that many wide; capped at twice its distance to the nearest covered cell, so a
+neck between two corners is read within two steps of it, a bound measured on random necks and
+held by a test, not proven; the width is the widest path's narrowest cell, review of #36) for
+the steering price. A link's key is a whole number, `Link (neighbour, how)`, so no string reaches
+navsearch's native twin.
 
 A position in a covered cell has no component of its own: a bot touching a crate stands on the
 inflated silhouette's edge, and one standing on top of a crate is inside it. So:
@@ -188,7 +193,7 @@ so no route enters it. Still:
 |---|---|---|
 | `navgenplus.cells` | planner | done: `New (lo, cols, rows, step, sample)` → a grid (`sample (x, y, c, r)` → the floor's height or nil); `Get`, `Centre`, `Each`, `Count`, `Flood (starts)`, `Largest`, `Plane (c0, r0, c1, r1)` (a full rectangle only), `Rectangles (spike)` |
 | `navgenplus.silhouette` | planner | `Of (convexes, matrix, floor, slab, half)` → a list of convex polygons on the ground, one a convex that reaches the slab (empty for none): clipped to `slab` (`{ low, high }` above `floor`), hulled per convex, inflated by `half` as the square's Minkowski sum |
-| `navgenplus.obstruction` | planner | `Judge (area, free, links)` → `{ components, links (link → components), width, At (x, y) → component or nil, Nearest (x, y) → component or nil }`: `free` the area's raster (from the silhouette's polygons; the bench's traced raster is judged the same way, §5.1), its components, the link sides; `Parts (judgements)` → `told.parts`, plain data |
+| `navgenplus.obstruction` | planner | done: `Cover (grid, polygons)` → the raster; `Judge (area, free, links)` → `{ components, links (link → components), width, At (x, y) → component or nil, Nearest (x, y) → component or nil }`: `free` the area's raster (from the silhouette's polygons; the bench's traced raster is judged the same way, §5.1), its components, the link sides; `Parts (judgements)` → `told.parts`, plain data |
 | `navgenplus.mesh.obstacles` | GMod | the props over each area, kept by entity, polled on a timer (`mp_nav_obstacle_poll`), judged when one settles (`PhysObj:IsAsleep` or motion off) and again when it wakes or goes (`EntityRemoved`); tells the host's `Obstructed` and runs `NavGenPlusObstructed (id, judgement)` on each change |
 | `navgenplus.convars` | GMod | `OBSTACLES` (on/off), `OBSTACLE_MASS` (lighter props pass: walkers push them), `OBSTACLE_POLL`, `OBSTACLE_STEP` (the raster's spacing, 8) |
 

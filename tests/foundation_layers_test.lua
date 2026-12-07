@@ -263,6 +263,7 @@ local NAVGENPLUS =
 	["stairs"]        = "navgenplus",
 	["clearance"]     = "navgenplus",
 	["cells"]         = "navgenplus",
+	["obstruction"]   = "navgenplus",
 	["corners"]       = "navgenplus",
 	["notches"]       = "navgenplus",
 	["holes"]         = "navgenplus",
