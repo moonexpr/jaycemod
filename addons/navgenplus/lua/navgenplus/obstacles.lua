@@ -16,11 +16,12 @@
 -- JudgeArea(area, props, body, step) -> navgenplus.obstruction's judgement of the area: its floor
 --   sampled every step from lo (as many cells each way as the extent holds, rounded, a cell at
 --   least: every centre within it), each prop's silhouette (navgenplus.convex_silhouette) taken over
---   the area's floor under the prop's own point (a prop at a ramp's top stands on the ramp
---   there, not at its middle) and covered. props: { convexes, matrix, at = { x, y } }s; body: { half, low, high }, the
---   walker's half-width and the slab its body fills over the floor
--- SameJudgement(a, b) -> whether two judgements (or none) route alike: their components, each link's and
---   the width; WhollyCovered(judgement) -> whether the area has no free floor at all (no component): an
+--   the area's floor under each of its points (a prop at a ramp's top stands on the ramp there,
+--   not at its middle, and a slope tilts its slab) and covered. props: { convexes, matrix }s;
+--   body: { half, low, high }, the walker's half-width and the slab its body fills over the floor
+-- SameJudgement(a, b) -> whether two judgements (or none) are alike: the cells they free (the host places
+--   a position by them), their components, each link's and the width;
+--   WhollyCovered(judgement) -> whether the area has no free floor at all (no component): an
 --   area whose links are all covered but whose floor is not stays a place a route may end
 -- New() -> a tracker of which props stand over which areas, and of what was told of each:
 --   tracker:SettleProp(key, prop, ids) -> the ids to judge again (those it left and those it came
@@ -115,10 +116,10 @@ function JudgeArea (area, props, body, step)
 	local rows = max (1, floor ((hi.y - lo.y) / step + 0.5))
 	local grid = Cells.New (lo, cols, rows, step, function (x, y) return FloorHeight (area, x, y) end)
 	local slab = { low = body.low, high = body.high }
+	local function FloorAt (x, y) return FloorHeight (area, x, y) end
 	local polygons = {}
 	for _, prop in ipairs (props) do
-		local ground = FloorHeight (area, prop.at.x, prop.at.y)
-		local silhouettes = ConvexSilhouette.ConvexSilhouettes (prop.convexes, prop.matrix, ground, slab, body.half)
+		local silhouettes = ConvexSilhouette.ConvexSilhouettes (prop.convexes, prop.matrix, FloorAt, slab, body.half)
 		for _, polygon in ipairs (silhouettes) do
 			polygons [#polygons + 1] = polygon
 		end
@@ -134,9 +135,21 @@ local function SameList (a, b)
 	return true
 end
 
+-- Whether two rasters free the same cells: the host places a position by its judgement's.
+local function SameCells (a, b)
+	if a.cols ~= b.cols or a.rows ~= b.rows then return false end
+	for c = 1, a.cols do
+		for r = 1, a.rows do
+			if (a:Get (c, r) == nil) ~= (b:Get (c, r) == nil) then return false end
+		end
+	end
+	return true
+end
+
 function SameJudgement (a, b)
 	if a == nil or b == nil then return a == b end
 	if a.components ~= b.components or a.width ~= b.width then return false end
+	if not SameCells (a.grid, b.grid) then return false end
 	for key, list in pairs (a.links) do
 		if not (b.links [key] and SameList (list, b.links [key])) then return false end
 	end

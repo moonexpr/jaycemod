@@ -5,12 +5,14 @@
 -- growth is the Minkowski sum with an axis-aligned square, exactly: the hull of each point moved
 -- to the square's four corners.
 --
--- ConvexSilhouettes(convexes, matrix, floor, slab, half) -> { polygon, ... }: one polygon a convex that reaches
---   the slab, none for one that does not, in the convexes' order. Each convex is a triangle soup
---   of { x, y, z } points in the prop's space (GMod's PhysObj:GetMeshConvexes, its points' pos),
---   put in the world by matrix (rows { r1, r2, r3, t }, VMatrix:ToTable's); clipped to the slab,
---   z from floor + slab.low to floor + slab.high (the walker steps over what is under the low
---   plane and walks under what is over the high one, a convex only touching a plane included):
+-- ConvexSilhouettes(convexes, matrix, floorAt, slab, half) -> { polygon, ... }: one polygon a convex that
+--   reaches the slab, none for one that does not, in the convexes' order. Each convex is a
+--   triangle soup of { x, y, z } points in the prop's space (GMod's PhysObj:GetMeshConvexes, its
+--   points' pos), put in the world by matrix (rows { r1, r2, r3, t }, VMatrix:ToTable's); clipped
+--   to the slab, a point's height over the floor under it (floorAt(x, y) -> z) from slab.low to
+--   slab.high (the walker steps over what is under the low plane and walks under what is over the
+--   high one, a convex only touching a plane included), so on a sloping floor the slab tilts with
+--   it, exactly where the floor is a plane (a point's height is then linear along an edge):
 --   its points inside it and the points where
 --   its edges cross either plane, so a locker taller than the slab, no vertex in it, fills it by
 --   its upright edges; projected on the ground, grown by half and hulled once. A polygon is
@@ -36,16 +38,17 @@ local function ToWorld (m, p)
 	c [1] * p.x + c [2] * p.y + c [3] * p.z + c [4]
 end
 
--- The ground points of a convex's part between the planes z = low and z = high: its points
--- between them, and where each edge of its triangles crosses either plane.
+-- The ground points of a convex's part between the heights low and high over the floor
+-- (floorAt(x, y)): its points between them, and where each edge of its triangles crosses either.
 -- A convex that only touches the slab, its top at the low plane or its bottom at the high (within
 -- EPSILON), has no part in it: the walker steps onto the one and passes under the other.
-local function ClipToSlab (soup, m, low, high)
+local function ClipToSlab (soup, m, floorAt, low, high)
 	local out = {}
 	local world = {}
 	local top, bottom = -huge, huge
 	for i, p in ipairs (soup) do
 		local x, y, z = ToWorld (m, p)
+		z = z - floorAt (x, y)
 		world [i] = { x = x, y = y, z = z }
 		top, bottom = max (top, z), min (bottom, z)
 		if z >= low and z <= high then out [#out + 1] = { x = x, y = y } end
@@ -90,7 +93,7 @@ local function ConvexHull (points)
 	return hull
 end
 
-function ConvexSilhouettes (convexes, matrix, floor, slab, half)
+function ConvexSilhouettes (convexes, matrix, floorAt, slab, half)
 	if not (slab.low < slab.high) then
 		local span = tostring (slab.low) .. " to " .. tostring (slab.high)
 		error ("navgenplus.convex_silhouette: a slab from " .. span, 2)
@@ -102,7 +105,7 @@ function ConvexSilhouettes (convexes, matrix, floor, slab, half)
 			error ("navgenplus.convex_silhouette: convex " .. n .. " has " .. #soup .. " points, not whole triangles", 2)
 		end
 		local grown = {}
-		for _, p in ipairs (ClipToSlab (soup, matrix, floor + slab.low, floor + slab.high)) do
+		for _, p in ipairs (ClipToSlab (soup, matrix, floorAt, slab.low, slab.high)) do
 			grown [#grown + 1] = { x = p.x - half, y = p.y - half }
 			grown [#grown + 1] = { x = p.x + half, y = p.y - half }
 			grown [#grown + 1] = { x = p.x + half, y = p.y + half }

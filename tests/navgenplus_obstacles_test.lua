@@ -34,14 +34,9 @@ local function Cuboid (x0, y0, z0, x1, y1, z1)
 	return soup
 end
 
--- A prop: one box convex, in the world as given (the identity matrix), standing at its middle.
+-- A prop: one box convex, in the world as given (the identity matrix).
 local function Crate (x0, y0, z0, x1, y1, z1)
-	return
-	{
-		convexes = { Cuboid (x0, y0, z0, x1, y1, z1) },
-		matrix   = IDENTITY,
-		at       = { x = (x0 + x1) / 2, y = (y0 + y1) / 2 }
-	}
+	return { convexes = { Cuboid (x0, y0, z0, x1, y1, z1) }, matrix = IDENTITY }
 end
 
 -- A flat area from (x0, y0) to (x1, y1) at height z, with the ways given.
@@ -238,16 +233,26 @@ T.test ("a sliver narrower than a step still has its floor: a cell at least", fu
 	T.eq (List (judged.links [Link (1, GO_WEST)]), "1")
 end)
 
-T.test ("two judgements are the same when they route alike", function ()
+T.test ("two judgements are the same when they cover the same cells and route alike", function ()
 	local a = Obstacles.JudgeArea (Corridor (), { Crate (180, -10, 0, 220, 90, 40) }, BODY, STEP)
-	local b = Obstacles.JudgeArea (Corridor (), { Crate (181, -10, 0, 221, 90, 40) }, BODY, STEP)
+	local again = Obstacles.JudgeArea (Corridor (), { Crate (180, -10, 0, 220, 90, 40) }, BODY, STEP)
 	local open = Obstacles.JudgeArea (Corridor (), {}, BODY, STEP)
-	T.eq (Obstacles.SameJudgement (a, b),     true)
+	T.eq (Obstacles.SameJudgement (a, again), true)
 	T.eq (Obstacles.SameJudgement (a, open),  false)
 	T.eq (Obstacles.SameJudgement (nil, nil), true)
 	T.eq (Obstacles.SameJudgement (a, nil),   false)
 	local narrow = Obstacles.JudgeArea (Corridor (), { Crate (180, -10, 0, 220, 40, 40) }, BODY, STEP)
 	T.eq (Obstacles.SameJudgement (narrow, open), false, "a width changed is a change")
+end)
+
+T.test ("a raster changed is a change, though it routes alike: the host places by it", function ()
+	-- a unit further east, the silhouette's east edge passes over a column of cell centres (236):
+	-- the corridor is severed alike, its links and width as they were, but a cell more is covered
+	local a = Obstacles.JudgeArea (Corridor (), { Crate (180, -10, 0, 220, 90, 40) }, BODY, STEP)
+	local b = Obstacles.JudgeArea (Corridor (), { Crate (181, -10, 0, 221, 90, 40) }, BODY, STEP)
+	T.eq (a.components,                   b.components)
+	T.eq (a.width,                        b.width)
+	T.eq (Obstacles.SameJudgement (a, b), false)
 end)
 
 T.test ("wholly covered: no free floor at all, not merely every link covered", function ()
@@ -304,11 +309,14 @@ end)
 T.test ("a judgement recorded is told once: the same again is no change, none clears it", function ()
 	local tracker = Obstacles.New ()
 	local severed = Obstacles.JudgeArea (Corridor (), { Crate (180, -10, 0, 220, 90, 40) }, BODY, STEP)
-	local again = Obstacles.JudgeArea (Corridor (), { Crate (182, -10, 0, 222, 90, 40) }, BODY, STEP)
+	local again = Obstacles.JudgeArea (Corridor (), { Crate (180, -10, 0, 220, 90, 40) }, BODY, STEP)
 	T.eq (tracker:RecordJudgement (7, severed), true)
 	T.eq (tracker:RecordJudgement (7, again),   false)
 	T.eq (tracker:JudgementOf (7), severed, "the first kept while nothing changed")
-	T.eq (List (tracker:JudgedAreas ()),    "7")
+	T.eq (List (tracker:JudgedAreas ()), "7")
+	local moved = Obstacles.JudgeArea (Corridor (), { Crate (182, -10, 0, 222, 90, 40) }, BODY, STEP)
+	T.eq (tracker:RecordJudgement (7, moved), true,  "routing alike, but over other cells")
+	T.eq (tracker:JudgementOf (7),            moved, "kept, so the host and NavGen+ place by the cells it covers")
 	T.eq (tracker:RecordJudgement (7, nil), true)
 	T.eq (tracker:RecordJudgement (7, nil), false)
 	T.eq (List (tracker:JudgedAreas ()),    "")

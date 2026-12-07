@@ -16,7 +16,7 @@
 -- AreaShape(area[, ladders]) -> a CNavArea as navgenplus.obstacles' area: its extent, its corners' heights, its
 --   ways out (by side, its ladders) and in (one-way connections into it, by its side)
 -- PropShape(ent, phys) -> a prop as navgenplus.obstacles takes it: its convexes (by its model, read
---   once), its matrix, its point
+--   once) and its matrix
 -- AreasUnder(ent) -> the ids of the areas a prop may stand over: its box grown by the walker's half
 --   each way and down by its height
 -- PollProps() -> a look; JudgeAreas(ids) -> those areas judged again and told; JudgementOf(id),
@@ -168,13 +168,12 @@ local function ModelConvexes (ent, phys)
 	return held
 end
 
--- A prop as the planner reads it, nil where it has no convexes (it is no obstacle); its floor read
--- under its box's centre, which a model's origin need not be over.
+-- A prop as the planner reads it, nil where it has no convexes (it is no obstacle).
 function Obstacles.PropShape (ent, phys)
 	local hull = ModelConvexes (ent, phys)
 	if hull == nil then return nil end
 	local matrix = ent:GetWorldTransformMatrix ():ToTable ()
-	return { convexes = hull, matrix = matrix, at = FlatPoint (ent:WorldSpaceCenter ()) }
+	return { convexes = hull, matrix = matrix }
 end
 
 function Obstacles.AreasUnder (ent)

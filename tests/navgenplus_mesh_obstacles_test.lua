@@ -92,8 +92,7 @@ local function Convex (hx, hy, hz)
 end
 
 -- A physics prop, a box from (x0, y0, z0) to (x1, y1, z1), settled unless told otherwise; o.sphere:
--- its physics object no mesh (PhysicsInitSphere), o.origin: its model's origin that far off its box's
--- centre.
+-- its physics object no mesh (PhysicsInitSphere).
 local function Prop (index, x0, y0, z0, x1, y1, z1, o)
 	o = o or {}
 	local hx, hy, hz = (x1 - x0) / 2, (y1 - y0) / 2, (z1 - z0) / 2
@@ -117,7 +116,7 @@ local function Prop (index, x0, y0, z0, x1, y1, z1, o)
 	function e:GetClass () return self.class end
 	function e:GetModel () return string.format ("box_%g_%g_%g", hx, hy, hz) end
 	function e:IsPlayerHolding () return self.held end
-	function e:GetPos () return self.centre + (o.origin or V (0, 0, 0)) end
+	function e:GetPos () return self.centre end
 	function e:WorldSpaceCenter () return self.centre end
 	function e:WorldSpaceAABB ()
 		local c = self.centre
@@ -277,22 +276,17 @@ T.test ("a prop whose physics is no mesh never counts, and the props after it ar
 	T.eq (s.Obstacles.JudgementOf (7) ~= nil, true)
 end)
 
-T.test ("a prop's floor is read under its box's centre, not its model's origin", function ()
-	local prop = Across (40, { origin = V (30, 0, 0) })
-	local s = load ({ entities = { prop } })
-	local at = s.Obstacles.PropShape (prop, prop.phys).at
-	T.eq (at.x, 200)
-	T.eq (at.y, 40)
-end)
-
-T.test ("a prop settling again a little further on is judged again, and tells nothing alike", function ()
+T.test ("a prop settling again a little further on is judged again, and told only once its cells change", function ()
 	local prop = Across (40)
 	local s = load ({ entities = { prop } })
 	s.Poll ()
 	s.Told ()
+	prop.centre = prop.centre + V (0, 0.25, 0)
+	s.Poll ()
+	T.eq (s.Told (), "", "across the corridor it spans: over the same cells")
 	prop.centre = prop.centre + V (2, 0, 0)
 	s.Poll ()
-	T.eq (s.Told (), "", "severed still: the same judgement")
+	T.eq (s.Told (), "7:2", "severed alike, but over other cells")
 	T.eq (s.Obstacles.JudgementOf (7).components, 2)
 end)
 

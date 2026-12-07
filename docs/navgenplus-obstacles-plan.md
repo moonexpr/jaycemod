@@ -297,8 +297,9 @@ pin bump that takes it. PR #35 (foundation's pin, to a commit that exists) merge
 5. `navgenplus.mesh.obstacles` and the host (jaycemod and sandcastle), then the live check on
    the dev server with `dev.reload` and a saved scenario, returned as data.
    Done, with these departures. The judging is a pure planner, `navgenplus.obstacles` (an area
-   as plain data, its link sides from its ways out and in, the floor under each prop from the
-   area's plane, a tracker of props over areas that tells a judgement only when it changes),
+   as plain data, its link sides from its ways out and in, the floor under each point of a prop
+   from the area's plane, a tracker of props over areas that tells a judgement only when it
+   changes: its cells, components, links or width),
    under a thin `navgenplus.mesh.obstacles` on GMod. `IsObstacle` and `AreaObstructed` are
    optional host methods: a host without them gets the class rule and `BlockCovered`, the default host's owned
    flag, so a host written before this step still installs. "Wholly covered" means no free
