@@ -24,7 +24,7 @@ casualties, behaviour throttling (`engine.Pace`), route scatter
 | 5 | Near-threat target by head turn | `nb_vision/closest.rs` (the contact pick) | Rust | done |
 | 6 | Heard threats in the known set | `nb_vision/known.rs`, `nextbot_vision.rs` (`HeardDraws`) | Rust | done |
 | 7 | Retreat as a danger-weighted search | `nextbot2.locomotion.retreat_search` (`PlanRetreat`) | Lua | done (docs/nextlegs-war-bots-plan.md) |
-| 8 | The hindrance query | `nextbot2` engine binding (`intention_answer`) | Rust | planned |
+| 8 | The hindrance query | the binding's `IsHindrance` slot, `wartactics.monitors`' `TacticalMonitor`, the soldier port's `BlockerKind` | Rust + Lua | done; the slot's place in GMod's vtable awaits the live probe |
 
 Lua pieces first: they run in the LuaJIT harness and on the dev server by
 `dev.reload`. Each Rust piece is a session of its own on the binary.

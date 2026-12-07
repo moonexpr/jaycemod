@@ -148,6 +148,7 @@ function Soldier:Enemy () return self.enemyHandle end
 function Soldier:EnemyHealth () return self.enemyHealth end
 
 function Soldier:HurtSince (t) return self.hurtAt ~= nil and self.hurtAt > (t or 0) end
+function Soldier:BlockerKind (ent) return self.blockerKinds and self.blockerKinds [ent] or nil end
 
 -- gadget: what UseGadget uses (default none); gadgetsAt: where it was used.
 function Soldier:UseGadget (p)

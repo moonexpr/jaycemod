@@ -620,6 +620,15 @@ T.test ("a soldier that needs to retreat does not start a chase", function ()
 	T.eq (npc:Describe (),     "WarSoldier/StrategyMonitor/RetreatToCover", "it retreats instead")
 end)
 
+T.test ("retreating, a soldier waits for no blocker across its path", function ()
+	local me, npc = Enlist ({ role = AiWar.BLOCK, team = RED, pos = P (1000, 0) })
+	T.eq (npc:Query ("IsHindrance", "crate"), N.ANSWER_UNDEFINED, "at its job, a prop is the engine's to judge")
+	me.health = 20
+	Tick (me, npc, 2)
+	T.eq (npc:Describe (), "WarSoldier/StrategyMonitor/RetreatToCover", "retreating")
+	T.eq (npc:Query ("IsHindrance", "crate"), N.ANSWER_NO, "it pushes through")
+end)
+
 T.test ("a chaser that gets hurt badly still retreats", function ()
 	local me, npc = Enlist ({ role = AiWar.BLOCK, team = RED, pos = P (1000, 0) })
 	me.enemy, me.enemyHandle, me.enemyPos, me.enemyHealth = true, "pusher", P (1600, 0), 0.4

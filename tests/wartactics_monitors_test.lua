@@ -14,7 +14,7 @@ local Chart = generator.state_chart.Chart (
 		name = "Monitors under test",
 		port = core.port.New ("a soldier under test", { "Now" }),
 		events = { "OnInjured" },
-		queries = { "ShouldRetreat", "ThreatToKeep" },
+		queries = { "ShouldRetreat", "IsHindrance", "ThreatToKeep" },
 		initial = function (first) return first end
 	}
 )
@@ -87,7 +87,7 @@ end
 
 T.test ("the monitors load without the war's feature", function ()
 	T.eq (package.loaded ["features.aiwar.nextsoldier.behaviors"], nil, "orders")
-	T.eq (package.loaded ["features.aiwar.model"],        nil, "model")
+	T.eq (package.loaded ["features.aiwar.model"],                 nil, "model")
 end)
 
 T.test ("the tree runs tactical, squad, a role, scenario, then the mode's side", function ()
@@ -125,6 +125,16 @@ T.test ("a member follows its squad's kind", function ()
 	me:Advance (TICK)
 	soldier:Update (TICK)
 	T.eq (Runs (soldier, "/SquadMember/"), true, soldier:Describe ())
+end)
+
+T.test ("a blocker across its path: any is possible, a teammate never hinders, an enemy does", function ()
+	local teammate, enemy, crate = {}, {}, {}
+	local me, soldier = Soldier ({})
+	me.blockerKinds = { [teammate] = "teammate", [enemy] = "enemy" }
+	T.eq (soldier:Query ("IsHindrance", true),     N.ANSWER_YES,       "any hindrance is possible")
+	T.eq (soldier:Query ("IsHindrance", teammate), N.ANSWER_NO,        "a teammate: push through")
+	T.eq (soldier:Query ("IsHindrance", enemy),    N.ANSWER_YES,       "an enemy: wait")
+	T.eq (soldier:Query ("IsHindrance", crate),    N.ANSWER_UNDEFINED, "anything else: the engine's")
 end)
 
 T.test ("a disarmed soldier is humiliated first", function ()
