@@ -113,6 +113,12 @@ local function LoadEffect (played)
 	return setmetatable ({}, { __index = effect }), props
 end
 
+-- GMod removes an effect once its Think answers false, the frame after Init: what its timers and
+-- callbacks run later cannot read it. Its fields read nil, as a removed effect's do.
+local function RemoveEffect (instance)
+	setmetatable (instance, nil)
+end
+
 local function Data (flags)
 	return
 	{
@@ -180,26 +186,29 @@ T.test ("the splash lasts: its sprays come in waves, WAVE_GAP apart", function (
 	local played = {}
 	local impact = LoadEffect (played)
 	impact:Init (Data (2))
-	local first = #played.sprays
-	T.eq (first, impact.SPLASHES, "the first wave at once")
-	for _ = 1, impact.SPLASH_WAVES do Advance (impact.WAVE_GAP) end
-	T.eq (#played.sprays, impact.SPLASHES * impact.SPLASH_WAVES, "every wave, one after another")
+	local splashes, waves, gap = impact.SPLASHES, impact.SPLASH_WAVES, impact.WAVE_GAP
+	RemoveEffect (impact)
+	T.eq (#played.sprays, splashes, "the first wave at once")
+	for _ = 1, waves do Advance (gap) end
+	T.eq (#played.sprays, splashes * waves, "every wave, one after another, the effect long gone")
 end)
 
 T.test ("each gib bleeds a trail of blood as it flies, until BLEED_TIME is over", function ()
 	local played = {}
 	local effect, props = LoadEffect (played)
 	effect:Init (Data (2))
-	Advance (effect.BLEED_INTERVAL)
-	T.eq (#drops,             #props,                "a drop behind each flying gib")
-	T.eq (drops [1].material, effect.BLEED_MATERIAL, "of blood")
+	local interval, bleed, material = effect.BLEED_INTERVAL, effect.BLEED_TIME, effect.BLEED_MATERIAL
+	RemoveEffect (effect)
+	Advance (interval)
+	T.eq (#drops,             #props,   "a drop behind each flying gib, the effect long gone")
+	T.eq (drops [1].material, material, "of blood")
 	props [1].velocity = Vec (0, 0, 0)
 	local before = #drops
-	Advance (effect.BLEED_INTERVAL)
+	Advance (interval)
 	T.eq (#drops, before + #props - 1, "a gib at rest leaves none")
-	Advance (effect.BLEED_TIME)
+	Advance (bleed)
 	before = #drops
-	Advance (effect.BLEED_INTERVAL)
+	Advance (interval)
 	T.eq (#drops,                before, "bled out")
 	T.eq (emitters [1].finished, true,   "its emitter let go")
 end)
@@ -208,15 +217,17 @@ T.test ("a gib striking hard splats blood where it lands, a few times at most", 
 	local played = {}
 	local effect, props = LoadEffect (played)
 	effect:Init (Data (2))
+	local speed, splats = effect.SPLAT_SPEED, effect.SPLATS
+	RemoveEffect (effect)
 	local strike = props [1].callbacks.PhysicsCollide
 	local before = played.decals
-	local hit = { Speed = effect.SPLAT_SPEED + 1, HitPos = Vec (0, 0, 0), HitNormal = Vec (0, 0, 1) }
+	local hit = { Speed = speed + 1, HitPos = Vec (0, 0, 0), HitNormal = Vec (0, 0, 1) }
 	strike (props [1], hit)
-	T.eq (played.decals, before + 1, "a splat")
-	strike (props [1], { Speed = effect.SPLAT_SPEED - 1, HitPos = Vec (0, 0, 0), HitNormal = Vec (0, 0, 1) })
+	T.eq (played.decals, before + 1, "a splat, the effect long gone")
+	strike (props [1], { Speed = speed - 1, HitPos = Vec (0, 0, 0), HitNormal = Vec (0, 0, 1) })
 	T.eq (played.decals, before + 1, "a soft touch leaves none")
-	for _ = 1, effect.SPLATS + 2 do strike (props [1], hit) end
-	T.eq (played.decals, before + effect.SPLATS, "no more than SPLATS a gib")
+	for _ = 1, splats + 2 do strike (props [1], hit) end
+	T.eq (played.decals, before + splats, "no more than SPLATS a gib")
 end)
 
 T.finish ()
