@@ -17,6 +17,7 @@ that call.
 | Script | Does |
 |---|---|
 | `bench.lua` | One run on the live server: drops props by a seeded draw, waits for NavGen+'s judgements, draws the pairs, routes each four ways, counts; writes `data/navgenplus_gate/<map>_<seed>_<props>.json` |
+| `run_seed.sh` | Every map at 40 and 150 props for one seed, a fresh map a run, then the results copied out (`./run_seed.sh SEED [MAP...]`) |
 | `summary.lua` | The last run's counts and its counted wrong pairs (`dt gmod/lua -f summary.lua`) |
 | `aggregate.py` | Every run in `results/` as one table, and the cells' table of the runs that counted them |
 | `naming.lua` | Whether every move into an area (a side or a ladder, either way) crosses a key its judgement names; and the ladder index's time (`dt gmod/lua -f naming.lua`) |
