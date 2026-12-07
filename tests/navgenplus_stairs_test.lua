@@ -64,49 +64,49 @@ end
 T.defined (NavStairs.PLAYER_CLIP, "PLAYER_CLIP")
 
 T.test ("a player clip slanted along one axis is a stair: which way it runs and rises", function ()
-	local slope = NavStairs.Slope (GorgeStair ())
+	local slope = NavStairs.BrushSlope (GorgeStair ())
 	T.eq (slope.along,  "y")
 	T.eq (slope.across, "x")
 	T.eq (slope.rising, -1, "up toward lower y")
 	T.eq (slope.lo.x .. "," .. slope.hi.x, "-6524,-6404")
-	T.near (NavStairs.Surface (slope, -6463, 1264), 0, 0.01)
+	T.near (NavStairs.SlopeSurface (slope, -6463, 1264), 0, 0.01)
 end)
 
 T.test ("a clip among other contents is still a clip, and other brushes are no stairs", function ()
 	local detail = GorgeStair ()
 	detail.contents = CLIP + 0x8000000
-	T.eq (NavStairs.Slope (detail) ~= nil, true, "a detail clip")
+	T.eq (NavStairs.BrushSlope (detail) ~= nil, true, "a detail clip")
 	local solid = GorgeStair ()
 	solid.contents = 1
-	T.eq (NavStairs.Slope (solid), nil, "a solid slope")
+	T.eq (NavStairs.BrushSlope (solid), nil, "a solid slope")
 end)
 
 T.test ("what no body climbs as a stair is refused", function ()
 	local rail = Brush (P (-6524, 1160, -96), P (-6520, 1360, 104), { Side (0, ROOT2, ROOT2, 1264 * ROOT2) })
-	T.eq (NavStairs.Slope (rail), nil, "narrower than a body")
+	T.eq (NavStairs.BrushSlope (rail), nil, "narrower than a body")
 	local kerb = Brush (P (-6524, 1256, -96), P (-6404, 1264, 8), { Side (0, ROOT2, ROOT2, 1264 * ROOT2) })
-	T.eq (NavStairs.Slope (kerb), nil, "rising no more than a step")
+	T.eq (NavStairs.BrushSlope (kerb), nil, "rising no more than a step")
 	local flat = Brush (P (-6524, 1160, -96), P (-6404, 1360, 104), {})
-	T.eq (NavStairs.Slope (flat), nil, "no slant")
+	T.eq (NavStairs.BrushSlope (flat), nil, "no slant")
 	local diagonal = Brush (P (-6524, 1160, -96), P (-6404, 1360, 104), { Side (0.5, 0.5, ROOT2, 0) })
-	T.eq (NavStairs.Slope (diagonal), nil, "slanted across both axes: no nav area lies along it")
+	T.eq (NavStairs.BrushSlope (diagonal), nil, "slanted across both axes: no nav area lies along it")
 	local steep = Brush (P (-6524, 1160, -96), P (-6404, 1360, 104), { Side (0, 0.9, math.sqrt (1 - 0.81), 1000) })
-	T.eq (NavStairs.Slope (steep), nil, "too steep to stand on")
+	T.eq (NavStairs.BrushSlope (steep), nil, "too steep to stand on")
 	local beveled = Brush (P (-6524, 1160, -96), P (-6404, 1360, 104), { Side (0, ROOT2, ROOT2, 1264 * ROOT2, 1) })
-	T.eq (NavStairs.Slope (beveled), nil, "a bevel is no face")
+	T.eq (NavStairs.BrushSlope (beveled), nil, "a bevel is no face")
 	local peak = Brush (P (-6524, 1160, -96), P (-6404, 1360, 104),
 		{ Side (0, ROOT2, ROOT2, 1264 * ROOT2), Side (0, -ROOT2, ROOT2, 0) })
-	T.eq (NavStairs.Slope (peak), nil, "a roof's two slants")
+	T.eq (NavStairs.BrushSlope (peak), nil, "a roof's two slants")
 end)
 
 T.test ("Slopes keeps a map's stairs and drops the rest", function ()
 	local solid = GorgeStair ()
 	solid.contents = 1
-	T.eq (#NavStairs.Slopes ({ GorgeStair (), solid, GorgeStair () }), 2)
+	T.eq (#NavStairs.BrushSlopes ({ GorgeStair (), solid, GorgeStair () }), 2)
 end)
 
 T.test ("a broken flight becomes one ramp between the floor and the landing", function ()
-	local plan = NavStairs.Plan (NavStairs.Slope (GorgeStair ()), GorgeAreas ())
+	local plan = NavStairs.PlanRamp (NavStairs.BrushSlope (GorgeStair ()), GorgeAreas ())
 	T.eq (Sorted (plan.remove), "38,42,50", "what lies warped on the flight goes; the floor under the stairs stays")
 	T.eq (Sorted (plan.connect), "36,77", "the floor and the landing")
 	T.eq (plan.lo.x .. "," .. plan.hi.x, "-6500,-6425", "as wide as the fragments, not the clip")
@@ -118,8 +118,8 @@ T.test ("a broken flight becomes one ramp between the floor and the landing", fu
 end)
 
 T.test ("an area warped across the flight's foot is no floor, and goes with the rest", function ()
-	local slope = NavStairs.Slope (GorgeStair ())
-	local plan = NavStairs.Plan (slope,
+	local slope = NavStairs.BrushSlope (GorgeStair ())
+	local plan = NavStairs.PlanRamp (slope,
 		{
 			Area (10, -6500, 1375, -6425, 1400, -96, -96, { 11 }), -- the floor
 			Area (11, -6500, 1325, -6425, 1375, -64, -96, { 10 }), -- warped, over the foot
@@ -132,8 +132,8 @@ T.test ("an area warped across the flight's foot is no floor, and goes with the 
 end)
 
 T.test ("a floor running on under the flight is joined where the clip rises from it, not under the stairs", function ()
-	local slope = NavStairs.Slope (GorgeStair ())
-	local plan = NavStairs.Plan (slope,
+	local slope = NavStairs.BrushSlope (GorgeStair ())
+	local plan = NavStairs.PlanRamp (slope,
 		{
 			Area (10, -6500, 1130, -6425, 1400, -96, -96, {}),
 			Area (77, -6500, 1125, -6425, 1150, 96, 96, {})
@@ -144,8 +144,8 @@ T.test ("a floor running on under the flight is joined where the clip rises from
 end)
 
 T.test ("the row nearest the foot is the one joined, not a floor farther off", function ()
-	local slope = NavStairs.Slope (GorgeStair ())
-	local plan = NavStairs.Plan (slope,
+	local slope = NavStairs.BrushSlope (GorgeStair ())
+	local plan = NavStairs.PlanRamp (slope,
 		{
 			Area (36, -6500, 1350, -6425, 1375, -96, -96, {}),
 			Area (15, -6500, 1380, -6425, 1400, -96, -96, {}),
@@ -156,26 +156,26 @@ T.test ("the row nearest the foot is the one joined, not a floor farther off", f
 end)
 
 T.test ("a ramp already laid needs no repair, so a repaired map is not saved again", function ()
-	local slope = NavStairs.Slope (GorgeStair ())
-	local plan = NavStairs.Plan (slope, GorgeAreas ())
+	local slope = NavStairs.BrushSlope (GorgeStair ())
+	local plan = NavStairs.PlanRamp (slope, GorgeAreas ())
 	local foot = Area (36, -6500, 1350, -6425, 1375, -96, -96, { 1 })
 	local ramp = { id = 1, lo = plan.lo, hi = plan.hi, z = plan.z, links = { 36, 77 } }
 	local landing = Area (77, -6500, 1125, -6425, 1150, 96, 96, { 1 })
-	T.eq (NavStairs.Plan (slope, { foot, ramp, landing }), nil)
+	T.eq (NavStairs.PlanRamp (slope, { foot, ramp, landing }), nil)
 end)
 
 T.test ("a ramp already over the planned footprint is not laid again, whatever its links", function ()
-	local slope = NavStairs.Slope (GorgeStair ())
-	local plan = NavStairs.Plan (slope, GorgeAreas ())
+	local slope = NavStairs.BrushSlope (GorgeStair ())
+	local plan = NavStairs.PlanRamp (slope, GorgeAreas ())
 	local foot = Area (36, -6500, 1350, -6425, 1375, -96, -96, {})
 	local ramp = { id = 1, lo = plan.lo, hi = plan.hi, z = plan.z, links = {} }
 	local landing = Area (77, -6500, 1125, -6425, 1150, 96, 96, {})
-	T.eq (NavStairs.Plan (slope, { foot, ramp, landing }), nil)
+	T.eq (NavStairs.PlanRamp (slope, { foot, ramp, landing }), nil)
 end)
 
 T.test ("a floor overlapping the flight by less than a walker's width is no end of it", function ()
-	local slope = NavStairs.Slope (GorgeStair ()) -- x from -6524
-	T.eq (NavStairs.Plan (slope,
+	local slope = NavStairs.BrushSlope (GorgeStair ()) -- x from -6524
+	T.eq (NavStairs.PlanRamp (slope,
 		{
 			Area (36, -6600, 1350, -6517, 1375, -96, -96, {}),
 			Area (77, -6500, 1125, -6425, 1150, 96, 96, {})
@@ -184,8 +184,8 @@ T.test ("a floor overlapping the flight by less than a walker's width is no end 
 end)
 
 T.test ("a flight whose links walk but whose areas lie far under the clip is repaired again", function ()
-	local slope = NavStairs.Slope (GorgeStair ())
-	local plan = NavStairs.Plan (slope,
+	local slope = NavStairs.BrushSlope (GorgeStair ())
+	local plan = NavStairs.PlanRamp (slope,
 		{
 			Area (10, -6500, 1375, -6425, 1400, -96, -96, { 11 }),
 			Area (11, -6500, 1325, -6425, 1375, -80, -96, { 10, 12 }), -- 19 below the clip at its upper edge
@@ -197,7 +197,7 @@ T.test ("a flight whose links walk but whose areas lie far under the clip is rep
 end)
 
 T.test ("a flight linked only by jumps is still broken", function ()
-	local slope = NavStairs.Slope (GorgeStair ())
+	local slope = NavStairs.BrushSlope (GorgeStair ())
 	local areas =
 	{
 		Area (36, -6500, 1350, -6425, 1375, -96, -96, { 38 }),
@@ -206,18 +206,18 @@ T.test ("a flight linked only by jumps is still broken", function ()
 		Area (42, -6500, 1150, -6425, 1200, 96, 64, { 50, 77 }),
 		Area (77, -6500, 1125, -6425, 1150, 96, 96, { 42 })
 	}
-	T.eq (Sorted (NavStairs.Plan (slope, areas).remove), "38,42,50", "rises of 32 are no walk")
+	T.eq (Sorted (NavStairs.PlanRamp (slope, areas).remove), "38,42,50", "rises of 32 are no walk")
 end)
 
 T.test ("a stair with no floor at either end is left alone", function ()
-	local slope = NavStairs.Slope (GorgeStair ())
-	T.eq (NavStairs.Plan (slope,
+	local slope = NavStairs.BrushSlope (GorgeStair ())
+	T.eq (NavStairs.PlanRamp (slope,
 		{
 			Area (38, -6500, 1300, -6425, 1325, -48, -64, {}),
 			Area (42, -6500, 1150, -6425, 1200, 96, 64, {})
 		}
 	), nil, "no foot")
-	T.eq (NavStairs.Plan (slope,
+	T.eq (NavStairs.PlanRamp (slope,
 		{
 			Area (36, -6500, 1350, -6425, 1375, -96, -96, {}),
 			Area (38, -6500, 1300, -6425, 1325, -48, -64, {})
@@ -226,7 +226,7 @@ T.test ("a stair with no floor at either end is left alone", function ()
 end)
 
 T.test ("a flight with nothing on it is bridged as wide as its ends meet", function ()
-	local plan = NavStairs.Plan (NavStairs.Slope (GorgeStair ()),
+	local plan = NavStairs.PlanRamp (NavStairs.BrushSlope (GorgeStair ()),
 		{
 			Area (36, -6500, 1350, -6425, 1375, -96, -96, {}),
 			Area (77, -6475, 1125, -6400, 1150, 96, 96, {})
@@ -239,7 +239,7 @@ end)
 T.test ("a stair along x rising toward higher x", function ()
 	-- z = x - 1000
 	local brush = Brush (P (1000, 0, 0), P (1200, 100, 200), { Side (-ROOT2, 0, ROOT2, -1000 * ROOT2) })
-	local slope = NavStairs.Slope (brush)
+	local slope = NavStairs.BrushSlope (brush)
 	T.eq (slope.along,  "x")
 	T.eq (slope.rising, 1)
 	local function AlongX (id, x0, x1, zLowX, zHighX, links)
@@ -249,7 +249,7 @@ T.test ("a stair along x rising toward higher x", function ()
 			z = { nw = zLowX, sw = zLowX, ne = zHighX, se = zHighX }, links = links or {}
 		}
 	end
-	local plan = NavStairs.Plan (slope,
+	local plan = NavStairs.PlanRamp (slope,
 		{
 			AlongX (1, 975, 1025, 0, 0, { 2 }),
 			AlongX (2, 1075, 1100, 75, 100, { 1 }),

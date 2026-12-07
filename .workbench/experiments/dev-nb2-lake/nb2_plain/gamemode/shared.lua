@@ -48,22 +48,24 @@ nextbot2.host.Install (
 	}
 )
 
--- NavGen+ on the server: the mesh generated (navgenplus.mesh.Generate) and its func_simpleladders
+-- NavGen+ on the server: the mesh generated (navgenplus.mesh.GenerateMesh) and its func_simpleladders
 -- built, on a plain host. It reads no BSP lumps (no map-file ladders, no clipped stairs): the
 -- lake's ladders are func_simpleladders, which it reads off the live entities.
 if SERVER then
 	include ("navgenplus/sh_init.lua")
-	navgenplus.host.Install (
+	navgenplus.host.InstallHost (
 		{
-			Allowed = function (ply) return not IsValid (ply) or ply:IsAdmin () end,
-			Begin = function () return true, false end,
-			Finish = function () end,
-			Progress = function (stage, areas) print ("[nb2_plain] nav mesh: " .. stage, areas or "") end,
+			PlayerAllowed = function (ply) return not IsValid (ply) or ply:IsAdmin () end,
+			BeginRun = function () return true, false end,
+			FinishRun = function () end,
+			RunProgress = function (stage, areas) print ("[nb2_plain] nav mesh: " .. stage, areas or "") end,
 			MapFile = function () return { ENTITIES = {}, BRUSHES = {} } end,
-			Masks = function () return { solid = MASK_NPCSOLID, brushes = MASK_NPCSOLID_BRUSHONLY } end,
+			TraceMasks = function () return { solid = MASK_NPCSOLID, brushes = MASK_NPCSOLID_BRUSHONLY } end,
 			-- the case walker's own hull, a player's (base_nextbot2's default): a seam or hole judged
 			-- for a wider body than walks it is refused for the one that does
-			Body = function () return { hullMin = Vector (-16, -16, 0), hullMax = Vector (16, 16, 72), jump = 72 } end,
+			WalkerHull = function ()
+				return { hullMin = Vector (-16, -16, 0), hullMax = Vector (16, 16, 72), jump = 72 }
+			end,
 			IsFloor = nextbot2.world.doors.IsFloor
 		}
 	)

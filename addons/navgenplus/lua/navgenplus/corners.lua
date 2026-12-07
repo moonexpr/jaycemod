@@ -5,7 +5,7 @@
 -- corner the floor itself rises to stays (the ground is uneven there), as does a flight of
 -- stairs (NAV_MESH_STAIRS: its corners stand on treads).
 --
--- Plan(areas, floorAt) -> { { id, z = { nw, ne, se, sw } } }, one for each area with a corner
+-- PlanCorners(areas, floorAt) -> { { id, z = { nw, ne, se, sw } } }, one for each area with a corner
 --   put back. An area is { id, lo, hi, z = { nw, ne, se, sw }, attributes }; nw is its lowest
 --   x and y, ne the highest x, sw the highest y, se both. floorAt(x, y, z) -> the floor's height
 --   under (x, y), looked for from z, or nil.
@@ -28,7 +28,7 @@ local function At (area, corner)
 	return x, y
 end
 
-function Plan (areas, floorAt)
+function PlanCorners (areas, floorAt)
 	local plan = {}
 	for _, area in ipairs (areas) do
 		if band (area.attributes or 0, NAV_MESH_STAIRS) == 0 then

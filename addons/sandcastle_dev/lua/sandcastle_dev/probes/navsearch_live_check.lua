@@ -31,8 +31,11 @@ local function Snapshot (NavSearch, areas)
 	end
 	for _, area in ipairs (areas) do
 		local c = area:GetCenter ()
-		for _, other in ipairs (area:GetAdjacentAreas ()) do
-			mesh:Link (area:GetID (), other:GetID (), other:GetCenter ():Distance (c), area:ComputeAdjacentConnectionHeightChange (other))
+		for how = NavSearch.GO_NORTH, NavSearch.GO_WEST do
+			for _, other in ipairs (area:GetAdjacentAreasAtSide (how)) do
+				local rise = area:ComputeAdjacentConnectionHeightChange (other)
+				mesh:Link (area:GetID (), other:GetID (), other:GetCenter ():Distance (c), rise, how)
+			end
 		end
 	end
 	mesh:Seal ()

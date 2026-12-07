@@ -10,7 +10,7 @@
 -- than SPIKE from it), and linked to what it touches. A fill that leaves the pair as far apart is
 -- not kept. docs/research/navmesh-hole-repair.md, section 6.
 --
--- Plan(areas, standable, climb) -> { { lo, hi, z = { nw, ne, se, sw }, links (ids it touches),
+-- PlanFills(areas, standable, climb) -> { { lo, hi, z = { nw, ne, se, sw }, links (ids it touches),
 --   joins (indices of other fills it touches) } }, pairs in the order of areas. An area is
 --   { id, lo, hi, z = { nw, ne, se, sw }, links (ids) }; standable(x, y, z) -> the floor's height
 --   where the walker stands with its centre at x, y, near z, or nil; climb: the highest rise a
@@ -182,9 +182,9 @@ local function Free (nodes, hash, a, b, standable)
 	end)
 	local starts = {}
 	for c, r in ground:Each () do
-		if Beside (a.area, ground:Centre (c, r)) then starts [#starts + 1] = { c, r } end
+		if Beside (a.area, ground:CellCentre (c, r)) then starts [#starts + 1] = { c, r } end
 	end
-	return ground:Flood (starts)
+	return ground:FloodFrom (starts)
 end
 
 -- A fill held off each node on its level it overlaps, along the axis it overlaps less; nil
@@ -220,7 +220,7 @@ end
 -- touch on the level; how many nodes there were before, so a fill not kept can be taken back.
 local function Fill (nodes, hash, free, z)
 	local first = #nodes + 1
-	for _, rect in ipairs (free:Rectangles (SPIKE)) do
+	for _, rect in ipairs (free:CoverRectangles (SPIKE)) do
 		local fill = Trim ({ lo = rect.lo, hi = rect.hi }, nodes, hash, z)
 		if fill then
 			fill.z =
@@ -261,7 +261,7 @@ local function Unfill (nodes, hash, first)
 	return hash
 end
 
-function Plan (areas, standable, climb)
+function PlanFills (areas, standable, climb)
 	local nodes = Nodes (areas)
 	local count = #nodes
 	local hash = Hash ()

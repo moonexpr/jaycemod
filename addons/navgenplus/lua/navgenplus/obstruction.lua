@@ -6,34 +6,38 @@
 -- between two links of one component is the area's width. A route enters and leaves an area by
 -- links of one component: the searches read that from the parts, plain data.
 --
--- Cover(grid, polygons) -> the grid (navgenplus.cells) less the cells whose centre lies inside a
+-- CoverCells(grid, polygons) -> the grid (navgenplus.cells) less the cells whose centre lies inside a
 --   polygon (convex, { x, y } points, either winding; a vertex repeated is passed by, and one of
 --   fewer than three distinct points covers nothing); a centre on a polygon's edge stays free:
 --   there the walker only touches the prop
 -- Link(neighbour, how) -> a link's key, a whole number: its neighbour's id and how it is crossed
 --   (Source's NavTraverseType, 0 to TRAVERSE_TYPES - 1), so two links between the same two areas,
---   an edge and a ladder, are two; refused for anything else
--- Judge(area, free, links) -> a judgement: area (its id), components (their count, numbered
+--   an edge and a ladder, are two; refused for anything else. wetsands.navsearch's own, the key its
+--   searches read told.parts by: a link out of an area by Link(to, how), the way in from another by
+--   the way back
+-- JudgeFloor(area, free, links) -> a judgement: area (its id), components (their count, numbered
 --   column by column from 1), links (Link -> its components, ascending; { } where its side is
 --   covered), width (the narrowest a route between two joined links must pass: a cell's width the
 --   shorter of its free runs along its row and its column, in cells times the step, the area's
 --   edge ending a run as a prop does, and no more than twice its distance to the nearest covered
 --   cell: a straight gap exact, a neck between two corners within two steps; math.huge with no
 --   two links joined), and
---   judgement:At(x, y) -> the component of the cell under a position, or nil where it is covered;
---   judgement:Nearest(x, y) -> that of the free cell nearest it (by cells; of a tie, the first
+--   judgement:ComponentAt(x, y) -> the component of the cell under a position, or nil where it is covered;
+--   judgement:NearestComponent(x, y) -> that of the free cell nearest it (by cells; of a tie, the first
 --   column by column), or nil with none. A position off the grid is taken to its nearest cell.
 --   free: the area's raster, a cell held where the centre may stand; links: Link -> { from, to },
 --   the link's side, a segment of { x, y } (a point for a drop, a jump or a ladder's foot: from
---   is to), taken to the cells it crosses. A key not a Link, or a link without from or to, is
+--   is to), or a list of them where two ways share one key (a jump each way: Link reverses a
+--   jump to itself, so its landing and its take-off), taken to the cells they cross. A key not a Link, or a link without from or to, is
 --   refused, naming it.
--- Parts(judgements) -> told.parts: area id -> { links = { Link -> { component, ... } } }, copied,
+-- ToldParts(judgements) -> told.parts: area id -> { links = { Link -> { component, ... } } }, copied,
 --   no function or metatable in it; two judgements of one area are refused
 local error, ipairs, pairs, setmetatable, tostring, type = error, ipairs, pairs, setmetatable, tostring, type
 local huge, max, min, sqrt = math.huge, math.max, math.min, math.sqrt
 local ceil, floor = math.ceil, math.floor
 local sort = table.sort
 local Cells = navgenplus.cells
+local NavSearch = wetsands.navsearch
 module ("navgenplus.obstruction")
 
 local Judgement = {}
@@ -42,18 +46,12 @@ Judgement.__index = Judgement
 local SIDES = { { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } }
 
 -- Source's NavTraverseType: GO_NORTH to GO_WEST (0 to 3), ladders up and down, a jump, elevators.
-TRAVERSE_TYPES = 9
-local SPAN = 16
+TRAVERSE_TYPES = NavSearch.TRAVERSE_TYPES
+Link = NavSearch.Link
+local SPAN = Link (1, 0)
 
 -- Whether a value is a whole number from low up.
 local function Whole (value, low) return type (value) == "number" and value >= low and value % 1 == 0 end
-
-function Link (neighbour, how)
-	if not (Whole (neighbour, 0) and Whole (how, 0) and how < TRAVERSE_TYPES) then
-		error ("navgenplus.obstruction: no link to " .. tostring (neighbour) .. " crossed " .. tostring (how), 2)
-	end
-	return neighbour * SPAN + how
-end
 
 -- A link's key as words, for a refusal.
 local function Named (link)
@@ -83,7 +81,7 @@ local function Inside (polygon, x, y)
 	return sign ~= 0
 end
 
-function Cover (grid, polygons)
+function CoverCells (grid, polygons)
 	return Cells.New (grid.lo, grid.cols, grid.rows, grid.step, function (x, y, c, r)
 		local h = grid:Get (c, r)
 		if h == nil then return nil end
@@ -102,22 +100,26 @@ local function CellAt (grid, x, y)
 end
 
 -- The cells a link's side crosses, each once: sampled at the middles of half-cell pieces, so a
--- side ending on a cell's edge does not take the cell beyond it.
+-- side ending on a cell's edge does not take the cell beyond it. A side may be a list of sides
+-- (a key two ways share, as a jump each way does): their cells together.
 local function SideCells (grid, name, side)
-	local from, to = side.from, side.to
-	if not (from and to) then
-		error ("navgenplus.obstruction: the link " .. Named (name) .. " has no side (from and to)", 3)
-	end
-	local dx, dy = to.x - from.x, to.y - from.y
-	local pieces = max (1, ceil (sqrt (dx * dx + dy * dy) / (grid.step / 2)))
+	local pieces = side [1] and side or { side }
 	local seen, out = {}, {}
-	for i = 1, pieces do
-		local t = (i - 0.5) / pieces
-		local c, r = CellAt (grid, from.x + dx * t, from.y + dy * t)
-		local key = (c - 1) * grid.rows + r
-		if not seen [key] then
-			seen [key] = true
-			out [#out + 1] = key
+	for _, piece in ipairs (pieces) do
+		local from, to = piece.from, piece.to
+		if not (from and to) then
+			error ("navgenplus.obstruction: the link " .. Named (name) .. " has no side (from and to)", 3)
+		end
+		local dx, dy = to.x - from.x, to.y - from.y
+		local count = max (1, ceil (sqrt (dx * dx + dy * dy) / (grid.step / 2)))
+		for i = 1, count do
+			local t = (i - 0.5) / count
+			local c, r = CellAt (grid, from.x + dx * t, from.y + dy * t)
+			local key = (c - 1) * grid.rows + r
+			if not seen [key] then
+				seen [key] = true
+				out [#out + 1] = key
+			end
 		end
 	end
 	return out
@@ -130,7 +132,7 @@ local function Components (free)
 		local key = (c - 1) * free.rows + r
 		if not label [key] then
 			count = count + 1
-			for fc, fr in free:Flood ({ { c, r } }):Each () do label [(fc - 1) * free.rows + fr] = count end
+			for fc, fr in free:FloodFrom ({ { c, r } }):Each () do label [(fc - 1) * free.rows + fr] = count end
 		end
 	end
 	return label, count
@@ -141,8 +143,8 @@ end
 -- number of them, odd or even, is that many wide; and no more than twice its centre's distance to
 -- the nearest covered cell's, so a neck between two corners, which no row or column crosses, is
 -- read within two steps of it (measured on random necks between two boxes: from 0.9 of a step
--- under to 1.8 over; tests/navgenplus_obstruction_test.lua holds it, not a proof). The area's edge is left out of the distance: every link's side lies
--- on it, and the runs already end there.
+-- under to 1.8 over; tests/navgenplus_obstruction_test.lua holds it, not a proof). The area's
+-- edge is left out of the distance: every link's side lies on it, and the runs already end there.
 local function Across (free)
 	local width, rows, step = {}, free.rows, free.step
 	local function Runs (count, length, at)
@@ -247,7 +249,7 @@ local function Width (free, across, sides)
 	return width
 end
 
-function Judge (area, free, links)
+function JudgeFloor (area, free, links)
 	local label, count = Components (free)
 	local judged, sides = {}, {}
 	for name, side in pairs (links) do
@@ -282,12 +284,12 @@ function Judge (area, free, links)
 	)
 end
 
-function Judgement:At (x, y)
+function Judgement:ComponentAt (x, y)
 	local c, r = CellAt (self.grid, x, y)
 	return self.label [(c - 1) * self.grid.rows + r]
 end
 
-function Judgement:Nearest (x, y)
+function Judgement:NearestComponent (x, y)
 	local grid = self.grid
 	local pc, pr = CellAt (grid, x, y)
 	local best, least
@@ -298,7 +300,7 @@ function Judgement:Nearest (x, y)
 	return best and self.label [best]
 end
 
-function Parts (judgements)
+function ToldParts (judgements)
 	local parts = {}
 	for _, judgement in ipairs (judgements) do
 		local area = judgement.area

@@ -2,7 +2,7 @@
 -- (navgenplus.stairs' Slopes and Plan, from the map's brush lumps); the mesh saved when any was,
 -- so a map is repaired once. An area removed leaves the mesh after the frame's timers, so the save
 -- and then done wait Walker.REMOVED_WAIT for the fragments to go.
---   Repair(done) -> the broken flights made ramps, then done()
+--   RepairStairs(done) -> the broken flights made ramps, then done()
 local NavStairs = navgenplus.stairs
 local Host = navgenplus.host
 local Walker = navgenplus.mesh.walker
@@ -11,7 +11,7 @@ local format = string.format
 local Ramps = {}
 navgenplus.mesh.ramps = Ramps
 
-local Point = Walker.Point
+local Point = Walker.ToPoint
 -- How far around a clip's bounds a flight's floors are looked for: the mesh's areas
 -- stop short of a clip's end, and they stand up to a step or so off its height.
 local STAIR_REACH = Vector (NavStairs.END_REACH, NavStairs.END_REACH, 32)
@@ -51,16 +51,16 @@ local function LayRamp (plan)
 	return true
 end
 
-function Ramps.Repair (done)
-	local brushes = Host.Current ().MapFile ({ "BRUSHES", "BRUSHSIDES", "PLANES" }).BRUSHES
-	local slopes = NavStairs.Slopes (brushes)
+function Ramps.RepairStairs (done)
+	local brushes = Host.CurrentHost ().MapFile ({ "BRUSHES", "BRUSHSIDES", "PLANES" }).BRUSHES
+	local slopes = NavStairs.BrushSlopes (brushes)
 	local repaired = 0
 	for _, slope in ipairs (slopes) do
 		local mins = Vector (slope.lo.x, slope.lo.y, slope.lo.z) - STAIR_REACH
 		local maxs = Vector (slope.hi.x, slope.hi.y, slope.hi.z) + STAIR_REACH
 		local areas = {}
 		for i, area in ipairs (navmesh.FindInBox (mins, maxs)) do areas [i] = StairArea (area) end
-		local plan = NavStairs.Plan (slope, areas)
+		local plan = NavStairs.PlanRamp (slope, areas)
 		if plan and LayRamp (plan) then repaired = repaired + 1 end
 	end
 	print (format ("Navigation mesh: %d of %d clipped stairs repaired", repaired, #slopes))

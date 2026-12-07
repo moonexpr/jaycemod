@@ -29,11 +29,29 @@ local AREAS =
 	{ 5, CELL, CELL, { { 1, 2 * CELL }, { 3, 2 * CELL } } }
 }
 
+local function Place (id)
+	for _, a in ipairs (AREAS) do
+		if a [1] == id then return a [2], a [3] end
+	end
+end
+
+-- How a floor link between two of AREAS is crossed (Source's NavTraverseType): along the
+-- greater of its axes, east toward +x, south toward +y.
+local function Toward (NavSearch, from, to)
+	local fx, fy = Place (from)
+	local tx, ty = Place (to)
+	local dx, dy = tx - fx, ty - fy
+	if math.abs (dx) >= math.abs (dy) then return dx > 0 and NavSearch.GO_EAST or NavSearch.GO_WEST end
+	return dy > 0 and NavSearch.GO_SOUTH or NavSearch.GO_NORTH
+end
+
 local function Mesh (NavSearch, attributes)
 	local mesh = NavSearch.Mesh ()
 	for _, a in ipairs (AREAS) do mesh:Area (a [1], a [2], a [3], 0, (attributes or {}) [a [1]] or 0) end
 	for _, a in ipairs (AREAS) do
-		for _, link in ipairs (a [4]) do mesh:Link (a [1], link [1], link [2], 0) end
+		for _, link in ipairs (a [4]) do
+			mesh:Link (a [1], link [1], link [2], 0, Toward (NavSearch, a [1], link [1]))
+		end
 	end
 	mesh:Seal ()
 	return mesh
@@ -46,9 +64,11 @@ local function LadderMesh (NavSearch)
 	local mesh = NavSearch.Mesh ()
 	for _, a in ipairs (AREAS) do mesh:Area (a [1], a [2], a [3], 0, 0) end
 	for _, a in ipairs (AREAS) do
-		for _, link in ipairs (a [4]) do mesh:Link (a [1], link [1], link [2], 0) end
+		for _, link in ipairs (a [4]) do
+			mesh:Link (a [1], link [1], link [2], 0, Toward (NavSearch, a [1], link [1]))
+		end
 	end
-	mesh:Ladder (1, 4, LADDER)
+	mesh:Ladder (1, 4, LADDER, NavSearch.GO_LADDER_UP)
 	mesh:Seal ()
 	return mesh
 end
@@ -84,8 +104,58 @@ local function Search (NavSearch, fields)
 	fields = fields or {}
 	return NavSearch.New (fields.mesh or Mesh (NavSearch), fields.strategy or HL2, fields.limits or HL2.SOLDIER_LIMITS,
 		fields.bot or Bot (), fields.start or 1, fields.goal or 4, fields.goalPos or GOAL, fields.maxExpanded or Pathfinder.MAX_EXPANDED,
-		fields.told, fields.rules)
+		fields.told, fields.rules, fields.ends)
 end
+
+-- A judged mesh: 2 is the area props stand on, between 1 to its west, 3 to its east and 4 to its
+-- south; 7 joins 4 to 3, the way round. Each link both ways, by how it is crossed.
+--  1 - 2 - 3
+--      |   |
+--      4 - 7
+local PARTED =
+{
+	{ 1, 0, 0 }, { 2, CELL, 0 }, { 3, 2 * CELL, 0 }, { 4, CELL, CELL }, { 7, 2 * CELL, CELL }
+}
+
+local function Ways (N)
+	return
+	{
+		{ 1, 2, N.GO_EAST, N.GO_WEST }, { 2, 3, N.GO_EAST, N.GO_WEST }, { 2, 4, N.GO_SOUTH, N.GO_NORTH },
+		{ 4, 7, N.GO_EAST, N.GO_WEST }, { 7, 3, N.GO_NORTH, N.GO_SOUTH }
+	}
+end
+
+-- PARTED, less any way named in `without` ("4-7" and the like).
+local function PartedMesh (N, without)
+	local mesh = N.Mesh ()
+	for _, a in ipairs (PARTED) do mesh:Area (a [1], a [2], a [3], 0, 0) end
+	for _, way in ipairs (Ways (N)) do
+		if not (without and without [way [1] .. "-" .. way [2]]) then
+			mesh:Link (way [1], way [2], CELL, 0, way [3])
+			mesh:Link (way [2], way [1], CELL, 0, way [4])
+		end
+	end
+	mesh:Seal ()
+	return mesh
+end
+
+-- Area 2's parts: its west, east and south links' components.
+local function Judged (N, west, east, south)
+	local links = { [N.Link (1, N.GO_WEST)] = west, [N.Link (3, N.GO_EAST)] = east, [N.Link (4, N.GO_SOUTH)] = south }
+	return { [2] = { links = links } }
+end
+
+-- A parted search, run: from start to goal over PARTED (or `mesh`), told `parts`, with `ends`.
+local function PartedRun (N, start, goal, parts, ends, mesh)
+	local x, y
+	for _, a in ipairs (PARTED) do
+		if a [1] == goal then x, y = a [2], a [3] end
+	end
+	return Run (Search (N, { mesh = mesh or PartedMesh (N), start = start, goal = goal,
+		goalPos = { x = x, y = y, z = 0 }, told = parts and { parts = parts }, ends = ends }))
+end
+
+local function Said (s) return s.status .. " " .. Joined (s:Route ()) end
 
 -- The engine's CNavArea and CNavLadder, as a calculator reads them.
 local function EngineArea (id, costSoFar, heights)
@@ -174,6 +244,10 @@ local CASES =
 	{ "a search past its limit gives up with the closest route", function (N)
 		local s = Run (Search (N, { maxExpanded = 1 }))
 		return { s.status, s.expanded, Joined (s:Route ()) }
+	end },
+	{ "a search made with no told, rules or ends, its arguments left off", function (N)
+		local s = Run (N.New (Mesh (N), HL2, HL2.SOLDIER_LIMITS, Bot (), 1, 4, GOAL, Pathfinder.MAX_EXPANDED))
+		return { Said (s) }
 	end },
 	{ "a start that is the goal is found at once", function (N)
 		local s = Search (N, { start = 2, goal = 2 })
@@ -268,9 +342,9 @@ local CASES =
 		local limits = HL2.SOLDIER_LIMITS
 		local mesh = N.Mesh ()
 		for id = 1, 4 do mesh:Area (id, id * CELL, 0, 0, 0) end
-		mesh:Link (1, 2, CELL, limits.stepHeight + 1) -- a jump
-		mesh:Link (2, 3, CELL, limits.jumpHeight) -- too high
-		mesh:Link (1, 4, CELL, -limits.deathDropHeight - 1) -- too deep
+		mesh:Link (1, 2, CELL, limits.stepHeight + 1,       N.GO_EAST) -- a jump
+		mesh:Link (2, 3, CELL, limits.jumpHeight,           N.GO_EAST) -- too high
+		mesh:Link (1, 4, CELL, -limits.deathDropHeight - 1, N.GO_EAST) -- too deep
 		mesh:Seal ()
 		local cost = Calculator (N, { mesh = mesh })
 		return { cost (EngineArea (2), EngineArea (1)), cost (EngineArea (3), EngineArea (2)), cost (EngineArea (4), EngineArea (1)) }
@@ -303,10 +377,10 @@ local CASES =
 		local limits = HL2.SOLDIER_LIMITS
 		local mesh = N.Mesh ()
 		for id = 1, 4 do mesh:Area (id, id * CELL, 0, 0, 0) end
-		mesh:Link (1, 2, CELL, limits.jumpHeight - 1) -- a climb it makes
-		mesh:Link (2, 3, CELL, limits.jumpHeight) -- one too high
-		mesh:Link (2, 4, CELL, -limits.deathDropHeight) -- the deepest drop it takes
-		mesh:Link (4, 3, CELL, -limits.deathDropHeight - 1) -- one too deep
+		mesh:Link (1, 2, CELL, limits.jumpHeight - 1,       N.GO_EAST) -- a climb it makes
+		mesh:Link (2, 3, CELL, limits.jumpHeight,           N.GO_EAST) -- one too high
+		mesh:Link (2, 4, CELL, -limits.deathDropHeight,     N.GO_EAST) -- the deepest drop it takes
+		mesh:Link (4, 3, CELL, -limits.deathDropHeight - 1, N.GO_WEST) -- one too deep
 		mesh:Seal ()
 		return { Walks (N.Distances (mesh, { 1 }, math.huge, limits)) }
 	end },
@@ -321,10 +395,12 @@ local CASES =
 		for id = 1, size * size do mesh:Area (id, (id - 1) % size * CELL, math.floor ((id - 1) / size) * CELL, 0, 0) end
 		local told = { uncrossable = {} }
 		for id = 1, size * size do
-			for _, d in ipairs ({ 1, -1, size, -size }) do
+			local ways = { { 1, N.GO_EAST }, { -1, N.GO_WEST }, { size, N.GO_SOUTH }, { -size, N.GO_NORTH } }
+			for _, way in ipairs (ways) do
+				local d = way [1]
 				local to = id + d
 				if to >= 1 and to <= size * size and not (math.abs (d) == 1 and math.floor ((to - 1) / size) ~= math.floor ((id - 1) / size)) then
-					mesh:Link (id, to, CELL + Next (37) / 7, Next (90) - 45)
+					mesh:Link (id, to, CELL + Next (37) / 7, Next (90) - 45, way [2])
 					if Next (23) == 0 then told.uncrossable [id] = told.uncrossable [id] or {} told.uncrossable [id] [to] = true end
 				end
 			end
@@ -354,14 +430,176 @@ local CASES =
 		return { Walks (N.Distances (LadderMesh (N), { 1 }, math.huge, Climber (true))),
 			Walks (N.Distances (LadderMesh (N), { 1 }, math.huge, Climber (false))) }
 	end },
+	{ "Link names a link by its neighbour and how it is crossed, as navgenplus.obstruction does", function (N)
+		return { N.Link (12, 3), N.Link (0, N.GO_ELEVATOR_DOWN), N.TRAVERSE_TYPES, N.ANY, (pcall (N.Link, 1, 9)),
+			(pcall (N.Link, -1, 0)), (pcall (N.Link, 1.5, 0)), (pcall (N.Link, 1, 0.5)), (pcall (N.Link, "1", 0)) }
+	end },
+	{ "a mesh's links are crossed as Source says: a floor's ways, a ladder's, each pair and way once", function (N)
+		local function Try (lay)
+			local mesh = N.Mesh ()
+			mesh:Area (1, 0,    0, 0, 0)
+			mesh:Area (2, CELL, 0, 0, 0)
+			return (pcall (lay, mesh))
+		end
+		return
+		{
+			Try (function (m) m:Link (1, 2, CELL, 0, N.GO_LADDER_UP) end),
+			Try (function (m) m:Link (1, 2, CELL, 0, 9) end),
+			Try (function (m) m:Link (1, 2, CELL, 0) end),
+			Try (function (m) m:Ladder (1, 2, CELL, N.GO_EAST) end),
+			Try (function (m) m:Link (1, 2, CELL, 0, N.GO_EAST) m:Link (1, 2, CELL, 0, N.GO_EAST) end),
+			Try (function (m) m:Ladder (1, 2, CELL, N.GO_LADDER_UP) m:Ladder (1, 2, CELL, N.GO_LADDER_UP) end),
+			Try (function (m) m:Link (1, 2, CELL, 0, N.GO_EAST) m:Ladder (1, 2, CELL, N.GO_LADDER_UP) m:Seal () end),
+			Try (function (m) m:Link (1, 2, CELL, 0, N.GO_JUMP) m:Link (1, 2, CELL, 0, N.GO_EAST) m:Seal () end)
+		}
+	end },
+	{ "parts: a route across a severed corridor is refused", function (N)
+		local severed = Judged (N, { 1 }, { 2 }, { 2 })
+		return { Said (PartedRun (N, 1, 3, severed)), Said (PartedRun (N, 1, 3)) }
+	end },
+	{ "parts: a start in a severed corridor's west half leaves west; one on no component, by any link", function (N)
+		local severed = Judged (N, { 1 }, { 2 }, { 2 })
+		return { Said (PartedRun (N, 2, 1, severed, { from = 1 })), Said (PartedRun (N, 2, 3, severed, { from = 1 })),
+			Said (PartedRun (N, 2, 3, severed, { from = N.ANY })), Said (PartedRun (N, 2, 1, severed, { from = 2 })) }
+	end },
+	{ "parts: a goal in a judged area is reached in its own component, by its side", function (N)
+		local severed = Judged (N, { 1 }, { 2 }, { 2 })
+		return { Said (PartedRun (N, 3, 2, severed, { to = 2 })), Said (PartedRun (N, 1, 2, severed, { to = 2 })),
+			Said (PartedRun (N, 1, 2, severed, { to = 1 })), Said (PartedRun (N, 1, 2, severed, { to = 3 })) }
+	end },
+	{ "parts: a goal behind a plugged doorway is refused, one on its open side found", function (N)
+		local plugged = Judged (N, { 1 }, { 1 }, {})
+		local mesh = function () return PartedMesh (N, { ["4-7"] = true, ["7-3"] = true }) end
+		return { Said (PartedRun (N, 1, 4, plugged, nil, mesh ())), Said (PartedRun (N, 1, 3, plugged, nil, mesh ())),
+			Said (PartedRun (N, 1, 4, nil, nil, mesh ())) }
+	end },
+	{ "parts: across a parted area, the passage its entry is on is taken", function (N)
+		local parted = Judged (N, { 1 }, { 2 }, { 1 })
+		return { Said (PartedRun (N, 1, 3, parted)), Said (PartedRun (N, 3, 1, parted)), Said (PartedRun (N, 1, 3)) }
+	end },
+	{ "parts: a route passes a parted area twice, by each passage; its ends in it, one state", function (N)
+		local parted = Judged (N, { 1 }, { 2 }, { 1 })
+		local twice = PartedRun (N, 2, 2, parted, { from = 1, to = 2 })
+		return { Said (twice), Said (PartedRun (N, 2, 2, parted, { from = N.ANY, to = 2 })),
+			Said (PartedRun (N, 2, 2, parted, { from = 2, to = 2 })), twice:CostSoFar (2) }
+	end },
+	{ "parts: a parted search answers by areas: parents, the closest, the cost so far", function (N)
+		local s = PartedRun (N, 1, 3, Judged (N, { 1 }, { 2 }, { 1 }))
+		local parents = {}
+		for _, a in ipairs (PARTED) do parents [#parents + 1] = a [1] .. "<" .. tostring (s.parent [a [1]]) end
+		return { Joined (parents), s.closest, s.start, s.goal, s:CostSoFar (2), s:CostSoFar (7), Joined (s:Route (4)) }
+	end },
+	{ "parts: a goal in a pocket, a component no link touches, is refused", function (N)
+		local severed = Judged (N, { 1 }, { 2 }, { 2 })
+		return { Said (PartedRun (N, 1, 2, severed, { to = 5 })), Said (PartedRun (N, 2, 1, severed, { from = 5 })) }
+	end },
+	{ "parts: two links between the same two areas, one severed, routed by the other", function (N)
+		local function Mesh2 ()
+			local mesh = N.Mesh ()
+			mesh:Area (1, 0,        0, 0, 0)
+			mesh:Area (2, CELL,     0, 0, 0)
+			mesh:Area (3, 2 * CELL, 0, 0, 0)
+			mesh:Link (1, 2, CELL, 0, N.GO_EAST)
+			mesh:Ladder (1, 2, 3 * CELL, N.GO_LADDER_UP)
+			mesh:Link (2, 1, CELL, 0, N.GO_WEST)
+			mesh:Ladder (2, 1, 3 * CELL, N.GO_LADDER_DOWN)
+			mesh:Link (2, 3, CELL, 0, N.GO_EAST)
+			mesh:Link (3, 2, CELL, 0, N.GO_WEST)
+			mesh:Seal ()
+			return mesh
+		end
+		local links = { [N.Link (1, N.GO_WEST)] = {}, [N.Link (1, N.GO_LADDER_DOWN)] = { 1 }, [N.Link (3, N.GO_EAST)] = { 1 } }
+		local parts = { [2] = { links = links } }
+		local function Go (limits, told)
+			local s = Run (Search (N, { mesh = Mesh2 (), strategy = TFBot, limits = limits, start = 1, goal = 3,
+				goalPos = { x = 2 * CELL, y = 0, z = 0 }, told = told }))
+			return Said (s) .. " " .. tostring (s:CostSoFar (3))
+		end
+		return { Go (Climber (true), { parts = parts }), Go (Climber (false), { parts = parts }), Go (Climber (true)) }
+	end },
+	{ "two links between the same areas, the first priced NaN: the real price wins", function (N)
+		local mesh = N.Mesh ()
+		mesh:Area (1, 0,        0, 0, 0)
+		mesh:Area (2, CELL,     0, 0, 0)
+		mesh:Area (3, 2 * CELL, 0, 0, 0)
+		mesh:Ladder (1, 2, 0 / 0, N.GO_LADDER_UP)
+		mesh:Link (1, 2, CELL, 0, N.GO_EAST)
+		mesh:Link (2, 3, CELL, 0, N.GO_EAST)
+		mesh:Seal ()
+		local s = Run (Search (N, { mesh = mesh, strategy = TFBot, limits = Climber (true), start = 1, goal = 3,
+			goalPos = { x = 2 * CELL, y = 0, z = 0 } }))
+		return { Said (s) .. " " .. tostring (s:CostSoFar (3)) }
+	end },
+	{ "parts: ends are refused where they do not fit", function (N)
+		local severed = Judged (N, { 1 }, { 2 }, { 2 })
+		local function Try (start, goal, ends, parts)
+			return (pcall (PartedRun, N, start, goal, parts or severed, ends))
+		end
+		return { Try (2, 1, nil), Try (1, 2, nil), Try (1, 2, { to = N.ANY }), Try (1, 3, { from = 1 }),
+			Try (1, 3, { to = 1 }), Try (2, 1, { from = 1.5 }), Try (1, 2, { to = -1 }), Try (2, 1, { from = 1 }) }
+	end },
+	{ "parts: a Told refuses parts the mesh does not bear out", function (N)
+		local mesh = PartedMesh (N)
+		local function Try (parts) return (pcall (N.Told, mesh, { parts = parts })) end
+		local W, E, S = N.Link (1, N.GO_WEST), N.Link (3, N.GO_EAST), N.Link (4, N.GO_SOUTH)
+		return
+		{
+			Try (Judged (N, { 1 }, { 2 }, { 2 })),
+			Try ({ [9] = { links = {} } }),
+			Try ({ [2] = { links = { [W] = { 1 }, [E] = { 1 }, [S] = { 1 }, [N.Link (9, N.GO_WEST)] = { 1 } } } }),
+			Try ({ [2] = { links = { [W] = { 1 }, [E] = { 1 }, [S] = { 1 }, [N.Link (3, N.GO_NORTH)] = { 1 } } } }),
+			Try ({ [2] = { links = { [W] = { 1 }, [E] = { 1 } } } }),
+			Try ({ [2] = { links = { [W] = { 1 }, [E] = { 1 }, [S] = { 1 }, west = { 1 } } } }),
+			Try ({ [2] = { links = { [W] = { 1 }, [E] = { 1 }, [S] = { 1 }, [1 * 16 + 12] = { 1 } } } }),
+			Try (Judged (N, { 0 }, { 1 }, { 1 })),
+			Try (Judged (N, { 1.5 }, { 1 }, { 1 })),
+			Try ({ [2] = {} }),
+			(pcall (Search, N, { mesh = mesh, told = { parts = { [9] = { links = {} } } } }))
+		}
+	end },
+	{ "parts: a link into a judged area one way is named by its way back", function (N)
+		local mesh = N.Mesh ()
+		mesh:Area (2, 0, 0,     0, 0)
+		mesh:Area (5, 0, -CELL, 0, 0)
+		mesh:Link (5, 2, CELL, -100, N.GO_SOUTH)
+		mesh:Seal ()
+		local function Try (key)
+			return (pcall (N.Told, mesh, { parts = { [2] = { links = key and { [key] = { 1 } } or {} } } }))
+		end
+		return { Try (N.Link (5, N.GO_NORTH)), Try (nil), Try (N.Link (5, N.GO_SOUTH)) }
+	end },
+	{ "parts: distances ignore them", function (N)
+		local mesh = PartedMesh (N)
+		local severed = { parts = Judged (N, { 1 }, { 2 }, { 2 }) }
+		local told = Walks (N.Distances (mesh, { 1 }, math.huge, HL2.SOLDIER_LIMITS, severed))
+		return { told == Walks (N.Distances (mesh, { 1 }, math.huge, HL2.SOLDIER_LIMITS)) }
+	end },
+	{ "parts: a search told them in a Told runs as one told them in a table", function (N)
+		local mesh, out = PartedMesh (N), {}
+		for _, parts in ipairs ({ Judged (N, { 1 }, { 2 }, { 1 }), Judged (N, { 1 }, { 2 }, { 2 }) }) do
+			local held = Run (Search (N, { mesh = mesh, start = 1, goal = 3, goalPos = { x = 2 * CELL, y = 0, z = 0 },
+				told = N.Told (mesh, { parts = parts }) }))
+			local tables = Run (Search (N, { mesh = mesh, start = 1, goal = 3, goalPos = { x = 2 * CELL, y = 0, z = 0 },
+				told = { parts = parts } }))
+			local same = Said (held) == Said (tables) and held.expanded == tables.expanded
+			out [#out + 1] = Said (held) .. " " .. tostring (same)
+		end
+		return out
+	end },
+	{ "parts: a Told holding them prices no engine compute", function (N)
+		local mesh = PartedMesh (N)
+		local judged = N.Told (mesh, { parts = Judged (N, { 1 }, { 2 }, { 2 }) })
+		return { (pcall (N.Calculator, judged, TFBot, HL2.SOLDIER_LIMITS, Bot ())),
+			(pcall (N.Calculator, N.Told (mesh, { parts = {} }), TFBot, HL2.SOLDIER_LIMITS, Bot ())) }
+	end },
 	{ "a ladder is laid between areas of the mesh, before it is sealed", function (N)
 		local mesh = N.Mesh ()
 		mesh:Area (1, 0, 0, 0, 0)
-		local noFrom = pcall (mesh.Ladder, mesh, 7, 1, LADDER)
-		mesh:Ladder (1, 9, LADDER)
+		local noFrom = pcall (mesh.Ladder, mesh, 7, 1, LADDER, N.GO_LADDER_UP)
+		mesh:Ladder (1, 9, LADDER, N.GO_LADDER_UP)
 		local noTo = pcall (mesh.Seal, mesh)
 		local sealed = Mesh (N)
-		return { noFrom, noTo, (pcall (sealed.Ladder, sealed, 1, 4, LADDER)) }
+		return { noFrom, noTo, (pcall (sealed.Ladder, sealed, 1, 4, LADDER, N.GO_LADDER_UP)) }
 	end }
 }
 
@@ -404,6 +642,7 @@ T.test ("the Lua implementation's answers are the expected ones", function ()
 	T.eq (seen ["a room rule is asked once an area, after what the search was told"].lua, "found | 1 5 3 4 | true | true", "room rule")
 	T.eq (seen ["the lanes' penalty pushes a plan off an earlier lane"].lua, "found | 1 5 3", "lanes")
 	T.eq (seen ["a start that is the goal is found at once"].lua, "found | 2 | found", "no move")
+	T.eq (seen ["a search made with no told, rules or ends, its arguments left off"].lua, "found 1 2 3 4", "eight arguments")
 	T.eq (seen ["an area the mesh lacks is refused"].lua, "false | false", "refused")
 	T.eq (seen ["a mesh says whether it is sealed, and once sealed how many areas it has"].lua, "false | false | true | 1 | 5", "sealed, areas")
 	T.eq (seen ["a calculator gives the first area nothing and prices the engine's moves"].lua, "0 | 150 | 200 | 150", "calculator")
@@ -431,6 +670,39 @@ T.test ("the Lua implementation's answers are the expected ones", function ()
 	T.eq (seen ["distances keep off the links told uncrossable, one way only"].lua,
 		"1=0.000000 2=100.000000 3=400.000000 4=500.000000 5=200.000000 | 1=300.000000 2=200.000000 3=100.000000 4=0.000000 5=300.000000", "uncrossable")
 	T.eq (seen ["distances refuse a start the mesh lacks"].lua, "false", "refused start")
+	T.eq (seen ["Link names a link by its neighbour and how it is crossed, as navgenplus.obstruction does"].lua,
+		"195 | 8 | 9 | 0 | false | false | false | false | false", "Link")
+	T.eq (seen ["a mesh's links are crossed as Source says: a floor's ways, a ladder's, each pair and way once"].lua,
+		"false | false | false | false | false | false | true | true", "traverse types")
+	T.eq (seen ["parts: a route across a severed corridor is refused"].lua, "failed 1 2 | found 1 2 3", "severed")
+	T.eq (seen ["parts: a start in a severed corridor's west half leaves west; one on no component, by any link"].lua,
+		"found 2 1 | failed 2 | found 2 3 | failed 2", "a start's component")
+	T.eq (seen ["parts: a goal in a judged area is reached in its own component, by its side"].lua,
+		"found 3 2 | failed 1 2 | found 1 2 | failed 1 2", "a goal's component")
+	T.eq (seen ["parts: a goal behind a plugged doorway is refused, one on its open side found"].lua,
+		"failed 1 2 | found 1 2 3 | found 1 2 4", "plugged")
+	T.eq (seen ["parts: across a parted area, the passage its entry is on is taken"].lua,
+		"found 1 2 4 7 3 | found 3 7 4 2 1 | found 1 2 3", "parted")
+	T.eq (seen ["parts: a route passes a parted area twice, by each passage; its ends in it, one state"].lua,
+		"found 2 4 7 3 2 | found 2 | found 2 | 400", "twice")
+	T.eq (seen ["parts: a parted search answers by areas: parents, the closest, the cost so far"].lua,
+		"1<nil 2<1 3<7 4<2 7<4 | 3 | 1 | 3 | 100 | 300 | 1 2 4", "by areas")
+	T.eq (seen ["parts: a goal in a pocket, a component no link touches, is refused"].lua,
+		"failed 1 2 | failed 2", "pocket")
+	T.eq (seen ["parts: two links between the same two areas, one severed, routed by the other"].lua,
+		"found 1 2 3 400 | failed 1 nil | found 1 2 3 200", "two links")
+	T.eq (seen ["two links between the same areas, the first priced NaN: the real price wins"].lua,
+		"found 1 2 3 200", "NaN")
+	T.eq (seen ["parts: ends are refused where they do not fit"].lua,
+		"false | false | false | false | false | false | false | true", "ends")
+	T.eq (seen ["parts: a Told refuses parts the mesh does not bear out"].lua,
+		"true | false | false | false | false | false | false | false | false | false | false", "parts refused")
+	T.eq (seen ["parts: a link into a judged area one way is named by its way back"].lua,
+		"true | false | false", "one way in")
+	T.eq (seen ["parts: distances ignore them"].lua, "true", "distances")
+	T.eq (seen ["parts: a search told them in a Told runs as one told them in a table"].lua,
+		"found 1 2 4 7 3 true | failed 1 2 true", "held parts")
+	T.eq (seen ["parts: a Told holding them prices no engine compute"].lua, "false | true", "no calculator")
 end)
 
 -- The cost model is one: a calculator answers the engine with what
@@ -447,7 +719,9 @@ T.test ("a calculator's price is the strategy's Cost of the engine's step", func
 		local mesh = N.Mesh ()
 		for _, a in ipairs (AREAS) do mesh:Area (a [1], a [2], a [3], 0, a [1] == 4 and HL2.NAV_MESH_CROUCH or 0) end
 		for _, a in ipairs (AREAS) do
-			for i, link in ipairs (a [4]) do mesh:Link (a [1], link [1], link [2], (i * 23) % 60 - 30) end
+			for i, link in ipairs (a [4]) do
+				mesh:Link (a [1], link [1], link [2], (i * 23) % 60 - 30, Toward (N, a [1], link [1]))
+			end
 		end
 		mesh:Seal ()
 		for _, entry in ipairs (strategies) do

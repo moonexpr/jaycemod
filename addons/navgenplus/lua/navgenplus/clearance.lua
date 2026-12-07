@@ -54,7 +54,7 @@ local function NewBody (mins, maxs, mask, traceHull, vector)
 		}, Body)
 end
 
-function Body:Clear (from, to)
+function Body:SweepClear (from, to)
 	local trace = self.traceHull (
 		{
 			start = from,
@@ -70,7 +70,7 @@ end
 
 -- The height the body's sole comes down to at (x, y), dropped from `above` no
 -- further than `floor`; nil when solid stands in the way at `above`.
-function Body:Rest (x, y, above, floor)
+function Body:RestHeight (x, y, above, floor)
 	local trace = self.traceHull (
 		{
 			start = self.vector (x, y, above),
@@ -88,24 +88,24 @@ end
 -- Whether the body stands over this floor, on it or on what lifts it. It starts
 -- from a body's height over the floor: a ceiling lower than the body refuses it
 -- however it rests.
-function Body:Stands (x, y, floor)
+function Body:StandsAt (x, y, floor)
 	local onFloor = self.vector (x, y, floor + 1)
-	if self:Clear (onFloor, onFloor) then return true end
-	local rest = self:Rest (x, y, floor + self.height, floor)
+	if self:SweepClear (onFloor, onFloor) then return true end
+	local rest = self:RestHeight (x, y, floor + self.height, floor)
 	if not rest then return false end
 	local standing = self.vector (x, y, rest + 1)
-	return self:Clear (standing, standing)
+	return self:SweepClear (standing, standing)
 end
 
 -- Whether the body crosses from `start` over a floor at fromZ to `finish` over
 -- one at toZ: level at the higher floor, else walked stride by stride, rising
 -- no more than a step in each, so a slope carries it up and a crate stops it.
-function Body:Crosses (start, finish, fromZ, toZ)
+function Body:CrossesPlain (start, finish, fromZ, toZ)
 	local vector = self.vector
 	local level = max (fromZ, toZ) + 1
-	if self:Clear (vector (start.x, start.y, level), vector (finish.x, finish.y, level)) then return true end
+	if self:SweepClear (vector (start.x, start.y, level), vector (finish.x, finish.y, level)) then return true end
 	local floor = (fromZ < toZ and fromZ or toZ) - 1
-	local z = self:Rest (start.x, start.y, fromZ + self.height, floor)
+	local z = self:RestHeight (start.x, start.y, fromZ + self.height, floor)
 	if not z then return false end
 	local step = NavGaps.STEP_HEIGHT
 	local dx, dy = finish.x - start.x, finish.y - start.y
@@ -113,10 +113,10 @@ function Body:Crosses (start, finish, fromZ, toZ)
 	local x, y = start.x, start.y
 	for i = 1, strides do
 		local nextX, nextY = start.x + dx * i / strides, start.y + dy * i / strides
-		local nextZ = self:Rest (nextX, nextY, z + step, floor)
+		local nextZ = self:RestHeight (nextX, nextY, z + step, floor)
 		if not nextZ then return false end
 		level = max (z, nextZ) + 1
-		if not self:Clear (vector (x, y, level), vector (nextX, nextY, level)) then return false end
+		if not self:SweepClear (vector (x, y, level), vector (nextX, nextY, level)) then return false end
 		x, y, z = nextX, nextY, nextZ
 	end
 	return true
@@ -127,15 +127,15 @@ end
 function Body:CrossesOver (start, finish, fromZ, toZ, climb)
 	local vector = self.vector
 	local low, high = fromZ + 1, max (fromZ, toZ) + climb + 1
-	return self:Clear (vector (start.x, start.y, low), vector (start.x, start.y, high))
-		and self:Clear (vector (start.x, start.y, high), vector (finish.x, finish.y, high))
+	return self:SweepClear (vector (start.x, start.y, low), vector (start.x, start.y, high))
+		and self:SweepClear (vector (start.x, start.y, high), vector (finish.x, finish.y, high))
 end
 
 function FitsLines (lines, mins, maxs, mask, traceHull, vector)
 	local body = NewBody (mins, maxs, mask, traceHull, vector)
 	for i = 1, #lines do
 		local line = lines [i]
-		if body:Crosses (line.start, line.finish, line.start.z, line.finish.z) then return true end
+		if body:CrossesPlain (line.start, line.finish, line.start.z, line.finish.z) then return true end
 	end
 	return false
 end
@@ -190,7 +190,7 @@ function Clearance:Area (area)
 	if known ~= nil then return known end
 	local center = area:GetCenter ()
 	local body = MustCrouch (area:GetAttributes ()) and self.crouched or self.standing
-	local fits = body:Stands (center.x, center.y, area:GetZ (center))
+	local fits = body:StandsAt (center.x, center.y, area:GetZ (center))
 	self.areas [id] = fits
 	return fits
 end
@@ -219,7 +219,7 @@ function Clearance:Link (from, to)
 	local function LineFits (line)
 		local start, finish = vector (line.start.x, line.start.y, 0), vector (line.finish.x, line.finish.y, 0)
 		local fromZ, toZ = from:GetZ (start), to:GetZ (finish)
-		return body:Crosses (start, finish, fromZ, toZ)
+		return body:CrossesPlain (start, finish, fromZ, toZ)
 			or climb ~= nil and body:CrossesOver (start, finish, fromZ, toZ, climb)
 	end
 

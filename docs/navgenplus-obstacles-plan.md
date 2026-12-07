@@ -89,7 +89,7 @@ jump, takes the cells nearest the neighbour's closest point); each link maps to 
 components its side's free cells touch, none when its side is covered. A link is named by its
 neighbour and how it is crossed (the engine's `NavTraverseType`: an edge's direction, a ladder
 up or down, a jump), so two links between the same two areas, the floor and a ladder, are two.
-`Judge` gives, per area, `links` (link → components), `At (x, y)` → the component of the cell
+`JudgeFloor` gives, per area, `links` (link → components), `ComponentAt (x, y)` → the component of the cell
 under a position, and `width` (the narrowest centre-space bottleneck between two joined
 links: a cell's width is the shorter of its free runs along its row and its column, counted in
 cells, the area's edge ending a run as a prop does, so a straight gap of any number of cells,
@@ -117,26 +117,45 @@ both ways" trapped the first and admitted the second; review, 2026-12-06.)
 
 What crosses a seam is plain data: `told.parts` is area id → `{ links = { [link] = { component,
 ... } } }`, and the caller resolves a search's start's and goal's components with `At` before it
-searches (`told.from`, `told.to`: a component, or `ANY` for a start with none). No function
-crosses into a native twin.
+searches (`told.from`, `told.to`: a component, or `ANY` for a start with none; navsearch takes
+them as `New`'s `ends`, since a held `Told` serves many searches). No function crosses into a
+native twin. A link's key names it from the judged area's side: a link out of an area is
+`Link (to, how)`, and the way in from another area is named by the way back, `Link (from, the
+reverse of how)`, whether or not the mesh lays that way (a drop in is named by the side it lands
+on), so the two directions of a two-way link share one key and one side. `Link` is navsearch's
+(`wetsands.navsearch.Link`); `navgenplus.obstruction.Link` is the same function.
 
 Where the rule is applied:
 
 - **navsearch** (`wetsands.navsearch`, `graph.pathfinder`'s A*, the project's own, Lua and
   native): exact. Each face, said:
+  - The mesh lays each link with how it is crossed (`Link (from, to, distance, rise, how)`,
+    `Ladder (from, to, length, how)`), so the floor and a ladder between two areas are two links
+    (the mesh refused the second before). Two links from one state to another are priced each,
+    the cheaper taken; the Lua twin's neighbour list and the native's are one per state, in link
+    order, so both push the same entries in the same order.
   - `New` (a search) runs on (area, component) states where `told.parts` names an area and on
     areas elsewhere; a judged area's state is reached by a link of that component and leaves by
-    one; its start and goal states are `told.from` and `told.to`. A judged area adds a state a
-    component, nothing else.
+    one; its start and goal states are `ends.from` and `ends.to`, refused where their area is not
+    judged and required where it is (`ANY` refused for a goal). A start on `ANY` in the goal's
+    area has arrived. A judged area adds a state a component, nothing else.
   - `Route ()` returns areas as it does today: a state is left by a link, so two states of one
-    area never follow each other, and the route's areas are its states' areas in order.
+    area never follow each other, and the route's areas are its states' areas in order. The
+    search answers by area (`parent`, `closest`, `CostSoFar`, `Route (last)`): an area's state is
+    the goal's for the goal's area once reached, else its cheapest reached, of two as cheap the
+    lower component.
   - `Distances` ignores `parts`, and says so in its header: the rooms and the incursion read it
     once, at a round's start, before any prop has settled, and a distance over the open mesh is
     what they want of the map's shape.
   - `Told` holds `parts` with the rest of what a team knows, checked against the mesh's links
-    once (a link `parts` names that the mesh lacks is refused, as `uncrossable`'s are).
-  - `Calculator` (the cost a Lua-priced `Path:Compute` takes) applies the engine's rule below,
-    so the Lua twin of NextBot2's cost and navsearch's calculator are one rule.
+    once: a key no link of the area's bears out, out or in, is refused, as `uncrossable`'s are;
+    so is a judged area that leaves a link of its own, out or in, unnamed, and a component that
+    is not a whole number from 1.
+  - `Calculator` (the cost a Lua-priced `Path:Compute` takes) refuses a `Told` with parts for
+    now (step 3): the rule below needs `fromArea`'s parent and how it was reached, and the check
+    on the finished route is its caller's. Step 4 writes the rule once for NextBot2's cost; the
+    calculator takes it then, or keeps refusing, so a Wetsands NPC never routes past a prop
+    unjudged.
 - **NextBot2** (`engine.ComputePath`): not its own search. It hands the engine's
   `Path::Compute` (`NavAreaBuildPath`) an `IPathCost` of ours (`path_compute.rs`), and the
   engine keeps one parent an area, so (area, component) states cannot be searched in it. The
@@ -165,7 +184,7 @@ Where the rule is applied:
     that parent, and a legal route by its other entry is not tried, so a reachable goal may be
     refused or reached the long way. The gate counts exactly that.
 
-### Blocks, owned
+### Blocks, owned (`BlockCovered`)
 
 The engine's flag has other writers (§1): Wetsands' door refresh clears it under every door,
 and the round's `game.CleanUpMap` leaves a Lua block standing (§3's live checks). With routes by
@@ -175,8 +194,8 @@ so no route enters it. Still:
 - NavGen+ keeps, per area, the set of props over it and the judgement their union gives; a
   change of the set (a settle, a wake, an `EntityRemoved`, which `CleanUpMap` runs for each prop
   it sweeps) judges the area again, and only a changed judgement is told;
-- what a judgement does to routes is the host's (`navgenplus.host`'s new `Obstructed (id,
-  judgement)`). A host without the component seam (a mode on GMod's own NextBots) may mark the
+- what a judgement does to routes is the host's (`navgenplus.host`'s new `AreaObstructed
+  (id, judgement)`). A host without the component seam (a mode on GMod's own NextBots) may mark the
   engine's flag for a wholly covered area only. That flag is one bit with no owner, and on a
   map with `func_nav_blocker`s it is wiped under them at every cleanup (§3). So the default
   host keeps its own set of the areas it blocked, clears only those, and blocks none under a
@@ -191,19 +210,19 @@ so no route enters it. Still:
 
 | Module | Kind | What |
 |---|---|---|
-| `navgenplus.cells` | planner | done: `New (lo, cols, rows, step, sample)` → a grid (`sample (x, y, c, r)` → the floor's height or nil); `Get`, `Centre`, `Each`, `Count`, `Flood (starts)`, `Largest`, `Plane (c0, r0, c1, r1)` (a full rectangle only), `Rectangles (spike)` |
-| `navgenplus.silhouette` | planner | `Of (convexes, matrix, floor, slab, half)` → a list of convex polygons on the ground, one a convex that reaches the slab (empty for none): clipped to `slab` (`{ low, high }` above `floor`), hulled per convex, inflated by `half` as the square's Minkowski sum |
-| `navgenplus.obstruction` | planner | done: `Cover (grid, polygons)` → the raster; `Judge (area, free, links)` → `{ components, links (link → components), width, At (x, y) → component or nil, Nearest (x, y) → component or nil }`: `free` the area's raster (from the silhouette's polygons; the bench's traced raster is judged the same way, §5.1), its components, the link sides; `Parts (judgements)` → `told.parts`, plain data |
-| `navgenplus.mesh.obstacles` | GMod | the props over each area, kept by entity, polled on a timer (`mp_nav_obstacle_poll`), judged when one settles (`PhysObj:IsAsleep` or motion off) and again when it wakes or goes (`EntityRemoved`); tells the host's `Obstructed` and runs `NavGenPlusObstructed (id, judgement)` on each change |
+| `navgenplus.cells` | planner | done: `New (lo, cols, rows, step, sample)` → a grid (`sample (x, y, c, r)` → the floor's height or nil); `Get`, `CellCentre`, `Each`, `Count`, `FloodFrom (starts)`, `LargestRectangle`, `FitPlane (c0, r0, c1, r1)` (a full rectangle only), `CoverRectangles (spike)` |
+| `navgenplus.convex_silhouette` | planner | done: `Of (convexes, matrix, floor, slab, half)` → a list of convex polygons on the ground, one a convex that reaches the slab (empty for none): clipped to `slab` (`{ low, high }` above `floor`), hulled per convex, inflated by `half` as the square's Minkowski sum |
+| `navgenplus.obstruction` | planner | done: `CoverCells (grid, polygons)` → the raster; `JudgeFloor (area, free, links)` → `{ components, links (link → components), width, ComponentAt (x, y) → component or nil, NearestComponent (x, y) → component or nil }`: `free` the area's raster (from the silhouette's polygons; the bench's traced raster is judged the same way, §5.1), its components, the link sides; `ToldParts (judgements)` → `told.parts`, plain data |
+| `navgenplus.mesh.obstacles` | GMod | the props over each area, kept by entity, polled on a timer (`mp_nav_obstacle_poll`), judged when one settles (`PhysObj:IsAsleep` or motion off) and again when it wakes or goes (`EntityRemoved`); tells the host's `AreaObstructed` and runs `NavGenPlusObstructed (id, judgement)` on each change |
 | `navgenplus.convars` | GMod | `OBSTACLES` (on/off), `OBSTACLE_MASS` (lighter props pass: walkers push them), `OBSTACLE_POLL`, `OBSTACLE_STEP` (the raster's spacing, 8) |
 
-Which props count: `prop_physics*` and what the host names (`navgenplus.host`'s new `Obstacle
+Which props count: `prop_physics*` and what the host names (`navgenplus.host`'s new `IsObstacle
 (ent)` → whether it counts, so a mode keeps its payload cart and held props out), over
 `OBSTACLE_MASS`, not held by a player.
 
 ### The host, and the seams it needs
 
-WetSands' `gamemode/sv_nav.lua` answers `Obstacle` and `Obstructed`, keeps the judgements, and
+WetSands' `gamemode/sv_nav.lua` answers `IsObstacle` and `AreaObstructed`, keeps the judgements, and
 hands each search `told.parts` (plain data, §3) beside `closed`, with `told.from` and `told.to`
 resolved from the search's start and goal by `At` and `Nearest`:
 
@@ -247,13 +266,14 @@ pin bump that takes it. PR #35 (foundation's pin, to a commit that exists) merge
 #34: step 3 needs a foundation pin that can be checked out.
 
 1. `navgenplus.obstruction` (jaycemod): pure Lua on `cells`, a raster in, components, link →
-   components, `width`, `At`, `Nearest`, `Parts` out; fed hand-made rasters, no GMod, no
+   components, `width`, `ComponentAt`, `NearestComponent`, `ToldParts` out; fed hand-made rasters, no GMod, no
    silhouette. Everything else reads it, so it goes first and alone.
-2. `navgenplus.silhouette` (jaycemod): clip, hull per convex, the square's Minkowski sum; one
+2. `navgenplus.convex_silhouette` (jaycemod): clip, hull per convex, the square's Minkowski sum; one
    fixture built from the real `wood_crate001a` convex the trace probe read (36 points), so a
    test stands on the engine's data and not only on boxes.
 3. navsearch's (area, component) states (foundation: Lua twin, native twin, the same tests in
-   both passes, twin parity), then jaycemod's pin bump.
+   both passes, twin parity), then jaycemod's pin bump. Done: the mesh's links carry how they
+   are crossed, which `sv_routes.lua`'s snapshot and the live-check probe lay side by side.
 4. NextBot2 (nextsoldier): `parts`, `from`, `to` in annotations and the spec, both binds, the
    parent and `m_parentHow` read, the check on the finished route; the fallback when the
    offsets are not found, stated at load and tested. Then, live: the binary's reading of
@@ -261,10 +281,97 @@ pin bump that takes it. PR #35 (foundation's pin, to a commit that exists) merge
    `CNavArea:GetParent ()` and `GetParentHow ()` read after the same compute, on a map whose
    areas share two links (a pair beside a ladder or a drop); one disagreement and the offsets are
    not taken.
+   Done, by another road: the rule reads the parent through the area's own Lua methods
+   (`GetParent`, `GetParentHow`), in the Lua twin (`sv_model.lua`'s `PricedInLua`, the default
+   cost on every build) and in the native `path_cost` alike, only for a move out of a judged
+   area or into the judged goal's, so no offset is read and none is unverified.
+   `engine.ComputePath`, whose search hands no area as a Lua value, refuses a spec with parts,
+   and `ComputePath` (`sv_locomotion.lua`) gives such a compute to the cost instead: the
+   win64-only fast path is given up wherever parts are told. Reading `m_parent` as a field is
+   left until a bench says the Lua price costs too much; the server.dll whose bytes it would be
+   found in is not in this container. The finished route is checked (`RouteBreak`) and searched
+   again (`Checked`, `RECHECKS`); the known incompleteness is held by
+   `tests/nextsoldier_path_parts_test.lua` (a cheaper ladder whose foot leads nowhere), and a
+   prefer_pass re-parenting a judged area under a simulated `NavAreaBuildPath` (its own search,
+   one parent an area, closed areas reopened) is caught by the check and searched again.
 5. `navgenplus.mesh.obstacles` and the host (jaycemod and sandcastle), then the live check on
    the dev server with `dev.reload` and a saved scenario, returned as data.
+   Done, with these departures. The judging is a pure planner, `navgenplus.obstacles` (an area
+   as plain data, its link sides from its ways out and in, the floor under each point of a prop
+   from the area's plane, a tracker of props over areas that tells a judgement only when it
+   changes: its cells, components, links or width),
+   under a thin `navgenplus.mesh.obstacles` on GMod. `IsObstacle` and `AreaObstructed` are
+   optional host methods: a host without them gets the class rule and `BlockCovered`, the default host's owned
+   flag, so a host written before this step still installs. "Wholly covered" means no free
+   floor at all, not every link covered: an area whose one link a prop covers is still floor a
+   route may end on, and is not blocked. A key two ways share (a jump each way) is judged by
+   both sides (`obstruction.JudgeFloor` takes a list). The width becomes `avoid_pass` by
+   `PassFactor` in `sv_nav_obstacles.lua`, 1.05 to 8 as the centre-space width falls from the
+   walker's own to none: a first answer to §5's open item 5, not a measured one.
+   `func_nav_prerequisite` (a covered waypoint's nearest free cell, a covered volume counted
+   visited) is not done: it is NextBot2's waypoint logic, not the host's, and is left for a
+   step of its own. Live, on GMod's Linux server (`gm_construct`): a `wood_crate001a` dropped
+   on a 100 by 125 area was judged within a second of settling (one component, width 16, an
+   `avoid_pass` of 4.5 named `navgenplus:592`, the parts on the annotator, the hook told once),
+   and its removal cleared all of it. The map's own couch beside a ladder's foot read as
+   covering the ladder: the grid dropped a cell whose centre lay past an extent that is no whole
+   number of steps, so a side on the far edge met no cell. Fixed (the grid rounded to the
+   extent, every centre in it) and pinned by a test.
 6. The bench and the gate, as an experiment with its scripts and README.
+   Done: `.workbench/experiments/navgenplus-obstacle-gate/`, whose README holds the counts. On
+   gm_construct, ctf_2fort and cp_dustbowl (not `dev_nb2_lake`, not compiled on the Linux
+   server), seeds 1 and 2, 40 props a run dropped by a seeded draw on narrow areas: 1 pair
+   wrong of 1198 counted in the gate's draw (0.08 %), and 0 of 598 in a stratum drawn beside
+   the areas the props cut, where the one parent an area is put to the test. The one wrong
+   pair is the incompleteness itself: an area of two components entered cheaper by the one
+   the route cannot leave by. The traced raster (§5.1) is traced against physics props only:
+   with the world in it, the map's walls read as disagreements and left out two thirds of
+   ctf_2fort's pairs. The first runs found three gaps in step 4's rule, each the engine's
+   rule short of navsearch's definitions, fixed in both twins with a test first: an ANY start
+   left by any link (it was sealed in an area a prop wholly covers); no entry into a judged
+   area by a covered link (it claimed the area as its parent and left it no way on); and
+   `Path::Compute`'s trivial path, crossed `NUM_TRAVERSE_TYPES`, a break that stands (it
+   raised). Not measured: the stuck recoveries of bots walking the routes, and the win64
+   natives' times.
+   After the gate, the review of step 5 folded in, none of it touching the bench's counts (the
+   bench builds its own parts and dropped no prop without a mesh):
+   - **Every move is named.** A key an area's judgement does not name reads as covered, so a
+     way in the judging missed was a way no route could take. gm_construct's ladder is listed
+     by its foot (2229) and not by the area at its head (2269), and the engine climbs it all
+     the same; the climb up into 2269 went unnamed. The ladders are now indexed by both their
+     ends, whichever lists them (`mesh.obstacles`' `Ladders`, made once and made again when
+     the links' hook runs, which NavGen+ now runs for a ladder built too). A probe over every
+     move into every area (`naming.lua`): 0 unnamed of 12355 on gm_construct, 4271 on
+     ctf_2fort, 10245 on cp_dustbowl. Sprint jumps are side connections, named like any.
+   - **A prop with no mesh** (`GetMeshConvexes` empty: a sphere's physics) is not judged and
+     does not stop the poll; it was taken for settled and judged as nothing. Its floor is read
+     under its box's centre (`WorldSpaceCenter`), not its model's origin.
+   - **The annotator is handed its parts once a tick**, however many areas were judged in it
+     (`sv_nav_obstacles.lua`'s `FlushChanged`, deferred by the host's `runLater`), not once an area.
+   - **The start takes the nearest component**, as the host's `component` does for the goal
+     (WetSands: the one under the position, else the nearest), ANY only where the area is
+     wholly covered. A bot pressed against a prop is on the free floor beside it.
+   - **The width is good to about two steps**: a cell's width is capped at twice its distance
+     to the nearest covered cell, so a neck between corners closer than two steps reads
+     narrower than it is. `avoid_pass` priced in neither search on the bench, so the gate
+     measures the parts' rule alone; how much `avoid_pass` moves routes is not measured.
+   - **Denser, at the reviewer's asking**: 150 props asked a run (131 placed on gm_construct,
+     which has no more narrow areas), seeds 1 and 2, the three maps: 4 wrong of 1192 in the
+     gate's draw (0.34 %), 0 of 599 in the cut stratum, the worst run 3 of 200 (1.5 %), no
+     route through the props. Rising with density, as expected, and under the line. Both
+     seeds were run again on the silhouette's fixes (seed 1 86c809c7, seed 2 9f8ee460); the
+     first runs had 1 of 1199, 4 of 1194 and 2 of 596 in the cut stratum.
+   - **`avoid_pass` kept tame until it is measured**: `PassFactor (passWidth, walkerWidth, cellStep)` is at most
+     `TAME_FACTOR` (1.5) while the passage is a judging cell (`mp_nav_obstacle_step`) wide or
+     wider, and rises toward 8 only below one cell. The live crate's 48-unit gap had been 4.5.
+   - **What the gate did not run**: the production chain (the annotator's told, `BriefBot`,
+     `PathParts`, `PathCostSpec`, the host, the native cost): the bench built the spec by
+     hand on a stock `base_nextbot`. Starts and goals were area centres. Both are in the
+     README's "not measured".
 7. Phase 2, only if the gate says so (§4).
+   The gate recommends shelving it (above, and at the densest the maps allow, the
+   experiment's README); whether it is shelved is John's call. §4 stays the plan if a denser
+   map, the production chain on the win64 server, or the stuck recoveries show otherwise.
 
 2 and 3 need nothing of each other and follow 1 in either order; 4 needs 1's shape; 5 needs 1
 to 4; 6 needs 5.
@@ -272,7 +379,7 @@ to 4; 6 needs 5.
 ### Tests, written first (`check_lua.sh navgenplus`; `foundation` for navsearch; `nextsoldier` for the told; `ws` for the host)
 
 - `navgenplus_cells_test.lua`: done (18 cases), `holes`' plans unchanged through it.
-- `navgenplus_silhouette_test.lua`: a 40 box on the floor → its footprint grown
+- `navgenplus_convex_silhouette_test.lua`: a 40 box on the floor → its footprint grown
   by `half`; the same box yawed 45° → the yawed square's Minkowski sum, not its bounding box; a
   96-tall locker → its footprint (no vertex in the slab); a plank lying flat under
   `STEP_HEIGHT` → none; a shelf wholly above the walker → none; a box sunk half into the floor
@@ -288,7 +395,7 @@ to 4; 6 needs 5.
   components; a polygon wholly outside the area → one component; a position in a covered cell
   → `At` nil, `Nearest` the component nearest it; a wholly covered area → `Nearest` nil; a link
   whose side touches two components → both; two links between the same two areas (an edge and
-  a ladder) → each its own components; `Parts` → plain data (no function in it).
+  a ladder) → each its own components; `ToldParts` → plain data (no function in it).
 - `wetsands_navsearch_test.lua`, both passes: a route across a severed corridor refused; one
   starting in its west half to the west found, to the east refused; a goal behind the plugged
   doorway refused, one on its open side found; across a parted area, the passage its entry is
@@ -447,7 +554,7 @@ survives an area destroyed under it.
    traced down, then its body above a step, the host's mask, no filter). That trace meets a
    settled prop (§3, asked 2026-12-06), so one trace a cell could give `obstruction` its raster
    outright. It was weighed against the silhouette and kept as the silhouette's check:
-   `navgenplus.silhouette` makes the judgement (pure Lua, tested on geometry), and the bench
+   `navgenplus.convex_silhouette` makes the judgement (pure Lua, tested on geometry), and the bench
    samples **the whole judged area**, every cell, by the walker's traces (a floor off the
    area's plane by more than a step counted covered). Its filter admits the world and the
    area's judged props and nothing else: players, bots and NPCs, closed doors (`func_door*`,

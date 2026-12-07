@@ -63,24 +63,27 @@ local function Ids (areas)
 end
 
 local function load (t)
-	local s = { hooks = {}, timers = {}, ladders = {}, saved = 0, seeds = {}, told = {}, begun = {}, finished = {} }
+	local s =
+	{
+		hooks = {}, timers = {}, ladders = {}, saved = 0, seeds = {}, told = {}, begun = {}, finished = {}, ran = {}
+	}
 	s.queue, s.now, s.marked, s.landed = {}, 0, {}, {}
 	s.areas = t.areas or { FOOT, TOP }
 	s.loaded = t.loaded ~= false
 	s.marker = not t.unsmoothed and "5" or nil
 	s.host =
 	{
-		Allowed = function () return true end,
-		Begin = function (ply, idle)
+		PlayerAllowed = function () return true end,
+		BeginRun = function (ply, idle)
 			s.begun [#s.begun + 1] = idle
 			if t.refuse then return false, t.refuse end
 			return true, idle
 		end,
-		Finish = function (resume) s.finished [#s.finished + 1] = resume end,
-		Progress = function () end,
+		FinishRun = function (resume) s.finished [#s.finished + 1] = resume end,
+		RunProgress = function () end,
 		MapFile = function () return { ENTITIES = t.mapEntities or {}, BRUSHES = t.brushes or {} } end,
-		Masks = function () return { solid = 1, brushes = 2 } end,
-		Body = function () return { hullMin = V (-24, -24, 0), hullMax = V (24, 24, 72), jump = 72 } end,
+		TraceMasks = function () return { solid = 1, brushes = 2 } end,
+		WalkerHull = function () return { hullMin = V (-24, -24, 0), hullMax = V (24, 24, 72), jump = 72 } end,
 		IsFloor = function () return false end
 	}
 	local env = setmetatable (
@@ -125,7 +128,7 @@ local function load (t)
 			hook =
 			{
 				Add = function (event, _, fn) s.hooks [event] = fn end,
-				Run = function () end
+				Run = function (event) s.ran [#s.ran + 1] = event end
 			},
 			-- a named timer is run by hand (s.timers); a timer.Simple runs in Frame, once due
 			timer =
@@ -213,7 +216,7 @@ local function load (t)
 			}
 		}, { __index = _G })
 	T.LoadServerInit (T.NAVGENPLUS_INIT, env)
-	navgenplus.host.Install (s.host)
+	navgenplus.host.InstallHost (s.host)
 	-- the map's keyvalues as its entities spawn, then the mesh loading after them
 	for ent, open in pairs (t.opens or {}) do s.hooks.EntityKeyValue (ent, "Open", open) end
 	-- The end of a frame: the areas removed in an earlier one land (leave the mesh, and every
@@ -280,6 +283,21 @@ T.test ("a func_simpleladder the mesh lacks is built up the face its Open names,
 	T.eq (s.saved, 1, "saved once")
 end)
 
+-- A ladder is a link: what keeps the mesh's links (the obstacles' ladder index, a host's routes)
+-- hears of one built as of any other repair.
+T.test ("a ladder built runs NavGenPlusLinked once; none built, none", function ()
+	local ent = SimpleLadder (MINS, MAXS, 1234)
+	local s = load ({ entities = { ent }, opens = { [ent] = "-1" } })
+	s.Load ()
+	local linked = 0
+	for _, event in ipairs (s.ran) do if event == "NavGenPlusLinked" then linked = linked + 1 end end
+	T.eq (linked, 1)
+	local other = SimpleLadder (MINS, MAXS, 2)
+	local t = load ({ entities = { other }, opens = { [other] = "3" } })
+	t.Load ()
+	for _, event in ipairs (t.ran) do T.eq (event ~= "NavGenPlusLinked", true, "nothing built") end
+end)
+
 T.test ("its Open is read in any case, and a value neither 1 nor -1 says nothing", function ()
 	local ent = SimpleLadder (MINS, MAXS, 1)
 	local s = load ({ entities = { ent } })
@@ -330,7 +348,7 @@ end)
 T.test ("a generation seeds a func_simpleladder's ends and builds it after", function ()
 	local ent = SimpleLadder (MINS, MAXS, 1)
 	local s = load ({ entities = { ent }, opens = { [ent] = "-1" }, loaded = false })
-	T.eq (navgenplus.mesh.Generate (nil), true)
+	T.eq (navgenplus.mesh.GenerateMesh (nil), true)
 	T.eq (#s.seeds, 2, "its top and its foot")
 	s.timers.navgenplus_generate ()
 	s.generating, s.loaded = false, true
@@ -563,21 +581,21 @@ T.test ("a run the host's Begin refuses tells why and generates nothing", functi
 	local s = load ({ refuse = "not now", loaded = false })
 	local said
 	local ply = { ChatPrint = function (_, text) said = text end }
-	T.eq (navgenplus.mesh.Generate (ply), false)
-	T.eq (said,                           "Navigation mesh: not now")
-	T.eq (s.generating,                   nil)
+	T.eq (navgenplus.mesh.GenerateMesh (ply), false)
+	T.eq (said,                               "Navigation mesh: not now")
+	T.eq (s.generating,                       nil)
 end)
 
 T.test ("an idle server's run tells Begin it is idle, and Finish gets what Begin answered", function ()
 	local s = load ({ loaded = false })
-	T.eq (navgenplus.mesh.Idle (), true)
-	T.eq (s.begun [1],             true)
+	T.eq (navgenplus.mesh.GenerateIdle (), true)
+	T.eq (s.begun [1],                     true)
 	s.timers.navgenplus_generate ()
 	s.generating, s.loaded = false, true
 	s.timers.navgenplus_generate ()
 	T.eq (s.finished [1], true, "back to what it left")
 	local t = load ({ loaded = false })
-	navgenplus.mesh.Generate (nil)
+	navgenplus.mesh.GenerateMesh (nil)
 	T.eq (t.begun [1], false, "an admin's is not idle")
 end)
 

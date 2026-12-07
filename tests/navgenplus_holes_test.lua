@@ -79,7 +79,7 @@ end
 
 T.test ("the band beside a pillar the generator missed is filled, and the two sides join on the floor", function ()
 	local areas, standable = Bend ()
-	local plan = Holes.Plan (areas, standable, CLIMB)
+	local plan = Holes.PlanFills (areas, standable, CLIMB)
 	T.eq (#plan > 0, true)
 	local covered = false
 	for _, fill in ipairs (plan) do
@@ -91,7 +91,7 @@ end)
 
 T.test ("no fill overlaps an area, nor stands where the walker cannot", function ()
 	local areas, standable = Bend ()
-	for _, fill in ipairs (Holes.Plan (areas, standable, CLIMB)) do
+	for _, fill in ipairs (Holes.PlanFills (areas, standable, CLIMB)) do
 		for _, area in ipairs ({ areas [1], areas [2] }) do
 			local dx = math.min (fill.hi.x, area.hi.x) - math.max (fill.lo.x, area.lo.x)
 			local dy = math.min (fill.hi.y, area.hi.y) - math.max (fill.lo.y, area.lo.y)
@@ -104,7 +104,7 @@ end)
 T.test ("each fill is linked to the areas it touches, both sides of the band reached", function ()
 	local areas, standable = Bend ()
 	local linked = {}
-	for _, fill in ipairs (Holes.Plan (areas, standable, CLIMB)) do
+	for _, fill in ipairs (Holes.PlanFills (areas, standable, CLIMB)) do
 		for _, id in ipairs (fill.links) do linked [id] = true end
 	end
 	T.eq (linked [1] and linked [2], true)
@@ -116,7 +116,7 @@ T.test ("a fill off the samples' grid is held off the area beside it", function 
 	-- a scrap of area in the band, its edges between the samples (laid from the pair's faces):
 	-- a fill cut on the grid would reach 3 into it
 	areas [4] = Area (4, 202, 84, 211, 96)
-	local plan = Holes.Plan (areas, standable, CLIMB)
+	local plan = Holes.PlanFills (areas, standable, CLIMB)
 	T.eq (#plan > 0, true)
 	for _, fill in ipairs (plan) do
 		local dx = math.min (fill.hi.x, 211) - math.max (fill.lo.x, 202)
@@ -128,7 +128,7 @@ end)
 T.test ("an area a storey up over the band does not hide the floor beneath it", function ()
 	local areas, standable = Bend ()
 	areas [4] = Area (4, 150, 70, 280, 110, 128)
-	local plan = Holes.Plan (areas, standable, CLIMB)
+	local plan = Holes.PlanFills (areas, standable, CLIMB)
 	T.eq (Joined (areas, plan, 1, 2), true)
 end)
 
@@ -136,14 +136,14 @@ T.test ("a fill that would join neither (a pit between them) is not kept", funct
 	-- free floor all through, but 30 down: a fill there touches neither area on its level
 	local west, east = Area (1, 0, 0, 100, 100), Area (2, 140, 0, 240, 100)
 	local function Pit (x) return (x > 100 and x < 140) and -30 or 0 end
-	T.eq (#Holes.Plan ({ west, east }, Standable (0, 0, 240, 100, nil, Pit), CLIMB), 0)
+	T.eq (#Holes.PlanFills ({ west, east }, Standable (0, 0, 240, 100, nil, Pit), CLIMB), 0)
 end)
 
 T.test ("a fill over a plinth is split, each part's plane on its own floor", function ()
 	-- a plinth 12 high from x 112 to 128 in the gap: no one plane holds it and the floor round it
 	local function Plinth (x) return (x >= 112 and x < 128) and 12 or 0 end
 	local west, east = Area (1, 0, 0, 100, 100), Area (2, 140, 0, 240, 100)
-	local plan = Holes.Plan ({ west, east }, Standable (0, 0, 240, 100, nil, Plinth), CLIMB)
+	local plan = Holes.PlanFills ({ west, east }, Standable (0, 0, 240, 100, nil, Plinth), CLIMB)
 	T.eq (#plan > 1, true)
 	for _, fill in ipairs (plan) do
 		for x = fill.lo.x + Holes.STEP / 2, fill.hi.x, Holes.STEP do
@@ -156,28 +156,28 @@ end)
 T.test ("areas a route already joins closely are not looked at", function ()
 	local west, east = Area (1, 0, 0, 100, 100, 0, { 2 }), Area (2, 120, 0, 220, 100, 0, { 1 })
 	local asked = 0
-	local plan = Holes.Plan ({ west, east }, function () asked = asked + 1 return 0 end, CLIMB)
+	local plan = Holes.PlanFills ({ west, east }, function () asked = asked + 1 return 0 end, CLIMB)
 	T.eq (#plan, 0)
 	T.eq (asked, 0, "no traces spent")
 end)
 
 T.test ("areas either side of a wall stay apart: the walker stands nowhere between", function ()
 	local west, east = Area (1, 0, 0, 100, 100), Area (2, 132, 0, 232, 100)
-	local plan = Holes.Plan ({ west, east }, Standable (0, 0, 232, 100, { { 92, -100, 140, 200 } }), CLIMB)
+	local plan = Holes.PlanFills ({ west, east }, Standable (0, 0, 232, 100, { { 92, -100, 140, 200 } }), CLIMB)
 	T.eq (#plan, 0)
 end)
 
 T.test ("an area a storey up is not paired with the floor beneath it", function ()
 	local floor, balcony = Area (1, 0, 0, 100, 100, 0), Area (2, 120, 0, 220, 100, 128)
 	local asked = 0
-	Holes.Plan ({ floor, balcony }, function () asked = asked + 1 return 0 end, CLIMB)
+	Holes.PlanFills ({ floor, balcony }, function () asked = asked + 1 return 0 end, CLIMB)
 	T.eq (asked, 0)
 end)
 
 T.test ("free floor reaching only one side is no repair, and is not kept", function ()
 	-- the band ends in a wall short of the east area
 	local west, east = Area (1, 0, 0, 100, 100), Area (2, 160, 0, 260, 100)
-	local plan = Holes.Plan ({ west, east }, Standable (0, 0, 260, 100, { { 130, -100, 156, 200 } }), CLIMB)
+	local plan = Holes.PlanFills ({ west, east }, Standable (0, 0, 260, 100, { { 130, -100, 156, 200 } }), CLIMB)
 	T.eq (#plan, 0)
 end)
 
@@ -187,7 +187,7 @@ T.test ("a fill on a sloped floor takes the floor's plane", function ()
 	west.z = { nw = 0, ne = 10, se = 10, sw = 0 }
 	local east = Area (2, 140, 0, 240, 100)
 	east.z = { nw = 14, ne = 24, se = 24, sw = 14 }
-	local plan = Holes.Plan ({ west, east }, Standable (0, 0, 240, 100, nil, Ramp), CLIMB)
+	local plan = Holes.PlanFills ({ west, east }, Standable (0, 0, 240, 100, nil, Ramp), CLIMB)
 	T.eq (#plan > 0, true)
 	for _, fill in ipairs (plan) do
 		T.near (fill.z.nw, fill.lo.x / 10, 0.01, "nw on the ramp")
@@ -198,7 +198,7 @@ end)
 T.test ("the samples asked are STEP apart, inside the gap and a margin round it", function ()
 	local west, east = Area (1, 0, 0, 100, 100), Area (2, 140, 0, 240, 100)
 	local xs = {}
-	Holes.Plan ({ west, east }, function (x, y, z)
+	Holes.PlanFills ({ west, east }, function (x, y, z)
 		xs [#xs + 1] = x
 		T.eq (z, 0, "asked at the pair's height")
 		return nil

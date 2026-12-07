@@ -4,7 +4,7 @@
 -- (the lowest id first, each with its lowest linked id), up to MAX_EDGE on a side; an area a
 -- ladder stands on keeps its shape, as the ladder's ends are joined to it.
 --
--- Plan(areas) -> { { keep (the id kept), absorb (ids it takes in), lo, hi, z, links (the ids
+-- PlanMerges(areas) -> { { keep (the id kept), absorb (ids it takes in), lo, hi, z, links (the ids
 --   the merged area leads to) } }. An area is { id, lo, hi, z = { nw, ne, se, sw }, attributes,
 --   links (ids it leads to), ladders? }; nw is its lowest x and y, ne the highest x, sw the
 --   highest y, se both.
@@ -60,7 +60,7 @@ local function Sorted (set)
 	return list
 end
 
-function Plan (areas)
+function PlanMerges (areas)
 	local byId, ids = {}, {}
 	for _, area in ipairs (areas) do
 		local links = {}

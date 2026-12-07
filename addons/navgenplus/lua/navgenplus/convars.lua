@@ -8,6 +8,10 @@
 --   SPRINT_DROP  mp_nav_sprint_drop  the farthest a sprint jump lands below its ledge
 --   REPAIR       mp_nav_repair       whether the mesh is repaired as it loads
 --   SMOOTH       mp_nav_smooth       whether the repairs smooth it (corners, notches, holes, slivers)
+--   OBSTACLES      mp_nav_obstacles      whether settled physics props are judged over the areas
+--   OBSTACLE_MASS  mp_nav_obstacle_mass  the lightest prop judged: a walker pushes what is lighter
+--   OBSTACLE_POLL  mp_nav_obstacle_poll  seconds between looks for props settled, woken or gone
+--   OBSTACLE_STEP  mp_nav_obstacle_step  the spacing of the floor's cells a prop is judged on
 -- ALL lists them. Server only.
 local Convars = {}
 navgenplus.convars = Convars
@@ -35,4 +39,17 @@ Convars.REPAIR = Switch ("repair", "1",
 Convars.SMOOTH = Switch ("smooth", "1",
 	"1: the repairs smooth the navigation mesh once for each nav file saved (spiked corners put back, areas grown to the walls, holes filled, slivers merged); 0: leave its areas as they are")
 
-Convars.ALL = { Convars.DOOR_WAIT, Convars.LOAD_WAIT, Convars.BATCH, Convars.SPRINT_RUN, Convars.SPRINT_DROP, Convars.REPAIR, Convars.SMOOTH }
+Convars.OBSTACLES = Switch ("obstacles", "1",
+	"1: physics props settled on the navigation mesh are judged, so routes pass them by where they block the floor; 0: props are not judged")
+Convars.OBSTACLE_MASS = Range ("obstacle_mass", "20",
+	"The lightest physics prop, in kilograms, judged as an obstacle on the navigation mesh; a walker pushes what is lighter", 0, 50000)
+Convars.OBSTACLE_POLL = Range ("obstacle_poll", "1",
+	"Seconds between looks for physics props settled, woken or gone over the navigation mesh (taken at the next map)", 0.1, 60)
+Convars.OBSTACLE_STEP = Range ("obstacle_step", "8",
+	"The spacing, in units, of the floor's cells a physics prop is judged on; finer is truer and slower", 2, 64)
+
+Convars.ALL =
+{
+	Convars.DOOR_WAIT, Convars.LOAD_WAIT, Convars.BATCH, Convars.SPRINT_RUN, Convars.SPRINT_DROP, Convars.REPAIR,
+	Convars.SMOOTH, Convars.OBSTACLES, Convars.OBSTACLE_MASS, Convars.OBSTACLE_POLL, Convars.OBSTACLE_STEP
+}

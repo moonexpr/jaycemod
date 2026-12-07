@@ -22,7 +22,7 @@ local function Never () return false end
 
 T.test ("two areas a seam apart, side by side, are a candidate crossed at the middle of their shared edge", function ()
 	local a, b = Area (1, 0, 0, 100, 100), Area (2, 125, 20, 225, 120)
-	local list = Gaps.Candidates ({ a, b }, Flat ({ a, b }), Never)
+	local list = Gaps.SeamCandidates ({ a, b }, Flat ({ a, b }), Never)
 	T.eq (#list, 1, "one")
 	local c = list [1]
 	T.eq (c.a == 1 and c.b == 2 or c.a == 2 and c.b == 1, true, "the pair")
@@ -36,7 +36,7 @@ end)
 
 T.test ("the seam may run along either axis", function ()
 	local a, b = Area (1, 0, 0, 100, 100), Area (2, 0, 125, 100, 225)
-	local c = Gaps.Candidates ({ a, b }, Flat ({ a, b }), Never) [1]
+	local c = Gaps.SeamCandidates ({ a, b }, Flat ({ a, b }), Never) [1]
 	T.eq (c ~= nil, true, "a candidate")
 	T.eq (c.from.x, 50,   "across the middle")
 end)
@@ -48,21 +48,21 @@ T.test ("a gap wider than GAP_MAX, an edge overlap under OVERLAP_MIN, a corner, 
 	local corner = Area (4, 125, 125, 225, 225)
 	local high = Area (5, 125, 0, 225, 100, Gaps.STEP_HEIGHT + 1)
 	for _, other in ipairs ({ far, sliver, corner, high }) do
-		T.eq (#Gaps.Candidates ({ a, other }, Flat ({ a, other }), Never), 0, "area " .. other.id)
+		T.eq (#Gaps.SeamCandidates ({ a, other }, Flat ({ a, other }), Never), 0, "area " .. other.id)
 	end
 end)
 
 T.test ("areas touching or overlapping are the generator's to link, not a seam", function ()
 	local a, b = Area (1, 0, 0, 100, 100), Area (2, 100, 0, 200, 100)
-	T.eq (#Gaps.Candidates ({ a, b }, Flat ({ a, b }), Never), 0, "touching")
+	T.eq (#Gaps.SeamCandidates ({ a, b }, Flat ({ a, b }), Never), 0, "touching")
 end)
 
 T.test ("a pair already linked both ways is no candidate; linked one way, it still is", function ()
 	local a, b = Area (1, 0, 0, 100, 100), Area (2, 125, 0, 225, 100)
 	local both = function () return true end
-	T.eq (#Gaps.Candidates ({ a, b }, Flat ({ a, b }), both), 0, "both ways")
+	T.eq (#Gaps.SeamCandidates ({ a, b }, Flat ({ a, b }), both), 0, "both ways")
 	local oneWay = function (from, to) return from == 1 and to == 2 end
-	T.eq (#Gaps.Candidates ({ a, b }, Flat ({ a, b }), oneWay), 1, "one way")
+	T.eq (#Gaps.SeamCandidates ({ a, b }, Flat ({ a, b }), oneWay), 1, "one way")
 end)
 
 -- cp_dustbowl's first spawn room had one way out, through its door, and the generator had linked
@@ -71,7 +71,7 @@ end)
 T.test ("areas touching but linked one way only are a candidate for the way back", function ()
 	local a, b = Area (1, 0, 0, 100, 100), Area (2, 100, 0, 200, 100)
 	local inward = function (from, to) return from == 2 and to == 1 end
-	local list = Gaps.Candidates ({ a, b }, Flat ({ a, b }), inward)
+	local list = Gaps.SeamCandidates ({ a, b }, Flat ({ a, b }), inward)
 	T.eq (#list, 1, "one")
 	local c = list [1]
 	T.eq (c.from.x, 100 - Gaps.INSIDE, "just inside the first")
@@ -79,13 +79,14 @@ T.test ("areas touching but linked one way only are a candidate for the way back
 	T.eq (c.from.y, 50,                "at the middle of the shared edge")
 	local overlapping = Area (3, 90, 0, 200, 100)
 	local inwardOver = function (from, to) return from == 3 and to == 1 end
-	T.eq (#Gaps.Candidates ({ a, overlapping }, Flat ({ a, overlapping }), inwardOver), 0, "overlapping is no seam")
+	local pair = { a, overlapping }
+	T.eq (#Gaps.SeamCandidates (pair, Flat (pair), inwardOver), 0, "overlapping is no seam")
 end)
 
 T.test ("each pair is found once, among many areas", function ()
 	local areas = {}
 	for i = 0, 9 do areas [#areas + 1] = Area (i + 1, i * 125, 0, i * 125 + 100, 100) end
-	T.eq (#Gaps.Candidates (areas, Flat (areas), Never), 9, "nine seams between ten areas in a row")
+	T.eq (#Gaps.SeamCandidates (areas, Flat (areas), Never), 9, "nine seams between ten areas in a row")
 end)
 
 -- A link a walker crosses (a lane over it): the line it walks along,

@@ -337,7 +337,7 @@ end
 -- dev_nb2_lake's serpentine pillars (48 and 32 wide) unfilled.
 T.test ("NavGen+ is handed a GMod player's body: 16 a side, 72 tall, a crouch-jump high", function ()
 	load ({})
-	local body = navgenplus.host.Current ():Body ()
+	local body = navgenplus.host.CurrentHost ():WalkerHull ()
 	T.eq (body.hullMin.x, -16,  "16 a side")
 	T.eq (body.hullMax.y, 16,   "16 a side")
 	T.eq (body.hullMax.z, 72,   "standing")
@@ -933,8 +933,8 @@ T.test ("once the map has loaded, a seam a walker crosses is linked both ways", 
 	local s = load ({ areas = 2, navAreas = { a, b } })
 	s.hooks.InitPostEntity ()
 	Sweep (s)
-	T.eq (a:IsConnected (b),         true,                           "one way")
-	T.eq (b:IsConnected (a),         true,                           "and back")
+	T.eq (a:IsConnected (b),         true,                         "one way")
+	T.eq (b:IsConnected (a),         true,                         "and back")
 	T.eq (table.concat (s.ran, ","), "NavGenPlusLinked,NavLinked", "routes planned before are told the mesh changed")
 end)
 

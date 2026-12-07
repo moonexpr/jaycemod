@@ -1345,6 +1345,15 @@ local function NavArea (id, x, room)
 	function area.GetID () return id end
 	function area.GetCenter () return Vector (x, 0, 0) end
 	function area.GetAdjacentAreas () return area.ways end
+	-- a way east to an area further along the line, west to one before it (GO_EAST, GO_WEST)
+	function area.GetAdjacentAreasAtSide (_, how)
+		local side = {}
+		for _, other in ipairs (area.ways) do
+			local east = other.GetCenter ().x > x
+			if how == (east and 1 or 3) then side [#side + 1] = other end
+		end
+		return side
+	end
 	function area.IsConnected () return true end
 	function area.GetIncomingConnections () return {} end
 	function area.ComputeAdjacentConnectionHeightChange (_, other) return other.rise end

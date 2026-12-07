@@ -6,14 +6,14 @@
 -- New(lo, cols, rows, step, sample) -> a grid of cols by rows cells step wide, lo its corner;
 --   sample(x, y, c, r) -> the floor's height at the cell's centre, or nil. Refused with no
 --   columns, no rows or no step.
--- grid:Get(c, r) -> the height, or nil (also off the grid); grid:Centre(c, r) -> x, y;
+-- grid:Get(c, r) -> the height, or nil (also off the grid); grid:CellCentre(c, r) -> x, y;
 --   grid:Each() -> c, r, height for each cell held, column by column; grid:Count()
--- grid:Flood(starts) -> the grid of the cells joined side to side to the starts ({ c, r }s)
--- grid:Largest() -> c0, r0, c1, r1: the largest rectangle of cells held, or nil
--- grid:Plane(c0, r0, c1, r1) -> at(x, y), stray: the plane the rectangle's floor fits, and the
+-- grid:FloodFrom(starts) -> the grid of the cells joined side to side to the starts ({ c, r }s)
+-- grid:LargestRectangle() -> c0, r0, c1, r1: the largest rectangle of cells held, or nil
+-- grid:FitPlane(c0, r0, c1, r1) -> at(x, y), stray: the plane the rectangle's floor fits, and the
 --   farthest a cell strays from it; refused over an empty range, or a rectangle with a cell
 --   empty or off the grid
--- grid:Rectangles(spike) -> { { lo, hi, at } }: every cell held, cut into rectangles taken the
+-- grid:CoverRectangles(spike) -> { { lo, hi, at } }: every cell held, cut into rectangles taken the
 --   largest first, each split in two along its longer side while a cell strays more than spike;
 --   the pieces of a split come in its place, so one may be smaller than a rectangle after it
 local abs, error, floor, ipairs, max, setmetatable = math.abs, error, math.floor, ipairs, math.max, setmetatable
@@ -53,7 +53,7 @@ function Grid:Get (c, r)
 	return column and column [r]
 end
 
-function Grid:Centre (c, r)
+function Grid:CellCentre (c, r)
 	return self.lo.x + (c - 0.5) * self.step, self.lo.y + (r - 0.5) * self.step
 end
 
@@ -78,7 +78,7 @@ function Grid:Count ()
 	return count
 end
 
-function Grid:Flood (starts)
+function Grid:FloodFrom (starts)
 	local reached, queue = Empty (self.cols), {}
 	for _, cell in ipairs (starts) do
 		local c, r = cell [1], cell [2]
@@ -131,7 +131,7 @@ local function Largest (cells, cols, rows)
 	return bc0, br0, bc1, br1
 end
 
-function Grid:Largest () return Largest (self.cells, self.cols, self.rows) end
+function Grid:LargestRectangle () return Largest (self.cells, self.cols, self.rows) end
 
 -- z = m + gc (c - mc) + gr (r - mr) over a full rectangle (c and r uncorrelated).
 local function Plane (grid, cells, c0, r0, c1, r1)
@@ -165,7 +165,7 @@ local function Plane (grid, cells, c0, r0, c1, r1)
 	return at, stray
 end
 
-function Grid:Plane (c0, r0, c1, r1)
+function Grid:FitPlane (c0, r0, c1, r1)
 	if c0 > c1 or r0 > r1 then
 		error ("navgenplus.cells: a plane over " .. c0 .. "," .. r0 .. " to " .. c1 .. "," .. r1 .. " holds no cell", 2)
 	end
@@ -204,7 +204,7 @@ local function Cut (grid, cells, spike, c0, r0, c1, r1, out)
 	}
 end
 
-function Grid:Rectangles (spike)
+function Grid:CoverRectangles (spike)
 	-- cut from a copy, taking each largest rectangle's cells as it goes
 	local cells = Empty (self.cols)
 	for c, r, h in self:Each () do cells [c] [r] = h end

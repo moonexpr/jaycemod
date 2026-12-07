@@ -9,14 +9,14 @@
 -- jumps, each reckoned on the mesh as it stands when its sweep starts; once the map's mesh has loaded and after a generation, since the links live only in
 -- memory. A sweep that links anything runs the hook LINKED (NavGenPlusLinked): routes planned
 -- before may lack the ways just linked.
---   Crossable(a, b[, hullMins, hullMaxs]) -> whether a walker crosses the link from area a into
+--   LinkCrossable(a, b[, hullMins, hullMaxs]) -> whether a walker crosses the link from area a into
 --     area b (a lane over it): its lines across the opening (navgenplus.gaps' CrossingLines, as
 --     a path may cross anywhere along it) clear at a step's, a waist's and a chest's height under
 --     the clip masks' brushes (the map alone, not who stands there), so a players' map's clip
 --     along a rail (a bullet passes it, a player does not) refuses the drop past it the nav mesh
 --     links, and a wall's end refuses the link the mesh draws past it beside a doorway. Kept
 --     for the mesh, by link and by hull (cleared as the gaps are bridged anew)
---   Bridge() -> sweeps the seams and the sprint jumps afresh, forgetting what was kept
+--   BridgeGaps() -> sweeps the seams and the sprint jumps afresh, forgetting what was kept
 --   LINKED, GAP_TIMER, SPRINT_TIMER
 local Clearance, NavGaps = navgenplus.clearance, navgenplus.gaps
 local Convars = navgenplus.convars
@@ -32,7 +32,7 @@ Links.LINKED = "NavGenPlusLinked"
 Links.GAP_TIMER = "navgenplus_gaps"
 Links.SPRINT_TIMER = "navgenplus_sprints"
 
-local Point, ToVector, STEP = Walker.Point, Walker.ToVector, Walker.STEP
+local Point, ToVector, STEP = Walker.ToPoint, Walker.ToVector, Walker.STEP
 local CROSS_HEIGHTS = { NavGaps.STEP_HEIGHT + 2, 36, 60 }
 -- The map as it stands for good: the world and the brushes that never move
 -- (a window, a wall). Not a door, which opens, nor a spawn room's
@@ -63,7 +63,7 @@ local function HullMemo (mins, maxs)
 	return memo
 end
 
-function Links.Crossable (a, b, hullMins, hullMaxs)
+function Links.LinkCrossable (a, b, hullMins, hullMaxs)
 	local aId, bId = a:GetID (), b:GetID ()
 	-- a sprint jump is the jumper's alone, which prices its own paths: the walkers asking here
 	-- (bot players, HL2's routes, the lanes) cannot fly its arc
@@ -87,7 +87,7 @@ function Links.Crossable (a, b, hullMins, hullMaxs)
 	local seamFrom, seamTo = a:GetZ (ToVector (middleFinish)), b:GetZ (ToVector (middleFinish))
 	-- the lines run above the floor all along them
 	local z = max (a:GetZ (ToVector (middleStart)), seamFrom, seamTo)
-	local mask = Walker.Masks ().brushes
+	local mask = Walker.TraceMasks ().brushes
 	local clear = true
 	for _, line in ipairs (NavGaps.CrossingLines (lo, hi, side, otherLo, otherHi, z)) do
 		for _, h in ipairs (CROSS_HEIGHTS) do
@@ -125,12 +125,12 @@ end
 local function BridgeSprintJumps ()
 	local byId, areas = Snapshot ()
 	local gravity = GetConVar ("sv_gravity"):GetFloat ()
-	local limits = { run = Convars.SPRINT_RUN:GetFloat (), height = Walker.Body ().jump, gravity = gravity, drop = Convars.SPRINT_DROP:GetFloat () }
+	local limits = { run = Convars.SPRINT_RUN:GetFloat (), height = Walker.SweptBody ().jump, gravity = gravity, drop = Convars.SPRINT_DROP:GetFloat () }
 	local candidates = NavGaps.SprintCandidates (areas,
 		function (id, x, y) return byId [id]:GetZ (Vector (x, y, 0)) end,
 		function (from, to) return byId [from]:IsConnected (byId [to]) end, limits,
-		function (p, dir) return Walker.FloorReach (p, dir, Walker.Masks ().brushes) end)
-	local mask, batch, next, laid = Walker.Masks ().brushes, Convars.BATCH:GetInt (), 1, 0
+		function (p, dir) return Walker.FloorReach (p, dir, Walker.TraceMasks ().brushes) end)
+	local mask, batch, next, laid = Walker.TraceMasks ().brushes, Convars.BATCH:GetInt (), 1, 0
 	timer.Create (Links.SPRINT_TIMER, 0, 0, function ()
 		for i = next, min (next + batch - 1, #candidates) do
 			local c = candidates [i]
@@ -150,24 +150,24 @@ local function BridgeSprintJumps ()
 	end)
 end
 
-function Links.Bridge ()
+function Links.BridgeGaps ()
 	timer.Remove (Links.GAP_TIMER)
 	timer.Remove (Links.SPRINT_TIMER)
 	navmesh.ClearSprintJumps ()
 	crossable:Clear ()
 	crossableByHull = {}
 	Clearance.Clear ()
-	if not Walker.Usable () then return end
+	if not Walker.MeshUsable () then return end
 	local byId, areas = Snapshot ()
-	local candidates = NavGaps.Candidates (areas,
+	local candidates = NavGaps.SeamCandidates (areas,
 		function (id, x, y) return byId [id]:GetZ (Vector (x, y, 0)) end,
 		function (from, to) return byId [from]:IsConnected (byId [to]) end)
-	local mask, batch, next, linked = Walker.Masks ().brushes, Convars.BATCH:GetInt (), 1, 0
+	local mask, batch, next, linked = Walker.TraceMasks ().brushes, Convars.BATCH:GetInt (), 1, 0
 	timer.Create (Links.GAP_TIMER, 0, 0, function ()
 		for i = next, min (next + batch - 1, #candidates) do
 			local c = candidates [i]
 			local a, b = byId [c.a], byId [c.b]
-			if IsValid (a) and IsValid (b) and Walker.Crosses (ToVector (c.from), ToVector (c.to), mask) then
+			if IsValid (a) and IsValid (b) and Walker.CrossesSeam (ToVector (c.from), ToVector (c.to), mask) then
 				if not a:IsConnected (b) then a:ConnectTo (b) end
 				if not b:IsConnected (a) then b:ConnectTo (a) end
 				linked = linked + 1

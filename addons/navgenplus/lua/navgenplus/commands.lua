@@ -13,9 +13,9 @@ local FORWARD_SPACING = 0.5
 -- A repair run on command: for one the host allows, on a map with a mesh.
 local function Repairing (what, run)
 	return function (ply)
-		if not Mesh.Allowed (ply, what) then return end
-		if not Mesh.Usable () then
-			Mesh.Tell (ply, "Navigation mesh: " .. game.GetMap () .. " has none; mp_nav_generate makes one")
+		if not Mesh.PlayerAllowed (ply, what) then return end
+		if not Mesh.MeshUsable () then
+			Mesh.TellPlayer (ply, "Navigation mesh: " .. game.GetMap () .. " has none; mp_nav_generate makes one")
 			return
 		end
 		run (ply)
@@ -23,32 +23,33 @@ local function Repairing (what, run)
 end
 
 local function Status (ply)
-	if not Mesh.Allowed (ply, "read its status") then return end
+	if not Mesh.PlayerAllowed (ply, "read its status") then return end
 	local map = game.GetMap ()
-	if not Mesh.Usable () then
-		Mesh.Tell (ply, "Navigation mesh: " .. map .. " has no navigation mesh; mp_nav_generate makes one")
+	if not Mesh.MeshUsable () then
+		Mesh.TellPlayer (ply, "Navigation mesh: " .. map .. " has no navigation mesh; mp_nav_generate makes one")
 	else
-		local smoothed = Mesh.Smoothed () and "smoothed" or "not yet smoothed"
-		Mesh.Tell (ply, "Navigation mesh: " .. map .. ": " .. navmesh.GetNavAreaCount () .. " areas, " .. smoothed)
+		local smoothed = Mesh.MeshSmoothed () and "smoothed" or "not yet smoothed"
+		local areas = navmesh.GetNavAreaCount ()
+		Mesh.TellPlayer (ply, "Navigation mesh: " .. map .. ": " .. areas .. " areas, " .. smoothed)
 	end
-	if Mesh.UnderWay () or navmesh.IsGenerating () then Mesh.Tell (ply, "Navigation mesh: a generation is under way") end
+	if Mesh.UnderWay () or navmesh.IsGenerating () then Mesh.TellPlayer (ply, "Navigation mesh: a generation is under way") end
 end
 
 local RUN =
 {
-	mp_nav_generate = function (ply) Mesh.Generate (ply) end,
+	mp_nav_generate = function (ply) Mesh.GenerateMesh (ply) end,
 	mp_nav_ladders = function (ply) Mesh.RebuildLadders (ply) end,
 	mp_nav_smooth = Repairing ("smooth it", function (ply)
-		Mesh.Tell (ply, "Navigation mesh: smoothing " .. game.GetMap () .. "'s; the console says what changed")
-		Mesh.Smooth (Mesh.Bridge, true)
+		Mesh.TellPlayer (ply, "Navigation mesh: smoothing " .. game.GetMap () .. "'s; the console says what changed")
+		Mesh.SmoothMesh (Mesh.BridgeGaps, true)
 	end),
 	mp_nav_stairs = Repairing ("repair its stairs", function (ply)
-		Mesh.Tell (ply, "Navigation mesh: repairing " .. game.GetMap () .. "'s clipped stairs; the console says how many")
-		Mesh.RepairStairs (Mesh.Bridge)
+		Mesh.TellPlayer (ply, "Navigation mesh: repairing " .. game.GetMap () .. "'s clipped stairs; the console says how many")
+		Mesh.RepairStairs (Mesh.BridgeGaps)
 	end),
 	mp_nav_bridge = Repairing ("bridge it", function (ply)
-		Mesh.Tell (ply, "Navigation mesh: bridging " .. game.GetMap () .. "'s seams and sprint jumps afresh; the console says how many")
-		Mesh.Bridge ()
+		Mesh.TellPlayer (ply, "Navigation mesh: bridging " .. game.GetMap () .. "'s seams and sprint jumps afresh; the console says how many")
+		Mesh.BridgeGaps ()
 	end),
 	mp_nav_status = Status
 }

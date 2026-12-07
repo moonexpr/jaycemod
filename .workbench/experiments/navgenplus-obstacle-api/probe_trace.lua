@@ -15,7 +15,7 @@ if not probe then
 	return "dropped; run again once it sleeps"
 end
 local Walker = navgenplus.mesh.walker
-local mask, body, step = Walker.Masks ().solid, Walker.Body (), 18
+local mask, body, step = Walker.TraceMasks ().solid, Walker.SweptBody (), 18
 local function Stand (x, y, z)
 	local tr = util.TraceLine ({ start = Vector (x, y, z + 64), endpos = Vector (x, y, z - 64), mask = mask })
 	if not tr.Hit or tr.StartSolid then return { floor = false } end
