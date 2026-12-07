@@ -10,6 +10,8 @@ local Obstruction = navgenplus.obstruction
 local Link = Obstruction.Link
 local WEST, EAST = Link (1, 3), Link (2, 1)
 local WIDE = 32
+-- the judging's cell, mp_nav_obstacle_step's default
+local STEP = 8
 
 -- A corridor 400 by 80 (area 7), its links at each end, judged against the boxes given.
 local function Corridor (boxes)
@@ -48,7 +50,8 @@ local function New ()
 			annotator = function () return annotator end,
 			centre = function (id) return { x = id, y = 0, z = 0 } end,
 			defer = function (fn) deferred [#deferred + 1] = fn end,
-			wide = WIDE
+			wide = WIDE,
+			step = function () return STEP end
 		}
 	)
 	local function flush ()
@@ -132,10 +135,36 @@ T.test ("an area judged and cleared in one tick leaves no avoid_pass", function 
 end)
 
 T.test ("the factor rises as the passage narrows, from just over 1 to the most", function ()
-	T.eq (NavObstacles.Factor (WIDE, WIDE),                               NavObstacles.MIN_FACTOR)
-	T.eq (NavObstacles.Factor (0, WIDE),                                  NavObstacles.MAX_FACTOR)
-	T.eq (NavObstacles.Factor (8, WIDE) > NavObstacles.Factor (24, WIDE), true)
-	T.eq (NavObstacles.Factor (100, WIDE),                                NavObstacles.MIN_FACTOR)
+	T.eq (NavObstacles.Factor (WIDE, WIDE, STEP),                                     NavObstacles.MIN_FACTOR)
+	T.eq (NavObstacles.Factor (0, WIDE, STEP),                                        NavObstacles.MAX_FACTOR)
+	T.eq (NavObstacles.Factor (8, WIDE, STEP) > NavObstacles.Factor (24, WIDE, STEP), true)
+	T.eq (NavObstacles.Factor (100, WIDE, STEP),                                      NavObstacles.MIN_FACTOR)
+end)
+
+-- An unmeasured price is kept small where a walker fits through: the factor passes TAME_FACTOR
+-- only where the passage is narrower than one of the judging's cells.
+T.test ("a passage a cell wide or wider is priced at TAME_FACTOR at most", function ()
+	for width = STEP, WIDE do
+		T.eq (NavObstacles.Factor (width, WIDE, STEP) <= NavObstacles.TAME_FACTOR, true, width)
+	end
+	T.eq (NavObstacles.Factor (STEP, WIDE, STEP),                                NavObstacles.TAME_FACTOR)
+	T.eq (NavObstacles.Factor (STEP / 2, WIDE, STEP) > NavObstacles.TAME_FACTOR, true)
+end)
+
+T.test ("a cell as wide as the walker or wider: below it the factor rises, never past the most", function ()
+	for _, step in ipairs ({ WIDE, 64 }) do
+		for width = 0, WIDE do
+			local factor = NavObstacles.Factor (width, WIDE, step)
+			T.eq (factor == factor and factor >= NavObstacles.MIN_FACTOR and factor <= NavObstacles.MAX_FACTOR, true,
+				step .. " " .. width)
+		end
+		T.eq (NavObstacles.Factor (WIDE, WIDE, step), NavObstacles.MIN_FACTOR, step .. ": no narrowing")
+	end
+end)
+
+-- gm_construct's crate, live: a 48-unit gap, 16 in centre-space for a 32-unit walker, was 4.5
+T.test ("a crate's 48-unit gap on a 32-unit walker is priced at TAME_FACTOR at most", function ()
+	T.eq (NavObstacles.Factor (16, WIDE, STEP) <= NavObstacles.TAME_FACTOR, true)
 end)
 
 T.test ("two areas judged: the parts hold both, and either cleared leaves the other", function ()

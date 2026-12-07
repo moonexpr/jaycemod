@@ -354,9 +354,21 @@ pin bump that takes it. PR #35 (foundation's pin, to a commit that exists) merge
      to the nearest covered cell, so a neck between corners closer than two steps reads
      narrower than it is. `avoid_pass` priced in neither search on the bench, so the gate
      measures the parts' rule alone; how much `avoid_pass` moves routes is not measured.
+   - **Denser, at the reviewer's asking**: 150 props asked a run (131 placed on gm_construct,
+     which has no more narrow areas), seeds 1 and 2, the three maps: 4 wrong of 1194 in the
+     gate's draw (0.34 %), 2 of 596 in the cut stratum, the worst run 3 of 200 (1.5 %), no
+     route through the props. Rising with density, as expected, and under the line.
+   - **`avoid_pass` kept tame until it is measured**: `Factor (width, wide, step)` is at most
+     `TAME_FACTOR` (1.5) while the passage is a judging cell (`mp_nav_obstacle_step`) wide or
+     wider, and rises toward 8 only below one cell. The live crate's 48-unit gap had been 4.5.
+   - **What the gate did not run**: the production chain (the annotator's told, `BriefBot`,
+     `PathParts`, `PathCostSpec`, the host, the native cost): the bench built the spec by
+     hand on a stock `base_nextbot`. Starts and goals were area centres. Both are in the
+     README's "not measured".
 7. Phase 2, only if the gate says so (§4).
-   Shelved: the gate said no (above). §4 stays the plan if a denser map, or the stuck
-   recoveries, show otherwise.
+   The gate recommends shelving it (above, and at the densest the maps allow, the
+   experiment's README); whether it is shelved is John's call. §4 stays the plan if a denser
+   map, the production chain on the win64 server, or the stuck recoveries show otherwise.
 
 2 and 3 need nothing of each other and follow 1 in either order; 4 needs 1's shape; 5 needs 1
 to 4; 6 needs 5.

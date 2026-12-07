@@ -5,13 +5,18 @@ an area), under phase 1's rule and check, get enough routes wrong across props N
 to need phase 2's remedy, and which remedy? (`docs/navgenplus-obstacles-plan.md` §3, "Measured,
 the gate to phase 2".)
 
-**Answer: no.** 1 pair wrong of 1199 counted in the plan's draw (0.08 %, against the gate's
-"more than 2 % and at least 5"), and 0 of 598 in a stratum drawn where the engine's one parent
-an area is put to the test. Phase 2 is shelved. Status: answered.
+**Answer: no, for what this measures.** At 40 props a map, 1 pair wrong of 1199 counted in
+the plan's draw (0.08 %, against the gate's "more than 2 % and at least 5"), and 0 of 598 in a
+stratum drawn where the engine's one parent an area is put to the test. At the densest this
+bench places (150 asked, one a narrow area: 131 to 150), 4 of 1194 (0.34 %) and 2 of 596; the
+worst run 3 of 200 (cp_dustbowl seed 1, 1.5 %). No run routed through the props (unsound 0).
+The gate recommends shelving phase 2; whether it is shelved is John's call. "Departures from
+the plan, and what was not measured", below, bounds the answer. Status: answered, pending
+that call.
 
 | Script | Does |
 |---|---|
-| `bench.lua` | One run on the live server: drops props by a seeded draw, waits for NavGen+'s judgements, draws the pairs, routes each four ways, counts; writes `data/navgenplus_gate/<map>_<seed>.json` |
+| `bench.lua` | One run on the live server: drops props by a seeded draw, waits for NavGen+'s judgements, draws the pairs, routes each four ways, counts; writes `data/navgenplus_gate/<map>_<seed>_<props>.json` |
 | `summary.lua` | The last run's counts and its counted wrong pairs (`dt gmod/lua -f summary.lua`) |
 | `aggregate.py` | Every run in `results/` as one table |
 | `naming.lua` | Whether every move into an area (a side or a ladder, either way) crosses a key its judgement names; and the ladder index's time (`dt gmod/lua -f naming.lua`) |
@@ -23,7 +28,7 @@ On the dev server (the Linux one: no NextBot2 binary, so the engine's cost is th
 
     change_map MAP (after "mp_timelimit 0; mp_winlimit 0; mp_maxrounds 0"), wait ~25 s (the round's cleanup)
     lua_run: NAVGENPLUS_GATE_ARGS = { seed = 1, props = 40, pairs = 200, cutPairs = 100, unblock = true }
-    dt gmod/lua -f bench.lua          -- "started"; ~40 s, NAVGENPLUS_GATE.status leaves "running"
+    dt gmod/lua -f bench.lua          -- "started"; ~40 s (150 props: ~70 s) until NAVGENPLUS_GATE.status is "done"
     dt gmod/lua -f summary.lua
     docker cp sandcastle-srcds:/srv/root/garrysmod/data/navgenplus_gate/. results/
     python3 -I aggregate.py
@@ -54,23 +59,40 @@ A run repeats: gm_construct seed 1, run twice, gave the same draws, judgements, 
    times as long (both measured over the areas' centres), and the pair is not so already in
    the control run.
 
-## Results (seeds 1 and 2, 40 props, 200 + 100 pairs a run)
+## Results (seeds 1 and 2, 200 + 100 pairs a run)
 
-| Map | Seed | Props | Judged | Cut | Disagree | Gate wrong / counted | Cut wrong / counted | Control wrong | Rechecked | navsearch ms | engine ms |
-|---|---|---|---|---|---|---|---|---|---|---|---|
-| cp_dustbowl | 1 | 40 | 107 | 50 | 1 | 0 / 199 | 0 / 98 | 0 | 0 | 8.6 | 7.4 |
-| cp_dustbowl | 2 | 40 | 108 | 59 | 0 | 0 / 200 | 0 / 100 | 0 | 0 | 9.9 | 4.0 |
-| ctf_2fort | 1 | 40 | 89 | 36 | 0 | 1 / 200 | 0 / 100 | 0 | 0 | 6.4 | 2.8 |
-| ctf_2fort | 2 | 40 | 100 | 52 | 0 | 0 / 200 | 0 / 100 | 0 | 0 | 3.3 | 1.5 |
-| gm_construct | 1 | 40 | 83 | 35 | 0 | 0 / 200 | 0 / 100 | 0 | 0 | 3.6 | 1.8 |
-| gm_construct | 2 | 40 | 76 | 33 | 0 | 0 / 200 | 0 / 100 | 0 | 0 | 3.1 | 1.6 |
-| **all** | | | | | | **1 / 1199** (0.08 %) | **0 / 598** (0.00 %) | | | | |
+| Map | Seed | Props placed | Judged | Cut | Disagree | Gate wrong / counted | Cut wrong / counted | Control wrong | Unsound | Broken left | Excluded | Unplaced | Rechecked | navsearch ms | engine ms |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| cp_dustbowl | 1 | 40 | 107 | 50 | 1 | 0 / 199 | 0 / 98 | 0 | 0 | 0 | 1 | 0 | 0 | 8.6 | 7.4 |
+| cp_dustbowl | 2 | 40 | 108 | 59 | 0 | 0 / 200 | 0 / 100 | 0 | 0 | 0 | 0 | 0 | 0 | 9.9 | 4.0 |
+| ctf_2fort | 1 | 40 | 89 | 36 | 0 | 1 / 200 | 0 / 100 | 0 | 0 | 1 | 0 | 0 | 0 | 6.4 | 2.8 |
+| ctf_2fort | 2 | 40 | 100 | 52 | 0 | 0 / 200 | 0 / 100 | 0 | 0 | 1 | 0 | 0 | 0 | 3.3 | 1.5 |
+| gm_construct | 1 | 40 | 83 | 35 | 0 | 0 / 200 | 0 / 100 | 0 | 0 | 0 | 0 | 0 | 0 | 3.6 | 1.8 |
+| gm_construct | 2 | 40 | 76 | 33 | 0 | 0 / 200 | 0 / 100 | 0 | 0 | 2 | 0 | 0 | 0 | 3.1 | 1.6 |
+| cp_dustbowl | 1 | 150 | 375 | 203 | 1 | 3 / 200 | 1 / 98 | 0 | 0 | 2 | 0 | 0 | 0 | 12.8 | 5.1 |
+| cp_dustbowl | 2 | 150 | 371 | 199 | 2 | 0 / 198 | 1 / 99 | 0 | 0 | 0 | 2 | 0 | 0 | 9.1 | 3.9 |
+| ctf_2fort | 1 | 150 | 283 | 151 | 0 | 0 / 200 | 0 / 100 | 0 | 0 | 7 | 0 | 0 | 0 | 3.1 | 1.4 |
+| ctf_2fort | 2 | 150 | 290 | 167 | 0 | 0 / 200 | 0 / 100 | 0 | 0 | 8 | 0 | 0 | 0 | 4.2 | 1.9 |
+| gm_construct | 1 | 131 | 236 | 110 | 0 | 0 / 197 | 0 / 100 | 0 | 0 | 2 | 0 | 3 | 0 | 5.1 | 2.1 |
+| gm_construct | 2 | 131 | 241 | 112 | 0 | 1 / 199 | 0 / 99 | 0 | 0 | 1 | 0 | 1 | 0 | 5.1 | 2.5 |
+| **all, 40 props asked** | | | | | | **1 / 1199** (0.08 %) | **0 / 598** (0.00 %) | | **0** | | | | | | |
+| **all, 150 props asked** | | | | | | **4 / 1194** (0.34 %) | **2 / 596** (0.34 %) | | **0** | | | | | | |
+
+**Unsound** (the dangerous direction: the engine routes a pair navsearch refuses, a route
+through the props) is 0 on every run. **Broken left** counts pairs whose finished route the
+check still found broken after its rechecks, answered as no path. Every one so far is the
+engine's trivial path (two areas, a straight line from start to goal: `Path::Compute` reached
+nothing past the start) on a pair navsearch with parts refuses too, its start or goal sealed by
+the props. So the engine and navsearch agree on them. Before the standing break (4f6d813) each
+would have been an unsound route. **Excluded**: pairs touching an area whose silhouette and
+traced rasters disagree. **Unplaced**: draws whose probe could not stand in the start's area.
 
 **What computed each route**, on GMod's 64-bit Linux server in Docker: navsearch is
 foundation's Lua twin (`wetsands.navsearch`, no binary); the engine is GMod's own C++
 `Path:Compute` (`NavAreaBuildPath`), calling NextBot2's cost in Lua (`PricedInLua`, which the
 base takes where `nextbot2.locomotion.path_cost` is nil, as it is without the binary) with the
-parts' rule and `Checked`'s recheck of the finished route. No fakes stand in for either. The
+parts' rule and `Checked`'s recheck of the finished route. No fakes stand in for the searches,
+but the production chain around them did not run (below). The
 win64 binaries (the native cost, `path_cost_bind.rs`; navsearch's native twin) ran no pair:
 they hold the same rule by the same tests (`tests/nextsoldier_path_parts_test.lua`, both
 passes), but their routes on these maps are not measured. Neither search priced `avoid_pass`
@@ -86,6 +108,17 @@ navsearch's) is the incompleteness the gate is for: area 3298 has two components
 component 1 from 3296 (the cheap way) and by component 2 from 3939; the way on to 1118 is
 component 2's. The engine parents 3298 from 3296, cannot leave it toward 1118, and the dearer
 parent 3939 never takes over; it goes round.
+
+**At 150 props** the wrong pairs rise, about fourfold for three to four times the judged areas,
+and stay far under the gate's line overall. The worst run (cp_dustbowl seed 1) came within half
+a point of 2 % but had 3 wrong pairs, not the 5 the line also needs. Of the six wrong pairs, three
+are the engine refusing a pair navsearch routes (gm_construct seed 2 605 to 1052; cp_dustbowl seed 1
+96 to 7133, and 7339 to 3573 in the cut stratum), and three are routes 1.29 to 1.31 times
+navsearch's. One was read on the live server: gm_construct seed 2's refusal crosses area
+1354, whose component 1 joins 18 and 102 (the only way on toward 1052) and whose component 2
+joins 2217 and 943. That shape matches the one-parent incompleteness: the area is parented by
+component 2 and cannot be left toward 102. It was not traced to the costs. The other five were
+not read.
 
 ## Three bugs in step 4's rule, found here and fixed (moonexpr/nextsoldier 4f6d813)
 
@@ -117,14 +150,26 @@ fixes are stated above so the reader can weigh it.
   server). Props by a seeded draw on narrow areas, not placed across corridors and doorways by
   a saved scenario: the draw repeats, and the cut stratum stands in for "props across a
   passage".
-- **Density:** 40 props a map, 76 to 108 areas judged, 33 to 59 cut. A map strewn far more
-  thickly (a fight's debris, barricades) is not measured; the incompleteness needs an area of two
-  components a route must cross by its dearer side, which grows with density.
+- **Density:** 40 props a map, then as many of 150 as the map has narrow areas for (one prop an
+  area: gm_construct has 131 narrow areas, so 131; ctf_2fort and cp_dustbowl 150). A fight's
+  debris piled several to an area, or props on the wide areas, is not measured. The incompleteness needs an area of two components that a route must cross
+  by its dearer side, and that grows with density.
+- **The production chain never ran.** `bench.lua` builds the cost's spec by hand (`parts`,
+  `from`, `to`, `refused`) and probes with a stock `base_nextbot`. None of these ran: the
+  annotator's told, `BriefBot`, `ENT:PathParts`, `PathCostSpec`, `sv_locomotion`'s
+  `Checked`, WetSands' `sv_nav_obstacles` host, or the native cost (`path_cost_bind.rs`). They
+  are held by their tests' fakes only. No NextBot2 bot has computed, let alone walked, a route
+  past a judged prop. That needs the win64 server with the binary.
+- **Starts and goals are area centres.** A bot starts and ends anywhere in an area. The path
+  for a start or goal under a prop (the host's component: the one under it, else the nearest)
+  is not exercised by the gate.
 - **Not measured:** the stuck recoveries of bots walking the engine's routes (§3, "counted
   apart"), which tune `OBSTACLE_STEP` and the mass floor; the win64 natives' times; the
   engine's search on Windows.
 - **`avoid_pass`:** how much the width's factor moves routes, in either search, is not
-  measured (both ran without it).
+  measured (both ran without it). Unmeasured, it is kept tame (sandcastle): at most 1.5 while
+  the passage is a judging cell wide or wider, rising toward 8 only below one cell, where the
+  walker barely fits. Live on gm_construct, a crate's 48-unit gap had been priced 4.5.
 - **Naming** (after the gate, `naming.lua`): a key a judgement does not name reads as covered,
   so every move into every area was checked to cross a named key. gm_construct's ladder is
   listed by its foot only; its climb up went unnamed until the ladders were indexed by both

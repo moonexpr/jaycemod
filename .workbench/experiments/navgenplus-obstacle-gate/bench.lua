@@ -14,7 +14,7 @@
 -- Run on the server (the Docker one: no NextBot2 binary, so the engine's cost is the Lua twin):
 --   dt gmod/lua -f bench.lua, after setting NAVGENPLUS_GATE_ARGS = { seed, props, pairs,
 --   cutPairs, unblock }
--- It runs over the ticks and writes data/navgenplus_gate/<map>_<seed>.json, its result also
+-- It runs over the ticks and writes data/navgenplus_gate/<map>_<seed>_<props>.json, its result also
 -- the global NAVGENPLUS_GATE (status "running" until done); Watch.Emit ("navgenplus_gate").
 local ARGS = NAVGENPLUS_GATE_ARGS or {}
 local SEED, PROPS, PAIRS = ARGS.seed or 1, ARGS.props or 30, ARGS.pairs or 200
@@ -495,7 +495,8 @@ local function Run ()
 	result.rows = rows
 	result.status = "done"
 	file.CreateDir ("navgenplus_gate")
-	file.Write ("navgenplus_gate/" .. result.map .. "_" .. SEED .. ".json", util.TableToJSON (result, true))
+	local name = "navgenplus_gate/" .. result.map .. "_" .. SEED .. "_" .. PROPS .. ".json"
+	file.Write (name, util.TableToJSON (result, true))
 	if Watch then Watch.Emit ("navgenplus_gate", result.map .. " done") end
 end
 

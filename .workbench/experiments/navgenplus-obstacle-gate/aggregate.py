@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The gate bench's runs (results/<map>_<seed>.json) as one table: each run's counts and the totals."""
+"""The gate bench's runs (results/<map>_<seed>_<props>.json) as one table: each run's counts and the totals."""
 
 import json
 import sys
@@ -23,6 +23,7 @@ class Stratum:
 class Run:
     map: str
     seed: int
+    asked: int
     props: int
     judged: int
     cut: int
@@ -31,6 +32,8 @@ class Run:
     unblocked: int
     rechecked: int
     broken_left: int
+    unsound: int
+    unplaced: int
     nav_ms: float
     engine_ms: float
     gate: Stratum
@@ -39,37 +42,44 @@ class Run:
     @classmethod
     def parse(cls, raw: dict) -> "Run":
         return cls(
-            raw["map"], raw["seed"], raw["crates"], raw["judged"], raw["cut"], len(raw.get("disagreeing", [])),
-            raw["excluded"], raw.get("unblocked", 0), raw["rechecked"], raw["brokenLeft"], raw["navMs"],
+            raw["map"], raw["seed"], raw["props"], raw["crates"], raw["judged"], raw["cut"], len(raw.get("disagreeing", [])),
+            raw["excluded"], raw.get("unblocked", 0), raw["rechecked"], raw["brokenLeft"], raw["unsound"],
+            raw["unplaced"], raw["navMs"],
             raw["engineMs"], Stratum.parse(raw["strata"]["gate"]), Stratum.parse(raw["strata"]["cut"]),
         )
 
 
 def table(runs: list[Run]) -> str:
     head = (
-        "| Map | Seed | Props | Judged | Cut | Disagree | Gate wrong / counted | Cut wrong / counted"
-        " | Control wrong | Rechecked | navsearch ms | engine ms |"
+        "| Map | Seed | Props placed | Judged | Cut | Disagree | Gate wrong / counted | Cut wrong / counted"
+        " | Control wrong | Unsound | Broken left | Excluded | Unplaced | Rechecked | navsearch ms | engine ms |"
     )
-    lines = [head, "|" + "---|" * 12]
+    lines = [head, "|" + "---|" * 16]
     for r in runs:
         lines.append(
             f"| {r.map} | {r.seed} | {r.props} | {r.judged} | {r.cut} | {r.disagreeing}"
             f" | {r.gate.wrong} / {r.gate.counted} | {r.cut_stratum.wrong} / {r.cut_stratum.counted}"
-            f" | {r.gate.control_wrong + r.cut_stratum.control_wrong} | {r.rechecked}"
+            f" | {r.gate.control_wrong + r.cut_stratum.control_wrong} | {r.unsound} | {r.broken_left}"
+            f" | {r.excluded} | {r.unplaced} | {r.rechecked}"
             f" | {r.nav_ms:.1f} | {r.engine_ms:.1f} |"
         )
-    gate = sum(r.gate.wrong for r in runs), sum(r.gate.counted for r in runs)
-    cut = sum(r.cut_stratum.wrong for r in runs), sum(r.cut_stratum.counted for r in runs)
-    lines.append(
-        f"| **all** | | | | | | **{gate[0]} / {gate[1]}** ({100 * gate[0] / gate[1]:.2f} %)"
-        f" | **{cut[0]} / {cut[1]}** ({100 * cut[0] / cut[1]:.2f} %) | | | | |"
-    )
+    for asked in sorted({r.asked for r in runs}):
+        group = [r for r in runs if r.asked == asked]
+        gate = sum(r.gate.wrong for r in group), sum(r.gate.counted for r in group)
+        cut = sum(r.cut_stratum.wrong for r in group), sum(r.cut_stratum.counted for r in group)
+        lines.append(
+            f"| **all, {asked} props asked** | | | | | | **{gate[0]} / {gate[1]}** ({100 * gate[0] / gate[1]:.2f} %)"
+            f" | **{cut[0]} / {cut[1]}** ({100 * cut[0] / cut[1]:.2f} %) | | **{sum(r.unsound for r in group)}**"
+            " | | | | | | |"
+        )
     return "\n".join(lines)
 
 
 def main() -> None:
     folder = Path(sys.argv[1]) if len(sys.argv) > 1 else Path(__file__).parent / "results"
-    runs = sorted((Run.parse(json.loads(p.read_text())) for p in folder.glob("*.json")), key=lambda r: (r.map, r.seed))
+    runs = sorted(
+        (Run.parse(json.loads(p.read_text())) for p in folder.glob("*.json")), key=lambda r: (r.asked, r.map, r.seed)
+    )
     print(table(runs))
 
 
