@@ -250,7 +250,8 @@ local NEXTBOT2 =
 	["extensions/pursuit"]         = "nextbot2",
 	["locomotion/path_delegate"]   = "nextbot2",
 	["locomotion/flight"]          = "nextbot2",
-	["locomotion/nav_route"]       = "nextbot2"
+	["locomotion/nav_route"]       = "nextbot2",
+	["locomotion/retreat_search"]  = "nextbot2"
 }
 
 -- navgenplus/'s modules: NavGen+, the nav mesh's generation improved, its own addon on
