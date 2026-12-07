@@ -10,7 +10,8 @@
 --   of { x, y, z } points in the prop's space (GMod's PhysObj:GetMeshConvexes, its points' pos),
 --   put in the world by matrix (rows { r1, r2, r3, t }, VMatrix:ToTable's); clipped to the slab,
 --   z from floor + slab.low to floor + slab.high (the walker steps over what is under the low
---   plane and walks under what is over the high one): its points inside it and the points where
+--   plane and walks under what is over the high one, a convex only touching a plane included):
+--   its points inside it and the points where
 --   its edges cross either plane, so a locker taller than the slab, no vertex in it, fills it by
 --   its upright edges; projected on the ground, grown by half and hulled once. A polygon is
 --   { { x, y }, ... }, anticlockwise, no point repeated and none in line; a convex that grows to
@@ -18,6 +19,7 @@
 --   together: a U keeps its gap, an arch whose top is over the slab its legs alone. Refused: a
 --   slab with no height, a half under zero, a convex whose points are not whole triangles.
 local error, ipairs, tostring = error, ipairs, tostring
+local huge, max, min = math.huge, math.max, math.min
 local sort = table.sort
 module ("navgenplus.silhouette")
 
@@ -36,14 +38,19 @@ end
 
 -- The ground points of a convex's part between the planes z = low and z = high: its points
 -- between them, and where each edge of its triangles crosses either plane.
+-- A convex that only touches the slab, its top at the low plane or its bottom at the high (within
+-- EPSILON), has no part in it: the walker steps onto the one and passes under the other.
 local function Clipped (soup, m, low, high)
 	local out = {}
 	local world = {}
+	local top, bottom = -huge, huge
 	for i, p in ipairs (soup) do
 		local x, y, z = World (m, p)
 		world [i] = { x = x, y = y, z = z }
+		top, bottom = max (top, z), min (bottom, z)
 		if z >= low and z <= high then out [#out + 1] = { x = x, y = y } end
 	end
+	if top <= low + EPSILON or bottom >= high - EPSILON then return {} end
 	for t = 1, #world, 3 do
 		for k = 0, 2 do
 			local a, b = world [t + k], world [t + (k + 1) % 3]

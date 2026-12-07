@@ -517,6 +517,19 @@ local CASES =
 		end
 		return { Go (Climber (true), { parts = parts }), Go (Climber (false), { parts = parts }), Go (Climber (true)) }
 	end },
+	{ "two links between the same areas, the first priced NaN: the real price wins", function (N)
+		local mesh = N.Mesh ()
+		mesh:Area (1, 0,        0, 0, 0)
+		mesh:Area (2, CELL,     0, 0, 0)
+		mesh:Area (3, 2 * CELL, 0, 0, 0)
+		mesh:Ladder (1, 2, 0 / 0, N.GO_LADDER_UP)
+		mesh:Link (1, 2, CELL, 0, N.GO_EAST)
+		mesh:Link (2, 3, CELL, 0, N.GO_EAST)
+		mesh:Seal ()
+		local s = Run (Search (N, { mesh = mesh, strategy = TFBot, limits = Climber (true), start = 1, goal = 3,
+			goalPos = { x = 2 * CELL, y = 0, z = 0 } }))
+		return { Said (s) .. " " .. tostring (s:CostSoFar (3)) }
+	end },
 	{ "parts: ends are refused where they do not fit", function (N)
 		local severed = Judged (N, { 1 }, { 2 }, { 2 })
 		local function Try (start, goal, ends, parts)
@@ -678,6 +691,8 @@ T.test ("the Lua implementation's answers are the expected ones", function ()
 		"failed 1 2 | failed 2", "pocket")
 	T.eq (seen ["parts: two links between the same two areas, one severed, routed by the other"].lua,
 		"found 1 2 3 400 | failed 1 nil | found 1 2 3 200", "two links")
+	T.eq (seen ["two links between the same areas, the first priced NaN: the real price wins"].lua,
+		"found 1 2 3 200", "NaN")
 	T.eq (seen ["parts: ends are refused where they do not fit"].lua,
 		"false | false | false | false | false | false | false | true", "ends")
 	T.eq (seen ["parts: a Told refuses parts the mesh does not bear out"].lua,

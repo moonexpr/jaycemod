@@ -116,6 +116,12 @@ T.test ("a plank lying flat under the step height is stepped over: no polygon", 
 	T.eq (#Silhouette.Of ({ Cuboid (-40, -10, 0, 40, 10, 4) }, IDENTITY, 0, SLAB, HALF), 0)
 end)
 
+T.test ("a prop whose top is the slab's foot, or whose bottom is its head, only touches: no polygon", function ()
+	T.eq (#Silhouette.Of ({ Cuboid (-20, -20, 0, 20, 20, 18) }, IDENTITY, 0, SLAB, HALF),   0, "18 tall: stepped onto")
+	T.eq (#Silhouette.Of ({ Cuboid (-20, -20, 72, 20, 20, 90) }, IDENTITY, 0, SLAB, HALF),  0, "its foot at the head")
+	T.eq (#Silhouette.Of ({ Cuboid (-20, -20, 0, 20, 20, 18.5) }, IDENTITY, 0, SLAB, HALF), 1, "a half past it counts")
+end)
+
 T.test ("a shelf wholly above the walker is walked under: no polygon", function ()
 	T.eq (#Silhouette.Of ({ Cuboid (-40, -10, 80, 40, 10, 90) }, IDENTITY, 0, SLAB, HALF), 0)
 end)
