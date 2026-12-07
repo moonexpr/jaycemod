@@ -12,19 +12,20 @@ local function V (x, y, z) return setmetatable ({ x = x, y = y, z = z or 0 }, Ve
 Vec.__add = function (a, b) return V (a.x + b.x, a.y + b.y, a.z + b.z) end
 Vec.__sub = function (a, b) return V (a.x - b.x, a.y - b.y, a.z - b.z) end
 
-local GO_NORTH, GO_EAST, GO_SOUTH, GO_WEST = 0, 1, 2, 3
+local GO_NORTH, GO_EAST, GO_SOUTH, GO_WEST, GO_LADDER_UP, GO_LADDER_DOWN = 0, 1, 2, 3, 4, 5
+local LADDER_UP, LADDER_DOWN = 0, 1
 local NAV_MESH_NAV_BLOCKER = 0x80000000
 
 -- A nav area from (x0, y0) to (x1, y1) at height z.
 local function Area (id, x0, y0, x1, y1, z)
 	z = z or 0
-	local a = { id = id, sides = {}, incoming = {}, attributes = 0, blocked = false, marks = 0 }
+	local a = { id = id, sides = {}, incoming = {}, ladders = {}, attributes = 0, blocked = false, marks = 0 }
 	function a:GetID () return self.id end
 	function a:GetExtentInfo () return { lo = V (x0, y0, z), hi = V (x1, y1, z) } end
 	function a:GetCorner () return V (0, 0, z) end
 	function a:GetAdjacentAreasAtSide (how) return self.sides [how] or {} end
 	function a:GetIncomingConnectionsAtSide (how) return self.incoming [how] or {} end
-	function a:GetLaddersAtSide () return {} end
+	function a:GetLaddersAtSide (side) return self.ladders [side] or {} end
 	function a:GetAttributes () return self.attributes end
 	function a:IsBlocked () return self.blocked end
 	function a:MarkAsBlocked ()
@@ -38,6 +39,26 @@ end
 local function Link (a, how, b)
 	a.sides [how] = a.sides [how] or {}
 	table.insert (a.sides [how], b)
+end
+
+-- A ladder from foot (its bottom at bottom) up to head (its top at top), listed only by the areas
+-- named in listedBy (GMod's need not be listed by the area at its head).
+local function Ladder (id, foot, bottom, head, top, listedBy)
+	local l = { id = id }
+	function l:GetID () return self.id end
+	function l:GetBottomArea () return foot end
+	function l:GetBottom () return bottom end
+	function l:GetTop () return top end
+	function l:GetTopForwardArea () return head end
+	function l:GetTopLeftArea () return nil end
+	function l:GetTopRightArea () return nil end
+	function l:GetTopBehindArea () return nil end
+	for _, area in ipairs (listedBy) do
+		local side = area == foot and LADDER_UP or LADDER_DOWN
+		area.ladders [side] = area.ladders [side] or {}
+		table.insert (area.ladders [side], l)
+	end
+	return l
 end
 
 -- A corridor 400 long and 80 wide (7), between 1 at its west end and 2 at its east, linked both
@@ -70,7 +91,9 @@ local function Convex (hx, hy, hz)
 	return soup
 end
 
--- A physics prop, a box from (x0, y0, z0) to (x1, y1, z1), settled unless told otherwise.
+-- A physics prop, a box from (x0, y0, z0) to (x1, y1, z1), settled unless told otherwise; o.sphere:
+-- its physics object no mesh (PhysicsInitSphere), o.origin: its model's origin that far off its box's
+-- centre.
 local function Prop (index, x0, y0, z0, x1, y1, z1, o)
 	o = o or {}
 	local hx, hy, hz = (x1 - x0) / 2, (y1 - y0) / 2, (z1 - z0) / 2
@@ -83,7 +106,10 @@ local function Prop (index, x0, y0, z0, x1, y1, z1, o)
 	function phys:GetMass () return self.mass end
 	function phys:IsAsleep () return self.asleep end
 	function phys:IsMotionEnabled () return self.motion end
-	function phys:GetMeshConvexes () return { Convex (hx, hy, hz) } end
+	function phys:GetMeshConvexes ()
+		if o.sphere then return nil end
+		return { Convex (hx, hy, hz) }
+	end
 	e.phys = phys
 	function e:EntIndex () return self.index end
 	function e:GetMoveType () return 6 end
@@ -91,7 +117,8 @@ local function Prop (index, x0, y0, z0, x1, y1, z1, o)
 	function e:GetClass () return self.class end
 	function e:GetModel () return string.format ("box_%g_%g_%g", hx, hy, hz) end
 	function e:IsPlayerHolding () return self.held end
-	function e:GetPos () return self.centre end
+	function e:GetPos () return self.centre + (o.origin or V (0, 0, 0)) end
+	function e:WorldSpaceCenter () return self.centre end
 	function e:WorldSpaceAABB ()
 		local c = self.centre
 		return V (c.x - hx, c.y - hy, c.z - hz), V (c.x + hx, c.y + hy, c.z + hz)
@@ -242,6 +269,22 @@ T.test ("a prop settling across an area tells the host once, and the hook with i
 	T.eq (#s.ran, 1)
 end)
 
+-- A ball on the map (a prop made spherical) has no mesh: it is no obstacle, and the poll goes on.
+T.test ("a prop whose physics is no mesh never counts, and the props after it are judged", function ()
+	local s = load ({ entities = { Across (30, { sphere = true }), Across (40) } })
+	s.Poll ()
+	T.eq (s.Told (),                        "7:2")
+	T.eq (s.Obstacles.Judgement (7) ~= nil, true)
+end)
+
+T.test ("a prop's floor is read under its box's centre, not its model's origin", function ()
+	local prop = Across (40, { origin = V (30, 0, 0) })
+	local s = load ({ entities = { prop } })
+	local at = s.Obstacles.Prop (prop, prop.phys).at
+	T.eq (at.x, 200)
+	T.eq (at.y, 40)
+end)
+
 T.test ("a prop settling again a little further on is judged again, and tells nothing alike", function ()
 	local prop = Across (40)
 	local s = load ({ entities = { prop } })
@@ -352,6 +395,47 @@ T.test ("a link one way into a judged area is named by the way back", function (
 	s.Poll ()
 	local judgement = s.Obstacles.Judgement (7)
 	T.eq (table.concat (judgement.links [navgenplus.obstruction.Link (11, GO_SOUTH)], ","), "1")
+end)
+
+-- gm_construct's one ladder: its foot lists it, the area at its head does not, and the engine
+-- climbs it into the head all the same; the way in is named by the way back, down to the foot.
+T.test ("a ladder up into a judged area is named, though only its foot lists it", function ()
+	local areas = Corridor ()
+	local foot = Area (12, 250, -200, 350, -100, -150)
+	table.insert (areas, foot)
+	Ladder (1, foot, V (300, -100, -150), areas [2], V (300, 40, 0), { foot })
+	local s = load ({ areas = areas, entities = { Across (40) } })
+	s.Poll ()
+	local judgement = s.Obstacles.Judgement (7)
+	local link = navgenplus.obstruction.Link (12, GO_LADDER_DOWN)
+	T.eq (table.concat (judgement.links [link] or { "unnamed" }, ","), "2", "east of the crate")
+end)
+
+T.test ("a ladder down from a judged area is named, though only its head lists it", function ()
+	local areas = Corridor ()
+	local foot = Area (12, 250, -200, 350, -100, -150)
+	table.insert (areas, foot)
+	Ladder (1, foot, V (300, -100, -150), areas [2], V (60, 40, 0), { areas [2] })
+	local s = load ({ areas = areas, entities = { Across (40) } })
+	s.Poll ()
+	local judgement = s.Obstacles.Judgement (7)
+	local link = navgenplus.obstruction.Link (12, GO_LADDER_DOWN)
+	T.eq (table.concat (judgement.links [link] or { "unnamed" }, ","), "1", "west of the crate")
+end)
+
+-- The ladders are indexed once, not each judgement (a walk of every area): a ladder built later
+-- reaches the index by the links' hook, which NavGen+ runs for a ladder as for any repair.
+T.test ("a ladder built after a judgement is named once the links' hook runs", function ()
+	local areas = Corridor ()
+	local foot = Area (12, 250, -200, 350, -100, -150)
+	table.insert (areas, foot)
+	local s = load ({ areas = areas, entities = { Across (40) } })
+	s.Poll ()
+	local link = navgenplus.obstruction.Link (12, GO_LADDER_DOWN)
+	T.eq (s.Obstacles.Judgement (7).links [link], nil, "no ladder yet")
+	Ladder (1, foot, V (300, -100, -150), areas [2], V (300, 40, 0), { foot })
+	s.Linked ()
+	T.eq (table.concat (s.Obstacles.Judgement (7).links [link] or { "unnamed" }, ","), "2")
 end)
 
 T.test ("mp_nav_obstacles off lets every prop go, each area told cleared", function ()

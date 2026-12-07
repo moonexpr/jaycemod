@@ -332,6 +332,28 @@ pin bump that takes it. PR #35 (foundation's pin, to a commit that exists) merge
    `Path::Compute`'s trivial path, crossed `NUM_TRAVERSE_TYPES`, a break that stands (it
    raised). Not measured: the stuck recoveries of bots walking the routes, and the win64
    natives' times.
+   After the gate, the review of step 5 folded in, none of it touching the bench's counts (the
+   bench builds its own parts and dropped no prop without a mesh):
+   - **Every move is named.** A key an area's judgement does not name reads as covered, so a
+     way in the judging missed was a way no route could take. gm_construct's ladder is listed
+     by its foot (2229) and not by the area at its head (2269), and the engine climbs it all
+     the same; the climb up into 2269 went unnamed. The ladders are now indexed by both their
+     ends, whichever lists them (`mesh.obstacles`' `Ladders`, made once and made again when
+     the links' hook runs, which NavGen+ now runs for a ladder built too). A probe over every
+     move into every area (`naming.lua`): 0 unnamed of 12355 on gm_construct, 4271 on
+     ctf_2fort, 10245 on cp_dustbowl. Sprint jumps are side connections, named like any.
+   - **A prop with no mesh** (`GetMeshConvexes` empty: a sphere's physics) is not judged and
+     does not stop the poll; it was taken for settled and judged as nothing. Its floor is read
+     under its box's centre (`WorldSpaceCenter`), not its model's origin.
+   - **The annotator is handed its parts once a tick**, however many areas were judged in it
+     (`sv_nav_obstacles.lua`'s `Flush`, deferred by the host's `defer`), not once an area.
+   - **The start takes the nearest component**, as the host's `component` does for the goal
+     (WetSands: the one under the position, else the nearest), ANY only where the area is
+     wholly covered. A bot pressed against a prop is on the free floor beside it.
+   - **The width is good to about two steps**: a cell's width is capped at twice its distance
+     to the nearest covered cell, so a neck between corners closer than two steps reads
+     narrower than it is. `avoid_pass` priced in neither search on the bench, so the gate
+     measures the parts' rule alone; how much `avoid_pass` moves routes is not measured.
 7. Phase 2, only if the gate says so (§4).
    Shelved: the gate said no (above). §4 stays the plan if a denser map, or the stuck
    recoveries, show otherwise.

@@ -40,21 +40,30 @@ local function Annotator ()
 	return a
 end
 
+-- The host, its annotator, and flush (): runs what it deferred to the tick's end, -> how many.
 local function New ()
-	local annotator = Annotator ()
+	local annotator, deferred = Annotator (), {}
 	local obstacles = NavObstacles.New (
 		{
 			annotator = function () return annotator end,
 			centre = function (id) return { x = id, y = 0, z = 0 } end,
+			defer = function (fn) deferred [#deferred + 1] = fn end,
 			wide = WIDE
 		}
 	)
-	return obstacles, annotator
+	local function flush ()
+		local run = deferred
+		deferred = {}
+		for _, fn in ipairs (run) do fn () end
+		return #run
+	end
+	return obstacles, annotator, flush
 end
 
 T.test ("a severed area is kept, and every bot told its parts", function ()
-	local obstacles, annotator = New ()
+	local obstacles, annotator, flush = New ()
 	obstacles:Obstructed (7, Corridor ({ { 160, -10, 240, 90 } }))
+	flush ()
 	T.eq (obstacles:Count (),                                   1)
 	T.eq (table.concat (annotator.parts [7].links [WEST], ","), "1")
 	T.eq (table.concat (annotator.parts [7].links [EAST], ","), "2")
@@ -66,16 +75,18 @@ T.test ("a severed area is kept, and every bot told its parts", function ()
 end)
 
 T.test ("a judgement that routes as the bare floor is dropped, and the parts told none", function ()
-	local obstacles, annotator = New ()
+	local obstacles, annotator, flush = New ()
 	obstacles:Obstructed (7, Corridor ({ { 0, 0, 40, 20 } }))
+	flush ()
 	T.eq (obstacles:Count (), 0)
 	T.eq (annotator.parts,    nil)
 	T.eq (annotator.sets,     1)
 end)
 
 T.test ("a passage narrower than the walker is an avoid_pass on its area, named for it", function ()
-	local obstacles, annotator = New ()
+	local obstacles, annotator, flush = New ()
 	obstacles:Obstructed (7, Corridor ({ { 160, -10, 240, 64 } }))
+	flush ()
 	T.eq (obstacles:Count (), 1)
 	local drop = annotator.dropped [1]
 	T.eq (drop.kind,                              "avoid_pass")
@@ -84,10 +95,40 @@ T.test ("a passage narrower than the walker is an avoid_pass on its area, named 
 	T.eq (drop.factor > 1,                        true)
 	T.eq (drop.factor <= NavObstacles.MAX_FACTOR, true)
 	obstacles:Obstructed (7, nil)
+	flush ()
 	T.eq (annotator.removed [#annotator.removed], "navgenplus:7", "taken up as its prop goes")
 	T.eq (#annotator.dropped, 1)
 	T.eq (annotator.parts,    nil)
 	T.eq (obstacles:Count (), 0)
+end)
+
+-- A cleanup or a round's reset settles many props in one poll: each told, the annotator handed
+-- its parts once, at the tick's end (each SetParts is a version every bot repaths on).
+T.test ("fifty areas judged in one tick hand the annotator its parts once", function ()
+	local obstacles, annotator, flush = New ()
+	for id = 1, 50 do
+		local judgement = Corridor ({ { 160, -10, 240, 64 } })
+		judgement.area = id
+		obstacles:Obstructed (id, judgement)
+	end
+	T.eq (annotator.sets, 0, "nothing handed on before the tick's end")
+	T.eq (flush (),       1, "one flush deferred")
+	T.eq (annotator.sets, 1)
+	T.eq (#annotator.dropped, 50, "each area's avoid_pass laid")
+	local held = 0
+	for _ in pairs (annotator.parts) do held = held + 1 end
+	T.eq (held, 50)
+	T.eq (flush (), 0, "and nothing left to run")
+end)
+
+T.test ("an area judged and cleared in one tick leaves no avoid_pass", function ()
+	local obstacles, annotator, flush = New ()
+	obstacles:Obstructed (7, Corridor ({ { 160, -10, 240, 64 } }))
+	obstacles:Obstructed (7, nil)
+	flush ()
+	T.eq (#annotator.dropped, 0)
+	T.eq (annotator.parts,    nil)
+	T.eq (annotator.sets,     1)
 end)
 
 T.test ("the factor rises as the passage narrows, from just over 1 to the most", function ()
@@ -98,13 +139,16 @@ T.test ("the factor rises as the passage narrows, from just over 1 to the most",
 end)
 
 T.test ("two areas judged: the parts hold both, and either cleared leaves the other", function ()
-	local obstacles, annotator = New ()
+	local obstacles, annotator, flush = New ()
 	local other = Corridor ({ { 160, -10, 240, 90 } })
 	other.area = 9
 	obstacles:Obstructed (7, Corridor ({ { 160, -10, 240, 90 } }))
+	flush ()
 	obstacles:Obstructed (9, other)
+	flush ()
 	T.eq (annotator.parts [7] ~= nil and annotator.parts [9] ~= nil, true)
 	obstacles:Obstructed (7, nil)
+	flush ()
 	T.eq (annotator.parts [7],        nil)
 	T.eq (annotator.parts [9] ~= nil, true)
 	T.eq (obstacles:Count (),         1)

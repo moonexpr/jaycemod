@@ -16,6 +16,7 @@
 --   REBUILD_TIMER
 local Host = navgenplus.host
 local Walker = navgenplus.mesh.walker
+local Links = navgenplus.mesh.links
 local abs, huge, max, min, sqrt = math.abs, math.huge, math.max, math.min, math.sqrt
 local format, match, lower = string.format, string.match, string.lower
 
@@ -304,7 +305,11 @@ function Ladders.Create (ladders)
 			print ("Navigation mesh: ladder " .. ladder.id .. " has no cardinal facing direction")
 		end
 	end
-	if created > 0 then navmesh.Save () end
+	if created > 0 then
+		navmesh.Save ()
+		-- a ladder is a link: what keeps the mesh's links hears of it as of any repair
+		hook.Run (Links.LINKED)
+	end
 	return created, skipped
 end
 

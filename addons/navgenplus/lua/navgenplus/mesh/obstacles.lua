@@ -67,7 +67,45 @@ end
 
 local function Flat (v) return { x = v.x, y = v.y } end
 
-function Obstacles.Area (area)
+-- Every ladder by the ids of the areas it joins, its foot's and its heads', whichever of them
+-- lists it: GMod's ladder need not be listed by the area at its head (gm_construct's is not), and
+-- the engine climbs into that area all the same. Keyed by the ladder's id: GMod hands a ladder
+-- as a new userdata each time. A walk of every area (about 19 ms on 2000), so kept until the
+-- links change (Links.LINKED, which NavGen+ runs for a ladder built too).
+local ladderIndex = nil
+
+function Obstacles.Ladders ()
+	if ladderIndex then return ladderIndex end
+	local by, seen = {}, {}
+	local function Add (area, ladder)
+		local id = area:GetID ()
+		by [id] = by [id] or {}
+		by [id] [#by [id] + 1] = ladder
+	end
+	for _, area in ipairs (navmesh.GetAllNavAreas ()) do
+		for _, side in ipairs ({ LADDER_UP, LADDER_DOWN }) do
+			for _, ladder in ipairs (area:GetLaddersAtSide (side)) do
+				local id = ladder:GetID ()
+				if not seen [id] then
+					seen [id] = true
+					local foot = ladder:GetBottomArea ()
+					if IsValid (foot) then Add (foot, ladder) end
+					for _, head in ipairs (LADDER_HEADS) do
+						local top = ladder [head] (ladder)
+						if IsValid (top) then Add (top, ladder) end
+					end
+				end
+			end
+		end
+	end
+	ladderIndex = by
+	return by
+end
+
+-- An area as the planner reads it: its ways out and in by side, and by every ladder it is a foot
+-- or a head of (ladders: Ladders (), made once a batch; made here where not given).
+function Obstacles.Area (area, ladders)
+	ladders = ladders or Obstacles.Ladders ()
 	local extent, ways = area:GetExtentInfo (), {}
 	for how = 0, GO_WEST do
 		for _, other in ipairs (area:GetAdjacentAreasAtSide (how)) do
@@ -80,17 +118,22 @@ function Obstacles.Area (area)
 			ways [#ways + 1] = { to = other:GetID (), how = how, lo = Flat (e.lo), hi = Flat (e.hi) }
 		end
 	end
-	for _, ladder in ipairs (area:GetLaddersAtSide (LADDER_UP)) do
-		local foot = Flat (ladder:GetBottom ())
+	local id = area:GetID ()
+	for _, ladder in ipairs (ladders [id] or {}) do
+		-- one removed since the index was made (a rebuild's) joins nothing
+		local foot = IsValid (ladder) and ladder:GetBottomArea () or nil
+		if IsValid (foot) and foot:GetID () == id then
+			local at = Flat (ladder:GetBottom ())
+			for _, head in ipairs (LADDER_HEADS) do
+				local top = ladder [head] (ladder)
+				if IsValid (top) then ways [#ways + 1] = { to = top:GetID (), how = GO_LADDER_UP, at = at } end
+			end
+		end
 		for _, head in ipairs (LADDER_HEADS) do
 			local top = ladder [head] (ladder)
-			if IsValid (top) then ways [#ways + 1] = { to = top:GetID (), how = GO_LADDER_UP, at = foot } end
-		end
-	end
-	for _, ladder in ipairs (area:GetLaddersAtSide (LADDER_DOWN)) do
-		local foot = ladder:GetBottomArea ()
-		if IsValid (foot) then
-			ways [#ways + 1] = { to = foot:GetID (), how = GO_LADDER_DOWN, at = Flat (ladder:GetTop ()) }
+			if IsValid (foot) and IsValid (top) and top:GetID () == id then
+				ways [#ways + 1] = { to = foot:GetID (), how = GO_LADDER_DOWN, at = Flat (ladder:GetTop ()) }
+			end
 		end
 	end
 	local nw, ne, se, sw = area:GetCorner (0), area:GetCorner (1), area:GetCorner (2), area:GetCorner (3)
@@ -104,13 +147,17 @@ function Obstacles.Area (area)
 	}
 end
 
--- A model's convexes as the planner reads them, read once: a model's collision mesh is its own.
+-- A model's convexes as the planner reads them, nil where its physics object is no mesh (a prop
+-- made spherical, PhysicsInitSphere): asked of the physics object each time, the model's mesh
+-- turned to the planner's points once.
 local function Convexes (ent, phys)
+	local raw = phys:GetMeshConvexes ()
+	if raw == nil or #raw == 0 then return nil end
 	local model = ent:GetModel ()
 	local held = convexes [model]
 	if held then return held end
 	held = {}
-	for i, convex in ipairs (phys:GetMeshConvexes ()) do
+	for i, convex in ipairs (raw) do
 		local soup = {}
 		for j, point in ipairs (convex) do soup [j] = { x = point.pos.x, y = point.pos.y, z = point.pos.z } end
 		held [i] = soup
@@ -119,9 +166,12 @@ local function Convexes (ent, phys)
 	return held
 end
 
+-- A prop as the planner reads it, nil where it has no convexes (it is no obstacle); its floor read
+-- under its box's centre, which a model's origin need not be over.
 function Obstacles.Prop (ent, phys)
-	local pos = ent:GetPos ()
-	return { convexes = Convexes (ent, phys), matrix = ent:GetWorldTransformMatrix ():ToTable (), at = Flat (pos) }
+	local hull = Convexes (ent, phys)
+	if hull == nil then return nil end
+	return { convexes = hull, matrix = ent:GetWorldTransformMatrix ():ToTable (), at = Flat (ent:WorldSpaceCenter ()) }
 end
 
 function Obstacles.Under (ent)
@@ -144,10 +194,13 @@ end
 
 function Obstacles.Judge (ids)
 	local body, step = Obstacles.Body (), Convars.OBSTACLE_STEP:GetFloat ()
+	local ladders = #ids > 0 and Obstacles.Ladders () or nil
 	for _, id in ipairs (ids) do
 		local area, props = navmesh.GetNavAreaByID (id), tracker:Over (id)
 		local judgement = nil
-		if IsValid (area) and #props > 0 then judgement = Plan.Judge (Obstacles.Area (area), props, body, step) end
+		if IsValid (area) and #props > 0 then
+			judgement = Plan.Judge (Obstacles.Area (area, ladders), props, body, step)
+		end
 		if tracker:Record (id, judgement) then Tell (id, judgement) end
 	end
 end
@@ -177,11 +230,16 @@ function Obstacles.Poll ()
 			local phys = ent:GetPhysicsObject ()
 			if IsValid (phys) and Obstacles.Settled (phys) and Obstacles.Counts (ent, phys) then
 				local key = ent:EntIndex ()
-				seen [key] = true
 				local held, matrix = tracker:Tracked (key), ent:GetWorldTransformMatrix ():ToTable ()
-				if not (held and Still (held, matrix)) then
-					local ids = tracker:Settle (key, Obstacles.Prop (ent, phys), Obstacles.Under (ent))
-					for _, id in ipairs (ids) do marked [id] = true end
+				if held and Still (held, matrix) then
+					seen [key] = true
+				else
+					local prop = Obstacles.Prop (ent, phys)
+					if prop then
+						seen [key] = true
+						local under = Obstacles.Under (ent)
+						for _, id in ipairs (tracker:Settle (key, prop, under)) do marked [id] = true end
+					end
 				end
 			end
 		end
@@ -233,6 +291,8 @@ hook.Add ("EntityRemoved", "moonexpr/navgenplus/obstacles", function (ent)
 end)
 
 hook.Add (Links.LINKED, "moonexpr/navgenplus/obstacles", function ()
+	-- the links changed, ladders among them: the index is made again by the next judgement
+	ladderIndex = nil
 	Obstacles.Judge (tracker:Judged ())
 end)
 

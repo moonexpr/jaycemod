@@ -63,7 +63,10 @@ local function Ids (areas)
 end
 
 local function load (t)
-	local s = { hooks = {}, timers = {}, ladders = {}, saved = 0, seeds = {}, told = {}, begun = {}, finished = {} }
+	local s =
+	{
+		hooks = {}, timers = {}, ladders = {}, saved = 0, seeds = {}, told = {}, begun = {}, finished = {}, ran = {}
+	}
 	s.queue, s.now, s.marked, s.landed = {}, 0, {}, {}
 	s.areas = t.areas or { FOOT, TOP }
 	s.loaded = t.loaded ~= false
@@ -125,7 +128,7 @@ local function load (t)
 			hook =
 			{
 				Add = function (event, _, fn) s.hooks [event] = fn end,
-				Run = function () end
+				Run = function (event) s.ran [#s.ran + 1] = event end
 			},
 			-- a named timer is run by hand (s.timers); a timer.Simple runs in Frame, once due
 			timer =
@@ -278,6 +281,21 @@ T.test ("a func_simpleladder the mesh lacks is built up the face its Open names,
 	T.eq (ladder.bottomArea, FOOT)
 	T.eq (ladder.topArea,    TOP)
 	T.eq (s.saved, 1, "saved once")
+end)
+
+-- A ladder is a link: what keeps the mesh's links (the obstacles' ladder index, a host's routes)
+-- hears of one built as of any other repair.
+T.test ("a ladder built runs NavGenPlusLinked once; none built, none", function ()
+	local ent = SimpleLadder (MINS, MAXS, 1234)
+	local s = load ({ entities = { ent }, opens = { [ent] = "-1" } })
+	s.Load ()
+	local linked = 0
+	for _, event in ipairs (s.ran) do if event == "NavGenPlusLinked" then linked = linked + 1 end end
+	T.eq (linked, 1)
+	local other = SimpleLadder (MINS, MAXS, 2)
+	local t = load ({ entities = { other }, opens = { [other] = "3" } })
+	t.Load ()
+	for _, event in ipairs (t.ran) do T.eq (event ~= "NavGenPlusLinked", true, "nothing built") end
 end)
 
 T.test ("its Open is read in any case, and a value neither 1 nor -1 says nothing", function ()

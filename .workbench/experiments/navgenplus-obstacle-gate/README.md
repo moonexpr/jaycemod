@@ -14,6 +14,7 @@ an area is put to the test. Phase 2 is shelved. Status: answered.
 | `bench.lua` | One run on the live server: drops props by a seeded draw, waits for NavGen+'s judgements, draws the pairs, routes each four ways, counts; writes `data/navgenplus_gate/<map>_<seed>.json` |
 | `summary.lua` | The last run's counts and its counted wrong pairs (`dt gmod/lua -f summary.lua`) |
 | `aggregate.py` | Every run in `results/` as one table |
+| `naming.lua` | Whether every move into an area (a side or a ladder, either way) crosses a key its judgement names; and the ladder index's time (`dt gmod/lua -f naming.lua`) |
 
 ## How to run
 
@@ -65,6 +66,16 @@ A run repeats: gm_construct seed 1, run twice, gave the same draws, judgements, 
 | gm_construct | 2 | 40 | 76 | 33 | 0 | 0 / 200 | 0 / 100 | 0 | 0 | 3.1 | 1.6 |
 | **all** | | | | | | **1 / 1199** (0.08 %) | **0 / 598** (0.00 %) | | | | |
 
+**What computed each route**, on GMod's 64-bit Linux server in Docker: navsearch is
+foundation's Lua twin (`wetsands.navsearch`, no binary); the engine is GMod's own C++
+`Path:Compute` (`NavAreaBuildPath`), calling NextBot2's cost in Lua (`PricedInLua`, which the
+base takes where `nextbot2.locomotion.path_cost` is nil, as it is without the binary) with the
+parts' rule and `Checked`'s recheck of the finished route. No fakes stand in for either. The
+win64 binaries (the native cost, `path_cost_bind.rs`; navsearch's native twin) ran no pair:
+they hold the same rule by the same tests (`tests/nextsoldier_path_parts_test.lua`, both
+passes), but their routes on these maps are not measured. Neither search priced `avoid_pass`
+(the width's factor, `sv_nav_obstacles.lua`): the gate measures the parts' rule alone.
+
 Rechecked: pairs whose finished route the check (`RouteBreak`) found broken and searched again;
 none, so no prefer_pass or cheaper entry re-parented a judged area under a route on these maps.
 Times are the mean of a search with parts: navsearch's Lua twin, and the engine's C++ search
@@ -112,5 +123,16 @@ fixes are stated above so the reader can weigh it.
 - **Not measured:** the stuck recoveries of bots walking the engine's routes (§3, "counted
   apart"), which tune `OBSTACLE_STEP` and the mass floor; the win64 natives' times; the
   engine's search on Windows.
+- **`avoid_pass`:** how much the width's factor moves routes, in either search, is not
+  measured (both ran without it).
+- **Naming** (after the gate, `naming.lua`): a key a judgement does not name reads as covered,
+  so every move into every area was checked to cross a named key. gm_construct's ladder is
+  listed by its foot only; its climb up went unnamed until the ladders were indexed by both
+  ends. After: 0 unnamed of 12355 moves on gm_construct, 4271 on ctf_2fort, 10245 on
+  cp_dustbowl. The index, made again in the links' hook (with the map's own judged props
+  judged again): 15, 6 and 17 ms; kept, it costs nothing. The gate's runs predate the fix. No
+  route of theirs, either search, with or without parts, crosses the ladder (2229 to 2269);
+  one pair (gm_construct seed 2, 2269 to 99) starts at its head and walks off on the floor,
+  the same route all four ways.
 - One prop was still awake on ctf_2fort seed 1 when the judgements were read; it is judged by
   NavGen+ only once asleep, so it was not part of that run.
