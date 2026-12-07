@@ -265,6 +265,8 @@ T.test ("a raster changed is a change, though it routes alike: the host places b
 	T.eq (a.components,                   b.components)
 	T.eq (a.width,                        b.width)
 	T.eq (Obstacles.SameJudgement (a, b), false)
+	T.eq (Obstacles.SameRouting (a, b), true, "routing alike: a host need tell no bot anew")
+	T.eq (Obstacles.SameRouting (a, Obstacles.JudgeArea (Corridor (), {}, BODY, STEP)), false)
 end)
 
 T.test ("wholly covered: no free floor at all, not merely every link covered", function ()

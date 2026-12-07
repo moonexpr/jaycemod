@@ -18,11 +18,15 @@
 --   least: every centre within it), each prop's silhouette (navgenplus.convex_silhouette) taken over
 --   the area's floor under each of its points (a prop at a ramp's top stands on the ramp there,
 --   not at its middle, and a slope tilts its slab, widened by half times the floor's steepest
---   rise both ways: the walker's hull stands flat on its own centre's floor, so a cell whose hull
---   meets a prop is never left free) and covered. props: { convexes, matrix }s;
---   body: { half, low, high }, the walker's half-width and the slab its body fills over the floor
--- SameJudgement(a, b) -> whether two judgements (or none) are alike: the cells they free (the host places
---   a position by them), their components, each link's and the width;
+--   rise both ways: the walker's hull stands flat on its own centre's floor, so on a planar area a
+--   cell whose hull meets a prop is never left free; past the extent the floor is held flat and a
+--   warped area's is no plane, so a prop's height along an edge may bend into the slab between two
+--   points under it, a sliver as wide as the slope times the overhang, left free) and covered.
+--   props: { convexes, matrix }s; body: { half, low, high }, the walker's half-width and the slab
+--   its body fills over the floor
+-- SameRouting(a, b) -> whether two judgements (or none) route alike: their components, each link's and
+--   the width (a host need tell no route anew); SameJudgement(a, b) -> whether they are alike: routing
+--   alike and freeing the same cells (the host places a position by them);
 --   WhollyCovered(judgement) -> whether the area has no free floor at all (no component): an
 --   area whose links are all covered but whose floor is not stays a place a route may end
 -- New() -> a tracker of which props stand over which areas, and of what was told of each:
@@ -119,7 +123,8 @@ function JudgeArea (area, props, body, step)
 	local grid = Cells.New (lo, cols, rows, step, function (x, y) return FloorHeight (area, x, y) end)
 	-- The walker's hull is flat at its own centre's floor and reaches half each way, so over the
 	-- floor under a point of a prop it stands up to half times the floor's steepest rise lower or
-	-- higher: the slab widened by that both ways never leaves free a cell whose hull meets a prop.
+	-- higher: the slab widened by that both ways leaves free no cell whose hull meets a prop, on a
+	-- planar area (past its extent, or warped, see JudgeArea's note above).
 	local z, w, h = area.z, hi.x - lo.x, hi.y - lo.y
 	local riseX = w > 0 and max (abs (z.ne - z.nw), abs (z.se - z.sw)) / w or 0
 	local riseY = h > 0 and max (abs (z.sw - z.nw), abs (z.se - z.ne)) / h or 0
@@ -155,10 +160,9 @@ local function SameCells (a, b)
 	return true
 end
 
-function SameJudgement (a, b)
+function SameRouting (a, b)
 	if a == nil or b == nil then return a == b end
 	if a.components ~= b.components or a.width ~= b.width then return false end
-	if not SameCells (a.grid, b.grid) then return false end
 	for key, list in pairs (a.links) do
 		if not (b.links [key] and SameList (list, b.links [key])) then return false end
 	end
@@ -166,6 +170,11 @@ function SameJudgement (a, b)
 		if not a.links [key] then return false end
 	end
 	return true
+end
+
+function SameJudgement (a, b)
+	if a == nil or b == nil then return a == b end
+	return SameRouting (a, b) and SameCells (a.grid, b.grid)
 end
 
 function WhollyCovered (judgement) return judgement.components == 0 end

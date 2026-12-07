@@ -62,6 +62,12 @@ A run repeats: gm_construct seed 1, run twice, gave the same draws, judgements, 
 
 ## Results (seeds 1 and 2, 200 + 100 pairs a run)
 
+Every row is the first run's, on the code before d013f47a. Seed 1's six were run again on
+86c809c7 (the silhouette's slope margin, below) and reproduce but for three: gm_construct at 40
+cut 36 areas, one disagreeing (a pair excluded), 0 / 199; gm_construct at 131, 0 / 196 (was
+0 / 197); cp_dustbowl at 150's cut stratum 0 / 100 (was 1 / 98). No wrong count rose. Seed 2's
+six were not run again.
+
 | Map | Seed | Props placed | Judged | Cut | Disagree | Gate wrong / counted | Cut wrong / counted | Control wrong | Unsound | Broken left | Excluded | Unplaced | Rechecked | navsearch ms | engine ms |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 | cp_dustbowl | 1 | 40 | 107 | 50 | 1 | 0 / 199 | 0 / 98 | 0 | 0 | 0 | 1 | 0 | 0 | 8.6 | 7.4 |
@@ -143,13 +149,20 @@ The first count found two faults in NavGen+, both fixed (d013f47a, 86c809c7):
   one height. Measuring it over the floor under each point (d013f47a) was not enough: the
   walker's hull stands flat on its own centre's floor and reaches 16 over the slope, so a cell
   just downhill of the seat meets it although no seat point is over the step. The slab is now
-  widened both ways by the half-width times the floor's steepest rise (86c809c7), which never
-  leaves such a cell free, and over-covers only surfaces within that margin (0.3 there) of step
-  or head height.
+  widened both ways by the half-width times the floor's steepest rise (86c809c7), which on a
+  planar area leaves no such cell free, and over-covers only surfaces within that margin (0.3
+  there) of step or head height. Over-cover before the margin and after, seed 1: cp_dustbowl 2
+  to 3 at 40 props, 9 to 10 at 150; ctf_2fort 4 to 4, 5 to 5; gm_construct 1 to 4, 2 to 6; 23
+  to 32 in all. A stair made a ramp (`navgenplus.stairs`, near a 0.67 grade) widens it by about
+  10.7, its slab starting 7.3 over the floor: worked out, not measured, and the walker's flat hull
+  on that grade reaches as far over the slope, so the traces meet what the slab covers there.
 - **Stale, up to 186 cells a run**: the tracker kept the first of two judgements that route
   alike and threw the newer raster away (gm_construct's area 2229 kept a table's 65 cells after
   two couches settled over it: 239), so the host's `ComponentAt`, which places a start or goal
-  under a prop, read the old raster. `SameJudgement` compares the cells freed too (d013f47a).
+  under a prop, read the old raster. `SameJudgement` compares the cells freed too (d013f47a),
+  so a changed raster is stored and told; WetSands' host keeps a judgement that only
+  `SameRouting` matches without telling its bots, since every judgement told is a version each
+  bot repaths on, and a prop settling a unit over would otherwise repath them all.
 
 On 86c809c7 (each run's gate row as before but for the margin: gm_construct at 40 reads one
 more area cut and one disagreeing, 0 / 199; cp_dustbowl at 150's cut stratum 0 / 100):
@@ -167,7 +180,9 @@ more area cut and one disagreeing, 0 / 199; cp_dustbowl at 150's cut stratum 0 /
 margin. **Untracked** is NavGen+'s rule, not an error: a prop is judged once asleep (ctf_2fort's
 one couch still awake). Not measured: seed 2; slopes steeper than these maps' areas, where the
 margin grows (half times the rise: 3.2 at a 0.2 grade); a floor that is no plane (an area's
-four corners off one, where the bilinear floor's rise is bounded by its edges').
+four corners off one, where the bilinear floor's rise is bounded by its edges'), or a prop
+overhanging its area's extent, where the floor is held flat: both may leave free a sliver as
+wide as the slope times the overhang.
 
 ## Three bugs in step 4's rule, found here and fixed (moonexpr/nextsoldier 4f6d813)
 
