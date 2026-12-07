@@ -309,6 +309,7 @@ local WARTACTICS =
 	["explore"] = "wartactics",
 	["hunt"] = "wartactics",
 	["posts"] = "wartactics",
+	["sniper_spots"] = "wartactics",
 	["zone"] = "wartactics",
 	["tuning"] = "wartactics",
 	["bot_quota"] = "wartactics",

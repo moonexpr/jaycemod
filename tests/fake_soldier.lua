@@ -204,6 +204,12 @@ function Soldier:Gesture (occasion)
 	self.gestured [#self.gestured + 1] = occasion
 end
 
+-- scope: the zoom Scope was last given (nil: never asked).
+function Soldier:Scope (level)
+	self.scope = level
+	return true
+end
+
 function Soldier:Hold ()
 	self.holding = true
 	self.moving = self.pos
