@@ -221,6 +221,7 @@ local NEXTBOT2 =
 	["player/nextbot_walker"]      = "nextbot2",
 	["body/attention"]             = "nextbot2",
 	["body/gaze"]                  = "nextbot2",
+	["body/area_exposure"]         = "nextbot2",
 	["body/noise"]                 = "nextbot2",
 	["body/player_body"]           = "nextbot2",
 	["body/melee_interval"]        = "nextbot2",
