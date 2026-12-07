@@ -174,7 +174,10 @@ fixes are stated above so the reader can weigh it.
   so every move into every area was checked to cross a named key. gm_construct's ladder is
   listed by its foot only; its climb up went unnamed until the ladders were indexed by both
   ends. After: 0 unnamed of 12355 moves on gm_construct, 4271 on ctf_2fort, 10245 on
-  cp_dustbowl. The index, made again in the links' hook (with the map's own judged props
+  cp_dustbowl. Each mesh was the smoothed one (`mesh.smooth`'s mark matched the nav file
+  loaded), so NavGen+'s own links were among the moves: on ctf_2fort and cp_dustbowl smoothing
+  had grown 17 and 37 areas to the walls and laid 41 and 65 in holes (two passes each); on
+  gm_construct it ran before this server's log begins. The index, made again in the links' hook (with the map's own judged props
   judged again): 15, 6 and 17 ms; kept, it costs nothing. The gate's runs predate the fix. No
   route of theirs, either search, with or without parts, crosses the ladder (2229 to 2269);
   one pair (gm_construct seed 2, 2269 to 99) starts at its head and walks off on the floor,
