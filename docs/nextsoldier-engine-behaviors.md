@@ -204,7 +204,16 @@ engine's own, so its second tree is kept apart (`engine.InsertGroup` on one), ru
 (`engine.EndGroup`, from its `OnRemove`); it hears none of the main tree's events, and reads its
 soldier through its own port.
 
-A bot player's waits, for now. `npc_pathfollower` driven by its legs (the Path Follower stool's Local mode, `docs/ns-debugging.md`)
+The AI war's bot players run it live (`docs/nextlegs-war-bots-plan.md`): `sv_bots.lua`'s
+`ReadyBot` gives it each life, told the bot soldier, whose legs' port is
+`features/aiwar/sv_bot_legs.lua`, starting at `LegsAtEase`. The war gives no squad orders yet, so
+between dangers its legs stand at ease; an enemy pipe lying within its blast's reach (`LegsThreat`,
+sensed each look) suspends them for `LegsRetreat`, which runs where `nextbot2.locomotion.retreat_search`
+says over GMod's mesh (`nextbot2.world.navmesh_port`), its goal walked over the orders' move target
+(`Driving`, `Gait`) until the legs let go (`LegsRelease`, every legs action's `OnEnd`). A walk of
+the legs' stalled or finding no route tells both trees `OnStuck` or `OnMoveToFailure`, which the
+`Legs` family answers (a fresh route; a moving action giving up what it cannot reach), as L4D2's
+survivor legs do. `npc_pathfollower` driven by its legs (the Path Follower stool's Local mode, `docs/ns-debugging.md`)
 runs it beside its main stack, a squad member's (`nextsoldier.squad.behaviors.member`), starting at `LegsAtEase`: told an order (`group_identity.Muster(point)`,
 `FallBack(point, from)`), it changes to `LegsMuster` or `LegsFallBack`, and dissolved, back to ease.
 On an order, the order's action contains its squad's mode's (`MODE`, one whole number on the order),

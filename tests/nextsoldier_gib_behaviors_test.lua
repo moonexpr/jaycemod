@@ -9,7 +9,7 @@ local MODE, GAIT = GroupIdentity.MODE, GIB.GAIT
 for _, name in ipairs ({ "PATROL_RADIUS", "PATROL_REST", "WANDER_RADIUS", "WANDER_REST", "EVACUATE_DISTANCE",
 	"REST_RADIUS", "EXIT_CLEARANCE", "HIDE_APART", "STAY_CLOSE_RANGE", "STAY_CLOSE_RADIUS", "REGROUP_RANGE",
 	"REGROUP_NEAR", "STACK_PATIENCE", "STAGE_REACH", "ENTER_REACH", "CLEAR_GRACE", "DECOY_PATIENCE", "HOP_PAUSE",
-	"TIMER_SPREAD", "RETREAT_CLEAR", "RETREAT_UNSEEN", "RETREAT_MOVED" }) do
+	"TIMER_SPREAD", "RETREAT_CLEAR", "RETREAT_UNSEEN", "RETREAT_MOVED", "RETREAT_REACH" }) do
 		T.defined (GIB [name], name)
 	end
 
@@ -996,6 +996,20 @@ T.test ("retreating, a member keeps its spot until the threat has moved, then pl
 	me.threat.at = { x = 250 + GIB.RETREAT_MOVED + 1, y = 0, z = 0 }
 	retreat:Update (me)
 	T.eq (me.waysAsked, 2, "moved far: planned again")
+end)
+
+T.test ("at its spot and the danger still near, a retreat plans again from where it stands", function ()
+	local me = Endangered (Muster ())
+	me.wayFrom = { x = -50, y = 0, z = 0 }
+	local retreat = GIB.LegsRetreat:New ()
+	retreat:Update (me)
+	T.eq (me.waysAsked, 1)
+	me.at = { x = -50 + GIB.RETREAT_REACH - 1, y = 0, z = 0 }
+	me.wayFrom = { x = -300, y = 0, z = 0 }
+	retreat:Update (me)
+	T.eq (me.waysAsked, 2, "asked again, from where it stands")
+	T.eq (me.wayAsked.at, me.threat.at)
+	T.eq (me.spot, me.wayFrom, "a range further")
 end)
 
 T.test ("retreated a safe distance, the threat gone, or out of its sight a while, a retreat is done", function ()

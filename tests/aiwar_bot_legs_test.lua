@@ -1,0 +1,260 @@
+-- features/aiwar/sv_bot_legs.lua: the legs' port over the AI war's bot soldier: its legs' goal over
+-- its orders' and under a pin, its walk's failures told to the trees, the dangers it senses, and the
+-- mesh's word on spots, seats and the way from a danger. Over fakes of the mesh, the engine and the
+-- world's pipes.
+local T = dofile ("tests/harness.lua")
+local GIB = nextsoldier.behavior.gib_behaviors
+local GAIT = GIB.GAIT
+local PathDelegate = nextbot2.locomotion.path_delegate
+
+local Vec
+local VectorMeta =
+{
+	__add = function (a, b) return Vec (a.x + b.x, a.y + b.y, a.z + b.z) end,
+	__sub = function (a, b) return Vec (a.x - b.x, a.y - b.y, a.z - b.z) end,
+	__index = { Distance = function (a, b) return math.sqrt ((a.x - b.x) ^ 2 + (a.y - b.y) ^ 2 + (a.z - b.z) ^ 2) end }
+}
+Vec = function (x, y, z) return setmetatable ({ x = x, y = y, z = z }, VectorMeta) end
+
+local told, pipes, retreats = {}, {}, {}
+local areas = {}
+
+local function Area (id, center, hiding)
+	local area = { id = id, center = center, hiding = hiding or {} }
+	function area:GetID () return self.id end
+	function area:GetCenter () return self.center end
+	function area:GetAdjacentAreas () return {} end
+	function area:GetClosestPointOnArea (p) return Vec (p.x, p.y, self.center.z) end
+	function area:GetHidingSpots () return self.hiding end
+	return area
+end
+
+local environment = setmetatable (
+	{
+		Vector = Vec,
+		util = { TraceHull = function () return { Hit = false } end, TraceLine = function () return { Hit = false } end },
+		MASK_PLAYERSOLID = 1,
+		FCVAR_ARCHIVE = 128,
+		CreateConVar = function () return { GetBool = function () return false end } end,
+		IsValid = function (ent) return ent ~= nil and ent.gone ~= true end,
+		isentity = function (value) return type (value) == "table" end,
+		CurTime = function () return 1 end,
+		GetConVarNumber = function () return 800 end,
+		WS = { require = T.require, Feature = function () return { BlockerGeneration = function () return 0 end } end },
+		ents = { FindByClass = function () return pipes end },
+		navmesh =
+		{
+			GetNearestNavArea = function (p) return p.x < 1000 and areas [1] or nil end,
+			Find = function () return areas end,
+			GetNavAreaByID = function (id) return areas [id] end
+		},
+		nextbot2 = setmetatable (
+			{
+				senses = { sight = {} },
+				body = { player_body = {} },
+				locomotion =
+				{
+					path_delegate = PathDelegate,
+					retreat_search =
+					{
+						PlanRetreat = function (mesh, from, threat, range, limits)
+							retreats [#retreats + 1] = { mesh = mesh, from = from, threat = threat, range = range, limits = limits }
+							return Vec (-500, 0, 0)
+						end
+					}
+				},
+				world = nextbot2.world,
+				player = nextbot2.player,
+				engine = { Event = function (ent, name, ...) told [#told + 1] = { ent = ent, name = name, ... } end }
+			}, { __index = nextbot2 }),
+		gameplay = { movement = gameplay.movement, teams = {} }
+	}, { __index = _G })
+
+local Map =
+{
+	ToVector = function (point) return Vec (point.x, point.y, point.z) end,
+	Point = function (point) return { x = point.x, y = point.y, z = point.z } end,
+	DoorOpenable = function () return false end,
+	WALK_MAXS = { z = 72 },
+	WALK_LIFT = { x = 0, y = 0, z = 0 },
+	WALK_MAX_RISE = 18
+}
+local SOURCES = T.ROOT .. "features/aiwar/"
+local BotSoldier = setfenv (assert (loadfile (SOURCES .. "sv_bot_soldier.lua")), environment) (Map, {})
+setfenv (assert (loadfile (SOURCES .. "sv_bot_walk.lua")), environment) (Map, BotSoldier)
+setfenv (assert (loadfile (SOURCES .. "sv_bot_legs.lua")), environment) (Map, BotSoldier)
+util, Vector, MASK_PLAYERSOLID = environment.util, Vec, 1
+
+local RED, BLUE = 2, 3
+local goal = { x = 100, y = 0, z = 0 }
+
+-- A bot soldier standing at the origin, its orders sending it to goal, every near goal walked
+-- straight at, and a route found at once when one is asked.
+local function NewSoldier ()
+	local ent = { pos = Vec (0, 0, 0), said = {} }
+	function ent:GetPos () return self.pos end
+	function ent:GetHull () return Vec (-24, -24, 0), Vec (24, 24, 82) end
+	function ent:GetHullDuck () return Vec (-24, -24, 0), Vec (24, 24, 62) end
+	function ent:GetGravity () return 1 end
+	function ent:GetJumpPower () return 289 end
+	function ent:IsLineOfSightClear () return true end
+	function ent:Say (line, team) self.said [#self.said + 1] = { line, team } end
+	function ent:Nick () return "Bot" end
+	local soldier = setmetatable (
+		{
+			ent = ent,
+			team = RED,
+			moveTarget = goal,
+			gait = "run",
+			controller = { plans = { Spawn = function (_, plan) plan () end, CheckYield = function () return false end } },
+			nextPlan = 0,
+			hurtAt = nil,
+			Navigator = function () return { Settled = function () return true end } end,
+			MeshGoal = function (_, target) return target end,
+			RouteCost = function () return function () end end,
+			RouteSearch = function () return function (to, _, plan) plan:Answer ({ to }, true) end end,
+			RangeTo = function () return 50 end,
+			CanWalkTo = function () return true end,
+			Now = function () return 1 end,
+			HasEnemy = function () return false end,
+			EnemyPosition = function () return nil end,
+			HurtSince = function (self, t) return self.hurtAt ~= nil and self.hurtAt > t end,
+			Repath = function (self) self.repathed = (self.repathed or 0) + 1 end
+		}, BotSoldier)
+	return soldier
+end
+
+T.test ("its legs' goal is walked to over its orders', at the legs' gait, until they let it go", function ()
+	local soldier = NewSoldier ()
+	soldier:Steer (1)
+	T.eq (soldier.steer, goal, "its orders' goal")
+	T.eq (soldier:Gait (), "run")
+	local spot = { x = 0, y = 100, z = 0 }
+	soldier:LegsHeadFor (spot, GAIT.WALK)
+	soldier:Steer (1)
+	T.eq (soldier.steer,   spot,   "the legs' spot")
+	T.eq (soldier:Gait (), "walk", "walking, as the legs say")
+	soldier:LegsRelease ()
+	soldier:Steer (1)
+	T.eq (soldier.steer,   goal,  "its orders' again")
+	T.eq (soldier:Gait (), "run", "at its orders' gait")
+end)
+
+T.test ("a bench's pin outranks the legs", function ()
+	local soldier = NewSoldier ()
+	soldier:LegsHeadFor ({ x = 0, y = 100, z = 0 }, GAIT.RUN)
+	local pinned = { x = 300, y = 300, z = 0 }
+	soldier:Pin (pinned)
+	T.eq (soldier:Driving (), pinned, "the pin")
+	T.eq (soldier:Gait (), "run")
+end)
+
+T.test ("resting, it walks to its spot and stands within reach of it", function ()
+	local soldier = NewSoldier ()
+	soldier:LegsHeadFor ({ x = 0, y = 100, z = 0 }, GAIT.REST)
+	soldier:Steer (1)
+	T.eq (soldier.steer ~= nil, true, "walks there")
+	T.eq (soldier:Gait (), "walk")
+	soldier.ent.pos = Vec (0, 90, 0)
+	soldier:Steer (1)
+	T.eq (soldier.steer, nil, "within reach: it stands")
+end)
+
+T.test ("its walk stalled while the legs drive, the trees hear OnStuck; its orders' walk stalling tells nothing", function ()
+	local soldier = NewSoldier ()
+	soldier.RangeTo = function () return 1000 end
+	soldier.CanWalkTo = function () return false end
+	told = {}
+	soldier.nextPlan = math.huge
+	soldier.walk = { Update = function () return PathDelegate.STUCK end }
+	soldier:Steer (1)
+	T.eq (#told, 0, "its orders' walk: nothing told")
+	soldier.walk = { Update = function () return PathDelegate.STUCK end }
+	soldier:LegsHeadFor ({ x = 0, y = 1000, z = 0 }, GAIT.RUN)
+	soldier:Steer (1)
+	T.eq (#told, 1, "told")
+	T.eq (told [1].name, "OnStuck")
+	T.eq (told [1].ent,  soldier.ent)
+end)
+
+T.test ("no route to the legs' goal, the trees hear OnMoveToFailure with no path", function ()
+	local soldier = NewSoldier ()
+	soldier.RangeTo = function () return 1000 end
+	soldier.CanWalkTo = function () return false end
+	soldier.RouteSearch = function () return function (_, _, plan) plan:Answer (nil, false) end end
+	told = {}
+	soldier:Steer (1)
+	T.eq (#told, 0, "its orders' route: nothing told")
+	soldier.nextPlan = 0
+	soldier:LegsHeadFor ({ x = 0, y = 1000, z = 0 }, GAIT.RUN)
+	soldier:Steer (1)
+	T.eq (#told, 1, "told")
+	T.eq (told [1].name, "OnMoveToFailure")
+	T.eq (told [1] [1], GIB.FAIL_NO_PATH_EXISTS, "why")
+end)
+
+local function Pipe (team, x, radius)
+	local pipe = { pos = Vec (x, 0, 0), config = { team = team, radius = radius } }
+	function pipe:GetPos () return self.pos end
+	function pipe:Config () return self.config end
+	return pipe
+end
+
+T.test ("an enemy pipe within its blast's reach is the danger near; its own team's, or one farther, is none", function ()
+	local soldier = NewSoldier ()
+	pipes = { Pipe (BLUE, 100, 146), Pipe (BLUE, 150, 146), Pipe (RED, 50, 146), Pipe (BLUE, 400, 146) }
+	soldier:SenseDangers ()
+	local threat = soldier:LegsThreat ()
+	T.eq (threat.at.x,  100,       "the nearest enemy pipe within reach")
+	T.eq (threat.range, 146 * 1.5, "cleared by the blast and a half")
+	T.eq (threat.visible, true)
+	pipes = { Pipe (RED, 50, 146), Pipe (BLUE, 400, 146) }
+	soldier:SenseDangers ()
+	T.eq (soldier:LegsThreat (), nil, "none")
+end)
+
+T.test ("the way from a danger is the retreat search's over GMod's mesh, at its body's limits", function ()
+	local soldier = NewSoldier ()
+	retreats = {}
+	local way = soldier:LegsWayFrom ({ x = 100, y = 0, z = 0 }, 200)
+	T.eq (way.x, -500, "where the search says")
+	T.eq (retreats [1].threat.x, 100)
+	T.eq (retreats [1].range,    200)
+	T.eq (retreats [1].from.x,             0,                 "from where it stands")
+	T.eq (type (retreats [1].mesh.AreaAt), "function",        "over the mesh port")
+	T.eq (retreats [1].limits.drop > 0,    true,              "its body's limits")
+	T.eq (soldier:LegsMesh (),             retreats [1].mesh, "made once")
+end)
+
+T.test ("the map's word on a spot is its nearest area's point; its seats the hiding spots near its place", function ()
+	local soldier = NewSoldier ()
+	areas = { Area (1, Vec (50, 50, 10), { Vec (60, 60, 10), Vec (900, 900, 10) }) }
+	local admit = soldier:LegsAdmit ({ x = 0, y = 0, z = 0 })
+	T.eq (admit ({ x = 20, y = 20, z = 0 }).z, 10,  "on the area's floor")
+	T.eq (admit ({ x = 2000, y = 0, z = 0 }),  nil, "off the mesh")
+	local seats = soldier:LegsSeats ({ x = 50, y = 50, z = 10 }, 100)
+	T.eq (#seats, 1, "the hiding spot within radius")
+	T.eq (seats [1].x, 60)
+end)
+
+T.test ("the rest of the port: what it says, who it is with, its hurts and contact", function ()
+	local soldier = NewSoldier ()
+	T.eq (soldier:LegsOrder (), nil, "no order from the war yet")
+	T.eq (soldier:LegsPlace (),   nil)
+	T.eq (soldier:LegsDanger (),  nil)
+	T.eq (soldier:LegsContact (), false)
+	T.eq (soldier:LegsHurt (),    false)
+	soldier.hurtAt = 0.5
+	T.eq (soldier:LegsHurt (), true, "hurt recently")
+	soldier:LegsSay ("Fall back!")
+	T.eq (soldier.ent.said [1] [1], "Fall back!")
+	T.eq (soldier.ent.said [1] [2], true, "to its team")
+	T.eq (soldier:LegsNameOf (soldier), "Bot")
+	soldier:LegsRepath ()
+	T.eq (soldier.repathed, 1)
+	local drawn = soldier:LegsDraw ()
+	T.eq (drawn >= 0 and drawn < 1, true)
+	T.eq (soldier:Now (),           1)
+end)
+
+T.finish ()
