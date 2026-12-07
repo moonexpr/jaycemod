@@ -11,7 +11,11 @@ local function Line (t)
 	return table.concat (words, " ")
 end
 local lines = { Line (g) }
-if g.cells then lines [#lines + 1] = "cells: " .. Line (g.cells) .. " inexact areas=" .. #g.inexact end
+if g.cells then
+	lines [#lines + 1] = "cells: " .. Line (g.cells) .. " inexact areas=" .. #g.inexact
+		.. " untracked=" .. tostring (g.untracked)
+end
+if g.stale then lines [#lines + 1] = "stale: " .. Line (g.stale) .. " areas=" .. #g.staleAreas end
 for name, stratum in pairs (g.strata or {}) do lines [#lines + 1] = name .. ": " .. Line (stratum) end
 local function Wrong (nav, engine)
 	return nav.found and (not engine.found or engine.length > 1.25 * nav.length)

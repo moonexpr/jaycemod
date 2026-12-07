@@ -10,7 +10,10 @@
 -- whose control route crosses a cut area: where an engine with one parent an area could miss.
 -- Pairs touching an area whose silhouette raster and traced raster part it differently are left
 -- out and listed (§5.1). The two rasters are also counted cell by cell: covered by the silhouette
--- alone (over) and by the traces alone (under), each area with either listed.
+-- alone (over) and by the traces alone (under), each area with either listed; the silhouette
+-- judged afresh from the props over the area then, and apart, how far the judgement NavGen+ kept
+-- is from it (stale); traced against the props NavGen+ holds, the cells only a prop it does not
+-- hold yet covers (one still awake) counted apart (untracked).
 --
 -- Run on the server (the Docker one: no NextBot2 binary, so the engine's cost is the Lua twin):
 --   dt gmod/lua -f bench.lua, after setting NAVGENPLUS_GATE_ARGS = { seed, props, pairs,
@@ -154,7 +157,7 @@ end
 -- world is left out: its walls are the mesh's own edges, which the silhouette does not model
 -- (traced with them, two thirds of ctf_2fort's pairs read as a disagreement).
 local function PropsOnly (ent) return ent:GetMoveType () == MOVETYPE_VPHYSICS end
-local function Traced (area, body, step, mask)
+local function Traced (area, body, step, mask, filter)
 	local model = Obstacles.AreaShape (area)
 	local lo, hi = model.lo, model.hi
 	local cols = math.max (1, math.floor ((hi.x - lo.x) / step + 0.5))
@@ -164,7 +167,10 @@ local function Traced (area, body, step, mask)
 		local z = Plan.FloorHeight (model, x, y)
 		local p = Vector (x, y, z)
 		local tr = util.TraceHull (
-			{ start = p, endpos = p, mins = mins, maxs = maxs, mask = mask, ignoreworld = true, filter = PropsOnly }
+			{
+				start = p, endpos = p, mins = mins, maxs = maxs, mask = mask, ignoreworld = true,
+				filter = filter or PropsOnly
+			}
 		)
 		if tr.Hit or tr.StartSolid then return nil end
 		return z
@@ -204,6 +210,16 @@ local function TallyCells (silhouette, traced, tally)
 	end
 	tally.over, tally.under = tally.over + over, tally.under + under
 	return over, under
+end
+
+-- NavGen+'s tracker, which mesh/obstacles keeps to itself: the props over an area now.
+local function TrackerOf ()
+	for i = 1, 16 do
+		local name, value = debug.getupvalue (Obstacles.JudgementOf, i)
+		if name == "tracker" then return value end
+		if name == nil then break end
+	end
+	error ("navgenplus.mesh.obstacles' tracker is not JudgementOf's upvalue")
 end
 
 local function Mean (list)
@@ -281,12 +297,27 @@ local function Run ()
 	local body, step = Obstacles.WalkerBody (), Convars.OBSTACLE_STEP:GetFloat ()
 	local mask = navgenplus.host.CurrentHost ().TraceMasks ().solid
 	local disagree, disagreeing = {}, {}
+	-- the silhouette judged afresh from the props over the area now: the judgement kept may be an
+	-- older raster (the tracker keeps the first of two that route alike), counted apart as stale
+	local tracker = TrackerOf ()
 	local cells, inexact = { free = 0, covered = 0, over = 0, under = 0 }, {}
+	local stale, staleAreas = { free = 0, covered = 0, over = 0, under = 0 }, {}
+	local untracked = { free = 0, covered = 0, over = 0, under = 0 }
+	local function Tracked (ent) return PropsOnly (ent) and tracker:TrackedProp (ent:EntIndex ()) ~= nil end
 	for _, judgement in ipairs (judgements) do
-		local traced = Traced (navmesh.GetNavAreaByID (judgement.area), body, step, mask)
-		local over, under = TallyCells (judgement, traced, cells)
+		local area = navmesh.GetNavAreaByID (judgement.area)
+		local traced = Traced (area, body, step, mask)
+		local fresh = Plan.JudgeArea (Obstacles.AreaShape (area), tracker:PropsOver (judgement.area), body, step)
+		-- the shape alone: traced against the props NavGen+ holds (one still awake it judges later)
+		local held = Traced (area, body, step, mask, Tracked)
+		local over, under = TallyCells (fresh, held, cells)
+		TallyCells (held, traced, untracked)
 		if over + under > 0 then
 			inexact [#inexact + 1] = { area = judgement.area, over = over, under = under }
+		end
+		local kept, gained = TallyCells (judgement, fresh, stale)
+		if kept + gained > 0 then
+			staleAreas [#staleAreas + 1] = { area = judgement.area, covered = kept, free = gained }
 		end
 		if not Agree (judgement, traced) then
 			disagree [judgement.area] = true
@@ -298,6 +329,7 @@ local function Run ()
 		coroutine.yield ()
 	end
 	result.disagreeing, result.cells, result.inexact = disagreeing, cells, inexact
+	result.stale, result.staleAreas, result.untracked = stale, staleAreas, untracked.under
 	-- 4. the searches' faces
 	local parts = Obstruction.ToldParts (judgements)
 	-- the snapshot's judgements, not NavGen+'s live ones: a prop settling meanwhile is no part
