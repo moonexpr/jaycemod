@@ -17,7 +17,9 @@
 --   sampled every step from lo (as many cells each way as the extent holds, rounded, a cell at
 --   least: every centre within it), each prop's silhouette (navgenplus.convex_silhouette) taken over
 --   the area's floor under each of its points (a prop at a ramp's top stands on the ramp there,
---   not at its middle, and a slope tilts its slab) and covered. props: { convexes, matrix }s;
+--   not at its middle, and a slope tilts its slab, widened by half times the floor's steepest
+--   rise both ways: the walker's hull stands flat on its own centre's floor, so a cell whose hull
+--   meets a prop is never left free) and covered. props: { convexes, matrix }s;
 --   body: { half, low, high }, the walker's half-width and the slab its body fills over the floor
 -- SameJudgement(a, b) -> whether two judgements (or none) are alike: the cells they free (the host places
 --   a position by them), their components, each link's and the width;
@@ -33,7 +35,7 @@
 --   tracker:Clear() -> every id judged, ascending, all forgotten
 local error, ipairs, next, pairs, tostring, type = error, ipairs, next, pairs, tostring, type
 local setmetatable = setmetatable
-local floor, max, min = math.floor, math.max, math.min
+local abs, floor, max, min = math.abs, math.floor, math.max, math.min
 local sort = table.sort
 local Cells = navgenplus.cells
 local Obstruction = navgenplus.obstruction
@@ -115,7 +117,14 @@ function JudgeArea (area, props, body, step)
 	local cols = max (1, floor ((hi.x - lo.x) / step + 0.5))
 	local rows = max (1, floor ((hi.y - lo.y) / step + 0.5))
 	local grid = Cells.New (lo, cols, rows, step, function (x, y) return FloorHeight (area, x, y) end)
-	local slab = { low = body.low, high = body.high }
+	-- The walker's hull is flat at its own centre's floor and reaches half each way, so over the
+	-- floor under a point of a prop it stands up to half times the floor's steepest rise lower or
+	-- higher: the slab widened by that both ways never leaves free a cell whose hull meets a prop.
+	local z, w, h = area.z, hi.x - lo.x, hi.y - lo.y
+	local riseX = w > 0 and max (abs (z.ne - z.nw), abs (z.se - z.sw)) / w or 0
+	local riseY = h > 0 and max (abs (z.sw - z.nw), abs (z.se - z.ne)) / h or 0
+	local margin = body.half * (riseX + riseY)
+	local slab = { low = body.low - margin, high = body.high + margin }
 	local function FloorAt (x, y) return FloorHeight (area, x, y) end
 	local polygons = {}
 	for _, prop in ipairs (props) do

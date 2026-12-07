@@ -12,7 +12,8 @@
 --   to the slab, a point's height over the floor under it (floorAt(x, y) -> z) from slab.low to
 --   slab.high (the walker steps over what is under the low plane and walks under what is over the
 --   high one, a convex only touching a plane included), so on a sloping floor the slab tilts with
---   it, exactly where the floor is a plane (a point's height is then linear along an edge):
+--   it (where the floor is a plane a point's height is linear along an edge, so the crossings
+--   are exact; the walker's flat hull reaching half over the slope is the caller's margin):
 --   its points inside it and the points where
 --   its edges cross either plane, so a locker taller than the slab, no vertex in it, fills it by
 --   its upright edges; projected on the ground, grown by half and hulled once. A polygon is

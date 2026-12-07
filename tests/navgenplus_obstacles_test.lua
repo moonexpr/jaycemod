@@ -196,6 +196,18 @@ T.test ("a prop's floor is the ramp's under it, not the area's middle", function
 	T.eq (Obstacles.JudgeArea (ramp, { crate }, BODY, STEP).components, 2, "a crate there severs it")
 end)
 
+T.test ("on a slope, a walker downhill of a seat meets it from its own lower floor: covered", function ()
+	-- the floor falls 0.02 a unit eastward; a seat's flat top at 15.1 is under the step over the
+	-- floor beneath every point of it (17.9 at its low edge, x 140), but a walker standing at x 148
+	-- (its floor -2.96) reaches 16 back over the seat from 15.04 up: its hull meets the seat there
+	local slope = Corridor ()
+	slope.z = { nw = 0, ne = -8, se = -8, sw = 0 }
+	local seat = Crate (100, -10, -10, 140, 90, 15.1)
+	local judged = Obstacles.JudgeArea (slope, { seat }, BODY, STEP)
+	T.eq (judged.grid:Get (19, 5),        nil,  "x 148: the walker's hull meets the seat")
+	T.eq (judged.grid:Get (21, 5) ~= nil, true, "x 164: past its reach")
+end)
+
 T.test ("two props, each leaving a gap, close the corridor together", function ()
 	local judged = Obstacles.JudgeArea (Corridor (),
 		{ Crate (180, -10, 0, 220, 40, 40), Crate (100, 40, 0, 140, 90, 40) }, BODY, STEP)
