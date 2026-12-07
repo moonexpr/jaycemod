@@ -9,7 +9,8 @@
 -- CUT_PAIRS pairs starting beside a cut area (one the props part, empty or close a link of),
 -- whose control route crosses a cut area: where an engine with one parent an area could miss.
 -- Pairs touching an area whose silhouette raster and traced raster part it differently are left
--- out and listed (§5.1).
+-- out and listed (§5.1). The two rasters are also counted cell by cell: covered by the silhouette
+-- alone (over) and by the traces alone (under), each area with either listed.
 --
 -- Run on the server (the Docker one: no NextBot2 binary, so the engine's cost is the Lua twin):
 --   dt gmod/lua -f bench.lua, after setting NAVGENPLUS_GATE_ARGS = { seed, props, pairs,
@@ -181,6 +182,30 @@ local function Agree (a, b)
 	return true
 end
 
+-- The two rasters cell by cell (one extent, columns and rows, so one cell is one place): both
+-- free, both covered, covered by the silhouette alone (over: a route refused that fits) and by
+-- the traces alone (under: a route promised through a prop), added into tally.
+local function TallyCells (silhouette, traced, tally)
+	local a, b = silhouette.grid, traced.grid
+	local over, under = 0, 0
+	for c = 1, a.cols do
+		for r = 1, a.rows do
+			local free, clear = a:Get (c, r) ~= nil, b:Get (c, r) ~= nil
+			if free and clear then
+				tally.free = tally.free + 1
+			elseif not free and not clear then
+				tally.covered = tally.covered + 1
+			elseif clear then
+				over = over + 1
+			else
+				under = under + 1
+			end
+		end
+	end
+	tally.over, tally.under = tally.over + over, tally.under + under
+	return over, under
+end
+
 local function Mean (list)
 	if #list == 0 then return nil end
 	local sum = 0
@@ -254,10 +279,15 @@ local function Run ()
 	end
 	-- 3. the silhouette against the traces, per judged area
 	local body, step = Obstacles.WalkerBody (), Convars.OBSTACLE_STEP:GetFloat ()
-	local mask = navgenplus.host.CurrentHost ().Masks ().solid
+	local mask = navgenplus.host.CurrentHost ().TraceMasks ().solid
 	local disagree, disagreeing = {}, {}
+	local cells, inexact = { free = 0, covered = 0, over = 0, under = 0 }, {}
 	for _, judgement in ipairs (judgements) do
 		local traced = Traced (navmesh.GetNavAreaByID (judgement.area), body, step, mask)
+		local over, under = TallyCells (judgement, traced, cells)
+		if over + under > 0 then
+			inexact [#inexact + 1] = { area = judgement.area, over = over, under = under }
+		end
 		if not Agree (judgement, traced) then
 			disagree [judgement.area] = true
 			disagreeing [#disagreeing + 1] =
@@ -267,7 +297,7 @@ local function Run ()
 		end
 		coroutine.yield ()
 	end
-	result.disagreeing = disagreeing
+	result.disagreeing, result.cells, result.inexact = disagreeing, cells, inexact
 	-- 4. the searches' faces
 	local parts = Obstruction.ToldParts (judgements)
 	-- the snapshot's judgements, not NavGen+'s live ones: a prop settling meanwhile is no part

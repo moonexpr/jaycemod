@@ -38,6 +38,7 @@ class Run:
     engine_ms: float
     gate: Stratum
     cut_stratum: Stratum
+    cells: dict[str, int] | None
 
     @classmethod
     def parse(cls, raw: dict) -> "Run":
@@ -46,6 +47,7 @@ class Run:
             raw["excluded"], raw.get("unblocked", 0), raw["rechecked"], raw["brokenLeft"], raw["unsound"],
             raw["unplaced"], raw["navMs"],
             raw["engineMs"], Stratum.parse(raw["strata"]["gate"]), Stratum.parse(raw["strata"]["cut"]),
+            raw.get("cells"),
         )
 
 
@@ -75,12 +77,32 @@ def table(runs: list[Run]) -> str:
     return "\n".join(lines)
 
 
+def cell_table(runs: list[Run]) -> str:
+    """The silhouette's raster against the traced one, cell by cell, for the runs that counted it."""
+    lines = [
+        "| Map | Seed | Props placed | Cells | Both free | Both covered"
+        " | Over (silhouette alone) | Under (traces alone) |",
+        "|" + "---|" * 8,
+    ]
+    for r in (r for r in runs if r.cells):
+        c = r.cells
+        total = c["free"] + c["covered"] + c["over"] + c["under"]
+        lines.append(
+            f"| {r.map} | {r.seed} | {r.props} | {total} | {c['free']} | {c['covered']}"
+            f" | {c['over']} ({100 * c['over'] / total:.2f} %) | {c['under']} ({100 * c['under'] / total:.2f} %) |"
+        )
+    return "\n".join(lines)
+
+
 def main() -> None:
     folder = Path(sys.argv[1]) if len(sys.argv) > 1 else Path(__file__).parent / "results"
     runs = sorted(
         (Run.parse(json.loads(p.read_text())) for p in folder.glob("*.json")), key=lambda r: (r.asked, r.map, r.seed)
     )
     print(table(runs))
+    if any(r.cells for r in runs):
+        print()
+        print(cell_table(runs))
 
 
 if __name__ == "__main__":
