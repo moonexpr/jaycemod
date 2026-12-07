@@ -17,13 +17,13 @@ casualties, behaviour throttling (`engine.Pace`), route scatter
 
 | # | Piece | Lands in | Realm | Status |
 |---|---|---|---|---|
-| 1 | Exposure set and look-around | `nextbot2.body.area_exposure` (new) | Lua | in progress |
-| 2 | Pace from exposure and the group | `nextsoldier.behavior.pace` (new), read by `gib_behaviors` | Lua | planned |
-| 3 | Danger tiers for self and friends, the availability gate | `nextsoldier.behavior.danger` (new) | Lua | planned |
-| 4 | Orphan ownership and coverage count | `nextsoldier.behavior.group_identity` | Lua | planned |
+| 1 | Exposure set and look-around | `nextbot2.body.area_exposure` (new) | Lua | done |
+| 2 | Pace from exposure and the group | `nextsoldier.behavior.pace` (new), read by `gib_behaviors` | Lua | module done; the legs' read with the war's legs port |
+| 3 | Danger tiers for self and friends, the availability gate | `nextsoldier.behavior.danger` (new) | Lua | module done; the hosts' reads next |
+| 4 | Orphan ownership and coverage count | `nextsoldier.behavior.group_identity` | Lua | functions done; the legs' reads next |
 | 5 | Near-threat target by head turn | `nb_vision/closest.rs` (the contact pick) | Rust | planned |
 | 6 | Heard threats in the known set | `nb_vision/known.rs` | Rust | planned |
-| 7 | Retreat as a danger-weighted search | `foundation.wetsands.path.retreat`, `wetsands.navsearch.Farthest` | Lua twin + native | planned |
+| 7 | Retreat as a danger-weighted search | `nextbot2.locomotion.retreat_search` (`PlanRetreat`) | Lua | done (docs/nextlegs-war-bots-plan.md) |
 | 8 | The hindrance query | `nextbot2` engine binding (`intention_answer`) | Rust | planned |
 
 Lua pieces first: they run in the LuaJIT harness and on the dev server by
