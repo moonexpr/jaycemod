@@ -54,10 +54,20 @@ local function LoadEffect (played)
 			BLOOD_COLOR_RED = 0,
 			ents = { CreateClientProp = function () return Gib (props) end },
 			timer = { Simple = function () end },
-			util = { Effect = function (name) played [#played + 1] = name end, Decal = function () end },
+			util =
+			{
+				Effect = function (name, data) played [#played + 1] = name played [name] = (played [name] or 0) + 1
+					if name == "bloodspray" then played.sprays = played.sprays or {} played.sprays [#played.sprays + 1] = data end
+				end,
+				Decal = function () end
+			},
 			sound = { Play = function (name) played [#played + 1] = name end },
+			-- what each effect is given, kept by its setter's name (SetFlags: Flags)
 			EffectData = function ()
-				return setmetatable ({}, { __index = function () return function () end end })
+				local fields = {}
+				return setmetatable (fields, { __index = function (_, key)
+					return function (_, value) rawset (fields, key:gsub ("^Set", ""), value) end
+				end })
 			end
 		}, { __index = _G }
 	)
@@ -98,6 +108,35 @@ T.test ("a blast adds the explosion; an impact does not", function ()
 	exploded = false
 	for _, name in ipairs (played) do exploded = exploded or name == "Explosion" end
 	T.eq (exploded, false, "an impact")
+end)
+
+-- HL2's bloodspray flags (shareddefs.h): drops, gore, and the cloud, its red mist.
+local DROPS, GORE, CLOUD = 0x01, 0x02, 0x04
+
+local function SpraysWith (played, flag)
+	local count = 0
+	for _, data in ipairs (played.sprays or {}) do
+		if bit.band (data.Flags, flag) ~= 0 then count = count + 1 end
+	end
+	return count
+end
+
+T.test ("every burst splashes blood about, drops and gore, as HL2's bloodspray throws it", function ()
+	local played = {}
+	local impact = LoadEffect (played)
+	impact:Init (Data (2))
+	T.eq (SpraysWith (played, DROPS) >= 1, true, "drops")
+	T.eq (SpraysWith (played, GORE) >= 1,  true, "gore")
+	T.eq (SpraysWith (played, CLOUD),      0,    "an impact leaves no mist")
+	T.eq (played.sprays [1].Color,         0,    "red blood")
+end)
+
+T.test ("a blast leaves a red mist hanging where the body was", function ()
+	local played = {}
+	local blast = LoadEffect (played)
+	blast:Init (Data (BLAST))
+	T.eq (SpraysWith (played, CLOUD) >= 1, true, "a cloud of blood")
+	T.eq (SpraysWith (played, DROPS) >= 1, true, "and the splash")
 end)
 
 T.finish ()
