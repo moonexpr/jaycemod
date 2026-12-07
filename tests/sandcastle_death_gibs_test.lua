@@ -17,7 +17,8 @@ local VectorMeta =
 	__mul = function (a, k)
 		if type (a) == "number" then a, k = k, a end
 		return Vec (a.x * k, a.y * k, a.z * k)
-	end
+	end,
+	__index = { Length = function (a) return math.sqrt (a.x ^ 2 + a.y ^ 2 + a.z ^ 2) end }
 }
 Vec = function (x, y, z) return setmetatable ({ x = x or 0, y = y or 0, z = z or 0 }, VectorMeta) end
 
@@ -27,8 +28,11 @@ local function Gib (props)
 	function phys:SetVelocity (v) self.velocity = v end
 	function phys:AddAngleVelocity (v) self.spun = v end
 	function phys:Wake () end
-	local gib = { phys = phys }
+	local gib = { phys = phys, velocity = Vec (300, 0, 0) }
 	function gib:SetCollisionGroup () end
+	function gib:GetVelocity () return self.velocity end
+	function gib:GetPos () return Vec (10, 0, 40) end
+	function gib:AddCallback (event, fn) self.callbacks = self.callbacks or {} self.callbacks [event] = fn end
 	function gib:GetPhysicsObject () return self.phys end
 	function gib:SetPos () end
 	function gib:SetAngles () end
@@ -38,7 +42,21 @@ local function Gib (props)
 end
 
 -- The effect as GMod loads it: EFFECT the table being made while the file runs, gone after.
+-- The effect's clock: its delayed and repeating timers, run when a test advances it.
+local clock, drops, emitters
+
+local function Advance (seconds)
+	clock.now = clock.now + seconds
+	for _, fn in pairs (clock.repeating) do fn () end
+	local due = {}
+	for i = #clock.later, 1, -1 do
+		if clock.later [i].at <= clock.now then due [#due + 1] = table.remove (clock.later, i) end
+	end
+	for _, later in ipairs (due) do later.fn () end
+end
+
 local function LoadEffect (played)
+	clock, drops, emitters = { now = 0, later = {}, repeating = {} }, {}, {}
 	local props = {}
 	local effect = {}
 	local env = setmetatable (
@@ -53,13 +71,32 @@ local function LoadEffect (played)
 			COLLISION_GROUP_DEBRIS = 1,
 			BLOOD_COLOR_RED = 0,
 			ents = { CreateClientProp = function () return Gib (props) end },
-			timer = { Simple = function () end },
+			timer =
+			{
+				Simple = function (seconds, fn) clock.later [#clock.later + 1] = { at = seconds, fn = fn } end,
+				Create = function (name, interval, reps, fn) clock.repeating [name] = fn end,
+				Remove = function (name) clock.repeating [name] = nil end
+			},
+			CurTime = function () return clock.now end,
+			-- GMod's math, with its Rand
+			math = setmetatable ({ Rand = function (low) return low end }, { __index = math }),
+			ParticleEmitter = function ()
+				local emitter = { finished = false }
+				function emitter:Add (material, at)
+					local particle = setmetatable ({ material = material, at = at }, { __index = function () return function () end end })
+					drops [#drops + 1] = particle
+					return particle
+				end
+				function emitter:Finish () self.finished = true end
+				emitters [#emitters + 1] = emitter
+				return emitter
+			end,
 			util =
 			{
 				Effect = function (name, data) played [#played + 1] = name played [name] = (played [name] or 0) + 1
 					if name == "bloodspray" then played.sprays = played.sprays or {} played.sprays [#played.sprays + 1] = data end
 				end,
-				Decal = function () end
+				Decal = function (name) played.decals = (played.decals or 0) + 1 end
 			},
 			sound = { Play = function (name) played [#played + 1] = name end },
 			-- what each effect is given, kept by its setter's name (SetFlags: Flags)
@@ -137,6 +174,49 @@ T.test ("a blast leaves a red mist hanging where the body was", function ()
 	blast:Init (Data (BLAST))
 	T.eq (SpraysWith (played, CLOUD) >= 1, true, "a cloud of blood")
 	T.eq (SpraysWith (played, DROPS) >= 1, true, "and the splash")
+end)
+
+T.test ("the splash lasts: its sprays come in waves, WAVE_GAP apart", function ()
+	local played = {}
+	local impact = LoadEffect (played)
+	impact:Init (Data (2))
+	local first = #played.sprays
+	T.eq (first, impact.SPLASHES, "the first wave at once")
+	for _ = 1, impact.SPLASH_WAVES do Advance (impact.WAVE_GAP) end
+	T.eq (#played.sprays, impact.SPLASHES * impact.SPLASH_WAVES, "every wave, one after another")
+end)
+
+T.test ("each gib bleeds a trail of blood as it flies, until BLEED_TIME is over", function ()
+	local played = {}
+	local effect, props = LoadEffect (played)
+	effect:Init (Data (2))
+	Advance (effect.BLEED_INTERVAL)
+	T.eq (#drops,             #props,                "a drop behind each flying gib")
+	T.eq (drops [1].material, effect.BLEED_MATERIAL, "of blood")
+	props [1].velocity = Vec (0, 0, 0)
+	local before = #drops
+	Advance (effect.BLEED_INTERVAL)
+	T.eq (#drops, before + #props - 1, "a gib at rest leaves none")
+	Advance (effect.BLEED_TIME)
+	before = #drops
+	Advance (effect.BLEED_INTERVAL)
+	T.eq (#drops,                before, "bled out")
+	T.eq (emitters [1].finished, true,   "its emitter let go")
+end)
+
+T.test ("a gib striking hard splats blood where it lands, a few times at most", function ()
+	local played = {}
+	local effect, props = LoadEffect (played)
+	effect:Init (Data (2))
+	local strike = props [1].callbacks.PhysicsCollide
+	local before = played.decals
+	local hit = { Speed = effect.SPLAT_SPEED + 1, HitPos = Vec (0, 0, 0), HitNormal = Vec (0, 0, 1) }
+	strike (props [1], hit)
+	T.eq (played.decals, before + 1, "a splat")
+	strike (props [1], { Speed = effect.SPLAT_SPEED - 1, HitPos = Vec (0, 0, 0), HitNormal = Vec (0, 0, 1) })
+	T.eq (played.decals, before + 1, "a soft touch leaves none")
+	for _ = 1, effect.SPLATS + 2 do strike (props [1], hit) end
+	T.eq (played.decals, before + effect.SPLATS, "no more than SPLATS a gib")
 end)
 
 T.finish ()
