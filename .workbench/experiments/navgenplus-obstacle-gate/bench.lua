@@ -297,8 +297,8 @@ local function Run ()
 	local body, step = Obstacles.WalkerBody (), Convars.OBSTACLE_STEP:GetFloat ()
 	local mask = navgenplus.host.CurrentHost ().TraceMasks ().solid
 	local disagree, disagreeing = {}, {}
-	-- the silhouette judged afresh from the props over the area now: the judgement kept may be an
-	-- older raster (the tracker keeps the first of two that route alike), counted apart as stale
+	-- the silhouette judged afresh from the props over the area now; the judgement kept against it
+	-- counted apart as stale (before d013f47a the tracker kept the first of two that routed alike)
 	local tracker = TrackerOf ()
 	local cells, inexact = { free = 0, covered = 0, over = 0, under = 0 }, {}
 	local stale, staleAreas = { free = 0, covered = 0, over = 0, under = 0 }, {}

@@ -135,38 +135,39 @@ cover what a walker's hull meets? Step 3 counts every judged area's cells three 
 - **Stale**: the judgement NavGen+ kept against the fresh one.
 - **Untracked**: cells only a prop NavGen+ does not hold yet covers (one still awake).
 
+The first count found two faults in NavGen+, both fixed (d013f47a, 86c809c7):
+
+- **Under, 15 to 17 cells, cp_dustbowl at 150** (areas 204 and 249): two `furniturecouch001a`s
+  whose seat tops out 18.42 and 18.57 over the floor under the couch's centre, half a unit over
+  the walker's step, on a floor falling 0.7 across the couch. The slab was measured from that
+  one height. Measuring it over the floor under each point (d013f47a) was not enough: the
+  walker's hull stands flat on its own centre's floor and reaches 16 over the slope, so a cell
+  just downhill of the seat meets it although no seat point is over the step. The slab is now
+  widened both ways by the half-width times the floor's steepest rise (86c809c7), which never
+  leaves such a cell free, and over-covers only surfaces within that margin (0.3 there) of step
+  or head height.
+- **Stale, up to 186 cells a run**: the tracker kept the first of two judgements that route
+  alike and threw the newer raster away (gm_construct's area 2229 kept a table's 65 cells after
+  two couches settled over it: 239), so the host's `ComponentAt`, which places a start or goal
+  under a prop, read the old raster. `SameJudgement` compares the cells freed too (d013f47a).
+
+On 86c809c7 (each run's gate row as before but for the margin: gm_construct at 40 reads one
+more area cut and one disagreeing, 0 / 199; cp_dustbowl at 150's cut stratum 0 / 100):
+
 | Map | Seed | Props placed | Cells | Both free | Both covered | Over (silhouette alone) | Under (traces alone) | Stale (kept vs fresh) | Untracked (awake) |
 |---|---|---|---|---|---|---|---|---|---|
-| cp_dustbowl | 1 | 40 | 30268 | 25587 | 4679 | 2 (0.01 %) | 0 (0.00 %) | 0 | 0 |
+| cp_dustbowl | 1 | 40 | 30268 | 25587 | 4678 | 3 (0.01 %) | 0 (0.00 %) | 0 | 0 |
 | ctf_2fort | 1 | 40 | 36736 | 32463 | 4269 | 4 (0.01 %) | 0 (0.00 %) | 0 | 49 |
-| gm_construct | 1 | 40 | 76981 | 72293 | 4687 | 1 (0.00 %) | 0 (0.00 %) | 174 | 0 |
-| cp_dustbowl | 1 | 150 | 93173 | 77290 | 15859 | 9 (0.01 %) | 15 (0.02 %) | 93 | 0 |
-| ctf_2fort | 1 | 150 | 94758 | 79127 | 15626 | 5 (0.01 %) | 0 (0.00 %) | 186 | 49 |
-| gm_construct | 1 | 131 | 302010 | 287196 | 14812 | 2 (0.00 %) | 0 (0.00 %) | 97 | 0 |
+| gm_construct | 1 | 40 | 76981 | 72289 | 4688 | 4 (0.01 %) | 0 (0.00 %) | 0 | 0 |
+| cp_dustbowl | 1 | 150 | 93173 | 77282 | 15881 | 10 (0.01 %) | 0 (0.00 %) | 0 | 0 |
+| ctf_2fort | 1 | 150 | 94758 | 79128 | 15625 | 5 (0.01 %) | 0 (0.00 %) | 0 | 49 |
+| gm_construct | 1 | 131 | 302010 | 287191 | 14813 | 6 (0.00 %) | 0 (0.00 %) | 0 | 0 |
 
-Each run reproduced its row of the gate above (judged, cut, wrong, counted). gm_construct at 40
-ran before the untracked column; it had no prop awake.
-
-**The shape is exact but for one case.** Over: 23 cells of 633,896, single cells at a prop's
-edge. Under: 15 cells, all cp_dustbowl at 150, all two `furniturecouch001a`s (areas 204 and
-249) whose seat convex tops out at 18.42 and 18.57 above the floor under the couch's centre,
-half a unit over the walker's step (the slab's floor, 18). The silhouette measures the slab
-from that one floor height; the floor falls 0.7 across the couch, so toward its low side the
-seat stands higher over the floor than the slab allows for, and the traces meet it there.
-Only a surface within a unit or so of step height on a sloped area shows it. Clipping each
-convex against the height over the area's plane at each point, not over one floor height,
-would make it exact on planar floors. Not done: NavGen+'s code, the operator's call.
-
-**Stale is a tracker trait, not the silhouette.** `navgenplus.obstacles`' tracker keeps the
-first of two judgements that route alike (`SameJudgement`: components, links, width) and tells
-the host only a change, so a raster that changed under them (a prop settling beside another
-without parting the area any differently) is thrown away: gm_construct's area 2229 kept its
-table's 65 cells after two couches settled over it (239). The parts bots route by are right;
-the host's `ComponentAt`, which places a start or goal under a prop, reads the old raster.
-`tests/navgenplus_obstacles_test.lua` pins the trait ("the first kept while nothing changed").
-Whether a changed raster should count as a change is the operator's call.
-
-**Untracked** is NavGen+'s rule, not an error: a prop is judged once asleep.
+**Under 0 of 633,896 cells, over 32**, single cells at a prop's edge or within the slope's
+margin. **Untracked** is NavGen+'s rule, not an error: a prop is judged once asleep (ctf_2fort's
+one couch still awake). Not measured: seed 2; slopes steeper than these maps' areas, where the
+margin grows (half times the rise: 3.2 at a 0.2 grade); a floor that is no plane (an area's
+four corners off one, where the bilinear floor's rise is bounded by its edges').
 
 ## Three bugs in step 4's rule, found here and fixed (moonexpr/nextsoldier 4f6d813)
 
