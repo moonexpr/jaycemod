@@ -7,8 +7,9 @@ local GIB = nextsoldier.behavior.gib_behaviors
 local MODE, GAIT = GroupIdentity.MODE, GIB.GAIT
 
 for _, name in ipairs ({ "PATROL_RADIUS", "PATROL_REST", "WANDER_RADIUS", "WANDER_REST", "EVACUATE_DISTANCE",
-	"REST_RADIUS", "EXIT_CLEARANCE", "HIDE_APART", "STAY_CLOSE_RANGE", "STAY_CLOSE_RADIUS", "REGROUP_RANGE", "REGROUP_NEAR",
-	"STACK_PATIENCE", "STAGE_REACH", "ENTER_REACH", "CLEAR_GRACE", "DECOY_PATIENCE" }) do
+	"REST_RADIUS", "EXIT_CLEARANCE", "HIDE_APART", "STAY_CLOSE_RANGE", "STAY_CLOSE_RADIUS", "REGROUP_RANGE",
+	"REGROUP_NEAR", "STACK_PATIENCE", "STAGE_REACH", "ENTER_REACH", "CLEAR_GRACE", "DECOY_PATIENCE", "HOP_PAUSE",
+	"TIMER_SPREAD", "RETREAT_CLEAR", "RETREAT_UNSEEN", "RETREAT_MOVED" }) do
 		T.defined (GIB [name], name)
 	end
 
@@ -23,7 +24,8 @@ local function Distance (a, b) return math.sqrt ((a.x - b.x) ^ 2 + (a.y - b.y) ^
 -- the map's word on a spot (admit) and the seats it finds are the test's.
 local function Member (order, place)
 	local me = { order = order, place = place or { x = 100, y = 0, z = 0 }, sensed = 0, headed = 0, now = 0,
-		draws = { 0.5 }, drawn = 0, refuse = function () return false end, seats = {}, asked = 0, said = {} }
+		draws = { 0.5 }, drawn = 0, refuse = function () return false end, seats = {}, asked = 0, said = {},
+		repaths = 0, released = 0, waysAsked = 0 }
 	function me:LegsOrder () return self.order end
 	function me:LegsSense () self.sensed = self.sensed + 1 end
 	function me:LegsPlace () return self.place end
@@ -41,6 +43,13 @@ local function Member (order, place)
 	function me:LegsSay (line) self.said [#self.said + 1] = line end
 	function me:LegsDanger () return self.danger end
 	function me:LegsContact () return self.contact == true end
+	function me:LegsRepath () self.repaths = self.repaths + 1 end
+	function me:LegsRelease () self.released = self.released + 1 end
+	function me:LegsThreat () return self.threat end
+	function me:LegsWayFrom (at, range)
+		self.waysAsked, self.wayAsked = self.waysAsked + 1, { at = at, range = range }
+		return self.wayFrom
+	end
 	return me
 end
 
@@ -162,7 +171,7 @@ T.test ("alert, a member patrols round the squad's point on its own side, a spot
 	local order = Muster ()
 	order:SetMode (MODE.ALERT)
 	local me, action = OnOrder (order, { x = 100, y = 0, z = 0 })
-	me.draws = { 0.1, 0.9, 0.6 }
+	me.draws = { 0.1, 0.9, 0.5 }
 	action:Update (me)
 	local first = me.spot
 	T.eq (Distance (first, order.point) <= GIB.PATROL_RADIUS + 0.001, true,      "within the patrol's reach")
@@ -180,7 +189,7 @@ T.test ("cautious, a member wanders near its own place, resting longer", functio
 	local order = Muster ()
 	order:SetMode (MODE.CAUTIOUS)
 	local me, action = OnOrder (order, { x = 100, y = 0, z = 0 })
-	me.draws = { 0.3, 0.8 }
+	me.draws = { 0.3, 0.8, 0.5 }
 	action:Update (me)
 	local first = me.spot
 	T.eq (Distance (first, me.place) <= GIB.WANDER_RADIUS + 0.001, true,      "near its place")
@@ -796,6 +805,245 @@ T.test ("every legs action, the wait among them, answers being held and let go",
 	T.eq (pcall (GIB.LegsWait.New, GIB.LegsWait), false, "the wait among them")
 	Registry.Responders ("Legs", {})
 	T.eq (GIB.LegsWait:New ().name, "LegsWait")
+end)
+
+T.test ("timers are drawn about their constants, so a squad never moves in lockstep", function ()
+	local order = Muster ()
+	order:SetMode (MODE.ALERT)
+	local me, action = OnOrder (order, { x = 100, y = 0, z = 0 })
+	me.draws = { 0.1, 0.9, 0 }
+	action:Update (me)
+	local first = me.spot
+	me.now = GIB.PATROL_REST * (1 - GIB.TIMER_SPREAD)
+	action:Update (me)
+	T.eq (me.spot ~= first, true, "drawn low, its rest is short")
+	local late = OnOrder (Muster (), { x = 100, y = 0, z = 0 })
+	late.draws = { 0.1, 0.9, 1 }
+	local _, patient = OnOrder (order, { x = 100, y = 0, z = 0 })
+	local slow = Member (order, { x = 100, y = 0, z = 0 })
+	slow.draws = { 0.1, 0.9, 1 }
+	patient:Update (slow)
+	first = slow.spot
+	slow.now = GIB.PATROL_REST
+	patient:Update (slow)
+	T.eq (slow.spot, first, "drawn high, it rests past the constant")
+	slow.now = GIB.PATROL_REST * (1 + GIB.TIMER_SPREAD)
+	patient:Update (slow)
+	T.eq (slow.spot ~= first, true, "and moves at the spread's end")
+	T.eq (late ~= nil, true)
+end)
+
+T.test ("a leader's patience is drawn once, and kept", function ()
+	local order, squad = Assault ()
+	local leader, orders = squad [1].me, squad [1].orders
+	leader.draws = { 1 }
+	order:Staged (leader, 0)
+	leader.now = GIB.STACK_PATIENCE
+	orders:Update (leader)
+	T.eq (order:Signalled (), false, "drawn high: not yet")
+	leader.draws = { 0 }
+	leader.now = GIB.STACK_PATIENCE * (1 + GIB.TIMER_SPREAD) - 0.1
+	orders:Update (leader)
+	T.eq (order:Signalled (), false, "the patience drawn is kept, not drawn again")
+	leader.now = GIB.STACK_PATIENCE * (1 + GIB.TIMER_SPREAD)
+	orders:Update (leader)
+	T.eq (order:Signalled (), true, "signalled")
+end)
+
+T.test ("every legs action answers being stuck and a move's failure: a fresh route, and carrying on", function ()
+	local order = Muster ()
+	local me, action, orders = OnOrder (order)
+	local stuck = orders:OnStuck (me)
+	T.eq (stuck.type,                                                      Action.SUSTAIN,  "kept as it is")
+	T.eq (me.repaths,                                                      1,               "its route asked afresh")
+	T.eq (action:OnMoveToFailure (me, GIB.FAIL_NO_PATH_EXISTS).type,       Action.CONTINUE, "a mode carries on")
+	T.eq (GIB.LegsAtEase:New ():OnMoveToFailure (me, GIB.FAIL_STUCK).type, Action.CONTINUE, "ease too")
+	T.eq (GIB.LegsWait:New ():OnStuck (me).type,                           Action.SUSTAIN,  "the wait too")
+	local Registry = action_registry
+	Registry.Register ("LegsLoiter2", {}, "Legs")
+	local loiter = Registry.New ("LegsLoiter2")
+	T.eq (loiter:OnStuck (me).type, Action.SUSTAIN, "a new legs action answers through Legs")
+	T.eq (loiter:OnMoveToFailure (me, GIB.FAIL_FELL_OFF).type, Action.CONTINUE)
+end)
+
+T.test ("resumed, a legs action asks a fresh route; ended, it lets the body go", function ()
+	local order = Muster ()
+	local me, action = OnOrder (order)
+	T.eq (action:OnResume (me).type, Action.CONTINUE)
+	T.eq (me.repaths, 1, "as L4D2's legs invalidate their path on resume")
+	action:OnEnd (me)
+	T.eq (me.released, 1, "released, the main tree's orders move it again")
+end)
+
+T.test ("a member that cannot reach its place gives up regrouping", function ()
+	local order = Muster ()
+	local me = Member (order, { x = 100, y = 0, z = 0 })
+	local regroup = GIB.LegsRegroup:New ({ order = order })
+	local result = regroup:OnMoveToFailure (me, GIB.FAIL_NO_PATH_EXISTS)
+	T.eq (result.type,     Action.DONE,            "done")
+	T.eq (result.priority, Action.RESULT_CRITICAL, "whatever covers it")
+end)
+
+T.test ("going in, a member whose assault point is unreachable goes to its place instead", function ()
+	local order, squad = Assault ()
+	local me = squad [3].me
+	local enter = GIB.LegsEnter:New ({ order = order })
+	local result = enter:OnMoveToFailure (me, GIB.FAIL_NO_PATH_EXISTS)
+	T.eq (result.type, Action.CHANGE_TO, "changes")
+	T.eq (result.priority, Action.RESULT_CRITICAL)
+	T.eq (result.action.name, GIB.MODE_ACTIONS [order.mode].name, "to its squad's mode's")
+	local clear = GIB.LegsClear:New ({ order = order, point = { x = 0, y = 0, z = 0 } })
+	local held = clear:OnMoveToFailure (me, GIB.FAIL_STUCK)
+	T.eq (held.action.name, GIB.MODE_ACTIONS [order.mode].name, "holding its point too")
+end)
+
+T.test ("evacuating, a member whose way out is unreachable takes another", function ()
+	local exits = { { x = 300, y = 0, z = 0 }, { x = 0, y = 300, z = 0 } }
+	local order = Panicked (exits)
+	local me, action = OnOrder (order, { x = 100, y = 0, z = 0 })
+	action:Update (me)
+	T.eq (me.spot.x > 300, true, "past the first way out")
+	T.eq (action:OnMoveToFailure (me, GIB.FAIL_NO_PATH_EXISTS).type, Action.CONTINUE)
+	action:Update (me)
+	T.eq (me.spot.y > 300, true, "past the other")
+end)
+
+T.test ("a seat, a patrol spot or a stay-close spot unreachable is given up for another", function ()
+	local order = Muster ()
+	order:SetMode (MODE.STATIONARY)
+	local me, action = OnOrder (order, { x = 100, y = 0, z = 0 })
+	me.seats = { { x = 150, y = 0, z = 0 } }
+	action:Update (me)
+	T.eq (me.spot, me.seats [1], "its seat")
+	action:OnMoveToFailure (me, GIB.FAIL_NO_PATH_EXISTS)
+	action:Update (me)
+	T.eq (me.spot, me.place, "its place instead")
+	order:SetMode (MODE.ALERT)
+	local patroller, patrol = OnOrder (order, { x = 100, y = 0, z = 0 })
+	patrol:Update (patroller)
+	local first = patroller.spot
+	patrol:OnMoveToFailure (patroller, GIB.FAIL_NO_PATH_EXISTS)
+	patroller.draws = { 0.2, 0.3, 0.5 }
+	patrol:Update (patroller)
+	T.eq (patroller.spot ~= first, true, "another spot, before its rest is over")
+	local far = GIB.STAY_CLOSE_RANGE * 3
+	local _, squad = Close (2, { { x = 0, y = 0, z = 0 }, { x = far, y = 0, z = 0 } })
+	local close = squad [2]
+	close.action:Update (close.me)
+	first = close.me.spot
+	close.action:OnMoveToFailure (close.me, GIB.FAIL_NO_PATH_EXISTS)
+	close.me.draws = { 0.9, 0.1 }
+	close.action:Update (close.me)
+	T.eq (close.me.spot ~= first, true, "another spot near its leader")
+end)
+
+T.test ("staging, a member whose stack is unreachable is staged where it stands", function ()
+	local order, squad = Assault ()
+	local me, stage = squad [2].me, squad [2].action
+	stage:Update (me)
+	T.eq (order:StagedAt (me), nil, "on its way")
+	T.eq (stage:OnMoveToFailure (me, GIB.FAIL_NO_PATH_EXISTS).type, Action.CONTINUE)
+	stage:Update (me)
+	T.eq (order:StagedAt (me) ~= nil, true,  "staged")
+	T.eq (me.spot,                    me.at, "where it stands")
+end)
+
+-- A member with a danger near: a threat at `at`, to be cleared by `range`, in sight.
+local function Endangered (order, place)
+	local me, action, orders = OnOrder (order, place)
+	me.at = { x = 100, y = 0, z = 0 }
+	me.threat = { at = { x = 250, y = 0, z = 0 }, range = 200, visible = true }
+	return me, action, orders
+end
+
+T.test ("a danger near, a member on orders or at ease retreats from it; one farther off is left alone", function ()
+	local me, _, orders = Endangered (Muster ())
+	local result = orders:Update (me)
+	T.eq (result.type,        Action.SUSPEND_FOR, "the order's action suspends")
+	T.eq (result.action.name, "LegsRetreat",      "for a retreat")
+	local ease = GIB.LegsAtEase:New ()
+	me.order = nil
+	T.eq (ease:Update (me).action.name, "LegsRetreat", "at ease too")
+	me.threat.at.x = 100 + 200 + 1
+	T.eq (ease:Update (me).type, Action.CONTINUE, "a danger beyond its range is no reason to run")
+	me.threat = nil
+	T.eq (ease:Update (me).type, Action.CONTINUE, "none at all")
+end)
+
+T.test ("retreating, a member runs where the retreat search says, else straight away from the threat", function ()
+	local me = Endangered (Muster ())
+	me.wayFrom = { x = -500, y = 0, z = 0 }
+	local retreat = GIB.LegsRetreat:New ()
+	T.eq (retreat:Update (me).type, Action.CONTINUE)
+	T.eq (me.spot,           me.wayFrom,      "where the search says")
+	T.eq (me.gait,           GAIT.RUN,        "running")
+	T.eq (me.wayAsked.at,    me.threat.at,    "asked from the threat")
+	T.eq (me.wayAsked.range, me.threat.range, "to its range")
+	local blind = Endangered (Muster ())
+	GIB.LegsRetreat:New ():Update (blind)
+	T.eq (blind.spot.x, 100 - 200, "straight away, the range off")
+	T.eq (blind.spot.y, 0)
+end)
+
+T.test ("retreating, a member keeps its spot until the threat has moved, then plans again", function ()
+	local me = Endangered (Muster ())
+	me.wayFrom = { x = -500, y = 0, z = 0 }
+	local retreat = GIB.LegsRetreat:New ()
+	retreat:Update (me)
+	me.threat.at = { x = 250 + GIB.RETREAT_MOVED - 1, y = 0, z = 0 }
+	retreat:Update (me)
+	T.eq (me.waysAsked, 1, "moved a little: the same way")
+	me.threat.at = { x = 250 + GIB.RETREAT_MOVED + 1, y = 0, z = 0 }
+	retreat:Update (me)
+	T.eq (me.waysAsked, 2, "moved far: planned again")
+end)
+
+T.test ("retreated a safe distance, the threat gone, or out of its sight a while, a retreat is done", function ()
+	local me = Endangered (Muster ())
+	local retreat = GIB.LegsRetreat:New ()
+	me.at = { x = 250 - GIB.RETREAT_CLEAR * 200 - 1, y = 0, z = 0 }
+	T.eq (retreat:Update (me).type, Action.DONE, "a safe distance off")
+	local gone = Endangered (Muster ())
+	gone.threat = nil
+	T.eq (GIB.LegsRetreat:New ():Update (gone).type, Action.DONE, "the threat gone")
+	local hidden = Endangered (Muster ())
+	local hiding = GIB.LegsRetreat:New ()
+	hidden.threat.visible = false
+	T.eq (hiding:Update (hidden).type, Action.CONTINUE, "just out of sight: it runs on")
+	hidden.now = GIB.RETREAT_UNSEEN
+	T.eq (hiding:Update (hidden).type, Action.DONE, "out of sight long enough")
+	local seen = Endangered (Muster ())
+	local watching = GIB.LegsRetreat:New ()
+	seen.threat.visible = false
+	watching:Update (seen)
+	seen.threat.visible, seen.now = true, GIB.RETREAT_UNSEEN - 0.1
+	watching:Update (seen)
+	seen.threat.visible, seen.now = false, GIB.RETREAT_UNSEEN + 0.1
+	T.eq (watching:Update (seen).type, Action.CONTINUE, "seen again meanwhile: the count starts over")
+end)
+
+T.test ("its way out unreachable, a retreat goes straight away from the threat, and failing that gives up", function ()
+	local me = Endangered (Muster ())
+	me.wayFrom = { x = -500, y = 0, z = 0 }
+	local retreat = GIB.LegsRetreat:New ()
+	retreat:Update (me)
+	T.eq (retreat:OnMoveToFailure (me, GIB.FAIL_NO_PATH_EXISTS).type, Action.CONTINUE, "another way")
+	retreat:Update (me)
+	T.eq (me.spot.x,    100 - 200, "straight away")
+	T.eq (me.waysAsked, 1,         "the search not asked again")
+	local result = retreat:OnMoveToFailure (me, GIB.FAIL_NO_PATH_EXISTS)
+	T.eq (result.type, Action.DONE, "no way out: done")
+	T.eq (result.priority, Action.RESULT_CRITICAL)
+end)
+
+T.test ("evacuating with no way out known, a member runs where the retreat search says, not straight away", function ()
+	local order = Panicked (nil)
+	local me, action = OnOrder (order, { x = 100, y = 0, z = 0 })
+	me.wayFrom = { x = 900, y = 900, z = 0 }
+	action:Update (me)
+	T.eq (me.spot,           me.wayFrom,            "the search's")
+	T.eq (me.wayAsked.at,    order.from,            "from the threat")
+	T.eq (me.wayAsked.range, GIB.EVACUATE_DISTANCE, "as far as it evacuates")
 end)
 
 T.finish ()

@@ -26,6 +26,10 @@ function F.Member (order, place)
 	function me:LegsEnemyAt () return self.enemyAt end
 	function me:LegsHurt () return self.hurt == true end
 	function me:LegsNameOf (other) return other.name or "?" end
+	function me:LegsRepath () self.repaths = (self.repaths or 0) + 1 end
+	function me:LegsRelease () self.released = (self.released or 0) + 1 end
+	function me:LegsThreat () return self.threat end
+	function me:LegsWayFrom () return self.wayFrom end
 	return me
 end
 
