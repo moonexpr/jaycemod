@@ -193,6 +193,18 @@ T.test ("a start in a severed area leaves by its own half", function ()
 	T.eq (From (nil, 1), "found 2 1", "nil: ANY")
 end)
 
+-- navsearch's ANY: a start on no component leaves its area by any link, a covered one too
+-- (live, gm_construct: a bot on an area a crate wholly covers was sealed in it, and the engine
+-- fell back on a straight line through the crate).
+T.test ("a start on no component leaves a wholly covered area by any link", function ()
+	local covered = Corridor ({}, {})
+	T.eq (Run (CORRIDOR, 2, 3, Spec ({ parts = covered, start = 2, from = ANY })), "found 2 3")
+	T.eq (Run (CORRIDOR, 2, 1, Spec ({ parts = covered, start = 2, from = ANY })), "found 2 1", "either way")
+	T.eq (Run (CORRIDOR, 1, 3, Spec ({ parts = covered })),                        "failed 1",  "entered by none")
+	local spec = { parts = covered, start = 2, from = ANY, goal = 3 }
+	T.eq (table.concat ({ Locomotion.RouteBreak (spec, { { id = 2 }, { id = 3, how = EAST } }) }, " "), "", "its check")
+end)
+
 T.test ("a goal in a judged area is entered by its own component", function ()
 	local function To (to)
 		return Run (CORRIDOR, 1, 2, Spec ({ parts = Corridor ({ 1 }, { 2 }), goal = 2, to = to }))
@@ -413,6 +425,45 @@ T.test ("the check walks a route's judged areas, entry and exit", function ()
 	T.eq (Break ({ { id = 3 }, { id = 5, how = NORTH } }), "3 5", "the goal's entered by")
 	T.eq (Break ({ { id = 1 }, { id = 5, how = SOUTH } }), "", "its own")
 	T.eq (Break ({}), "", "no route")
+end)
+
+-- A judged area entered by a covered link: 2 is reached cheapest from 1 by its covered west side,
+-- dearer from 4 by its free floor, and left east to 3. Parented by 1, it could leave by nothing,
+-- and 4 would never re-parent it (live, ctf_2fort: 364, whose side to 604 a crate covers).
+local DETOUR = Mesh (
+	{ [1] = { 0, 0 }, [2] = { 100, 0 }, [3] = { 200, 0 }, [4] = { 50, -100 } },
+	Both ({ { 1, 2, EAST }, { 2, 3, EAST }, { 1, 4, SOUTH }, { 4, 2, EAST } })
+)
+local DETOURED = { [2] = { links = { [Link (1, WEST)] = {}, [Link (4, WEST)] = { 1 }, [Link (3, EAST)] = { 1 } } } }
+
+T.test ("no route enters a judged area by a covered link", function ()
+	T.eq (Run (DETOUR, 1, 3, Spec ()),                     "found 1 2 3",   "the straight way, with no parts")
+	T.eq (Run (DETOUR, 1, 3, Spec ({ parts = DETOURED })), "found 1 4 2 3", "by its free floor")
+	T.eq (Run (DETOUR, 3, 1, Spec ({ parts = DETOURED })), "found 3 2 4 1", "and back")
+end)
+
+-- Path::Compute's trivial path (BuildTrivialPath): where its search reached no area past the
+-- start, the start's area and the goal's nearest, both crossed NUM_TRAVERSE_TYPES, a straight
+-- line by no link (live, gm_construct: a start the props sealed, 885 to 680).
+local NO_LINK = NavSearch.TRAVERSE_TYPES
+
+T.test ("the engine's trivial path crosses no link: a break that stands", function ()
+	local spec = { parts = PASSAGES, start = 5, from = 2, goal = 2, to = ANY }
+	local function Break (route) return table.concat ({ Locomotion.RouteBreak (spec, route) }, " ") end
+	T.eq (Break ({ { id = 5, how = NO_LINK }, { id = 2, how = NO_LINK } }), "5", "out of a judged start")
+	T.eq (Break ({ { id = 1, how = NO_LINK }, { id = 2, how = NO_LINK } }), "1", "between areas unjudged")
+	T.eq (Break ({ { id = 5, how = NO_LINK } }), "", "within the start's area, its own component")
+	local computes = 0
+	local found, rechecks, broken = Locomotion.Checked (spec,
+		function ()
+			computes = computes + 1
+			return false
+		end,
+		function () return { { id = 5, how = NO_LINK }, { id = 2, how = NO_LINK } } end)
+	T.eq (found,    false)
+	T.eq (rechecks, 0)
+	T.eq (broken,   true)
+	T.eq (computes, 1, "no move to refuse, so no search again")
 end)
 
 T.test ("a path's segments read as a route, one an area", function ()

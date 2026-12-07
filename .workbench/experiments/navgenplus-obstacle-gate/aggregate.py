@@ -1,0 +1,77 @@
+#!/usr/bin/env python3
+"""The gate bench's runs (results/<map>_<seed>.json) as one table: each run's counts and the totals."""
+
+import json
+import sys
+from dataclasses import dataclass
+from pathlib import Path
+
+
+@dataclass(frozen=True)
+class Stratum:
+    counted: int
+    wrong: int
+    control_wrong: int
+    rerouted: int
+
+    @classmethod
+    def parse(cls, raw: dict) -> "Stratum":
+        return cls(raw["counted"], raw["wrong"], raw["controlWrong"], raw["rerouted"])
+
+
+@dataclass(frozen=True)
+class Run:
+    map: str
+    seed: int
+    props: int
+    judged: int
+    cut: int
+    disagreeing: int
+    excluded: int
+    unblocked: int
+    rechecked: int
+    broken_left: int
+    nav_ms: float
+    engine_ms: float
+    gate: Stratum
+    cut_stratum: Stratum
+
+    @classmethod
+    def parse(cls, raw: dict) -> "Run":
+        return cls(
+            raw["map"], raw["seed"], raw["crates"], raw["judged"], raw["cut"], len(raw.get("disagreeing", [])),
+            raw["excluded"], raw.get("unblocked", 0), raw["rechecked"], raw["brokenLeft"], raw["navMs"],
+            raw["engineMs"], Stratum.parse(raw["strata"]["gate"]), Stratum.parse(raw["strata"]["cut"]),
+        )
+
+
+def table(runs: list[Run]) -> str:
+    head = (
+        "| Map | Seed | Props | Judged | Cut | Disagree | Gate wrong / counted | Cut wrong / counted"
+        " | Control wrong | Rechecked | navsearch ms | engine ms |"
+    )
+    lines = [head, "|" + "---|" * 12]
+    for r in runs:
+        lines.append(
+            f"| {r.map} | {r.seed} | {r.props} | {r.judged} | {r.cut} | {r.disagreeing}"
+            f" | {r.gate.wrong} / {r.gate.counted} | {r.cut_stratum.wrong} / {r.cut_stratum.counted}"
+            f" | {r.gate.control_wrong + r.cut_stratum.control_wrong} | {r.rechecked}"
+            f" | {r.nav_ms:.1f} | {r.engine_ms:.1f} |"
+        )
+    gate = sum(r.gate.wrong for r in runs), sum(r.gate.counted for r in runs)
+    cut = sum(r.cut_stratum.wrong for r in runs), sum(r.cut_stratum.counted for r in runs)
+    lines.append(
+        f"| **all** | | | | | | **{gate[0]} / {gate[1]}** ({100 * gate[0] / gate[1]:.2f} %)"
+        f" | **{cut[0]} / {cut[1]}** ({100 * cut[0] / cut[1]:.2f} %) | | | | |"
+    )
+    return "\n".join(lines)
+
+
+def main() -> None:
+    folder = Path(sys.argv[1]) if len(sys.argv) > 1 else Path(__file__).parent / "results"
+    runs = sorted((Run.parse(json.loads(p.read_text())) for p in folder.glob("*.json")), key=lambda r: (r.map, r.seed))
+    print(table(runs))
+
+
+if __name__ == "__main__":
+    main()

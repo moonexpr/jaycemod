@@ -317,7 +317,24 @@ pin bump that takes it. PR #35 (foundation's pin, to a commit that exists) merge
    number of steps, so a side on the far edge met no cell. Fixed (the grid rounded to the
    extent, every centre in it) and pinned by a test.
 6. The bench and the gate, as an experiment with its scripts and README.
+   Done: `.workbench/experiments/navgenplus-obstacle-gate/`, whose README holds the counts. On
+   gm_construct, ctf_2fort and cp_dustbowl (not `dev_nb2_lake`, not compiled on the Linux
+   server), seeds 1 and 2, 40 props a run dropped by a seeded draw on narrow areas: 1 pair
+   wrong of 1199 counted in the gate's draw (0.08 %), and 0 of 598 in a stratum drawn beside
+   the areas the props cut, where the one parent an area is put to the test. The one wrong
+   pair is the incompleteness itself: an area of two components entered cheaper by the one
+   the route cannot leave by. The traced raster (§5.1) is traced against physics props only:
+   with the world in it, the map's walls read as disagreements and left out two thirds of
+   ctf_2fort's pairs. The first runs found three gaps in step 4's rule, each the engine's
+   rule short of navsearch's definitions, fixed in both twins with a test first: an ANY start
+   left by any link (it was sealed in an area a prop wholly covers); no entry into a judged
+   area by a covered link (it claimed the area as its parent and left it no way on); and
+   `Path::Compute`'s trivial path, crossed `NUM_TRAVERSE_TYPES`, a break that stands (it
+   raised). Not measured: the stuck recoveries of bots walking the routes, and the win64
+   natives' times.
 7. Phase 2, only if the gate says so (§4).
+   Shelved: the gate said no (above). §4 stays the plan if a denser map, or the stuck
+   recoveries, show otherwise.
 
 2 and 3 need nothing of each other and follow 1 in either order; 4 needs 1's shape; 5 needs 1
 to 4; 6 needs 5.
