@@ -47,11 +47,11 @@ local function New ()
 	local annotator, deferred = Annotator (), {}
 	local obstacles = NavObstacles.New (
 		{
-			annotator = function () return annotator end,
-			centre = function (id) return { x = id, y = 0, z = 0 } end,
-			defer = function (fn) deferred [#deferred + 1] = fn end,
-			wide = WIDE,
-			step = function () return STEP end
+			mapAnnotator = function () return annotator end,
+			areaCentre = function (id) return { x = id, y = 0, z = 0 } end,
+			runLater = function (fn) deferred [#deferred + 1] = fn end,
+			walkerWidth = WIDE,
+			cellStep = function () return STEP end
 		}
 	)
 	local function flush ()
@@ -65,9 +65,9 @@ end
 
 T.test ("a severed area is kept, and every bot told its parts", function ()
 	local obstacles, annotator, flush = New ()
-	obstacles:Obstructed (7, Corridor ({ { 160, -10, 240, 90 } }))
+	obstacles:RecordJudgement (7, Corridor ({ { 160, -10, 240, 90 } }))
 	flush ()
-	T.eq (obstacles:Count (),                                   1)
+	T.eq (obstacles:JudgedCount (),                             1)
 	T.eq (table.concat (annotator.parts [7].links [WEST], ","), "1")
 	T.eq (table.concat (annotator.parts [7].links [EAST], ","), "2")
 	T.eq (annotator.component (7, { x = 20, y = 40 }),          1)
@@ -79,30 +79,30 @@ end)
 
 T.test ("a judgement that routes as the bare floor is dropped, and the parts told none", function ()
 	local obstacles, annotator, flush = New ()
-	obstacles:Obstructed (7, Corridor ({ { 0, 0, 40, 20 } }))
+	obstacles:RecordJudgement (7, Corridor ({ { 0, 0, 40, 20 } }))
 	flush ()
-	T.eq (obstacles:Count (), 0)
-	T.eq (annotator.parts,    nil)
-	T.eq (annotator.sets,     1)
+	T.eq (obstacles:JudgedCount (), 0)
+	T.eq (annotator.parts,          nil)
+	T.eq (annotator.sets,           1)
 end)
 
 T.test ("a passage narrower than the walker is an avoid_pass on its area, named for it", function ()
 	local obstacles, annotator, flush = New ()
-	obstacles:Obstructed (7, Corridor ({ { 160, -10, 240, 64 } }))
+	obstacles:RecordJudgement (7, Corridor ({ { 160, -10, 240, 64 } }))
 	flush ()
-	T.eq (obstacles:Count (), 1)
+	T.eq (obstacles:JudgedCount (), 1)
 	local drop = annotator.dropped [1]
 	T.eq (drop.kind,                              "avoid_pass")
 	T.eq (drop.name,                              "navgenplus:7")
 	T.eq (table.concat (drop.areas, ","),         "7")
 	T.eq (drop.factor > 1,                        true)
 	T.eq (drop.factor <= NavObstacles.MAX_FACTOR, true)
-	obstacles:Obstructed (7, nil)
+	obstacles:RecordJudgement (7, nil)
 	flush ()
 	T.eq (annotator.removed [#annotator.removed], "navgenplus:7", "taken up as its prop goes")
-	T.eq (#annotator.dropped, 1)
-	T.eq (annotator.parts,    nil)
-	T.eq (obstacles:Count (), 0)
+	T.eq (#annotator.dropped,       1)
+	T.eq (annotator.parts,          nil)
+	T.eq (obstacles:JudgedCount (), 0)
 end)
 
 -- A cleanup or a round's reset settles many props in one poll: each told, the annotator handed
@@ -112,7 +112,7 @@ T.test ("fifty areas judged in one tick hand the annotator its parts once", func
 	for id = 1, 50 do
 		local judgement = Corridor ({ { 160, -10, 240, 64 } })
 		judgement.area = id
-		obstacles:Obstructed (id, judgement)
+		obstacles:RecordJudgement (id, judgement)
 	end
 	T.eq (annotator.sets, 0, "nothing handed on before the tick's end")
 	T.eq (flush (),       1, "one flush deferred")
@@ -126,8 +126,8 @@ end)
 
 T.test ("an area judged and cleared in one tick leaves no avoid_pass", function ()
 	local obstacles, annotator, flush = New ()
-	obstacles:Obstructed (7, Corridor ({ { 160, -10, 240, 64 } }))
-	obstacles:Obstructed (7, nil)
+	obstacles:RecordJudgement (7, Corridor ({ { 160, -10, 240, 64 } }))
+	obstacles:RecordJudgement (7, nil)
 	flush ()
 	T.eq (#annotator.dropped, 0)
 	T.eq (annotator.parts,    nil)
@@ -135,52 +135,52 @@ T.test ("an area judged and cleared in one tick leaves no avoid_pass", function 
 end)
 
 T.test ("the factor rises as the passage narrows, from just over 1 to the most", function ()
-	T.eq (NavObstacles.Factor (WIDE, WIDE, STEP),                                     NavObstacles.MIN_FACTOR)
-	T.eq (NavObstacles.Factor (0, WIDE, STEP),                                        NavObstacles.MAX_FACTOR)
-	T.eq (NavObstacles.Factor (8, WIDE, STEP) > NavObstacles.Factor (24, WIDE, STEP), true)
-	T.eq (NavObstacles.Factor (100, WIDE, STEP),                                      NavObstacles.MIN_FACTOR)
+	T.eq (NavObstacles.PassFactor (WIDE, WIDE, STEP),                                         NavObstacles.MIN_FACTOR)
+	T.eq (NavObstacles.PassFactor (0, WIDE, STEP),                                            NavObstacles.MAX_FACTOR)
+	T.eq (NavObstacles.PassFactor (8, WIDE, STEP) > NavObstacles.PassFactor (24, WIDE, STEP), true)
+	T.eq (NavObstacles.PassFactor (100, WIDE, STEP),                                          NavObstacles.MIN_FACTOR)
 end)
 
 -- An unmeasured price is kept small where a walker fits through: the factor passes TAME_FACTOR
 -- only where the passage is narrower than one of the judging's cells.
 T.test ("a passage a cell wide or wider is priced at TAME_FACTOR at most", function ()
 	for width = STEP, WIDE do
-		T.eq (NavObstacles.Factor (width, WIDE, STEP) <= NavObstacles.TAME_FACTOR, true, width)
+		T.eq (NavObstacles.PassFactor (width, WIDE, STEP) <= NavObstacles.TAME_FACTOR, true, width)
 	end
-	T.eq (NavObstacles.Factor (STEP, WIDE, STEP),                                NavObstacles.TAME_FACTOR)
-	T.eq (NavObstacles.Factor (STEP / 2, WIDE, STEP) > NavObstacles.TAME_FACTOR, true)
+	T.eq (NavObstacles.PassFactor (STEP, WIDE, STEP),                                NavObstacles.TAME_FACTOR)
+	T.eq (NavObstacles.PassFactor (STEP / 2, WIDE, STEP) > NavObstacles.TAME_FACTOR, true)
 end)
 
 T.test ("a cell as wide as the walker or wider: below it the factor rises, never past the most", function ()
-	for _, step in ipairs ({ WIDE, 64 }) do
-		for width = 0, WIDE do
-			local factor = NavObstacles.Factor (width, WIDE, step)
+	for _, cellStep in ipairs ({ WIDE, 64 }) do
+		for passWidth = 0, WIDE do
+			local factor = NavObstacles.PassFactor (passWidth, WIDE, cellStep)
 			T.eq (factor == factor and factor >= NavObstacles.MIN_FACTOR and factor <= NavObstacles.MAX_FACTOR, true,
-				step .. " " .. width)
+				cellStep .. " " .. passWidth)
 		end
-		T.eq (NavObstacles.Factor (WIDE, WIDE, step), NavObstacles.MIN_FACTOR, step .. ": no narrowing")
+		T.eq (NavObstacles.PassFactor (WIDE, WIDE, cellStep), NavObstacles.MIN_FACTOR, cellStep .. ": no narrowing")
 	end
 end)
 
 -- gm_construct's crate, live: a 48-unit gap, 16 in centre-space for a 32-unit walker, was 4.5
 T.test ("a crate's 48-unit gap on a 32-unit walker is priced at TAME_FACTOR at most", function ()
-	T.eq (NavObstacles.Factor (16, WIDE, STEP) <= NavObstacles.TAME_FACTOR, true)
+	T.eq (NavObstacles.PassFactor (16, WIDE, STEP) <= NavObstacles.TAME_FACTOR, true)
 end)
 
 T.test ("two areas judged: the parts hold both, and either cleared leaves the other", function ()
 	local obstacles, annotator, flush = New ()
 	local other = Corridor ({ { 160, -10, 240, 90 } })
 	other.area = 9
-	obstacles:Obstructed (7, Corridor ({ { 160, -10, 240, 90 } }))
+	obstacles:RecordJudgement (7, Corridor ({ { 160, -10, 240, 90 } }))
 	flush ()
-	obstacles:Obstructed (9, other)
+	obstacles:RecordJudgement (9, other)
 	flush ()
 	T.eq (annotator.parts [7] ~= nil and annotator.parts [9] ~= nil, true)
-	obstacles:Obstructed (7, nil)
+	obstacles:RecordJudgement (7, nil)
 	flush ()
 	T.eq (annotator.parts [7],        nil)
 	T.eq (annotator.parts [9] ~= nil, true)
-	T.eq (obstacles:Count (),         1)
+	T.eq (obstacles:JudgedCount (),   1)
 end)
 
 T.test ("what the host calls on the annotator, the map's info_annotator answers", function ()

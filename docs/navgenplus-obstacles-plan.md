@@ -305,7 +305,7 @@ pin bump that takes it. PR #35 (foundation's pin, to a commit that exists) merge
    floor at all, not every link covered: an area whose one link a prop covers is still floor a
    route may end on, and is not blocked. A key two ways share (a jump each way) is judged by
    both sides (`obstruction.Judge` takes a list). The width becomes `avoid_pass` by
-   `Factor` in `sv_nav_obstacles.lua`, 1.05 to 8 as the centre-space width falls from the
+   `PassFactor` in `sv_nav_obstacles.lua`, 1.05 to 8 as the centre-space width falls from the
    walker's own to none: a first answer to §5's open item 5, not a measured one.
    `func_nav_prerequisite` (a covered waypoint's nearest free cell, a covered volume counted
    visited) is not done: it is NextBot2's waypoint logic, not the host's, and is left for a
@@ -346,7 +346,7 @@ pin bump that takes it. PR #35 (foundation's pin, to a commit that exists) merge
      does not stop the poll; it was taken for settled and judged as nothing. Its floor is read
      under its box's centre (`WorldSpaceCenter`), not its model's origin.
    - **The annotator is handed its parts once a tick**, however many areas were judged in it
-     (`sv_nav_obstacles.lua`'s `Flush`, deferred by the host's `defer`), not once an area.
+     (`sv_nav_obstacles.lua`'s `FlushChanged`, deferred by the host's `runLater`), not once an area.
    - **The start takes the nearest component**, as the host's `component` does for the goal
      (WetSands: the one under the position, else the nearest), ANY only where the area is
      wholly covered. A bot pressed against a prop is on the free floor beside it.
@@ -358,7 +358,7 @@ pin bump that takes it. PR #35 (foundation's pin, to a commit that exists) merge
      which has no more narrow areas), seeds 1 and 2, the three maps: 4 wrong of 1194 in the
      gate's draw (0.34 %), 2 of 596 in the cut stratum, the worst run 3 of 200 (1.5 %), no
      route through the props. Rising with density, as expected, and under the line.
-   - **`avoid_pass` kept tame until it is measured**: `Factor (width, wide, step)` is at most
+   - **`avoid_pass` kept tame until it is measured**: `PassFactor (passWidth, walkerWidth, cellStep)` is at most
      `TAME_FACTOR` (1.5) while the passage is a judging cell (`mp_nav_obstacle_step`) wide or
      wider, and rises toward 8 only below one cell. The live crate's 48-unit gap had been 4.5.
    - **What the gate did not run**: the production chain (the annotator's told, `BriefBot`,
