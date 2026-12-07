@@ -1,4 +1,4 @@
--- features/aiwar/sv_bot_legs.lua: the legs' port over the AI war's bot soldier: its legs' goal over
+-- features/aiwar/nextsoldier/legs.lua: the legs' port over the AI war's bot soldier: its legs' goal over
 -- its orders' and under a pin, its walk's failures told to the trees, the dangers it senses, its
 -- teammates, and the mesh's word on spots, seats and the way from a danger. Over fakes of the mesh,
 -- the engine and the world's pipes.
@@ -87,7 +87,8 @@ local Map =
 local SOURCES = T.ROOT .. "features/aiwar/"
 local BotSoldier = setfenv (assert (loadfile (SOURCES .. "sv_bot_soldier.lua")), environment) (Map, {})
 setfenv (assert (loadfile (SOURCES .. "sv_bot_walk.lua")), environment) (Map, BotSoldier)
-setfenv (assert (loadfile (SOURCES .. "sv_bot_legs.lua")), environment) (Map, BotSoldier)
+setfenv (assert (loadfile (SOURCES .. "nextsoldier/legs.lua")), environment) ("features.aiwar.nextsoldier.legs")
+package.loaded ["features.aiwar.nextsoldier.legs"].Extend (Map, BotSoldier)
 util, Vector, MASK_PLAYERSOLID = environment.util, Vec, 1
 
 local RED, BLUE = 2, 3

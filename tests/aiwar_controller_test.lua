@@ -8,7 +8,7 @@
 local T = dofile ("tests/harness.lua")
 local FP = dofile ("tests/fake_points.lua")
 local AiWar = T.require ("features.aiwar.model")
-local Orders = T.require ("features.aiwar.ns_behaviors")
+local Orders = T.require ("features.aiwar.nextsoldier.behaviors")
 local Base = T.require ("features.aiwar.scenario")
 local Payload = T.require ("features.aiwar.scenario.payload")
 local Freeform = T.require ("features.aiwar.scenario.freeform")

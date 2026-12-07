@@ -1,4 +1,4 @@
--- features/aiwar/sv_bot_threats.lua: how much of a threat a bot soldier's contact is to it and its
+-- features/aiwar/nextsoldier/threats.lua: how much of a threat a bot soldier's contact is to it and its
 -- teammates (nextsoldier.behavior.danger over what the server knows of the bodies): the enemy's pack
 -- among those it knows of, whether the enemy is roused (running, or looking at any of the squad),
 -- and the worst tier over the soldier and each teammate, which the controller's Look gates its fire by.
@@ -65,8 +65,10 @@ local Map =
 local SOURCES = T.ROOT .. "features/aiwar/"
 local BotSoldier = setfenv (assert (loadfile (SOURCES .. "sv_bot_soldier.lua")), environment) (Map, {})
 setfenv (assert (loadfile (SOURCES .. "sv_bot_walk.lua")), environment) (Map, BotSoldier)
-setfenv (assert (loadfile (SOURCES .. "sv_bot_legs.lua")), environment) (Map, BotSoldier)
-setfenv (assert (loadfile (SOURCES .. "sv_bot_threats.lua")), environment) (Map, BotSoldier)
+setfenv (assert (loadfile (SOURCES .. "nextsoldier/legs.lua")), environment) ("features.aiwar.nextsoldier.legs")
+package.loaded ["features.aiwar.nextsoldier.legs"].Extend (Map, BotSoldier)
+setfenv (assert (loadfile (SOURCES .. "nextsoldier/threats.lua")), environment) ("features.aiwar.nextsoldier.threats")
+package.loaded ["features.aiwar.nextsoldier.threats"].Extend (Map, BotSoldier)
 
 -- A body standing at pos, looking along forward (a unit vector), moving at velocity.
 local function Body (pos, forward, velocity)

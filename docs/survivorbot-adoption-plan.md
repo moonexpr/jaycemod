@@ -19,7 +19,7 @@ casualties, behaviour throttling (`engine.Pace`), route scatter
 | --- | --- | --- | --- | --- |
 | 1 | Exposure set and look-around | `nextbot2.body.area_exposure` (new) | Lua | done |
 | 2 | Pace from exposure and the group | `nextsoldier.behavior.pace` (new), read by `gib_behaviors` | Lua | done |
-| 3 | Danger tiers for self and teammates, the availability gate | `nextsoldier.behavior.danger` (new) | Lua | done (the war's `sv_bot_threats.lua` gates its fire by it) |
+| 3 | Danger tiers for self and teammates, the availability gate | `nextsoldier.behavior.danger` (new) | Lua | done (the war's `features/aiwar/nextsoldier/threats.lua` gates its fire by it) |
 | 4 | Orphan ownership and coverage count | `nextsoldier.behavior.group_identity`, read by `gib_behaviors` from `LegsTeammates()` | Lua | done (orphan ownership awaits a host with squads) |
 | 5 | Near-threat target by head turn | `nb_vision/closest.rs` (the contact pick) | Rust | done |
 | 6 | Heard threats in the known set | `nb_vision/known.rs`, `nextbot_vision.rs` (`HeardDraws`) | Rust | done |
