@@ -126,6 +126,7 @@ local GAMES =
 	["system/local_player"] = "formalisms",
 	["system/local_player"] = "formalisms",
 	["system/names"] = "formalisms",
+	["system/personalities"] = "formalisms",
 
 	["gameplay/players"] = "gameplay",
 	["gameplay/players/attributes"] = "gameplay",
