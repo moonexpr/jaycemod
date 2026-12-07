@@ -117,26 +117,45 @@ both ways" trapped the first and admitted the second; review, 2026-12-06.)
 
 What crosses a seam is plain data: `told.parts` is area id → `{ links = { [link] = { component,
 ... } } }`, and the caller resolves a search's start's and goal's components with `At` before it
-searches (`told.from`, `told.to`: a component, or `ANY` for a start with none). No function
-crosses into a native twin.
+searches (`told.from`, `told.to`: a component, or `ANY` for a start with none; navsearch takes
+them as `New`'s `ends`, since a held `Told` serves many searches). No function crosses into a
+native twin. A link's key names it from the judged area's side: a link out of an area is
+`Link (to, how)`, and the way in from another area is named by the way back, `Link (from, the
+reverse of how)`, whether or not the mesh lays that way (a drop in is named by the side it lands
+on), so the two directions of a two-way link share one key and one side. `Link` is navsearch's
+(`wetsands.navsearch.Link`); `navgenplus.obstruction.Link` is the same function.
 
 Where the rule is applied:
 
 - **navsearch** (`wetsands.navsearch`, `graph.pathfinder`'s A*, the project's own, Lua and
   native): exact. Each face, said:
+  - The mesh lays each link with how it is crossed (`Link (from, to, distance, rise, how)`,
+    `Ladder (from, to, length, how)`), so the floor and a ladder between two areas are two links
+    (the mesh refused the second before). Two links from one state to another are priced each,
+    the cheaper taken; the Lua twin's neighbour list and the native's are one per state, in link
+    order, so both push the same entries in the same order.
   - `New` (a search) runs on (area, component) states where `told.parts` names an area and on
     areas elsewhere; a judged area's state is reached by a link of that component and leaves by
-    one; its start and goal states are `told.from` and `told.to`. A judged area adds a state a
-    component, nothing else.
+    one; its start and goal states are `ends.from` and `ends.to`, refused where their area is not
+    judged and required where it is (`ANY` refused for a goal). A start on `ANY` in the goal's
+    area has arrived. A judged area adds a state a component, nothing else.
   - `Route ()` returns areas as it does today: a state is left by a link, so two states of one
-    area never follow each other, and the route's areas are its states' areas in order.
+    area never follow each other, and the route's areas are its states' areas in order. The
+    search answers by area (`parent`, `closest`, `CostSoFar`, `Route (last)`): an area's state is
+    the goal's for the goal's area once reached, else its cheapest reached, of two as cheap the
+    lower component.
   - `Distances` ignores `parts`, and says so in its header: the rooms and the incursion read it
     once, at a round's start, before any prop has settled, and a distance over the open mesh is
     what they want of the map's shape.
   - `Told` holds `parts` with the rest of what a team knows, checked against the mesh's links
-    once (a link `parts` names that the mesh lacks is refused, as `uncrossable`'s are).
-  - `Calculator` (the cost a Lua-priced `Path:Compute` takes) applies the engine's rule below,
-    so the Lua twin of NextBot2's cost and navsearch's calculator are one rule.
+    once: a key no link of the area's bears out, out or in, is refused, as `uncrossable`'s are;
+    so is a judged area that leaves a link of its own, out or in, unnamed, and a component that
+    is not a whole number from 1.
+  - `Calculator` (the cost a Lua-priced `Path:Compute` takes) refuses a `Told` with parts for
+    now (step 3): the rule below needs `fromArea`'s parent and how it was reached, and the check
+    on the finished route is its caller's. Step 4 writes the rule once for NextBot2's cost; the
+    calculator takes it then, or keeps refusing, so a Wetsands NPC never routes past a prop
+    unjudged.
 - **NextBot2** (`engine.ComputePath`): not its own search. It hands the engine's
   `Path::Compute` (`NavAreaBuildPath`) an `IPathCost` of ours (`path_compute.rs`), and the
   engine keeps one parent an area, so (area, component) states cannot be searched in it. The
@@ -253,7 +272,8 @@ pin bump that takes it. PR #35 (foundation's pin, to a commit that exists) merge
    fixture built from the real `wood_crate001a` convex the trace probe read (36 points), so a
    test stands on the engine's data and not only on boxes.
 3. navsearch's (area, component) states (foundation: Lua twin, native twin, the same tests in
-   both passes, twin parity), then jaycemod's pin bump.
+   both passes, twin parity), then jaycemod's pin bump. Done: the mesh's links carry how they
+   are crossed, which `sv_routes.lua`'s snapshot and the live-check probe lay side by side.
 4. NextBot2 (nextsoldier): `parts`, `from`, `to` in annotations and the spec, both binds, the
    parent and `m_parentHow` read, the check on the finished route; the fallback when the
    offsets are not found, stated at load and tested. Then, live: the binary's reading of

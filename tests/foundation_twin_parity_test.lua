@@ -206,8 +206,8 @@ local function Mesh (NavSearch)
 	local mesh = NavSearch.Mesh ()
 	mesh:Area (1, 0,   0, 0, 0)
 	mesh:Area (2, 100, 0, 0, 0)
-	mesh:Link (1, 2, 100, 0)
-	mesh:Link (2, 1, 100, 0)
+	mesh:Link (1, 2, 100, 0, NavSearch.GO_EAST)
+	mesh:Link (2, 1, 100, 0, NavSearch.GO_WEST)
 	mesh:Seal ()
 	return mesh
 end

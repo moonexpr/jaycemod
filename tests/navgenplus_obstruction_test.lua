@@ -314,6 +314,11 @@ T.test ("a link is a whole number from its neighbour and how it is crossed, each
 	T.eq (Refused (function () Link ("12", 0) end), true)
 end)
 
+T.test ("a link is keyed as the searches read it: Link is wetsands.navsearch's", function ()
+	T.eq (Obstruction.Link,           wetsands.navsearch.Link)
+	T.eq (Obstruction.TRAVERSE_TYPES, wetsands.navsearch.TRAVERSE_TYPES)
+end)
+
 T.test ("a link not made by Link is refused", function ()
 	T.eq (Refused (function () Obstruction.Judge (7, Open (4, 4), { west = Side (0, 0, 0, 40) }) end), true)
 end)

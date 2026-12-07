@@ -12,7 +12,9 @@
 --   there the walker only touches the prop
 -- Link(neighbour, how) -> a link's key, a whole number: its neighbour's id and how it is crossed
 --   (Source's NavTraverseType, 0 to TRAVERSE_TYPES - 1), so two links between the same two areas,
---   an edge and a ladder, are two; refused for anything else
+--   an edge and a ladder, are two; refused for anything else. wetsands.navsearch's own, the key its
+--   searches read told.parts by: a link out of an area by Link(to, how), the way in from another by
+--   the way back
 -- Judge(area, free, links) -> a judgement: area (its id), components (their count, numbered
 --   column by column from 1), links (Link -> its components, ascending; { } where its side is
 --   covered), width (the narrowest a route between two joined links must pass: a cell's width the
@@ -34,6 +36,7 @@ local huge, max, min, sqrt = math.huge, math.max, math.min, math.sqrt
 local ceil, floor = math.ceil, math.floor
 local sort = table.sort
 local Cells = navgenplus.cells
+local NavSearch = wetsands.navsearch
 module ("navgenplus.obstruction")
 
 local Judgement = {}
@@ -42,18 +45,12 @@ Judgement.__index = Judgement
 local SIDES = { { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } }
 
 -- Source's NavTraverseType: GO_NORTH to GO_WEST (0 to 3), ladders up and down, a jump, elevators.
-TRAVERSE_TYPES = 9
-local SPAN = 16
+TRAVERSE_TYPES = NavSearch.TRAVERSE_TYPES
+Link = NavSearch.Link
+local SPAN = Link (1, 0)
 
 -- Whether a value is a whole number from low up.
 local function Whole (value, low) return type (value) == "number" and value >= low and value % 1 == 0 end
-
-function Link (neighbour, how)
-	if not (Whole (neighbour, 0) and Whole (how, 0) and how < TRAVERSE_TYPES) then
-		error ("navgenplus.obstruction: no link to " .. tostring (neighbour) .. " crossed " .. tostring (how), 2)
-	end
-	return neighbour * SPAN + how
-end
 
 -- A link's key as words, for a refusal.
 local function Named (link)
