@@ -24,6 +24,19 @@ T.test ("a host lacking a method is refused, naming it, and the one before stays
 	T.eq (Host.Current (), before)
 end)
 
+T.test ("the obstacles' methods are optional, but a host's own must be functions", function ()
+	local host = Whole ()
+	T.eq (Host.Install (host), host, "without Obstacle and Obstructed")
+	host.Obstacle, host.Obstructed = function () end, function () end
+	T.eq (Host.Install (host), host)
+	local odd = Whole ()
+	odd.Obstructed = true
+	local ok, err = pcall (Host.Install, odd)
+	T.eq (ok, false)
+	T.eq (tostring (err):find ("Obstructed", 1, true) ~= nil, true, tostring (err))
+	T.eq (Host.Current (), host)
+end)
+
 T.test ("asking for the host before one is installed names what to call", function ()
 	Host.current = nil
 	local ok, err = pcall (Host.Current)

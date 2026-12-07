@@ -27,7 +27,8 @@
 --   column by column), or nil with none. A position off the grid is taken to its nearest cell.
 --   free: the area's raster, a cell held where the centre may stand; links: Link -> { from, to },
 --   the link's side, a segment of { x, y } (a point for a drop, a jump or a ladder's foot: from
---   is to), taken to the cells it crosses. A key not a Link, or a link without from or to, is
+--   is to), or a list of them where two ways share one key (a jump each way: Link reverses a
+--   jump to itself, so its landing and its take-off), taken to the cells they cross. A key not a Link, or a link without from or to, is
 --   refused, naming it.
 -- Parts(judgements) -> told.parts: area id -> { links = { Link -> { component, ... } } }, copied,
 --   no function or metatable in it; two judgements of one area are refused
@@ -99,22 +100,26 @@ local function CellAt (grid, x, y)
 end
 
 -- The cells a link's side crosses, each once: sampled at the middles of half-cell pieces, so a
--- side ending on a cell's edge does not take the cell beyond it.
+-- side ending on a cell's edge does not take the cell beyond it. A side may be a list of sides
+-- (a key two ways share, as a jump each way does): their cells together.
 local function SideCells (grid, name, side)
-	local from, to = side.from, side.to
-	if not (from and to) then
-		error ("navgenplus.obstruction: the link " .. Named (name) .. " has no side (from and to)", 3)
-	end
-	local dx, dy = to.x - from.x, to.y - from.y
-	local pieces = max (1, ceil (sqrt (dx * dx + dy * dy) / (grid.step / 2)))
+	local pieces = side [1] and side or { side }
 	local seen, out = {}, {}
-	for i = 1, pieces do
-		local t = (i - 0.5) / pieces
-		local c, r = CellAt (grid, from.x + dx * t, from.y + dy * t)
-		local key = (c - 1) * grid.rows + r
-		if not seen [key] then
-			seen [key] = true
-			out [#out + 1] = key
+	for _, piece in ipairs (pieces) do
+		local from, to = piece.from, piece.to
+		if not (from and to) then
+			error ("navgenplus.obstruction: the link " .. Named (name) .. " has no side (from and to)", 3)
+		end
+		local dx, dy = to.x - from.x, to.y - from.y
+		local count = max (1, ceil (sqrt (dx * dx + dy * dy) / (grid.step / 2)))
+		for i = 1, count do
+			local t = (i - 0.5) / count
+			local c, r = CellAt (grid, from.x + dx * t, from.y + dy * t)
+			local key = (c - 1) * grid.rows + r
+			if not seen [key] then
+				seen [key] = true
+				out [#out + 1] = key
+			end
 		end
 	end
 	return out

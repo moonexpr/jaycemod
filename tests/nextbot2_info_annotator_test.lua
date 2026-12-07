@@ -177,6 +177,16 @@ T.test ("the map drops one at a named entity, every bot bound, and removes it by
 	T.eq (annotator:BriefBot (Bot ("npc_x", 2, false)).closed [20], nil, "all removed")
 end)
 
+T.test ("Lua removes its own drops by name through the entity", function ()
+	local world = World ()
+	local annotator = world.env.nextbot2.world.Annotator ()
+	annotator:Drop ({ kind = "avoid_pass", pos = { x = 1 }, radius = 100, name = "navgenplus:20", areas = { 20 } })
+	T.eq (annotator:BriefBot (Bot ("npc_x", 2, false)).factors [20], 8)
+	T.eq (annotator:RemoveByName ("navgenplus:20"), 1, "how many")
+	T.eq (annotator:BriefBot (Bot ("npc_x", 2, false)).factors [20], nil)
+	T.eq (annotator:RemoveByName ("navgenplus:20"),                  0)
+end)
+
 T.test ("a map's Drop naming no entity, or not one, drops nothing and says so", function ()
 	local world = World ()
 	local annotator = world.env.nextbot2.world.Annotator ()

@@ -14,17 +14,31 @@
 --     crouch jump clears
 --   IsFloor(size) -> whether a door this size is a floor (flat and wide: a bridge), laid out by
 --     closing it
-local error, ipairs, type = error, ipairs, type
+-- Optional (OPTIONAL), NavGen+'s own where a host has none (navgenplus.mesh.obstacles):
+--   Obstacle(ent, byClass) -> whether a settled physics prop over the mesh counts as an obstacle
+--     (byClass: whether it is a prop_physics*, NavGen+'s own answer), so a mode keeps its payload
+--     cart out; one under mp_nav_obstacle_mass or held by a player is never asked
+--   Obstructed(id, judgement) -> an area's props judged anew (navgenplus.obstruction's
+--     judgement), or nil: its last prop gone. Told only when the judgement changes. Without it,
+--     NavGen+ marks the engine's flag for a wholly covered area, owned (mesh.obstacles' Blocks)
+local error, ipairs, pairs, type = error, ipairs, pairs, type
 module ("navgenplus.host")
 
 METHODS = { "Allowed", "Begin", "Finish", "Progress", "MapFile", "Masks", "Body", "IsFloor" }
+OPTIONAL = { Obstacle = true, Obstructed = true }
 
 current = nil
 
--- The host installed, held to METHODS whole: a host lacking one is refused, naming it.
+-- The host installed, held to METHODS whole: a host lacking one is refused, naming it, as is one
+-- whose optional method is not a function.
 function Install (host)
 	for _, name in ipairs (METHODS) do
 		if type (host [name]) ~= "function" then error ("navgenplus.host: the host lacks " .. name, 2) end
+	end
+	for name in pairs (OPTIONAL) do
+		if host [name] ~= nil and type (host [name]) ~= "function" then
+			error ("navgenplus.host: the host's " .. name .. " is a " .. type (host [name]) .. ", not a function", 2)
+		end
 	end
 	current = host
 	return host

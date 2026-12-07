@@ -296,6 +296,26 @@ pin bump that takes it. PR #35 (foundation's pin, to a commit that exists) merge
    one parent an area, closed areas reopened) is caught by the check and searched again.
 5. `navgenplus.mesh.obstacles` and the host (jaycemod and sandcastle), then the live check on
    the dev server with `dev.reload` and a saved scenario, returned as data.
+   Done, with these departures. The judging is a pure planner, `navgenplus.obstacles` (an area
+   as plain data, its link sides from its ways out and in, the floor under each prop from the
+   area's plane, a tracker of props over areas that tells a judgement only when it changes),
+   under a thin `navgenplus.mesh.obstacles` on GMod. `Obstacle` and `Obstructed` are optional
+   host methods: a host without them gets the class rule and `Blocks`, the default host's owned
+   flag, so a host written before this step still installs. "Wholly covered" means no free
+   floor at all, not every link covered: an area whose one link a prop covers is still floor a
+   route may end on, and is not blocked. A key two ways share (a jump each way) is judged by
+   both sides (`obstruction.Judge` takes a list). The width becomes `avoid_pass` by
+   `Factor` in `sv_nav_obstacles.lua`, 1.05 to 8 as the centre-space width falls from the
+   walker's own to none: a first answer to §5's open item 5, not a measured one.
+   `func_nav_prerequisite` (a covered waypoint's nearest free cell, a covered volume counted
+   visited) is not done: it is NextBot2's waypoint logic, not the host's, and is left for a
+   step of its own. Live, on GMod's Linux server (`gm_construct`): a `wood_crate001a` dropped
+   on a 100 by 125 area was judged within a second of settling (one component, width 16, an
+   `avoid_pass` of 4.5 named `navgenplus:592`, the parts on the annotator, the hook told once),
+   and its removal cleared all of it. The map's own couch beside a ladder's foot read as
+   covering the ladder: the grid dropped a cell whose centre lay past an extent that is no whole
+   number of steps, so a side on the far edge met no cell. Fixed (the grid rounded to the
+   extent, every centre in it) and pinned by a test.
 6. The bench and the gate, as an experiment with its scripts and README.
 7. Phase 2, only if the gate says so (§4).
 

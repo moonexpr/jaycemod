@@ -260,6 +260,16 @@ T.test ("two links between the same two areas, an edge and a ladder, are judged 
 	T.eq (List (judged.links [LADDER_12]), "2")
 end)
 
+T.test ("a link with two sides (a jump each way: Link reverses a jump to itself) is of both", function ()
+	-- a jump from 12 lands at the west end, one back to 12 leaves from the east: one key, two sides
+	local JUMP_12 = Link (12, 6)
+	local free = Obstruction.Cover (Open (40, 8), { Box (180, -10, 220, 90) })
+	local judged = Obstruction.Judge (7, free, { [JUMP_12] = { Side (20, 40), Side (380, 40) } })
+	T.eq (List (judged.links [JUMP_12]), "1,2")
+	T.eq (Refused (function () Obstruction.Judge (7, free, { [JUMP_12] = { Side (20, 40), {} } }) end), true,
+		"a side of the list without from or to is refused")
+end)
+
 T.test ("a link's side past the area is taken to the edge cells nearest it", function ()
 	local free = Obstruction.Cover (Open (40, 8), { Box (180, -10, 220, 90) })
 	local judged = Obstruction.Judge (7, free, { [DROP] = Side (450, 40) })

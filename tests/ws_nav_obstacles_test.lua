@@ -1,0 +1,136 @@
+-- WetSands' host for NavGen+'s obstacles (includes/sv_nav_obstacles.lua): the judgements of the areas
+-- props stand over, kept or dropped, handed to every NextBot2 bot as parts through the annotator,
+-- a narrowing laid as an avoid_pass on its area; and the searches' own told left without parts.
+-- docs/navgenplus-obstacles-plan.md §3, the host.
+local T = dofile ("tests/harness.lua")
+local NavObstacles = T.require ("includes.sv_nav_obstacles")
+local Cells = navgenplus.cells
+local Obstruction = navgenplus.obstruction
+
+local Link = Obstruction.Link
+local WEST, EAST = Link (1, 3), Link (2, 1)
+local WIDE = 32
+
+-- A corridor 400 by 80 (area 7), its links at each end, judged against the boxes given.
+local function Corridor (boxes)
+	local polygons = {}
+	for _, b in ipairs (boxes or {}) do
+		polygons [#polygons + 1] =
+		{
+			{ x = b [1], y = b [2] }, { x = b [3], y = b [2] }, { x = b [3], y = b [4] }, { x = b [1], y = b [4] }
+		}
+	end
+	local grid = Cells.New ({ x = 0, y = 0 }, 50, 10, 8, function () return 0 end)
+	local sides =
+	{
+		[WEST] = { from = { x = 0, y = 0 }, to = { x = 0, y = 80 } },
+		[EAST] = { from = { x = 400, y = 0 }, to = { x = 400, y = 80 } }
+	}
+	return Obstruction.Judge (7, Obstruction.Cover (grid, polygons), sides)
+end
+
+-- The annotator as the host meets it: what it was told, last first.
+local function Annotator ()
+	local a = { dropped = {}, removed = {}, parts = nil, component = nil, sets = 0 }
+	function a:Drop (spec) self.dropped [#self.dropped + 1] = spec end
+	function a:RemoveByName (name) self.removed [#self.removed + 1] = name end
+	function a:SetParts (parts, component)
+		self.parts, self.component, self.sets = parts, component, self.sets + 1
+	end
+	return a
+end
+
+local function New ()
+	local annotator = Annotator ()
+	local obstacles = NavObstacles.New (
+		{
+			annotator = function () return annotator end,
+			centre = function (id) return { x = id, y = 0, z = 0 } end,
+			wide = WIDE
+		}
+	)
+	return obstacles, annotator
+end
+
+T.test ("a severed area is kept, and every bot told its parts", function ()
+	local obstacles, annotator = New ()
+	obstacles:Obstructed (7, Corridor ({ { 160, -10, 240, 90 } }))
+	T.eq (obstacles:Count (),                                   1)
+	T.eq (table.concat (annotator.parts [7].links [WEST], ","), "1")
+	T.eq (table.concat (annotator.parts [7].links [EAST], ","), "2")
+	T.eq (annotator.component (7, { x = 20, y = 40 }),          1)
+	T.eq (annotator.component (7, { x = 380, y = 40 }),         2)
+	T.eq (annotator.component (7, { x = 200, y = 40 }) ~= nil, true, "under the prop: the nearest component")
+	T.eq (annotator.component (8, { x = 0, y = 0 }),           nil,  "an area not judged")
+	T.eq (#annotator.dropped,                                  0,    "severed, no passage between its links to narrow")
+end)
+
+T.test ("a judgement that routes as the bare floor is dropped, and the parts told none", function ()
+	local obstacles, annotator = New ()
+	obstacles:Obstructed (7, Corridor ({ { 0, 0, 40, 20 } }))
+	T.eq (obstacles:Count (), 0)
+	T.eq (annotator.parts,    nil)
+	T.eq (annotator.sets,     1)
+end)
+
+T.test ("a passage narrower than the walker is an avoid_pass on its area, named for it", function ()
+	local obstacles, annotator = New ()
+	obstacles:Obstructed (7, Corridor ({ { 160, -10, 240, 64 } }))
+	T.eq (obstacles:Count (), 1)
+	local drop = annotator.dropped [1]
+	T.eq (drop.kind,                              "avoid_pass")
+	T.eq (drop.name,                              "navgenplus:7")
+	T.eq (table.concat (drop.areas, ","),         "7")
+	T.eq (drop.factor > 1,                        true)
+	T.eq (drop.factor <= NavObstacles.MAX_FACTOR, true)
+	obstacles:Obstructed (7, nil)
+	T.eq (annotator.removed [#annotator.removed], "navgenplus:7", "taken up as its prop goes")
+	T.eq (#annotator.dropped, 1)
+	T.eq (annotator.parts,    nil)
+	T.eq (obstacles:Count (), 0)
+end)
+
+T.test ("the factor rises as the passage narrows, from just over 1 to the most", function ()
+	T.eq (NavObstacles.Factor (WIDE, WIDE),                               NavObstacles.MIN_FACTOR)
+	T.eq (NavObstacles.Factor (0, WIDE),                                  NavObstacles.MAX_FACTOR)
+	T.eq (NavObstacles.Factor (8, WIDE) > NavObstacles.Factor (24, WIDE), true)
+	T.eq (NavObstacles.Factor (100, WIDE),                                NavObstacles.MIN_FACTOR)
+end)
+
+T.test ("two areas judged: the parts hold both, and either cleared leaves the other", function ()
+	local obstacles, annotator = New ()
+	local other = Corridor ({ { 160, -10, 240, 90 } })
+	other.area = 9
+	obstacles:Obstructed (7, Corridor ({ { 160, -10, 240, 90 } }))
+	obstacles:Obstructed (9, other)
+	T.eq (annotator.parts [7] ~= nil and annotator.parts [9] ~= nil, true)
+	obstacles:Obstructed (7, nil)
+	T.eq (annotator.parts [7],        nil)
+	T.eq (annotator.parts [9] ~= nil, true)
+	T.eq (obstacles:Count (),         1)
+end)
+
+T.test ("what the host calls on the annotator, the map's info_annotator answers", function ()
+	local file = io.open ("addons/nextsoldier/lua/entities/info_annotator.lua")
+	local text = file:read ("*a")
+	file:close ()
+	for name in pairs (Annotator ()) do
+		if type (Annotator () [name]) == "function" then
+			T.eq (text:find ("function ENT:" .. name .. " (", 1, true) ~= nil, true, "ENT:" .. name)
+		end
+	end
+end)
+
+T.test ("the searches' own told carries no parts: the props reach NextBot2's cost alone", function ()
+	local file = io.open ("addons/sandcastle/gamemodes/wetsands/gamemode/features/npc/sv_routes.lua")
+	local text = file:read ("*a")
+	file:close ()
+	local calls = 0
+	for args in text:gmatch ("NavSearch%.Told%s*(%b())") do
+		calls = calls + 1
+		T.eq (args:find ("parts", 1, true), nil, args)
+	end
+	T.eq (calls > 0, true, "sv_routes builds its told by NavSearch.Told")
+end)
+
+T.finish ()

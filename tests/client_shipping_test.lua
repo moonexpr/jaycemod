@@ -102,7 +102,10 @@ end)
 -- the features' client and shared parts, and the vendored libraries.
 T.test ("the sent set is the old rule's set plus the feature and ws modules", function ()
 	local expected = Set (LuaFilesUnder (T.File ("foundation/"), T.ADDON_TREES.foundation))
-	for _, path in ipairs (LuaFilesUnder (T.ROOT .. "includes/", T.ROOT)) do expected [path] = true end
+	-- includes/' server files (sv_*) excepted, as the rule says: the old rule met none
+	for _, path in ipairs (LuaFilesUnder (T.ROOT .. "includes/", T.ROOT)) do
+		if Features.Realm (Basename (path)) ~= Features.SERVER then expected [path] = true end
+	end
 	for _, path in ipairs (LuaFilesUnder (T.File ("wartactics/"), T.ADDON_TREES.wartactics)) do expected [path] = true end
 	for _, name in ipairs (Names (T.ROOT .. Features.ROOT, "d")) do
 		for _, part in ipairs (Features.CLIENT_PARTS) do

@@ -19,6 +19,8 @@
 --              the narrowest passage between two, a position's component
 --   silhouette   a prop's collision convexes as the walker meets them: clipped to its body's
 --              slab over the floor, hulled each, grown by its half-width
+--   obstacles  the props over an area judged together on its floor's plane, its link sides
+--              found from its ways, and which props stand over which areas
 --   corners    a corner raised off its area's plane put back onto the floor
 --   notches    a flat area grown up to the wall, pillar or area it stopped short of
 --   holes      the floor the generator's grid missed between two areas, found by the stretch
@@ -32,6 +34,7 @@
 --   mesh/ramps     the stairs the generator broke made ramps
 --   mesh/smooth    the mesh smoothed: corners, notches, holes, slivers
 --   mesh/generate  a generation: seeds, doors, GMod's generator, the map reset
+--   mesh/obstacles the settled physics props judged over the areas, told to the host
 --   mesh           the pipeline's face (navgenplus.mesh) and the repairs as the mesh loads
 -- The console commands, mp_nav_*, which a client's console knows too, for its autocomplete:
 --   sh_commands    their names and help, both realms'
@@ -72,6 +75,7 @@ Load ("navgenplus/clearance.lua")
 Load ("navgenplus/cells.lua")
 Load ("navgenplus/obstruction.lua")
 Load ("navgenplus/silhouette.lua")
+Load ("navgenplus/obstacles.lua")
 Load ("navgenplus/corners.lua")
 Load ("navgenplus/notches.lua")
 Load ("navgenplus/holes.lua")
@@ -82,6 +86,7 @@ LoadGMod ("navgenplus/mesh/ladders.lua")
 LoadGMod ("navgenplus/mesh/ramps.lua")
 LoadGMod ("navgenplus/mesh/smooth.lua")
 LoadGMod ("navgenplus/mesh/generate.lua")
+LoadGMod ("navgenplus/mesh/obstacles.lua")
 LoadGMod ("navgenplus/mesh.lua")
 LoadShared ("navgenplus/sh_commands.lua")
 LoadGMod ("navgenplus/commands.lua")
