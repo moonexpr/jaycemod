@@ -4,7 +4,7 @@ local T = dofile ("tests/harness.lua")
 local Tuning = wartactics.tuning
 local Tactics = wartactics.fireteam
 local Lanes = wartactics.lanes
-local Orders = T.require ("features.aiwar.ns_behaviors")
+local Orders = T.require ("features.aiwar.nextsoldier.behaviors")
 local Squad = wartactics.squad
 
 local MODULES =

@@ -1,8 +1,8 @@
 -- A squad member as its leggings see it (nextsoldier.squad's actions): told an order and its place
 -- in it, sensing its group each update, heading where they say; where it stands, its clock, the
--- map's word on a spot, an enemy it sees, a hurt, its name on the radio and what it says are the
--- test's. Member(order, place) -> me; OnOrder(order, place) -> me, the action its order's runs
--- first, the order's own action (from ease, as the leggings take an order up).
+-- map's word on a spot, an enemy it sees, a hurt, its teammates about it, its name on the radio and
+-- what it says are the test's. Member(order, place) -> me; OnOrder(order, place) -> me, the action
+-- its order's runs first, the order's own action (from ease, as the leggings take an order up).
 local GIB = nextsoldier.behavior.gib_behaviors
 local F = {}
 
@@ -26,6 +26,12 @@ function F.Member (order, place)
 	function me:LegsEnemyAt () return self.enemyAt end
 	function me:LegsHurt () return self.hurt == true end
 	function me:LegsNameOf (other) return other.name or "?" end
+	function me:LegsRepath () self.repaths = (self.repaths or 0) + 1 end
+	function me:LegsRelease () self.released = (self.released or 0) + 1 end
+	function me:LegsThreat () return self.threat end
+	function me:LegsWayFrom () return self.wayFrom end
+	function me:LegsPace () return self.pace or { exposedArea = 0, reaction = 0.5 } end
+	function me:LegsTeammates () return self.teammates or {} end
 	return me
 end
 

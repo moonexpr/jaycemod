@@ -1,11 +1,11 @@
--- features.aiwar.ns_behaviors: the Actions a Combine or Resistance soldier
+-- features.aiwar.nextsoldier.behaviors: the Actions a Combine or Resistance soldier
 -- follows in the AI war, driven as scenarios against tests/fake_soldier.lua.
 local T = dofile ("tests/harness.lua")
 local FS = dofile ("tests/fake_soldier.lua")
 local N = npc.nextbot
 local Debug = T.require ("features.nbdebug.model")
 local AiWar = T.require ("features.aiwar.model")
-local Orders = T.require ("features.aiwar.ns_behaviors")
+local Orders = T.require ("features.aiwar.nextsoldier.behaviors")
 -- what the war registered, compiled as the controller compiles it
 local BEHAVIORS = nextbot2.behavior.action.Registered ()
 
@@ -618,6 +618,15 @@ T.test ("a soldier that needs to retreat does not start a chase", function ()
 	Tick (me, npc, 2)
 	T.eq (npc:State ().chases, nil,                                         "no chase")
 	T.eq (npc:Describe (),     "WarSoldier/StrategyMonitor/RetreatToCover", "it retreats instead")
+end)
+
+T.test ("retreating, a soldier waits for no blocker across its path", function ()
+	local me, npc = Enlist ({ role = AiWar.BLOCK, team = RED, pos = P (1000, 0) })
+	T.eq (npc:Query ("IsHindrance", "crate"), N.ANSWER_UNDEFINED, "at its job, a prop is the engine's to judge")
+	me.health = 20
+	Tick (me, npc, 2)
+	T.eq (npc:Describe (), "WarSoldier/StrategyMonitor/RetreatToCover", "retreating")
+	T.eq (npc:Query ("IsHindrance", "crate"), N.ANSWER_NO, "it pushes through")
 end)
 
 T.test ("a chaser that gets hurt badly still retreats", function ()

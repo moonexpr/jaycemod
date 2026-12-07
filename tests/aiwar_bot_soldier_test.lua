@@ -61,6 +61,9 @@ local Map =
 local BotSoldier = setfenv (assert (loadfile (SOURCE)), environment) (Map, {})
 -- its walks and hops, a part of their own
 setfenv (assert (loadfile (T.ROOT .. "features/aiwar/sv_bot_walk.lua")), environment) (Map, BotSoldier)
+-- and its legs' port, over its walks
+setfenv (assert (loadfile (T.ROOT .. "features/aiwar/nextsoldier/legs.lua")), environment) ("features.aiwar.nextsoldier.legs")
+package.loaded ["features.aiwar.nextsoldier.legs"].Extend (Map, BotSoldier)
 -- The realm its locomotion steers and cleans its routes up in (nextbot2.player.actors' traces
 -- are the server's own): the same world as the soldier's.
 util, Vector, MASK_PLAYERSOLID = environment.util, Vec, 1
@@ -669,12 +672,41 @@ T.test ("its vision is paced as it is set, always in a hurry, never asking the w
 		return { SetUrgency = function (_, urgency) set = urgency end }
 	end
 	environment.nextbot2.body.player_body.New = function () return {} end
-	BotSoldier.New ({}, {}, 2, { track = {}, reaction = 0 })
+	BotSoldier.New ({}, {}, 2, { track = {}, reaction = 0 }, system.personalities.EVEN_PROFILE)
 	environment.nextbot2.senses.sight.Vision, environment.nextbot2.body.player_body.New = nil, nil
 	T.eq (made and made.hostility, "teams", "hostile by the teams")
 	T.eq (made and made.opinion,   nil,     "no opinion: the vision never calls into Lua")
 	T.eq (set and set.hurry,       1,       "in a hurry")
 	T.eq (set and set.exhausted,   false,   "never exhausted")
+end)
+
+-- Its vision as a bot of these skills' Awareness is made.
+local function VisionFor (awareness)
+	local made
+	environment.nextbot2.senses.sight.Vision = function (_, host)
+		made = host
+		return { SetUrgency = function () end }
+	end
+	environment.nextbot2.body.player_body.New = function () return {} end
+	local even = system.personalities.SKILL_EVEN
+	local skills =
+	{
+		reflexes = even, tracking = even, awareness = awareness, composure = even, evasion = even, teamwork = even
+	}
+	local soldier = BotSoldier.New ({}, {}, 2, { track = {}, reaction = 0 }, { skills = skills, tempers = {} })
+	environment.nextbot2.senses.sight.Vision, environment.nextbot2.body.player_body.New = nil, nil
+	return made, soldier
+end
+
+T.test ("its personality's Awareness widens its vision, and it keeps the skill it was given", function ()
+	local Personalities = system.personalities
+	local even, keen = VisionFor (Personalities.SKILL_EVEN), VisionFor (Personalities.SKILL_MAX)
+	local _, soldier = VisionFor (Personalities.SKILL_EVEN)
+	T.eq (keen.range > even.range,             true, "sees farther")
+	T.eq (keen.fieldOfView > even.fieldOfView, true, "sees wider")
+	T.eq (keen.memory > even.memory,           true, "remembers longer")
+	T.eq (keen.noticeNear > even.noticeNear,   true, "notices from farther")
+	T.eq (soldier.skill.reaction,              0,    "its skill kept, read each tick for its hand")
 end)
 
 T.test ("the threat its orders keep to is pinned on its vision; an answer that is no body lets go", function ()

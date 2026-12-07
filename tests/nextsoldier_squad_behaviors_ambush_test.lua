@@ -5,6 +5,7 @@ local Ambush = nextsoldier.squad.behaviors.ambush
 local Orders = nextsoldier.squad.orders
 local Radio = nextsoldier.squad.comms.radio
 local GIB = nextsoldier.behavior.gib_behaviors
+local Action = nextbot2.behavior.action
 local R = dofile ("tests/fake_room.lua")
 local F = dofile ("tests/fake_legs.lua")
 
@@ -106,6 +107,16 @@ end)
 T.test ("the tuning of an ambush is defined", function ()
 	T.defined (Ambush.AMBUSH_REACH, "AMBUSH_REACH")
 	T.defined (Ambush.SPRING_RANGE, "SPRING_RANGE")
+end)
+
+T.test ("a danger near an ambushing member, it retreats from it as the base's leggings do", function ()
+	local order, places = Lying ({ 3, 0, 0, 1 })
+	local me, _, orders = F.OnOrder (order, places [1])
+	me.at = places [1]
+	me.threat = { at = { x = places [1].x + 50, y = places [1].y, z = places [1].z }, range = 200, visible = true }
+	local result = orders:Update (me)
+	T.eq (result.type,        Action.SUSPEND_FOR, "suspended")
+	T.eq (result.action.name, "LegsRetreat",      "for a retreat")
 end)
 
 T.finish ()

@@ -2,7 +2,7 @@
 -- position the test moves by hand, a scripted enemy, a route finder that
 -- answers after a set number of polls, and a log of the moves and releases
 -- the model asked for. It implements every name in
--- foundation.aiwar.soldier.METHODS (features_aiwar_ns_behaviors_test checks that).
+-- foundation.aiwar.soldier.METHODS (features_aiwar_nextsoldier_behaviors_test checks that).
 local Fake = {}
 
 function Fake.Point (x, y, z)
@@ -148,6 +148,7 @@ function Soldier:Enemy () return self.enemyHandle end
 function Soldier:EnemyHealth () return self.enemyHealth end
 
 function Soldier:HurtSince (t) return self.hurtAt ~= nil and self.hurtAt > (t or 0) end
+function Soldier:BlockerKind (ent) return self.blockerKinds and self.blockerKinds [ent] or nil end
 
 -- gadget: what UseGadget uses (default none); gadgetsAt: where it was used.
 function Soldier:UseGadget (p)
@@ -201,6 +202,12 @@ end
 function Soldier:Gesture (occasion)
 	self.gestured = self.gestured or {}
 	self.gestured [#self.gestured + 1] = occasion
+end
+
+-- scope: the zoom Scope was last given (nil: never asked).
+function Soldier:Scope (level)
+	self.scope = level
+	return true
 end
 
 function Soldier:Hold ()

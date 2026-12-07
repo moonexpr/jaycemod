@@ -28,6 +28,12 @@ T.test ("a crit's death is one of the player model's deaths, drawn by the caller
 	T.eq (Death.Canned (false, function () return 1 end), nil,                              "not a crit")
 end)
 
+T.test ("a death's line is one of its voice's, drawn by the caller; a body with no voice of the gesture's says none", function ()
+	local voice = { death = { "first.wav", "second.wav" } }
+	T.eq (Death.DeathLine (voice, function (low, high) return high end),      "second.wav", "drawn from its deaths")
+	T.eq (Death.DeathLine (nil, function () error ("drew for no voice") end), nil,          "voiced elsewhere: none")
+end)
+
 T.test ("a body is canned only when it leaves one", function ()
 	T.eq (Death.LeavesBody (false, false), true,  "a plain death")
 	T.eq (Death.LeavesBody (true, false),  false, "dissolving")
