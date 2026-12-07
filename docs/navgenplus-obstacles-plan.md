@@ -281,6 +281,19 @@ pin bump that takes it. PR #35 (foundation's pin, to a commit that exists) merge
    `CNavArea:GetParent ()` and `GetParentHow ()` read after the same compute, on a map whose
    areas share two links (a pair beside a ladder or a drop); one disagreement and the offsets are
    not taken.
+   Done, by another road: the rule reads the parent through the area's own Lua methods
+   (`GetParent`, `GetParentHow`), in the Lua twin (`sv_model.lua`'s `PricedInLua`, the default
+   cost on every build) and in the native `path_cost` alike, only for a move out of a judged
+   area or into the judged goal's, so no offset is read and none is unverified.
+   `engine.ComputePath`, whose search hands no area as a Lua value, refuses a spec with parts,
+   and `ComputePath` (`sv_locomotion.lua`) gives such a compute to the cost instead: the
+   win64-only fast path is given up wherever parts are told. Reading `m_parent` as a field is
+   left until a bench says the Lua price costs too much; the server.dll whose bytes it would be
+   found in is not in this container. The finished route is checked (`RouteBreak`) and searched
+   again (`Checked`, `RECHECKS`); the known incompleteness is held by
+   `tests/nextsoldier_path_parts_test.lua` (a cheaper ladder whose foot leads nowhere), and a
+   prefer_pass re-parenting a judged area under a simulated `NavAreaBuildPath` (its own search,
+   one parent an area, closed areas reopened) is caught by the check and searched again.
 5. `navgenplus.mesh.obstacles` and the host (jaycemod and sandcastle), then the live check on
    the dev server with `dev.reload` and a saved scenario, returned as data.
 6. The bench and the gate, as an experiment with its scripts and README.

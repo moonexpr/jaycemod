@@ -159,6 +159,46 @@ T.test ("a bot an entity filter names is told apart from the rest of its audienc
 	T.eq (set:BriefBot (twin).closed [1],    nil,  "not its twin")
 end)
 
+-- The props' parts its host judges (docs/navgenplus-obstacles-plan.md §3): area 4 judged, a
+-- position's component its x below 50 or not.
+local PARTS = { [4] = { links = { [65] = { 1 }, [81] = { 2 } } } }
+local function Component (id, pos)
+	if id ~= 4 then return nil end
+	return pos.x < 50 and 1 or 2
+end
+
+T.test ("the props' parts are told every bot, enabled or not, and move the version on", function ()
+	local set = Set ()
+	T.eq (set:BriefBot (SOLDIER).parts, nil, "none set")
+	local before = set:Version ()
+	set:SetParts (PARTS, Component)
+	T.eq (set:Version () > before,      true)
+	T.eq (set:BriefBot (SOLDIER).parts, PARTS)
+	T.eq (set:BriefBot (BOT).parts, PARTS, "an audience apart")
+	T.eq (set:BriefBot (SOLDIER).component, Component)
+	set:SetEnabled (false)
+	T.eq (set:BriefBot (SOLDIER).parts, PARTS, "facts of the floor, not guidance: told disabled too")
+	set:SetParts (nil, nil)
+	T.eq (set:BriefBot (SOLDIER).parts,            nil,   "cleared")
+	T.eq (pcall (set.SetParts, set, 3, Component), false, "parts are a table")
+	T.eq (pcall (set.SetParts, set, PARTS, nil),   false, "with a component to resolve ends by")
+end)
+
+T.test ("a compute's parts: its start's and goal's components resolved where judged", function ()
+	local set = Set ()
+	T.eq (Annotations.Parted (set:BriefBot (SOLDIER), 4, { x = 0 }, 4, { x = 90 }), nil, "no parts, none")
+	set:SetParts (PARTS, Component)
+	local told = set:BriefBot (SOLDIER)
+	local parted = Annotations.Parted (told, 4, { x = 0 }, 4, { x = 90 })
+	T.eq (parted.parts,                                                              PARTS)
+	T.eq (table.concat ({ parted.start, parted.from, parted.goal, parted.to }, " "), "4 1 4 2")
+	T.eq (next (parted.refused), nil, "a table of its own for the check to fill")
+	parted = Annotations.Parted (told, 3, { x = 0 }, 5, { x = 90 })
+	T.eq (table.concat ({ parted.start, parted.from, parted.goal, parted.to }, " "), "3 0 5 0", "unjudged: ANY")
+	parted = Annotations.Parted (told, nil, { x = 0 }, nil, { x = 90 })
+	T.eq (parted.start == nil and parted.goal == nil and parted.from == 0, true, "no area: none named")
+end)
+
 T.test ("a drop that is not one is refused as it is made", function ()
 	local set = Set ()
 	local function Refused (spec, why)
