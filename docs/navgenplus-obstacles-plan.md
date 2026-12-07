@@ -321,7 +321,7 @@ pin bump that takes it. PR #35 (foundation's pin, to a commit that exists) merge
    Done: `.workbench/experiments/navgenplus-obstacle-gate/`, whose README holds the counts. On
    gm_construct, ctf_2fort and cp_dustbowl (not `dev_nb2_lake`, not compiled on the Linux
    server), seeds 1 and 2, 40 props a run dropped by a seeded draw on narrow areas: 1 pair
-   wrong of 1199 counted in the gate's draw (0.08 %), and 0 of 598 in a stratum drawn beside
+   wrong of 1198 counted in the gate's draw (0.08 %), and 0 of 598 in a stratum drawn beside
    the areas the props cut, where the one parent an area is put to the test. The one wrong
    pair is the incompleteness itself: an area of two components entered cheaper by the one
    the route cannot leave by. The traced raster (§5.1) is traced against physics props only:
@@ -356,9 +356,11 @@ pin bump that takes it. PR #35 (foundation's pin, to a commit that exists) merge
      narrower than it is. `avoid_pass` priced in neither search on the bench, so the gate
      measures the parts' rule alone; how much `avoid_pass` moves routes is not measured.
    - **Denser, at the reviewer's asking**: 150 props asked a run (131 placed on gm_construct,
-     which has no more narrow areas), seeds 1 and 2, the three maps: 4 wrong of 1194 in the
-     gate's draw (0.34 %), 2 of 596 in the cut stratum, the worst run 3 of 200 (1.5 %), no
-     route through the props. Rising with density, as expected, and under the line.
+     which has no more narrow areas), seeds 1 and 2, the three maps: 4 wrong of 1192 in the
+     gate's draw (0.34 %), 0 of 599 in the cut stratum, the worst run 3 of 200 (1.5 %), no
+     route through the props. Rising with density, as expected, and under the line. Both
+     seeds were run again on the silhouette's fixes (seed 1 86c809c7, seed 2 9f8ee460); the
+     first runs had 1 of 1199, 4 of 1194 and 2 of 596 in the cut stratum.
    - **`avoid_pass` kept tame until it is measured**: `PassFactor (passWidth, walkerWidth, cellStep)` is at most
      `TAME_FACTOR` (1.5) while the passage is a judging cell (`mp_nav_obstacle_step`) wide or
      wider, and rises toward 8 only below one cell. The live crate's 48-unit gap had been 4.5.

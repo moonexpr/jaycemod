@@ -5,10 +5,10 @@ an area), under phase 1's rule and check, get enough routes wrong across props N
 to need phase 2's remedy, and which remedy? (`docs/navgenplus-obstacles-plan.md` §3, "Measured,
 the gate to phase 2".)
 
-**Answer: no, for what this measures.** At 40 props a map, 1 pair wrong of 1199 counted in
+**Answer: no, for what this measures.** At 40 props a map, 1 pair wrong of 1198 counted in
 the plan's draw (0.08 %, against the gate's "more than 2 % and at least 5"), and 0 of 598 in a
 stratum drawn where the engine's one parent an area is put to the test. At the densest this
-bench places (150 asked, one a narrow area: 131 to 150), 4 of 1194 (0.34 %) and 2 of 596; the
+bench places (150 asked, one a narrow area: 131 to 150), 4 of 1192 (0.34 %) and 0 of 599; the
 worst run 3 of 200 (cp_dustbowl seed 1, 1.5 %). No run routed through the props (unsound 0).
 The gate recommends shelving phase 2; whether it is shelved is John's call. "Departures from
 the plan, and what was not measured", below, bounds the answer. Status: answered, pending
@@ -63,28 +63,29 @@ A run repeats: gm_construct seed 1, run twice, gave the same draws, judgements, 
 
 ## Results (seeds 1 and 2, 200 + 100 pairs a run)
 
-Every row is the first run's, on the code before d013f47a. Seed 1's six were run again on
-86c809c7 (the silhouette's slope margin, below) and reproduce but for three: gm_construct at 40
-cut 36 areas, one disagreeing (a pair excluded), 0 / 199; gm_construct at 131, 0 / 196 (was
-0 / 197); cp_dustbowl at 150's cut stratum 0 / 100 (was 1 / 98). No wrong count rose. Seed 2's
-six were not run again.
+Every row is on the code that judges the props now: seed 1's on 86c809c7, seed 2's on
+9f8ee460 (86c809c7 and SameRouting, which changes what a host is told, not a judgement). The
+first runs, on the code before d013f47a, differ by at most one area cut or disagreeing a run:
+their 40-prop rows were these but for gm_construct seed 1 (35 cut, none disagreeing, 0 / 200);
+at 150 their cut stratum had 2 wrong, cp_dustbowl seed 1's 1 / 98 and seed 2's 1 / 99, now
+0 / 100 and 0 / 99. No wrong count rose.
 
 | Map | Seed | Props placed | Judged | Cut | Disagree | Gate wrong / counted | Cut wrong / counted | Control wrong | Unsound | Broken left | Excluded | Unplaced | Rechecked | navsearch ms | engine ms |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| cp_dustbowl | 1 | 40 | 107 | 50 | 1 | 0 / 199 | 0 / 98 | 0 | 0 | 0 | 1 | 0 | 0 | 8.6 | 7.4 |
-| cp_dustbowl | 2 | 40 | 108 | 59 | 0 | 0 / 200 | 0 / 100 | 0 | 0 | 0 | 0 | 0 | 0 | 9.9 | 4.0 |
-| ctf_2fort | 1 | 40 | 89 | 36 | 0 | 1 / 200 | 0 / 100 | 0 | 0 | 1 | 0 | 0 | 0 | 6.4 | 2.8 |
-| ctf_2fort | 2 | 40 | 100 | 52 | 0 | 0 / 200 | 0 / 100 | 0 | 0 | 1 | 0 | 0 | 0 | 3.3 | 1.5 |
-| gm_construct | 1 | 40 | 83 | 35 | 0 | 0 / 200 | 0 / 100 | 0 | 0 | 0 | 0 | 0 | 0 | 3.6 | 1.8 |
-| gm_construct | 2 | 40 | 76 | 33 | 0 | 0 / 200 | 0 / 100 | 0 | 0 | 2 | 0 | 0 | 0 | 3.1 | 1.6 |
-| cp_dustbowl | 1 | 150 | 375 | 203 | 1 | 3 / 200 | 1 / 98 | 0 | 0 | 2 | 0 | 0 | 0 | 12.8 | 5.1 |
-| cp_dustbowl | 2 | 150 | 371 | 199 | 2 | 0 / 198 | 1 / 99 | 0 | 0 | 0 | 2 | 0 | 0 | 9.1 | 3.9 |
-| ctf_2fort | 1 | 150 | 283 | 151 | 0 | 0 / 200 | 0 / 100 | 0 | 0 | 7 | 0 | 0 | 0 | 3.1 | 1.4 |
-| ctf_2fort | 2 | 150 | 290 | 167 | 0 | 0 / 200 | 0 / 100 | 0 | 0 | 8 | 0 | 0 | 0 | 4.2 | 1.9 |
-| gm_construct | 1 | 131 | 236 | 110 | 0 | 0 / 197 | 0 / 100 | 0 | 0 | 2 | 0 | 3 | 0 | 5.1 | 2.1 |
-| gm_construct | 2 | 131 | 241 | 112 | 0 | 1 / 199 | 0 / 99 | 0 | 0 | 1 | 0 | 1 | 0 | 5.1 | 2.5 |
-| **all, 40 props asked** | | | | | | **1 / 1199** (0.08 %) | **0 / 598** (0.00 %) | | **0** | | | | | | |
-| **all, 150 props asked** | | | | | | **4 / 1194** (0.34 %) | **2 / 596** (0.34 %) | | **0** | | | | | | |
+| cp_dustbowl | 1 | 40 | 107 | 50 | 1 | 0 / 199 | 0 / 98 | 0 | 0 | 0 | 1 | 0 | 0 | 10.8 | 4.5 |
+| cp_dustbowl | 2 | 40 | 108 | 59 | 0 | 0 / 200 | 0 / 100 | 0 | 0 | 0 | 0 | 0 | 0 | 8.8 | 3.9 |
+| ctf_2fort | 1 | 40 | 89 | 36 | 0 | 1 / 200 | 0 / 100 | 0 | 0 | 1 | 0 | 0 | 0 | 5.3 | 2.1 |
+| ctf_2fort | 2 | 40 | 100 | 52 | 0 | 0 / 200 | 0 / 100 | 0 | 0 | 1 | 0 | 0 | 0 | 3.0 | 1.4 |
+| gm_construct | 1 | 40 | 83 | 36 | 1 | 0 / 199 | 0 / 100 | 0 | 0 | 0 | 1 | 0 | 0 | 3.5 | 1.7 |
+| gm_construct | 2 | 40 | 76 | 33 | 0 | 0 / 200 | 0 / 100 | 0 | 0 | 2 | 0 | 0 | 0 | 2.9 | 1.6 |
+| cp_dustbowl | 1 | 150 | 375 | 204 | 1 | 3 / 200 | 0 / 100 | 0 | 0 | 2 | 0 | 0 | 0 | 11.7 | 5.1 |
+| cp_dustbowl | 2 | 150 | 371 | 200 | 1 | 0 / 198 | 0 / 99 | 0 | 0 | 0 | 2 | 0 | 0 | 8.9 | 4.0 |
+| ctf_2fort | 1 | 150 | 283 | 151 | 0 | 0 / 200 | 0 / 100 | 0 | 0 | 7 | 0 | 0 | 0 | 3.2 | 1.6 |
+| ctf_2fort | 2 | 150 | 290 | 167 | 1 | 0 / 199 | 0 / 100 | 0 | 0 | 7 | 1 | 0 | 0 | 4.2 | 2.0 |
+| gm_construct | 1 | 131 | 236 | 111 | 1 | 0 / 196 | 0 / 100 | 0 | 0 | 2 | 1 | 3 | 0 | 3.8 | 2.0 |
+| gm_construct | 2 | 131 | 241 | 113 | 1 | 1 / 199 | 0 / 100 | 0 | 0 | 1 | 0 | 1 | 0 | 4.8 | 2.3 |
+| **all, 40 props asked** | | | | | | **1 / 1198** (0.08 %) | **0 / 598** (0.00 %) | | **0** | | | | | | |
+| **all, 150 props asked** | | | | | | **4 / 1192** (0.34 %) | **0 / 599** (0.00 %) | | **0** | | | | | | |
 
 **Unsound** (the dangerous direction: the engine routes a pair navsearch refuses, a route
 through the props) is 0 on every run. **Broken left** counts pairs whose finished route the
@@ -119,16 +120,17 @@ parent 3939 never takes over; it goes round.
 
 **At 150 props** the wrong pairs rise, about fourfold for three to four times the judged areas,
 and stay far under the gate's line overall. The worst run (cp_dustbowl seed 1) came within half
-a point of 2 % but had 3 wrong pairs, not the 5 the line also needs. Of the six wrong pairs, three
+a point of 2 % but had 3 wrong pairs, not the 5 the line also needs. Of the four wrong pairs, two
 are the engine refusing a pair navsearch routes (gm_construct seed 2 605 to 1052; cp_dustbowl seed 1
-96 to 7133, and 7339 to 3573 in the cut stratum), and three are routes 1.29 to 1.31 times
-navsearch's. One was read on the live server: gm_construct seed 2's refusal crosses area
+96 to 7133), and two are routes 1.31 times navsearch's (cp_dustbowl seed 1, 566 to 6436 and
+5725 to 4208). The first runs had two more in the cut stratum (cp_dustbowl seed 1 7339 to 3573, a
+refusal, and one in seed 2), gone on the new code. One was read on the live server: gm_construct seed 2's refusal crosses area
 1354, whose component 1 joins 18 and 102 (the only way on toward 1052) and whose component 2
 joins 2217 and 943. That shape matches the one-parent incompleteness: the area is parented by
 component 2 and cannot be left toward 102. It was not traced to the costs. The other five were
 not read.
 
-## The silhouette cell by cell (seed 1, 2026-12-07)
+## The silhouette cell by cell (seeds 1 and 2, 2026-12-07)
 
 Asked after the gate, from the idea in L4D2's nav voxelizer (rasterising the world by hull
 traces; none of its code read into the repository): how exactly does the convex silhouette
@@ -165,25 +167,31 @@ The first count found two faults in NavGen+, both fixed (d013f47a, 86c809c7):
   `SameRouting` matches without telling its bots, since every judgement told is a version each
   bot repaths on, and a prop settling a unit over would otherwise repath them all.
 
-On 86c809c7 (each run's gate row as before but for the margin: gm_construct at 40 reads one
-more area cut and one disagreeing, 0 / 199; cp_dustbowl at 150's cut stratum 0 / 100):
+Seed 1 on 86c809c7, seed 2 on 9f8ee460 (the gate's rows above are these runs):
 
 | Map | Seed | Props placed | Cells | Both free | Both covered | Over (silhouette alone) | Under (traces alone) | Stale (kept vs fresh) | Untracked (awake) |
 |---|---|---|---|---|---|---|---|---|---|
 | cp_dustbowl | 1 | 40 | 30268 | 25587 | 4678 | 3 (0.01 %) | 0 (0.00 %) | 0 | 0 |
+| cp_dustbowl | 2 | 40 | 35486 | 30691 | 4795 | 0 (0.00 %) | 0 (0.00 %) | 0 | 0 |
 | ctf_2fort | 1 | 40 | 36736 | 32463 | 4269 | 4 (0.01 %) | 0 (0.00 %) | 0 | 49 |
+| ctf_2fort | 2 | 40 | 32105 | 27727 | 4374 | 4 (0.01 %) | 0 (0.00 %) | 0 | 0 |
 | gm_construct | 1 | 40 | 76981 | 72289 | 4688 | 4 (0.01 %) | 0 (0.00 %) | 0 | 0 |
+| gm_construct | 2 | 40 | 123603 | 118666 | 4936 | 1 (0.00 %) | 0 (0.00 %) | 0 | 0 |
 | cp_dustbowl | 1 | 150 | 93173 | 77282 | 15881 | 10 (0.01 %) | 0 (0.00 %) | 0 | 0 |
+| cp_dustbowl | 2 | 150 | 94068 | 77832 | 16233 | 3 (0.00 %) | 0 (0.00 %) | 0 | 13 |
 | ctf_2fort | 1 | 150 | 94758 | 79128 | 15625 | 5 (0.01 %) | 0 (0.00 %) | 0 | 49 |
+| ctf_2fort | 2 | 150 | 90834 | 74967 | 15857 | 10 (0.01 %) | 0 (0.00 %) | 0 | 69 |
 | gm_construct | 1 | 131 | 302010 | 287191 | 14813 | 6 (0.00 %) | 0 (0.00 %) | 0 | 0 |
+| gm_construct | 2 | 131 | 308488 | 293382 | 15100 | 6 (0.00 %) | 0 (0.00 %) | 0 | 0 |
 
-**Under 0 of 633,896 cells, over 32**, single cells at a prop's edge or within the slope's
-margin. **Untracked** is NavGen+'s rule, not an error: a prop is judged once asleep (ctf_2fort's
-one couch still awake). Not measured: seed 2; slopes steeper than these maps' areas, where the
-margin grows (half times the rise: 3.2 at a 0.2 grade); a floor that is no plane (an area's
-four corners off one, where the bilinear floor's rise is bounded by its edges'), or a prop
-overhanging its area's extent, where the floor is held flat: both may leave free a sliver as
-wide as the slope times the overhang.
+**Under 0 of 1,318,480 cells, over 56** (seed 1 32, seed 2 24), single cells at a prop's edge or
+within the slope's margin. Seed 2 ran on 9f8ee460. **Untracked** is NavGen+'s rule, not an
+error: a prop is judged once asleep (ctf_2fort's one couch still awake; at 150 props seed 2 left
+a few awake on cp_dustbowl and ctf_2fort). Not measured: slopes steeper than these maps' areas,
+where the margin grows (half times the rise: 3.2 at a 0.2 grade); a floor that is no plane (an
+area's four corners off one, where the bilinear floor's rise is bounded by its edges'), or a
+prop overhanging its area's extent, where the floor is held flat: both may leave free a sliver
+as wide as the slope times the overhang.
 
 ## Three bugs in step 4's rule, found here and fixed (moonexpr/nextsoldier 4f6d813)
 
