@@ -815,6 +815,16 @@ T.test ("held by its main tree, any legs action waits until every holder has let
 	T.eq (plain:OnLegsHold (me, first).type,    Action.SUSPEND_FOR, "and held as any")
 end)
 
+-- Held, they let the body go: its main tree's action moves it (a sniper's legs drive its walks, and
+-- a retreat or a trip for health above them must not be walked away from).
+T.test ("held, a legs action lets the body go to its main tree", function ()
+	local order = Muster ()
+	local me, _, orders = OnOrder (order)
+	local before = me.released
+	orders:OnLegsHold (me, {})
+	T.eq (me.released, before + 1, "let go")
+end)
+
 T.test ("every legs action, the wait among them, answers being held and let go", function ()
 	local Registry = action_registry
 	T.eq (Registry.BaseOf ("LegsWait"), "Legs", "the wait is a legs action")

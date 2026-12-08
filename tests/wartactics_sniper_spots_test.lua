@@ -53,6 +53,39 @@ T.test ("a goal neither team reaches leaves nothing to search", function ()
 	T.eq (#setup.vantage + #setup.theater, 0, "empty")
 end)
 
+-- Domination: a sniper's own mission, apart from the scenario's objective. The zone is the most
+-- open ground of the front (where both teams' walks meet); its snipers overlook it from their side.
+T.test ("dominating a zone: the theater is the zone, the vantage the team's side of the front", function ()
+	local setup = Spots.Zone ({ areas = AREAS, zone = { 4, 5, 6 }, team = RED, enemy = BLU, incursion = Incursion (WALKS) })
+	T.eq (Ids (setup.theater), "4,5",   "the zone's areas both teams reach")
+	T.eq (Ids (setup.vantage), "1,2,5", "where RED gets no later than BLU")
+end)
+
+local function Candidate (id, x, mine, theirs, reach)
+	return { id = id, center = { x = x, y = 0, z = 0 }, mine = mine, theirs = theirs, reach = reach }
+end
+
+T.test ("the zone: an area of the front drawn by how open it is, with the areas about it", function ()
+	local radius = Spots.ZONE_RADIUS
+	local candidates =
+	{
+		Candidate (1, 0, 0, 3000, 4000), -- RED's base: open, but no front
+		Candidate (2, 3000, 1000, 1000, 2000), -- the front, the most open of it
+		Candidate (3, 3000 + radius - 1, 1100, 900, 500), -- beside it
+		Candidate (4, 3000 + radius + 1, 1000, 1000, 1500), -- the front, out of reach of 2
+		Candidate (5, 6000, 3000, 0, 4000) -- BLU's base
+	}
+	-- the front's 2, 3 and 4 weigh 2000, 500 and 1500: a draw under a half lands on 2, over 0.9 on 4
+	local zone = Spots.Dominate (candidates, 0)
+	T.eq (zone.center.x,                                          3000,              "centred on the area drawn")
+	T.eq (zone.radius,                                            radius,            "its radius")
+	T.eq (table.concat (zone.areas, ","),                         "2,3",             "the areas within it")
+	T.eq (Spots.Dominate (candidates, 0.95).center.x,             3000 + radius + 1, "another draw, another area")
+	T.eq (Spots.Dominate ({ candidates [1], candidates [5] }, 0), nil,               "no front, no zone")
+	T.eq (Spots.Front (candidates [3]),                           true,              "beside the middle: on the front")
+	T.eq (Spots.Front (candidates [1]),                           false,             "a base: not")
+end)
+
 -- A scripted search: draws come from a queue, each area's point is its own position, and the
 -- line is clear unless blocked lists the pair.
 local function Search (fields)
@@ -179,6 +212,8 @@ T.test ("the tuning is defined", function ()
 	T.defined (Spots.EPSILON,         "EPSILON")
 	T.defined (Spots.EYE,             "EYE")
 	T.defined (Spots.GOAL_MOVE,       "GOAL_MOVE")
+	T.defined (Spots.ZONE_RADIUS,     "ZONE_RADIUS")
+	T.defined (Spots.FRONT_SHARE,     "FRONT_SHARE")
 end)
 
 T.finish ()

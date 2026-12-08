@@ -154,6 +154,17 @@ flag's home; 0 sends CTF snipers after the flag, as TF2 does.
   danger tiers call no danger yet (so far: snipers, and `SeekAndDestroy`'s hunters).
 - `bot_hint_sniper_spot` hints come first.
 
+Missions (2026-12-07, the operator: snipers too taken with the flag): a sniper's movement is its
+legs' (NextLegs), a squad order of one, `Snipe` (`nextsoldier.squad.behaviors.snipe`, `LegsSnipe`),
+its mission drawn with odds (`features.aiwar.sniper`'s `Odds`): **dominate** an open zone of the
+front (an area where the incursion walks meet, drawn with odds by its openness:
+`wartactics.sniper_spots`' `Dominate`, `Zone`), **roam** it (on at a walk from spot to spot), or
+lurk over the **objective**. It walks, never rushes, and runs only from an enemy within 400. Its main
+tree only scopes, aims and fights, keeping to a trespasser in its zone (`ThreatToKeep`). The war's
+main-tree actions that move the body (retreat, health, the round's end) hold the legs, which let the
+body go while held. Played on ctf_2fort: zones on the bridge level, spots on the battlements, kills
+at 1650 to 1930 units.
+
 Not done:
 
 - The aim point (head, chest, feet): the driven bot's aim is made natively from its vision's

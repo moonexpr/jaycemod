@@ -1,6 +1,6 @@
--- features.aiwar.sniper: what a sniper overlooks (TF2's CTFBot::SetupSniperSpotAccumulation's goal
--- entity: the payload cart, the bot's control point) and which spot it makes its home
--- (CTFBotSniperLurk::FindHint, FindNewHome).
+-- features.aiwar.sniper: the objective a lurking sniper overlooks (TF2's
+-- CTFBot::SetupSniperSpotAccumulation's goal entity: the payload cart, the bot's control point), the
+-- odds its mission is drawn by, and the trespasser a dominating one keeps to.
 local T = dofile ("tests/harness.lua")
 local Teams = gameplay.teams
 local Sniper = T.require ("features.aiwar.sniper")
@@ -60,32 +60,27 @@ T.test ("flags: its own flag's home, defending it, where carts and points give n
 	T.eq (Sniper.Goal ({ carts = {}, flags = {} }, RED), nil,  "no flag of its own")
 end)
 
-local function Spot (x, y) return { vantage = P (x, y), theater = P (x + 2000, y) } end
-
-T.test ("a first home: the free spot the turn lands on; all taken, it doubles up", function ()
-	local spots = { Spot (0, 0), Spot (1000, 0), Spot (2000, 0) }
-	local taken = function (spot) return spot == spots [1] end
-	T.eq (Sniper.Pick (spots, nil, 0, taken, 0),                       spots [2], "the first free")
-	T.eq (Sniper.Pick (spots, nil, 0, taken, 1),                       spots [3], "the next free")
-	T.eq (Sniper.Pick (spots, nil, 0, function () return true end, 0), spots [1], "doubled up")
-	T.eq (Sniper.Pick ({}, nil, 0, taken, 0),                          nil,       "none")
+T.test ("a trespasser: the enemy in the zone nearest the sniper; none in it, none", function ()
+	local zone = { center = P (0, 0), radius = 500 }
+	local near, far, out = { handle = "near", pos = P (100, 0) }, { handle = "far", pos = P (-400, 0) }, { handle = "out", pos = P (900, 0) }
+	T.eq (Sniper.Trespasser ({ far, out, near }, zone, P (1000, 0)), near, "the nearest of those in it")
+	T.eq (Sniper.Trespasser ({ out }, zone, P (1000, 0)),            nil,  "none in it")
+	T.eq (Sniper.Trespasser ({ near }, nil, P (1000, 0)),            nil,  "no zone")
 end)
 
-T.test ("bored once, it moves to a free spot near its last; with none near it fails; bored again, anywhere", function ()
-	local spots = { Spot (0, 0), Spot (Sniper.NEAR_SPOT - 1, 0), Spot (Sniper.NEAR_SPOT * 3, 0) }
-	local free = function () return false end
-	T.eq (Sniper.Pick (spots, spots [1], 1, free, 1), spots [2], "near its last")
-	local far = { spots [1], spots [3] }
-	T.eq (Sniper.Pick (far, spots [1], 1, free, 0), nil,       "nothing near")
-	T.eq (Sniper.Pick (far, spots [1], 2, free, 1), spots [3], "failed twice: anywhere")
+-- A sniper's mission is a draw by these odds (snipe's Draw): most dominate the open ground of the
+-- front, some roam it, a few lurk over the objective; an attacking side's roam more.
+T.test ("the missions' odds, an attacking side's leaning to roaming", function ()
+	local holding, attacking = Sniper.Odds (false), Sniper.Odds (true)
+	T.eq (holding.dominate > holding.objective, true,             "most dominate")
+	T.eq (attacking.roam > holding.roam,        true,             "attacking, more roam")
+	T.eq (attacking.dominate,                   holding.dominate, "the rest alike")
 end)
 
 T.test ("the tuning is defined", function ()
-	for _, name in ipairs ({ "PATIENCE", "TARGET_LINGER", "ATTACK_LINGER", "MELEE_RANGE", "FLEE_RANGE", "HOME_RANGE",
-		"NEAR_SPOT", "FIND_HOME_WAIT", "VISION_RANGE", "SCOPE_LEVEL", "RETREAT_TIME", "RETREAT_COVER", "CLAIM_TERM",
-		"HURT_RETREAT", "CLOSE_RANGE" }) do
-			T.defined (Sniper [name], name)
-		end
+	for _, name in ipairs ({ "ATTACK_LINGER", "MELEE_RANGE", "VISION_RANGE", "SCOPE_LEVEL", "CLOSE_RANGE", "ATTACK_ROAM" }) do
+		T.defined (Sniper [name], name)
+	end
 end)
 
 T.finish ()
