@@ -167,11 +167,14 @@ at 1650 to 1930 units.
 
 Not done:
 
-- The aim point (head, chest, feet): the driven bot's aim is made natively from its vision's
-  estimate of the centre; it needs a target point in `DriveOrders`.
 - `func_tfbot_hint`'s sniper hints: the entity reads no `hint` keyvalue yet.
-- Immediate threats first (an enemy sniper aiming at it, a medic).
-- The in-game checklist below.
+- The aim's feet fallback (TF2 tries head, chest, feet): ours aims at the head where it is clear,
+  else the centre.
+- `ns_sniper_spots_debug`, the spots drawn in game.
+
+Done since: the head shot (the drive's `aimLift`, set each look from a trace to the head: 32 units
+over the centre on 2fort), immediate threats first (`Immediate`: an enemy sniper aiming its way, a
+medic), the zones and objective searches drawn again each round (the war's cleanup).
 
 ## 4. In-game checklist
 
