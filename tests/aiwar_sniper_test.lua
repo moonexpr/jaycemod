@@ -68,7 +68,7 @@ T.test ("a sniper lurks under ScenarioMonitor, in no squad", function ()
 	T.eq (member.fireTeam,                         nil,          "in no fire team")
 end)
 
-T.test ("where its legs stand it to snipe, it scopes in and looks over the theater; walking, it is unscoped", function ()
+T.test ("where its legs stand it to snipe, it scopes in, looking over the theater; walking, unscoped", function ()
 	local me, npc, order = Enlist ({})
 	Tick (me, npc)
 	T.eq (me.scope, 0, "walking: unscoped")
@@ -126,6 +126,17 @@ end)
 
 -- What moves the body from the main tree holds the legs meanwhile, or a sniper's legs would walk it
 -- off mid-retreat (L4D2's SurvivorLegsWait).
+T.test ("an immediate threat first, whatever its mission: an enemy sniper aiming its way", function ()
+	local aiming = { handle = "sniper", pos = P (4000, 0), class = "sniper", forward = { x = -1, y = 0, z = 0 } }
+	local intruder = { handle = "intruder", pos = P (3100, 0), class = "scout", forward = { x = 1, y = 0, z = 0 } }
+	local players = { [RED] = { intruder, aiming }, [BLUE] = {} }
+	for _, mission in ipairs ({ "dominate", "objective" }) do
+		local me, npc = Enlist ({ field = Field (players), mission = mission })
+		Tick (me, npc)
+		T.eq (npc:Query ("ThreatToKeep"), "sniper", mission)
+	end
+end)
+
 T.test ("the main tree's retreats, trips for health and the round's end hold the legs", function ()
 	local registry = nextbot2.behavior.action.Registered ()
 	local events = {}

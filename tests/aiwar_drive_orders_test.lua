@@ -17,6 +17,7 @@ local function Gathered (fields)
 		target = { x = 100, y = 0, z = 0 },
 		pan = PAN,
 		aimRadius = 16,
+		aimLift = 28,
 		fire = true
 	}
 	for k, v in pairs (fields or {}) do gathered [k] = v end
@@ -59,6 +60,7 @@ T.test ("the orders carry what the look gathered, as engine.Drive names it", fun
 	T.eq (orders.lookPriority, true,   "over its enemy")
 	T.eq (orders.pan,          PAN,    "its hand")
 	T.eq (orders.aimRadius,    16,     "its enemy's width")
+	T.eq (orders.aimLift,      28,     "how far above its enemy's centre it aims")
 	T.eq (orders.chase,        1000,   "its weapon's chase")
 	T.eq (orders.avoid,        750,    "and avoid")
 	T.eq (orders.fire,         true,   "may fire")

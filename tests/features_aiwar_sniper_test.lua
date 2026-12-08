@@ -77,8 +77,27 @@ T.test ("the missions' odds, an attacking side's leaning to roaming", function (
 	T.eq (attacking.dominate,                   holding.dominate, "the rest alike")
 end)
 
+-- TF2's CTFBotSniperAttack::IsImmediateThreat: an enemy sniper aiming at it, or a medic, first.
+T.test ("an immediate threat: an enemy sniper aiming its way, else a medic; the nearest of them", function ()
+	local me = P (0, 0)
+	local aiming = { handle = "aiming", pos = P (2000, 0), class = "sniper", forward = { x = -1, y = 0, z = 0 } }
+	local aside = { handle = "aside", pos = P (1000, 0), class = "sniper", forward = { x = 0, y = 1, z = 0 } }
+	local medic = { handle = "medic", pos = P (1500, 0), class = "medic", forward = { x = 0, y = 1, z = 0 } }
+	local soldier = { handle = "soldier", pos = P (100, 0), class = "soldier", forward = { x = -1, y = 0, z = 0 } }
+	T.eq (Sniper.Immediate ({ soldier, aside, medic, aiming }, me), medic,  "the nearest: the medic")
+	T.eq (Sniper.Immediate ({ soldier, aside, aiming }, me),        aiming, "a sniper aiming its way")
+	T.eq (Sniper.Immediate ({ soldier, aside }, me),                nil,    "none: a sniper looking aside is not")
+end)
+
+-- TF2's CTFBotSniperAttack::SelectTargetPoint: the head (a unit above the eyes), where the line to
+-- it is clear; else the chest (the centre, which its aim reads already).
+T.test ("its aim's lift: to the head over the centre where the head is clear, else none", function ()
+	T.eq (Sniper.AimLift (true, 64, 36),  64 + Sniper.HEAD_ABOVE_EYE - 36, "the head")
+	T.eq (Sniper.AimLift (false, 64, 36), 0,                               "the chest")
+end)
+
 T.test ("the tuning is defined", function ()
-	for _, name in ipairs ({ "ATTACK_LINGER", "MELEE_RANGE", "VISION_RANGE", "SCOPE_LEVEL", "CLOSE_RANGE", "ATTACK_ROAM" }) do
+	for _, name in ipairs ({ "ATTACK_LINGER", "MELEE_RANGE", "VISION_RANGE", "SCOPE_LEVEL", "CLOSE_RANGE", "ATTACK_ROAM", "AIMING_DOT", "HEAD_ABOVE_EYE" }) do
 		T.defined (Sniper [name], name)
 	end
 end)
