@@ -52,6 +52,14 @@ T.test ("points: one it may capture first, else its own the enemy may capture; n
 	T.eq (Sniper.Goal (field, RED), nil, "a locked point is fought over by no one")
 end)
 
+T.test ("flags: its own flag's home, defending it, where carts and points give none", function ()
+	local field = { carts = {}, flags = { [RED] = { home = P (5, 0), pos = P (9, 0) }, [BLUE] = { home = P (7, 0) } } }
+	local pos, defending = Sniper.Goal (field, RED)
+	T.eq (pos.x,                                         5,    "its flag's home, not where the flag is now")
+	T.eq (defending,                                     true, "defending")
+	T.eq (Sniper.Goal ({ carts = {}, flags = {} }, RED), nil,  "no flag of its own")
+end)
+
 local function Spot (x, y) return { vantage = P (x, y), theater = P (x + 2000, y) } end
 
 T.test ("a first home: the free spot the turn lands on; all taken, it doubles up", function ()
@@ -75,7 +83,7 @@ end)
 T.test ("the tuning is defined", function ()
 	for _, name in ipairs ({ "PATIENCE", "TARGET_LINGER", "ATTACK_LINGER", "MELEE_RANGE", "FLEE_RANGE", "HOME_RANGE",
 		"NEAR_SPOT", "FIND_HOME_WAIT", "VISION_RANGE", "SCOPE_LEVEL", "RETREAT_TIME", "RETREAT_COVER", "CLAIM_TERM",
-		"HURT_RETREAT" }) do
+		"HURT_RETREAT", "CLOSE_RANGE" }) do
 			T.defined (Sniper [name], name)
 		end
 end)

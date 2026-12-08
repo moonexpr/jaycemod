@@ -138,7 +138,10 @@ Each step test first, then live on the dev server (`dev.reload`), then a commit.
 ## Status (2026-12-06)
 
 Built and passing the LuaJIT suites (`wartactics_sniper_spots_test`, `features_aiwar_sniper_test`,
-`aiwar_sniper_test`); not yet run in game.
+`aiwar_sniper_test`). Played on ctf_2fort (2026-12-07, 20 bots): spots found for both sides, the
+snipers scoped on the AWP and killing across the map at 1580 to 1980 units, falling back from
+close enemies. CTF snipes while `mp_allow_sniper_ai_on_ctf` (default 1), over the team's own
+flag's home; 0 sends CTF snipers after the flag, as TF2 does.
 
 - Spots: `wartactics.sniper_spots`; the controller's search in `features/aiwar/sv_snipers.lua`
   (calendar system `snipers`), on the walks the room classes now keep (`Classes ().walks`).

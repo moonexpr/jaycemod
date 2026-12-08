@@ -256,4 +256,18 @@ T.test ("a rocket is not fired nor kept in hand inside its blast", function ()
 	T.eq (Arms.Pick ({ RPG, SHOTGUN }, BEYOND, nil, Usable), RPG,     "far off, it is the one for the job")
 end)
 
+-- A sniper (TF2's CTFBotSniperLurk takes its rifle; within 750 its SMG): past close, its first
+-- scoped gun that fires, though another's reach covers the distance; within close, Pick's.
+T.test ("a sniper holds its scoped gun past close, and picks as anyone within", function ()
+	local close = 750
+	local function Scoped (weapon) return weapon == CROSSBOW end
+	T.eq (Arms.SniperPick (ALL, close + 1, nil, Usable, Scoped, close), CROSSBOW, "its rifle, though the MP5 reaches")
+	T.eq (Arms.SniperPick (ALL, close, nil, Usable, Scoped, close),     Arms.Pick (ALL, close, nil, Usable), "within: Pick's")
+	local function Empty (weapon) return weapon ~= CROSSBOW end
+	T.eq (Arms.SniperPick (ALL, close + 1, nil, Empty, Scoped, close), Arms.Pick (ALL, close + 1, nil, Empty),
+		"its rifle empty: Pick's")
+	local thresholds = Arms.SniperThresholds (ALL, close)
+	T.eq (Arms.Band (thresholds, close) ~= Arms.Band (thresholds, close + 1), true, "close is a band's edge")
+end)
+
 T.finish ()
