@@ -26,8 +26,8 @@
 --     entities/nextbots/): its class loaded again on the server by
 --     nextbot2.player.LoadClass from its root, which refreshes the live bots'
 --     brains; a class in a folder is its folder's, whichever file changed.
---     A class a later root also has is that root's, and is skipped. Clients
---     keep what they were sent
+--     A class a later root also has is that root's, and is skipped. A brain is
+--     the server's alone: nothing goes to clients
 -- Refused, with the reason: the gamemode's root files (GMod's own
 -- refresh runs the whole gamemode again), cl_ and sh_ files (clients keep
 -- what they were sent), files of features or modules this map has not loaded
@@ -60,7 +60,6 @@ local ENTITY_DIRS = { "^[%w_]+/entities/entities/", "^" .. ADDON_ENTITIES }
 local FOLDER_CLIENTS = "a folder entity's client files are not pushed: clients keep what they were sent"
 -- Where a NextBotPlayer class's files are in the LUA path: a gamemode's, then an addon's.
 local NEXTBOT_DIRS = { "^[%w_]+/entities/nextbots/", "^nextbots/" }
-local NEXTBOT_CLIENTS = "loaded again on the server: clients keep what they were sent"
 
 local function Paths ()
 	if ROOT then return end
@@ -302,12 +301,11 @@ local function ReloadEntity (entity)
 	return { entity = class, clients = dev.run_entity_on_clients (path) }
 end
 
--- GMod's files as nextbot2.player's loader (its LOADER port).
+-- GMod's files as nextbot2.player's loader (its LOADER port): the server's alone.
 local NEXTBOT_LOADER =
 {
 	Find = function (dir) return file.Find (dir .. "*", "LUA") end,
-	Include = function (path) return include (path) end,
-	Send = function (path) return AddCSLuaFile (path) end
+	Include = function (path) return include (path) end
 }
 
 local function Has (root, class)
@@ -329,8 +327,8 @@ local function ReloadNextBot (nextbot)
 		if after and Has (other, class) then return { skipped = class .. " in " .. root .. " is replaced by " .. other } end
 		if other == root then after = true end
 	end
-	nextbot2.player.LoadClass (NEXTBOT_LOADER, root, class, "server")
-	return { nextbot = class, note = NEXTBOT_CLIENTS }
+	nextbot2.player.LoadClass (NEXTBOT_LOADER, root, class)
+	return { nextbot = class }
 end
 
 local RELOAD =

@@ -366,10 +366,9 @@ end
 
 -- The bot player classes' folders read as the game reads them (nextbot2.player.LOADER) from the
 -- repo: Find lists a LUA folder (T.File) as file.Find does, its files then its folders, sorted;
--- Include runs a file under env (a file's includes beside it first, as GMod's), Send keeps what
--- was sent (loader.sent).
+-- Include runs a file under env (a file's includes beside it first, as GMod's).
 function T.NextBotLoader (env)
-	local loader = { sent = {} }
+	local loader = {}
 	function loader.Find (dir)
 		local files, folders = {}, {}
 		local list = io.popen ("ls -1p '" .. T.File (dir) .. "' 2>/dev/null")
@@ -382,14 +381,13 @@ function T.NextBotLoader (env)
 		return files, folders
 	end
 	function loader.Include (path) return RunOnServer (T.File (path), env or setmetatable ({}, { __index = _G })) end
-	function loader.Send (path) loader.sent [#loader.sent + 1] = path end
 	return loader
 end
 
 -- NextBot2's bot player classes, its addon's nextbots/, loaded as the game loads them once the
 -- gamemode is up (nextbot2/sh_init.lua's Initialize); a gamemode's own a test loads itself
 -- (nextbot2.player.LoadClass over T.NextBotLoader), with the fakes its file reads.
-nextbot2.player.LoadFolders (T.NextBotLoader (), nil, "server")
+nextbot2.player.LoadFolders (T.NextBotLoader (), nil)
 
 -- A preloaded native part is the whole module, as Twin holds a global's
 -- native twin to: every key of the Lua twin's, or the harness refuses it.

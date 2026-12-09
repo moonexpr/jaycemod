@@ -113,12 +113,14 @@ bot's brain, the `BOT` table its file fills. Each bot gets one brain instance
 (`nextbot2.player.Brain(ply)`), and every method takes the player as `me`.
 A `player_manager` class in `player_class/` still says *what* the player is in
 the game (its role, model and loadout); the brain says *who* drives it.
-The folder holds single-file classes (`<class>.lua`, sent and run on both
-realms) and folder classes (`init.lua`, `shared.lua`, `cl_init.lua`, as an
-entity's). `ws_bot_soldier` is a folder with `init.lua` alone, so it runs on the
-server only. NextBot2 loads every root's classes by a folder scan at
+The folder holds single-file classes (`<class>.lua`) and folder classes
+(`<class>/init.lua` and what it includes). Both are server-side only: clients
+simulate no bot's brain, so NextBot2 sends nothing of a class, and
+`nextbot2.player` itself loads on the server alone. A class that wants
+something drawn on clients sends its own files from its `init.lua`.
+NextBot2 loads every root's classes by a folder scan at
 `Initialize`, in this order: the addons' `lua/nextbots/`, then each gamemode's
-from base to derived (`nextbot2.player.LoadFolders`, `Roots`, `LoadClass`).
+from base to derived (`nextbot2.player.LoadFolders`, `Roots`, `LoadClass`), on the server.
 This is the one exception to the "never a folder scan" rule, kept for GMod's own
 entity convention. `dev.reload` reloads a class with its `nextbot` kind.
 

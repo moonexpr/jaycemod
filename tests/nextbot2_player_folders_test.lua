@@ -1,7 +1,8 @@
 -- nextbot2.player's folders: the bot player classes as GMod's entities/ holds entities, an
 -- addon's nextbots/ and a gamemode's <folder>/entities/nextbots/, a class to a file
--- (nextbots/<class>.lua) or to a folder (nextbots/<class>/: init.lua, shared.lua, cl_init.lua),
--- each run with the global BOT a fresh table and registered under its name. Over a fake LUA tree.
+-- (nextbots/<class>.lua) or to a folder (nextbots/<class>/init.lua and what it includes), each
+-- run on the server with the global BOT a fresh table and registered under its name. A brain is
+-- the server's alone: clients simulate none, so nothing of a class is sent. Over a fake LUA tree.
 local T = dofile ("tests/harness.lua")
 local Player = nextbot2.player
 
@@ -73,12 +74,12 @@ T.test ("the folders are the addons', then the gamemode's from its base down", f
 	T.eq (L (Player.Roots ({ FolderName = "sandbox" })), L ({ "nextbots/", "sandbox/entities/nextbots/" }), "one with no base")
 end)
 
-T.test ("a class of one file is sent to clients and run on the server, BOT its table", function ()
+T.test ("a class of one file is the server's: run there, BOT its table, nothing sent", function ()
 	local name = Unique ("test_single_")
 	local tree = Tree ({ ["nextbots/" .. name .. ".lua"] = Sets ({ Base = Player.ROOT_CLASS, Answer = 42 }) })
-	local loaded = Player.LoadFolders (tree, { FolderName = "none" }, "server")
+	local loaded = Player.LoadFolders (tree, { FolderName = "none" })
 	T.eq (L (loaded),        L ({ name }),                          "loaded by its file's name")
-	T.eq (L (tree.sent),     L ({ "nextbots/" .. name .. ".lua" }), "sent")
+	T.eq (L (tree.sent),     L ({}),                                "nothing sent: clients run no brain")
 	T.eq (L (tree.included), L ({ "nextbots/" .. name .. ".lua" }), "run")
 	local class = Player.Get (name)
 	T.eq (class.Answer, 42,                  "what it set on BOT")
@@ -86,67 +87,37 @@ T.test ("a class of one file is sent to clients and run on the server, BOT its t
 	T.eq (BOT,          nil,                 "BOT gone once it is loaded")
 end)
 
-T.test ("on a client a class of one file is run, nothing sent", function ()
-	local name = Unique ("test_single_client_")
-	local tree = Tree ({ ["nextbots/" .. name .. ".lua"] = Sets ({ Base = Player.ROOT_CLASS }) })
-	Player.LoadFolders (tree, { FolderName = "none" }, "client")
-	T.eq (L (tree.sent),     L ({}),                                "nothing sent")
-	T.eq (L (tree.included), L ({ "nextbots/" .. name .. ".lua" }), "run")
-end)
-
-T.test ("a folder class runs init.lua on the server and cl_init.lua on a client, as an entity's", function ()
+-- Clients simulate no brain: NextBot2 sends nothing of a class. One that draws something on
+-- clients sends its own files from init.lua, as any addon does.
+T.test ("a folder class runs its init.lua, which includes and sends its own parts", function ()
 	local name = Unique ("test_folder_")
 	local dir = "nextbots/" .. name .. "/"
 	local files =
 	{
 		[dir .. "init.lua"] = function (tree)
 			tree.Send (dir .. "cl_init.lua")
-			tree.Send (dir .. "shared.lua")
-			tree.Include (dir .. "shared.lua")
+			tree.Include (dir .. "part.lua")
 			BOT.Server = true
 		end,
-		[dir .. "shared.lua"] = Sets ({ Base = Player.ROOT_CLASS, Shared = true }),
-		[dir .. "cl_init.lua"] = function (tree)
-			tree.Include (dir .. "shared.lua")
-			BOT.Client = true
-		end
+		[dir .. "part.lua"] = Sets ({ Base = Player.ROOT_CLASS, Part = true }),
+		[dir .. "cl_init.lua"] = function () error ("a client file run on the server") end
 	}
-	local server = Tree (files)
-	Player.LoadFolders (server, { FolderName = "none" }, "server")
-	T.eq (L (server.included), L ({ dir .. "init.lua", dir .. "shared.lua" }), "init.lua, which includes its shared part")
-	T.eq (L (server.sent), L ({ dir .. "cl_init.lua", dir .. "shared.lua" }), "init.lua sends its client files itself")
+	local tree = Tree (files)
+	Player.LoadFolders (tree, { FolderName = "none" })
+	T.eq (L (tree.included), L ({ dir .. "init.lua", dir .. "part.lua" }), "init.lua, which includes its part")
+	T.eq (L (tree.sent),     L ({ dir .. "cl_init.lua" }),                 "only what init.lua sent itself")
 	local class = Player.Get (name)
-	T.eq (tostring (class.Server) .. tostring (class.Shared) .. tostring (class.Client), "truetruenil", "the server's parts")
-	T.eq (class.Folder, "nextbots/" .. name, "its folder")
-
-	local client = Tree (files)
-	Player.LoadFolders (client, { FolderName = "none" }, "client")
-	T.eq (L (client.included),      L ({ dir .. "cl_init.lua", dir .. "shared.lua" }), "cl_init.lua on a client")
-	T.eq (Player.Get (name).Client, true,                                              "the client's parts")
+	T.eq (tostring (class.Server) .. tostring (class.Part), "truetrue",          "the server's parts")
+	T.eq (class.Folder,                                     "nextbots/" .. name, "its folder")
 end)
 
-T.test ("a folder of shared.lua alone is sent and run on both", function ()
-	local name = Unique ("test_shared_")
-	local path = "nextbots/" .. name .. "/shared.lua"
-	local files = { [path] = Sets ({ Base = Player.ROOT_CLASS }) }
-	local server = Tree (files)
-	Player.LoadFolders (server, { FolderName = "none" }, "server")
-	T.eq (L (server.sent) .. " | " .. L (server.included), path .. " | " .. path, "sent and run on the server")
-	local client = Tree (files)
-	Player.LoadFolders (client, { FolderName = "none" }, "client")
-	T.eq (L (client.sent) .. " | " .. L (client.included), " | " .. path, "run on a client")
-end)
-
-T.test ("a folder of init.lua alone is the server's: a client has no such class", function ()
-	local name = Unique ("test_server_only_")
-	local path = "nextbots/" .. name .. "/init.lua"
-	local client = Tree ({ [path] = Sets ({ Base = Player.ROOT_CLASS }) })
-	T.eq (L (Player.LoadFolders (client, { FolderName = "none" }, "client")), L ({}), "nothing for a client")
-	T.eq (L (client.included),                                                L ({}), "nothing run")
-	T.eq ((pcall (Player.Get, name)),                                         false,  "not registered")
-	local server = Tree ({ [path] = Sets ({ Base = Player.ROOT_CLASS }) })
-	T.eq (L (Player.LoadFolders (server, { FolderName = "none" }, "server")), L ({ name }), "the server's")
-	T.eq (L (server.sent), L ({}), "nothing sent: init.lua sends what it means clients to have")
+T.test ("a folder with no init.lua is refused, naming it", function ()
+	local name = Unique ("test_no_init_")
+	local tree = Tree ({ ["nextbots/" .. name .. "/shared.lua"] = Sets ({ Base = Player.ROOT_CLASS }) })
+	local ok, err = pcall (Player.LoadFolders, tree, { FolderName = "none" })
+	T.eq (ok,                                                                    false,  "refused")
+	T.eq (string.find (err, "nextbots/" .. name .. "/init.lua", 1, true) ~= nil, true,   "names the file it lacks")
+	T.eq (L (tree.included),                                                     L ({}), "nothing run")
 end)
 
 T.test ("a gamemode's class replaces an addon's of the same name, its base's before its own", function ()
@@ -158,8 +129,8 @@ T.test ("a gamemode's class replaces an addon's of the same name, its base's bef
 			["wetsands/entities/nextbots/" .. name .. ".lua"] = Sets ({ Base = Player.ROOT_CLASS, From = "wetsands" })
 		}
 	)
-	T.eq (L (Player.LoadFolders (tree, WETSANDS, "server")), L ({ name, name, name }), "each in turn")
-	T.eq (Player.Get (name).From,                            "wetsands",               "the derived gamemode's")
+	T.eq (L (Player.LoadFolders (tree, WETSANDS)), L ({ name, name, name }), "each in turn")
+	T.eq (Player.Get (name).From,                  "wetsands",               "the derived gamemode's")
 end)
 
 T.test ("a class may load before its base: the base is read when the class is used", function ()
@@ -170,8 +141,8 @@ T.test ("a class may load before its base: the base is read when the class is us
 			["nextbots/" .. base .. ".lua"] = Sets ({ Base = Player.ROOT_CLASS, Answer = 7 })
 		}
 	)
-	T.eq (L (Player.LoadFolders (tree, { FolderName = "none" }, "server")), L ({ derived, base }), "in name order")
-	T.eq (Player.Get (derived).Answer,                                      7, "its base's, once both are in")
+	T.eq (L (Player.LoadFolders (tree, { FolderName = "none" })), L ({ derived, base }), "in name order")
+	T.eq (Player.Get (derived).Answer,                            7,                     "its base's, once both are in")
 end)
 
 T.test ("a name that is both a file and a folder is refused, naming both", function ()
@@ -182,7 +153,7 @@ T.test ("a name that is both a file and a folder is refused, naming both", funct
 			["nextbots/" .. name .. "/init.lua"] = Sets ({ Base = Player.ROOT_CLASS })
 		}
 	)
-	local ok, err = pcall (Player.LoadFolders, tree, { FolderName = "none" }, "server")
+	local ok, err = pcall (Player.LoadFolders, tree, { FolderName = "none" })
 	T.eq (ok,                                                               false, "refused")
 	T.eq (string.find (err, "nextbots/" .. name .. ".lua", 1, true) ~= nil, true,  "names the file")
 	T.eq (string.find (err, "nextbots/" .. name .. "/", 1, true) ~= nil,    true,  "names the folder")
@@ -190,14 +161,14 @@ end)
 
 T.test ("a file not ending .lua is no class", function ()
 	local tree = Tree ({ ["nextbots/README.txt"] = function () error ("run") end })
-	T.eq (L (Player.LoadFolders (tree, { FolderName = "none" }, "server")), L ({}), "none")
+	T.eq (L (Player.LoadFolders (tree, { FolderName = "none" })), L ({}), "none")
 end)
 
 T.test ("BOT, set by something else while a class loads, is given back after", function ()
 	local name = Unique ("test_restored_")
 	local tree = Tree ({ ["nextbots/" .. name .. ".lua"] = Sets ({ Base = Player.ROOT_CLASS }) })
 	BOT = "outer"
-	Player.LoadFolders (tree, { FolderName = "none" }, "server")
+	Player.LoadFolders (tree, { FolderName = "none" })
 	T.eq (BOT, "outer", "given back")
 	BOT = nil
 end)
@@ -213,12 +184,12 @@ T.test ("a class loaded again reaches its live bots' brains (Refresh)", function
 		end
 	end
 	local tree = Tree ({ [path] = Class (1) })
-	Player.LoadFolders (tree, { FolderName = "none" }, "server")
+	Player.LoadFolders (tree, { FolderName = "none" })
 	local ply = Player.Attach ({}, name)
 	local brain = Player.Brain (ply)
 	T.eq (brain:Answer (), 1, "as made")
 	local again = Tree ({ [path] = Class (20) })
-	Player.LoadClass (again, "nextbots/", name, "server")
+	Player.LoadClass (again, "nextbots/", name)
 	T.eq (brain:Answer (),    20,    "its brain's, the reloaded method")
 	T.eq (Player.Brain (ply), brain, "the same brain")
 end)
@@ -238,6 +209,19 @@ T.test ("NextBot2 loads the folders once the gamemode is up (Initialize), never 
 	T.eq (string.find (text, "nextbot_walker.lua", 1, true),          nil,  "nor for the walker")
 	T.eq (string.find (text, 'hook%.Add%s*%(%s*"Initialize"') ~= nil, true, "on Initialize")
 	T.eq (string.find (text, "LoadFolders", 1, true) ~= nil,          true, "by LoadFolders")
+end)
+
+-- The brain, its keys, its commands and its actors are the server's: a client neither runs nor is
+-- sent them, and the folders are read on the server alone.
+T.test ("the player module and its parts load on the server only, and the folders are read there", function ()
+	local text = ReadFile (T.File (T.NEXTBOT2_INIT))
+	for _, path in ipairs ({ "player.lua", "player/usercmd.lua", "player/commands.lua", "player/actors.lua" }) do
+		local quoted = string.gsub ("\"nextbot2/" .. path .. "\"", "[%.%/]", "%%%0")
+		T.eq (string.find (text, "LoadServer%s*%(%s*" .. quoted) ~= nil, true, path .. " by LoadServer")
+		T.eq (string.find (text, "[^r]Load%s*%(%s*" .. quoted),          nil,  path .. " by no shared Load")
+	end
+	T.eq (string.find (text, "SERVER and \"server\"", 1, true), nil, "no client realm to read the folders for")
+	T.eq (L (Player.LOADER:Methods ()), "Find, Include", "the loader finds and runs, and sends nothing")
 end)
 
 T.finish ()

@@ -77,7 +77,7 @@ local environment = setmetatable (
 	}, { __index = _G })
 
 -- The class loaded as the game loads it, its file run under the fakes.
-local function Load () return Player.LoadClass (T.NextBotLoader (environment), ROOT, NAME, "server") end
+local function Load () return Player.LoadClass (T.NextBotLoader (environment), ROOT, NAME) end
 local Class = Load ()
 
 local engine = FakeEngine ()
