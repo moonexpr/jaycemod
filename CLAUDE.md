@@ -368,8 +368,11 @@ its gestures, weapons and response rules, NextLegs and the squad. Neither shares
 structure with the gamemode: no `WS`, no `WS.require`, no `Defer`, no read of
 games (`tests/addons_nextsoldier_test.lua` holds all of it). The addon's autorun
 (`lua/autorun/nextsoldier.lua`) loads them on any gamemode, before it: foundation, then
-`nextbot2/sh_init.lua` and `nextsoldier/sh_init.lua`, each loading every file by a `Load`
-line, written by hand, and sending clients each; then it installs GMod's own answers as their
+`nextbot2/sh_init.lua` and `nextsoldier/sh_init.lua`, each loading every file by a line written
+by hand: `LoadServer` for most, since clients simulate no bot's brain, and `Load` (sent to
+clients and run there) only for what a client's own files read: the hosts, gaze, noise,
+`nextbot2.behavior`'s queries and the nb2_* view's model and wire, `action_registry` the
+server's alone (`tests/nextbot2_client_files_test.lua`); then it installs GMod's own answers as their
 host (`nextsoldier.host.DEFAULT`), which a mode replaces with its own as it loads (Wetsands'
 `sh_nextsoldier_host.lua`), so a NextBot2 runs on plain Sandcastle too.
 A file names its module (`module("nextbot2.world.doors")`), which builds its

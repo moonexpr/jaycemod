@@ -223,7 +223,9 @@ for _, path in ipairs (T.Indexes ()) do
 	end
 end
 for _, init in ipairs ({ T.NEXTBOT2_INIT, T.NEXTSOLDIER_INIT, T.NAVGENPLUS_INIT }) do
-	for path in ReadFile (T.File (init)):gmatch ('Load%s*%(%s*"([%w_/.]+)%.lua"%s*%)') do
+	-- each file loaded in any realm (Load, LoadServer, LoadClient, LoadGMod), so a module only the
+	-- server loads keeps its readers in sight of the layers test
+	for path in ReadFile (T.File (init)):gmatch ('Load%a*%s*%(%s*"([%w_/.]+)%.lua"%s*%)') do
 		local module = path:gsub ("/", ".")
 		T.Published.global [module], T.Published.module [module] = module, module
 	end
