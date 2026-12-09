@@ -1,7 +1,7 @@
 # The AI war's soldiers as entities: plan
 
-Status: proposed 2026-12-08, for the operator's review. Slice 1 is planned in
-detail; the later slices are sketched. Nothing below is built.
+Status: approved 2026-12-09 (PR #38). Slice 1 is built and tested over fakes
+(§3.3), except its live check (§3.2.6); the later slices are sketched.
 
 The goal, in the operator's words: "begin the delicate process of migrating wet
 sands out of the feature-controller architecture into more standard gmod
@@ -72,13 +72,11 @@ with `tests/`, `docs/` or `addons/`. `A/` is `gamemode/features/aiwar/`.
    binary's component slots (`layout.rs`'s inferred locomotion slot) and the
    class hooks' timing against the gamemode's own spawn setup. Expect at least
    one engine-level surprise, and budget for it.
-2. **The tree's shape changes.** A second `engine.Insert` on a NextSoldier is
-   refused, so the war's orders can no longer be inserted fresh each life
-   (`engine.End`, then `Insert`, as now). The class's root is inserted once and
-   lives as long as the bot. Each life's orders must become an action *under*
-   that root. Anything that reads the stack's shape (the nb2 debug layer,
-   `ns_*` reports, tests that assert on `Stack()`) will see an extra frame at the
-   top.
+2. ~~**The tree's shape changes.**~~ Answered by §3.2.1: it does not. On a bot
+   player the inserted action *is* the root, and `Insert` replaces a root that
+   `engine.End` has ended (`native/src/engine/binding.rs`'s `insert`). So the
+   class inserts no root of its own, and the war goes on inserting each life's
+   tree as before.
 3. **Moving code without moving ownership only renames it.** If the controller's
    code moves into a class file but the state stays in `Controller.soldiers[ply]`,
    nothing has changed. Slice 1 counts as done only when the bot holds its own
@@ -109,12 +107,26 @@ with `tests/`, `docs/` or `addons/`. `A/` is `gamemode/features/aiwar/`.
 ## 3. Slice 1: the war's bot player as a class
 
 A NextBot2 player class, `ws_bot_soldier` (the name is provisional), in
-`gamemode/player_class/bot_soldier.lua`: GMod's usual folder for a player's class,
-next to the `player_combatant_*` classes the bots already play. That folder then
-holds two kinds of class, along two axes: a `player_manager` class says *what*
-the player is in the game (its role, model and loadout), and a `nextbot2.player`
-class says *who* drives it. The file is server-only and `init.lua` includes it by
-a line written by hand.
+`entities/nextbots/ws_bot_soldier/init.lua`: NextBot2's `nextbots/` folder, a
+sibling of `entities/entities/`. It is not an entity folder. A class there is a
+bot's brain, the `BOT` table its file fills. Each bot gets one brain instance
+(`nextbot2.player.Brain(ply)`), and every method takes the player as `me`.
+A `player_manager` class in `player_class/` still says *what* the player is in
+the game (its role, model and loadout); the brain says *who* drives it.
+The folder holds single-file classes (`<class>.lua`) and folder classes
+(`<class>/init.lua` and what it includes). Both are server-side only: clients
+simulate no bot's brain, so NextBot2 sends nothing of a class, and
+`nextbot2.player` itself loads on the server alone. A class that wants
+something drawn on clients sends its own files from its `init.lua`.
+NextBot2 loads every root's classes by a folder scan at
+`Initialize`, in this order: the addons' `lua/nextbots/`, then each gamemode's
+from base to derived (`nextbot2.player.LoadFolders`, `Roots`, `LoadClass`), on the server.
+This is the one exception to the "never a folder scan" rule, kept for GMod's own
+entity convention. `dev.reload` reloads a class with its `nextbot` kind.
+
+*(Revised after slice 1 was first built in `gamemode/player_class/bot_soldier.lua`,
+with the class's methods copied onto the player. The user corrected both: the
+class goes in the brain, not the player, and it lives in its own folder.)*
 
 ### 3.1 Tests first (each seen failing)
 
@@ -135,11 +147,12 @@ a line written by hand.
 ### 3.2 Steps (each one commit, behaviour preserved)
 
 1. **Verify the tree under a root, on the binary, before writing the class.**
-   Find out how a life's orders go under a root inserted once. The candidates are
-   the root's `InitialContainedAction` begun again each life (does the engine
-   restart it on `Reset`?) or a `ChangeTo` from an at-ease action when the bot
-   enlists. Decide from the engine's source and one probe on the dev server, not
-   from the fakes.
+   Done, from the engine's source (no dev server was reachable): on a bot player
+   `engine.Insert` sets the action as the Behavior's root, and refuses a second
+   only while the first runs; once `engine.End` has ended it, the next replaces
+   it. So the class has no root (`RootAction` returns none, which
+   `base_nextbot_player` now allows) and the war's End/Insert each life, which
+   ran live on ctf_2fort, stands unchanged.
 2. **Register the class** on `base_nextbot_player`. Its root derives from
    `NextBotPlayer`: at ease until the bot is enlisted, then the life's orders
    tree (step 1's mechanism). `Legs` are `group_identity`'s `LegsAtEase`.
@@ -157,7 +170,10 @@ a line written by hand.
    `Enlist`, `Discharge`, `LookJob` and `TellSight` read the bot's state.
 5. **Reload.** When `bot_soldier.lua` runs again, it re-attaches the live bots of
    its class.
-6. **Live check** on the dev server, using the measures the earlier work used:
+6. **Live check** (not yet run) on the dev server, using the measures the
+   earlier work used. Also check, there, that none of the class's own method
+   names is one of GMod's (`FindMetaTable ("Player")`, `FindMetaTable
+   ("Entity")`), which no list here can show offline:
    ctf_2fort 8v8 (`docs/nextsoldier-engine-behaviors.md`'s run) and pl_upward
    16v16 (`docs/aiwar-components-plan.md`'s baseline). Pass means: 66.7 ticks a
    second held at 8v8; `aiwar_tick_probe` no worse than the last baseline at
@@ -166,6 +182,40 @@ a line written by hand.
 
 **Done when** `A/sv_bots.lua` has no per-bot hook, the quota's bots are created
 from the class, each bot holds its own state, and §3.1 and §3.2.6 pass.
+
+### 3.3 What was built (2026-12-09)
+
+- **nextbot2.player** (`addons/nextsoldier`): a class whose `RootAction` returns
+  none inserts no root. `OnHurt` (from `PlayerHurt`) and `OnDied` (from
+  `PlayerDeath`) tell a bot what the game has done. `OnInjured`
+  (`EntityTakeDamage`) and `OnKilled` (`DoPlayerDeath`) come too early for the
+  war: the first hears damage the game may refuse, and the second would discharge
+  a bot before `sv_hazards.lua`'s own `PlayerDeath` hook reads its entry.
+  `Refresh(name)` takes a re-registered class's methods into its live bots (§2.6).
+- **`ws_bot_soldier`**, `entities/nextbots/ws_bot_soldier/init.lua`, loaded by
+  NextBot2's folder scan.
+  The quota creates bots of it. It took over `A/sv_bots.lua`'s per-bot hooks and
+  per-bot code (`StartCommand`, the spawn, hurt and death branches, `Look`,
+  `Arm`, `AimLift`, `SendOrders`, `FeelAhead`, `TellSight`, `Drive`), now
+  `StartCommand`, `OnSpawn`, `OnHurt`, `OnDied`, `LookAround`, `ArmFor`,
+  `AimLiftAt`, `SendDriveOrders`, `FeelAhead`, `TellSight` and `DriveKeys`. The
+  war's feature models it reads are required on first use, so a map with no war
+  loads none of them.
+- **Step 4, in part.** The war hands a bot its entry as it enlists it
+  (`Enlisted`) and takes it back on discharge (`Discharged`), and the bot reads
+  only its own. `Controller.soldiers[ply]` still points to the same entry, so
+  the roster and the bot share it. Cutting the roster down to the member alone
+  touches every part that reads `entry.soldier` for NPCs and bots alike; it
+  waits for slice 2, when the NPC's entry moves as well.
+- **Kept by the war**, because they span the bots: enlisting, the looks as
+  calendar jobs (`LookJob` calls `LookAround`), how far each place sees
+  (`ReadyDistance`), `ForgetFighter`, the quota and its roster
+  (`Controller.bots`), and `Controller.Map`, which the class reads for doors.
+- **Tests.** `tests/aiwar_bot_class_test.lua` (new) and
+  `tests/nextsoldier_player_test.lua` (its new cases). The war, nextsoldier and
+  tooling groups pass, apart from four tooling failures that are on the base as
+  well (`cfg_defaults`, `hook_names` over `cl_friendly_id.lua`, and Sandcastle's
+  `cl_init.lua`, which LuaJIT cannot compile).
 
 ## 4. Later slices (sketch, to be planned when reached)
 
@@ -192,5 +242,5 @@ from the class, each bot holds its own state, and §3.1 and §3.2.6 pass.
 - **Where the behaviours live when one soldier has two bodies.** One option is
   the NPC entity's `behavior/` folder, which the bot class names by registry
   name. Another is a folder of their own beside both. Decide before slice 4.
-- **The class's name and file.** `ws_bot_soldier` in `player_class/` is
-  provisional (§3).
+- **The class's name.** `ws_bot_soldier` in `entities/nextbots/`, as built
+  (§3); rename before anything else names it, if at all.

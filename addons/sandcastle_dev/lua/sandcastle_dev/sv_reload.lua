@@ -22,6 +22,12 @@
 --     and the server runs its init.lua, once a reload; its client files are
 --     not pushed (cl_init.lua includes them beside it, which a chunk run on
 --     clients cannot reach), so clients keep what they were sent
+--   a NextBotPlayer class's file (an addon's nextbots/, a gamemode's
+--     entities/nextbots/): its class loaded again on the server by
+--     nextbot2.player.LoadClass from its root, which refreshes the live bots'
+--     brains; a class in a folder is its folder's, whichever file changed.
+--     A class a later root also has is that root's, and is skipped. A brain is
+--     the server's alone: nothing goes to clients
 -- Refused, with the reason: the gamemode's root files (GMod's own
 -- refresh runs the whole gamemode again), cl_ and sh_ files (clients keep
 -- what they were sent), files of features or modules this map has not loaded
@@ -52,6 +58,8 @@ local ADDON_ENTITIES, ADDON_ENTITY_CLASSES = "entities/", "^base_next"
 -- Where an entity's files are in the LUA path: a gamemode's, then an addon's.
 local ENTITY_DIRS = { "^[%w_]+/entities/entities/", "^" .. ADDON_ENTITIES }
 local FOLDER_CLIENTS = "a folder entity's client files are not pushed: clients keep what they were sent"
+-- Where a NextBotPlayer class's files are in the LUA path: a gamemode's, then an addon's.
+local NEXTBOT_DIRS = { "^[%w_]+/entities/nextbots/", "^nextbots/" }
 
 local function Paths ()
 	if ROOT then return end
@@ -87,6 +95,9 @@ local function Stamps ()
 	for _, path in ipairs (Files (FOUNDATION)) do stamps [path] = file.Time (path, "LUA") end
 	for _, path in ipairs (Files (NEXTSOLDIER)) do stamps [path] = file.Time (path, "LUA") end
 	for _, path in ipairs (Files (WARTACTICS)) do stamps [path] = file.Time (path, "LUA") end
+	for _, root in ipairs (nextbot2.player.Roots (gmod.GetGamemode ())) do
+		for _, path in ipairs (Files (root)) do stamps [path] = file.Time (path, "LUA") end
+	end
 	local entityFiles, entityFolders = file.Find (ADDON_ENTITIES .. "*", "LUA")
 	for _, name in ipairs (entityFiles) do
 		if string.match (name, ADDON_ENTITY_CLASSES) and string.EndsWith (name, ".lua") then
@@ -128,8 +139,22 @@ local function Entity (path)
 	return nil
 end
 
+-- A NextBotPlayer class's file as the class to reload: its own file's, or its folder's.
+local function NextBot (path)
+	for _, dir in ipairs (NEXTBOT_DIRS) do
+		local root = string.match (path, dir)
+		if root then
+			local class = string.match (string.sub (path, #root + 1), "^([%w_]+)[%./]")
+			if class then return { kind = "nextbot", class = class, root = root } end
+		end
+	end
+	return nil
+end
+
 -- What a changed file is, and what reloading it means.
 local function Classify (path)
+	local nextbot = NextBot (path)
+	if nextbot then return nextbot end
 	local entity = Entity (path)
 	if entity then return entity end
 	local tree = string.match (path, "^[%w_]+/")
@@ -276,18 +301,51 @@ local function ReloadEntity (entity)
 	return { entity = class, clients = dev.run_entity_on_clients (path) }
 end
 
+-- GMod's files as nextbot2.player's loader (its LOADER port): the server's alone.
+local NEXTBOT_LOADER =
+{
+	Find = function (dir) return file.Find (dir .. "*", "LUA") end,
+	Include = function (path) return include (path) end
+}
+
+local function Has (root, class)
+	local files, folders = NEXTBOT_LOADER.Find (root)
+	for _, name in ipairs (files) do
+		if name == class .. ".lua" then return true end
+	end
+	for _, name in ipairs (folders) do
+		if name == class then return true end
+	end
+	return false
+end
+
+-- A class loads from its root unless a later root has it too: the bots run that one.
+local function ReloadNextBot (nextbot)
+	local class, root = nextbot.class, nextbot.root
+	local roots, after = nextbot2.player.Roots (gmod.GetGamemode ()), false
+	for _, other in ipairs (roots) do
+		if after and Has (other, class) then return { skipped = class .. " in " .. root .. " is replaced by " .. other } end
+		if other == root then after = true end
+	end
+	nextbot2.player.LoadClass (NEXTBOT_LOADER, root, class)
+	return { nextbot = class }
+end
+
 local RELOAD =
 {
 	module = function (c) return ReloadModule (c.name) end,
 	feature = function (c) return ReloadFeature (c.feature) end,
-	entity = ReloadEntity
+	entity = ReloadEntity,
+	nextbot = ReloadNextBot
 }
--- modules first, so a feature run again builds on the new models
+-- modules first, so a feature run again builds on the new models; a bot class after the entities
+-- and modules its actions read
 local ORDER =
 {
 	module = 1,
 	entity = 2,
-	feature = 3
+	nextbot = 3,
+	feature = 4
 }
 
 local function Ms (since) return math.Round ((SysTime () - since) * 1000, 1) end
@@ -328,6 +386,7 @@ function dev.reload (opts)
 		local c = Classify (path)
 		c.path = path
 		local once = c.kind == "feature" and "feature " .. c.feature or c.kind == "entity" and "entity " .. c.class
+			or c.kind == "nextbot" and "nextbot " .. c.root .. c.class
 		if c.kind == "refused" then
 			result.refused [#result.refused + 1] = path .. ": " .. c.why
 		elseif once then
