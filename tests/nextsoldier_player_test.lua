@@ -439,13 +439,61 @@ T.test ("the game's hooks reach its bots, and only them", function ()
 	T.eq (Player.Of (ply),  nil, "forgotten")
 end)
 
+-- A class whose mode inserts each life's tree itself (engine.End, then Insert): it has no root.
+local Hosted = Player.Register ("test_player_hosted", { Base = "base_nextbot_player" })
+function Hosted:RootAction () end
+
+T.test ("a class that leaves its tree to its mode inserts none, and is debugged all the same", function ()
+	local ply, engine = Made ("test_player_hosted")
+	T.eq (#engine.inserted,       0,    "nothing inserted")
+	T.eq (ply.state.debug ~= nil, true, "its stacks shown")
+	T.eq (ply.state.root,         nil,  "nothing run from Lua")
+	local services = Services ({ refused = "server.dll is not loaded" })
+	Player.Install (services)
+	local unbound = Player.Create ("test_player_hosted", "Bot")
+	T.eq (unbound.state.root,           nil,  "unbound, nothing to run either")
+	T.eq (pcall (services.hooks.Think), true, "its Think runs nothing")
+end)
+
+T.test ("after the game has done it, a bot hears it was hurt and that it died, and only its bots", function ()
+	local ply, _, services = Made ("test_player")
+	local hooks = services.hooks
+	local other = FakePlayer ("human")
+	local hurt, died
+	function ply:OnHurt (attacker, healthLeft, damage) hurt = { attacker, healthLeft, damage } end
+	function ply:OnDied (inflictor, attacker) died = { inflictor, attacker } end
+	hooks.PlayerHurt (ply, other, 40, 60)
+	T.eq (hurt and hurt [1], other, "by whom")
+	T.eq (hurt and hurt [2], 40,    "its health left")
+	T.eq (hurt and hurt [3], 60,    "the damage taken")
+	hooks.PlayerDeath (ply, "inflictor", other)
+	T.eq (died and died [1],                           "inflictor", "with what")
+	T.eq (died and died [2],                           other,       "by whom")
+	T.eq (pcall (hooks.PlayerHurt, other, ply, 10, 5), true,        "another player is let be")
+	T.eq (pcall (hooks.PlayerDeath, other, ply, ply),  true,        "another's death too")
+end)
+
+T.test ("a class registered again reaches its live bots' methods, their own profiles and state kept", function ()
+	Player.Register ("test_player_reloaded", { Base = "base_nextbot_player", Answer = function () return 1 end })
+	local ply = Made ("test_player_reloaded")
+	local other = Made ("test_player")
+	ply.LocomotionDefaults.RunSpeed = 50
+	ply.state.mark = true
+	Player.Register ("test_player_reloaded", { Base = "base_nextbot_player", Answer = function () return 2 end })
+	T.eq (Player.Refresh ("test_player_reloaded"), 1,    "one bot refreshed")
+	T.eq (ply:Answer (),                           2,    "its new method")
+	T.eq (ply.LocomotionDefaults.RunSpeed,         50,   "its own profile kept")
+	T.eq (ply.state.mark,                          true, "its state kept")
+	T.eq (other.Answer,                            nil,  "another class's bot let be")
+end)
+
 T.test ("its default hooks are base_nextbot2's", function ()
 	local base = Player.Get ("base_nextbot_player")
 	for _, name in ipairs ({ "SetupProfile", "OnProfile", "RootAction", "InitialAction", "Reset", "IsAlive", "IsDead",
 		"OnInjured", "OnKilled", "OnDeath", "OnRemove", "BehaveStart", "BehaveUpdate", "CalcDesiredSpeed", "Think",
 		"BodyUpdate", "DebugStack", "DebugWatch", "DebugBehaviorChanged", "LegsAction", "Battery", "IsExhausted",
 		"SpendBattery", "RewardBattery", "OnNewEnemy", "OnEnemyChange", "OnLastEnemy",
-		"OnSpotted", "OnLost", "OnComputePath", "OnUpdateAnimation" }) do
+		"OnSpotted", "OnLost", "OnComputePath", "OnUpdateAnimation", "OnHurt", "OnDied" }) do
 			T.eq (type (base [name]), "function", name)
 		end
 end)
