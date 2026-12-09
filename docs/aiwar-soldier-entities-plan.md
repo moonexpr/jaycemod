@@ -107,12 +107,24 @@ with `tests/`, `docs/` or `addons/`. `A/` is `gamemode/features/aiwar/`.
 ## 3. Slice 1: the war's bot player as a class
 
 A NextBot2 player class, `ws_bot_soldier` (the name is provisional), in
-`gamemode/player_class/bot_soldier.lua`: GMod's usual folder for a player's class,
-next to the `player_combatant_*` classes the bots already play. That folder then
-holds two kinds of class, along two axes: a `player_manager` class says *what*
-the player is in the game (its role, model and loadout), and a `nextbot2.player`
-class says *who* drives it. The file is server-only and `init.lua` includes it by
-a line written by hand.
+`entities/nextbots/ws_bot_soldier/init.lua`: NextBot2's `nextbots/` folder, a
+sibling of `entities/entities/`. It is not an entity folder. A class there is a
+bot's brain, the `BOT` table its file fills. Each bot gets one brain instance
+(`nextbot2.player.Brain(ply)`), and every method takes the player as `me`.
+A `player_manager` class in `player_class/` still says *what* the player is in
+the game (its role, model and loadout); the brain says *who* drives it.
+The folder holds single-file classes (`<class>.lua`, sent and run on both
+realms) and folder classes (`init.lua`, `shared.lua`, `cl_init.lua`, as an
+entity's). `ws_bot_soldier` is a folder with `init.lua` alone, so it runs on the
+server only. NextBot2 loads every root's classes by a folder scan at
+`Initialize`, in this order: the addons' `lua/nextbots/`, then each gamemode's
+from base to derived (`nextbot2.player.LoadFolders`, `Roots`, `LoadClass`).
+This is the one exception to the "never a folder scan" rule, kept for GMod's own
+entity convention. `dev.reload` reloads a class with its `nextbot` kind.
+
+*(Revised after slice 1 was first built in `gamemode/player_class/bot_soldier.lua`,
+with the class's methods copied onto the player. The user corrected both: the
+class goes in the brain, not the player, and it lives in its own folder.)*
 
 ### 3.1 Tests first (each seen failing)
 
@@ -178,7 +190,8 @@ from the class, each bot holds its own state, and §3.1 and §3.2.6 pass.
   war: the first hears damage the game may refuse, and the second would discharge
   a bot before `sv_hazards.lua`'s own `PlayerDeath` hook reads its entry.
   `Refresh(name)` takes a re-registered class's methods into its live bots (§2.6).
-- **`ws_bot_soldier`**, `player_class/bot_soldier.lua`, included by `init.lua`.
+- **`ws_bot_soldier`**, `entities/nextbots/ws_bot_soldier/init.lua`, loaded by
+  NextBot2's folder scan.
   The quota creates bots of it. It took over `A/sv_bots.lua`'s per-bot hooks and
   per-bot code (`StartCommand`, the spawn, hurt and death branches, `Look`,
   `Arm`, `AimLift`, `SendOrders`, `FeelAhead`, `TellSight`, `Drive`), now
@@ -227,5 +240,5 @@ from the class, each bot holds its own state, and §3.1 and §3.2.6 pass.
 - **Where the behaviours live when one soldier has two bodies.** One option is
   the NPC entity's `behavior/` folder, which the bot class names by registry
   name. Another is a folder of their own beside both. Decide before slice 4.
-- **The class's name and file.** `ws_bot_soldier` in `player_class/`, as built
+- **The class's name.** `ws_bot_soldier` in `entities/nextbots/`, as built
   (§3); rename before anything else names it, if at all.
