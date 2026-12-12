@@ -72,6 +72,9 @@ hostage_civilian_voice = ["1840", "584658549"]
 "gmsv_nextbot2_linux64.dll" = "addons/nextsoldier/native/target/x86_64-unknown-linux-gnu/release/libnextbot2.so"
 "gmsv_nextsoldier_linux64.dll" = "addons/nextsoldier/native/target/x86_64-unknown-linux-gnu/release/libnextsoldier.so"
 
+[native.linux32]  # a 32-bit Linux server's: foundation alone (NextBot2's engine binds no 32-bit server)
+"gmsv_foundation_linux.dll" = "addons/foundation/native/target/i686-unknown-linux-gnu/release/libfoundation.so"
+
 [tf_scripts]  # TF2's sound scripts GMod's own hide on a server; ws/sh_soundscripts.lua reads them
 dir = "sandcastle/tf_scripts"
 files = [

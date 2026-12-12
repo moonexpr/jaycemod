@@ -191,10 +191,23 @@ SUBOBJECTS = {
 }
 
 
-def layout_constants(path=LAYOUT_RS):
-    text = open(path).read()
-    pattern = r"pub const (\w+): (?:usize|i32|u32) = (0x[0-9A-Fa-f_]+|-?\d+);"
-    return {name: int(value.replace("_", ""), 0) for name, value in re.findall(pattern, text)}
+# layout.rs's columns: a platform_constants! row is `NAME: type = win64, linux64;`.
+COLUMNS = {"win64": 0, "linux64": 1}
+
+
+def constants_in(text, platform):
+    """layout.rs's numbers for platform: each plain `pub const`, and each table row's column."""
+    column = COLUMNS[platform]
+    number = r"(0x[0-9A-Fa-f_]+|-?\d[\d_]*)"
+    kind = r"(?:usize|i32|u32)"
+    found = {name: value for name, value in re.findall(rf"pub const (\w+): {kind} = {number};", text)}
+    for name, *values in re.findall(rf"^\s*(\w+): {kind} = {number},\s*{number};", text, re.MULTILINE):
+        found[name] = values[column]
+    return {name: int(value.replace("_", ""), 0) for name, value in found.items()}
+
+
+def layout_constants(path=LAYOUT_RS, platform="win64"):
+    return constants_in(open(path).read(), platform)
 
 
 def identity(path):
