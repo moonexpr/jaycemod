@@ -8,7 +8,8 @@ local ENTITIES = "addons/nextsoldier/lua/entities/"
 local FILES =
 {
 	T.ROOT .. "sh_war_soldier.lua",
-	"addons/sandcastle/gamemodes/wetsands/entities/entities/npc_nextsoldier.lua",
+	"addons/sandcastle/gamemodes/wetsands/entities/entities/npc_nextsoldier/shared.lua",
+	"addons/sandcastle/gamemodes/wetsands/entities/entities/npc_nextsoldier/init.lua",
 	"addons/sandcastle/gamemodes/wetsands/entities/entities/npc_ctfbot.lua",
 	"addons/sandcastle/gamemodes/wetsands/entities/entities/npc_civilian.lua"
 }
