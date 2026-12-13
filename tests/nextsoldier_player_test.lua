@@ -1,7 +1,7 @@
 -- nextbot2.player: the CLuaNextBotPlayer, a bot player (NextBotPlayer<CGMOD_Player>) run
--- by a brain, an instance of its BOT class: base_nextbot2's interface for a player, its
+-- by an input controller, an instance of its BOT class: base_nextbot2's interface for a player, its
 -- profile, its root in the engine's Behavior, its life; and what a player has besides: the
--- console commands it runs and the user command it is given. The brain is handed the player as
+-- console commands it runs and the user command it is given. The input controller is handed the player as
 -- me, as an action is; nothing of it goes in the player. Its components (locomotion, body,
 -- vision) answer the engine from Lua actors (nextbot2.engine.Actor). Over fakes of the engine
 -- and of the player.
@@ -69,14 +69,14 @@ local function Services (engine, made)
 end
 
 -- A bot of class over a fake engine (fields added to it): the player, the engine, the
--- services, and the bot's brain.
+-- services, and the bot's input controller.
 local function Made (class, fields)
 	local engine = FakeEngine ()
 	for k, v in pairs (fields or {}) do engine [k] = v end
 	local services = Services (engine)
 	Player.Install (services)
 	local ply = Player.Create (class, "Bot")
-	return ply, engine, services, Player.Brain (ply)
+	return ply, engine, services, Player.InputController (ply)
 end
 
 -- The actor of kind the engine was handed for a bot (Made's engine).
@@ -86,13 +86,13 @@ local function ActorOf (engine, kind) return engine.puppeted [kind].puppet end
 local BaseRoot = action_registry.Get ("NextBotPlayer")
 local TestRoot = action_registry.Register ("TestPlayerRoot", {}, "NextBotPlayer")
 function TestRoot:OnStart (me)
-	local brain = Player.Brain (me)
-	brain.started = brain.started + 1
+	local inputController = Player.InputController (me)
+	inputController.started = inputController.started + 1
 	return self:Continue ()
 end
 function TestRoot:Update (me, interval)
-	local brain = Player.Brain (me)
-	brain.updated = brain.updated + interval
+	local inputController = Player.InputController (me)
+	inputController.updated = inputController.updated + interval
 	return BaseRoot.Update (self, me, interval)
 end
 
@@ -127,13 +127,13 @@ T.test ("a class is refused when its base is not one", function ()
 	T.eq (pcall (Player.Get, "test_loop"), false, "its own base")
 end)
 
-T.test ("a bot of a class gets its brain, its root and its actors, and its health is the game's", function ()
-	local ply, engine, _, brain = Made ("test_player")
-	T.eq (Player.Of (ply),  "test_player", "it is one")
-	T.eq (brain ~= nil,     true,          "its brain")
-	T.eq (brain.ClassName,  "test_player", "of its class")
-	T.eq (ply.health,       0,             "a regular player's: the gamemode spawns it")
-	T.eq (#engine.inserted, 1,             "its root inserted")
+T.test ("a bot of a class gets its input controller, its root and its actors, and its health is the game's", function ()
+	local ply, engine, _, inputController = Made ("test_player")
+	T.eq (Player.Of (ply),           "test_player", "it is one")
+	T.eq (inputController ~= nil,    true,          "its input controller")
+	T.eq (inputController.ClassName, "test_player", "of its class")
+	T.eq (ply.health,                0,             "a regular player's: the gamemode spawns it")
+	T.eq (#engine.inserted,          1,             "its root inserted")
 	local root = engine.inserted [1]
 	T.eq (root.bot,         ply,              "on it")
 	T.eq (root.me,          ply,              "handing its actions the player")
@@ -142,61 +142,62 @@ T.test ("a bot of a class gets its brain, its root and its actors, and its healt
 		T.eq (engine.puppeted [kind] and engine.puppeted [kind].bot, ply, kind .. " actored")
 	end
 	local loco = ActorOf (engine, "locomotion")
-	T.eq (loco.brain,                  brain,                             "its locomotion's actor is its brain's")
+	T.eq (loco.inputController,        inputController, "its locomotion's actor is its input controller's")
 	T.eq (getmetatable (loco).__index, nextbot2.player.actors.Locomotion, "the base's locomotion")
 end)
 
-T.test ("nothing of its brain goes in the player: GMod's own methods cannot hide one", function ()
-	local ply, _, _, brain = Made ("test_player")
+T.test ("nothing of its input controller goes in the player: GMod's own methods cannot hide one", function ()
+	local ply, _, _, inputController = Made ("test_player")
 	for _, name in ipairs ({ "StartCommand", "Initialize", "OnSpawn", "Think", "LocomotionDefaults", "Behavior", "state" }) do
 		T.eq (rawget (ply, name), nil, name .. " not on the player")
 	end
-	T.eq (type (brain.StartCommand),      "function", "its class's methods are its brain's")
-	T.eq (rawget (brain, "state") ~= nil, true,       "its state is its brain's own")
+	T.eq (type (inputController.StartCommand),      "function", "its class's methods are its input controller's")
+	T.eq (rawget (inputController, "state") ~= nil, true,       "its state is its input controller's own")
 end)
 
-T.test ("each bot's brain is its own: its state and its profile, read through to its class's", function ()
-	local a, _, _, brainA = Made ("test_player")
-	local b, _, _, brainB = Made ("test_player")
-	T.eq (brainA ~= brainB,             true, "two brains")
-	T.eq (brainA.state ~= brainB.state, true, "two states")
-	brainA.LocomotionDefaults.RunSpeed = 50
-	T.eq (brainA.LocomotionDefaults.RunSpeed,                        50,   "changed on one")
-	T.eq (brainB.LocomotionDefaults.RunSpeed,                        300,  "not the other's")
-	T.eq (Player.Get ("test_player").LocomotionDefaults.RunSpeed,    300,  "nor its class's")
-	T.eq (Player.Brain (a) == brainA and Player.Brain (b) == brainB, true, "each player's own")
+T.test ("each bot's input controller is its own: its state and its profile, read through to its class's", function ()
+	local a, _, _, controllerA = Made ("test_player")
+	local b, _, _, controllerB = Made ("test_player")
+	T.eq (controllerA ~= controllerB,             true, "two input controllers")
+	T.eq (controllerA.state ~= controllerB.state, true, "two states")
+	controllerA.LocomotionDefaults.RunSpeed = 50
+	T.eq (controllerA.LocomotionDefaults.RunSpeed,                50,          "changed on one")
+	T.eq (controllerB.LocomotionDefaults.RunSpeed,                300,         "not the other's")
+	T.eq (Player.Get ("test_player").LocomotionDefaults.RunSpeed, 300,         "nor its class's")
+	T.eq (Player.InputController (a),                             controllerA, "each player's own")
+	T.eq (Player.InputController (b),                             controllerB, "each player's own")
 end)
 
-T.test ("with no binary, a bot is a plain bot player its brain runs from Lua, saying why", function ()
+T.test ("with no binary, a bot is a plain bot player its input controller runs from Lua, saying why", function ()
 	local services = Services ({ refused = "server.dll is not loaded" })
 	Player.Install (services)
 	local ply = Player.Create ("test_player", "Bot")
-	local brain = Player.Brain (ply)
-	T.eq (Player.Of (ply),                   "test_player",              "made")
-	T.eq (brain.state.unbound,               "server.dll is not loaded", "why it runs unbound")
-	T.eq (brain.state.actors.refused ~= nil, true,                       "nothing actored")
+	local inputController = Player.InputController (ply)
+	T.eq (Player.Of (ply),                             "test_player",              "made")
+	T.eq (inputController.state.unbound,               "server.dll is not loaded", "why it runs unbound")
+	T.eq (inputController.state.actors.refused ~= nil, true,                       "nothing actored")
 	services.hooks.Think ()
-	T.eq (brain.started, 1, "its Think starts it")
-	T.eq (brain.updated, 0, "no time yet")
+	T.eq (inputController.started, 1, "its Think starts it")
+	T.eq (inputController.updated, 0, "no time yet")
 	services.now = services.now + 0.5
 	services.hooks.Think ()
-	T.eq (brain.started, 1, "once")
-	T.near (brain.updated, 0.5, 1e-6, "updated by the time since")
-	brain:RunCommand (ply, "say unbound")
+	T.eq (inputController.started, 1, "once")
+	T.near (inputController.updated, 0.5, 1e-6, "updated by the time since")
+	inputController:RunCommand (ply, "say unbound")
 	T.eq (ply.said [1].text, "unbound", "its commands still run")
 	services.hooks.EntityRemoved (ply)
-	T.eq (Player.Of (ply),    nil, "removed")
-	T.eq (Player.Brain (ply), nil, "its brain let go")
+	T.eq (Player.Of (ply),              nil, "removed")
+	T.eq (Player.InputController (ply), nil, "its input controller let go")
 end)
 
 T.test ("bound, its Think leaves its root to the engine", function ()
-	local _, _, services, brain = Made ("test_player")
+	local _, _, services, inputController = Made ("test_player")
 	services.hooks.Think ()
 	services.now = services.now + 1
 	services.hooks.Think ()
-	T.eq (brain.started,       0,   "the engine starts it")
-	T.eq (brain.updated,       0,   "the engine updates it")
-	T.eq (brain.state.unbound, nil, "bound")
+	T.eq (inputController.started,       0,   "the engine starts it")
+	T.eq (inputController.updated,       0,   "the engine updates it")
+	T.eq (inputController.state.unbound, nil, "bound")
 end)
 
 T.test ("no slot for a bot makes none", function ()
@@ -208,9 +209,9 @@ end)
 
 T.test ("a kind the binary does not actor is driven from Lua alone and says why; the rest are actored", function ()
 	local why = "ILocomotion's slot order is not yet read from the binary"
-	local ply, engine, _, brain = Made ("test_player", { actor_refused = { locomotion = why } })
+	local ply, engine, _, inputController = Made ("test_player", { actor_refused = { locomotion = why } })
 	T.eq (engine.puppeted.locomotion,                            nil, "locomotion not actored")
-	T.eq (brain.state.actors.refused.locomotion,                 why, "why")
+	T.eq (inputController.state.actors.refused.locomotion,       why, "why")
 	T.eq (engine.puppeted.body and engine.puppeted.body.bot,     ply, "its body actored")
 	T.eq (engine.puppeted.vision and engine.puppeted.vision.bot, ply, "its vision actored")
 end)
@@ -226,34 +227,34 @@ local function Pressed (ply)
 	function cmd:SetUpMove (v) set.up = v end
 	function cmd:SetImpulse (v) set.impulse = v end
 	function cmd:SetViewAngles (a) set.angles = a end
-	Player.Brain (ply):StartCommand (ply, cmd)
+	Player.InputController (ply):StartCommand (ply, cmd)
 	return set
 end
 
 T.test ("its root sets its pace each update: its run, held to its walk while its battery is spent (batteries on)", function ()
 	nextbot2.behavior.battery.Enable (true)
-	local ply, engine, _, brain = Made ("test_player")
+	local ply, engine, _, inputController = Made ("test_player")
 	local root = engine.inserted [1].action
 	root:Update (ply, 0.1)
-	T.eq (brain.state.loco.pace,                                        300,  "its run")
-	T.eq (brain:Battery ():Level (10) < brain.BatteryDefaults.Capacity, true, "a sprint is paid for")
-	brain:SpendBattery (ply, brain.BatteryDefaults.Capacity)
-	T.eq (brain:IsExhausted (ply), true, "spent")
+	T.eq (inputController.state.loco.pace,                                                  300,  "its run")
+	T.eq (inputController:Battery ():Level (10) < inputController.BatteryDefaults.Capacity, true, "a sprint is paid for")
+	inputController:SpendBattery (ply, inputController.BatteryDefaults.Capacity)
+	T.eq (inputController:IsExhausted (ply), true, "spent")
 	root:Update (ply, 0.1)
-	T.eq (brain.state.loco.pace,    brain.LocomotionDefaults.WalkSpeed,  "held to its walk")
-	T.eq (root:ShouldRetreat (ply), nextbot2.behavior.action.ANSWER_YES, "it would rather retreat")
+	T.eq (inputController.state.loco.pace, inputController.LocomotionDefaults.WalkSpeed, "held to its walk")
+	T.eq (root:ShouldRetreat (ply),        nextbot2.behavior.action.ANSWER_YES,          "it would rather retreat")
 	ActorOf (engine, "locomotion"):Approach (ply, Vec (1000, 0, 0), 1)
-	T.near (Pressed (ply).forward, brain.LocomotionDefaults.WalkSpeed, 1e-6, "its command at that pace")
+	T.near (Pressed (ply).forward, inputController.LocomotionDefaults.WalkSpeed, 1e-6, "its command at that pace")
 	nextbot2.behavior.battery.Enable (false)
 end)
 
 T.test ("batteries off (the default), its run is never held to its walk however it sprints", function ()
-	local ply, engine, _, brain = Made ("test_player")
+	local ply, engine, _, inputController = Made ("test_player")
 	local root = engine.inserted [1].action
-	brain:SpendBattery (ply, brain.BatteryDefaults.Capacity)
-	T.eq (brain:IsExhausted (ply), false, "never spent")
+	inputController:SpendBattery (ply, inputController.BatteryDefaults.Capacity)
+	T.eq (inputController:IsExhausted (ply), false, "never spent")
 	root:Update (ply, 0.1)
-	T.eq (brain.state.loco.pace,                                           300,   "its run")
+	T.eq (inputController.state.loco.pace,                                 300,   "its run")
 	T.eq (root:ShouldRetreat (ply) == nextbot2.behavior.action.ANSWER_YES, false, "no retreat for want of charge")
 end)
 
@@ -266,16 +267,16 @@ T.test ("its legs, when it names them, go in beside its behaviour", function ()
 	T.eq (grouped.action.name,     "TestPlayerRoot", "the legs it names")
 end)
 
-T.test ("its root starts the bot, updates it and contains its first action, the brain handed the player", function ()
-	local ply, engine, _, brain = Made ("test_player")
+T.test ("its root starts the bot, updates it and contains its first action, handed the player", function ()
+	local ply, engine, _, inputController = Made ("test_player")
 	local root = engine.inserted [1].action
 	root:OnStart (ply)
-	T.eq (brain.started, 1, "its behaviour started")
+	T.eq (inputController.started, 1, "its behaviour started")
 	root:Update (ply, 0.25)
-	T.eq (brain.updated, 0.25, "updated, told the interval")
+	T.eq (inputController.updated, 0.25, "updated, told the interval")
 	local first = root:InitialContainedAction (ply)
 	T.eq (first.name, "TestFirst", "its first action")
-	T.eq (first.me,   ply,         "its brain told the player")
+	T.eq (first.me,   ply,         "its input controller told the player")
 end)
 
 T.test ("a command the engine hands its root (nb_command) is a command it runs", function ()
@@ -285,46 +286,48 @@ T.test ("a command the engine hands its root (nb_command) is a command it runs",
 end)
 
 T.test ("its commands: its class first, then held keys, a player's own, then Lua's", function ()
-	local ply, _, services, brain = Made ("test_player")
+	local ply, _, services, inputController = Made ("test_player")
 	local heard, heardBy
-	function brain:OnCommand (me, name, args) if name == "taunt" then heard, heardBy = args [1], me return true end end
-	brain:RunCommand (ply, "taunt loud; +attack; say_team go; kill; use weapon_smg1; mycmd 1 2")
-	T.eq (heard,                                          "loud", "its class's")
-	T.eq (heardBy,                                        ply, "as the player")
-	T.eq (Usercmd.Has (brain.state.input.held, "attack"), true, "held")
-	T.eq (ply.said [1].text,                              "go", "said")
-	T.eq (ply.said [1].team,                              true, "to its team")
-	T.eq (ply.alive,                                      false, "killed")
-	T.eq (ply.selected [1],                               "weapon_smg1", "its weapon")
-	T.eq (#services.ran,                                  1, "only the one left over goes to Lua's console commands")
-	T.eq (services.ran [1].name,                          "mycmd", "named")
-	T.eq (services.ran [1].ply,                           ply, "as it")
-	T.eq (services.ran [1].argStr,                        "1 2", "its argument string")
+	function inputController:OnCommand (me, name, args)
+		if name == "taunt" then heard, heardBy = args [1], me return true end
+	end
+	inputController:RunCommand (ply, "taunt loud; +attack; say_team go; kill; use weapon_smg1; mycmd 1 2")
+	T.eq (heard, "loud", "its class's")
+	T.eq (heardBy, ply, "as the player")
+	T.eq (Usercmd.Has (inputController.state.input.held, "attack"), true, "held")
+	T.eq (ply.said [1].text, "go", "said")
+	T.eq (ply.said [1].team, true, "to its team")
+	T.eq (ply.alive, false, "killed")
+	T.eq (ply.selected [1], "weapon_smg1", "its weapon")
+	T.eq (#services.ran, 1, "only the one left over goes to Lua's console commands")
+	T.eq (services.ran [1].name, "mycmd", "named")
+	T.eq (services.ran [1].ply, ply, "as it")
+	T.eq (services.ran [1].argStr, "1 2", "its argument string")
 end)
 
 T.test ("sent somewhere through its locomotion, it runs at it, looking where it goes", function ()
-	local ply, engine, _, brain = Made ("test_player")
+	local ply, engine, _, inputController = Made ("test_player")
 	local Loco = ActorOf (engine, "locomotion")
 	T.eq (Loco:Approach (ply, Vec (0, 1000, 0), 1), true, "the engine's call handled")
 	T.eq (Loco:IsAttemptingToMove (ply),            true, "moving")
 	local set = Pressed (ply)
-	T.near (set.angles.y, 90,                                1e-6, "faces its way")
-	T.near (set.forward,  brain.LocomotionDefaults.RunSpeed, 1e-6, "runs ahead")
-	T.near (set.side,     0,                                 1e-6, "straight")
+	T.near (set.angles.y, 90,                                          1e-6, "faces its way")
+	T.near (set.forward,  inputController.LocomotionDefaults.RunSpeed, 1e-6, "runs ahead")
+	T.near (set.side,     0,                                           1e-6, "straight")
 	Loco:Stop (ply)
 	set = Pressed (ply)
 	T.eq (set.forward, 0, "stopped")
 end)
 
 T.test ("it walks at a walk, and jumps once when asked", function ()
-	local ply, engine, _, brain = Made ("test_player")
+	local ply, engine, _, inputController = Made ("test_player")
 	local Loco = ActorOf (engine, "locomotion")
 	Loco:Walk (ply)
 	T.eq (Loco:IsRunning (ply), false, "walking")
 	Loco:Approach (ply, Vec (1000, 0, 0), 1)
 	Loco:Jump (ply)
 	local set = Pressed (ply)
-	T.near (set.forward, brain.LocomotionDefaults.WalkSpeed, 1e-6, "at a walk")
+	T.near (set.forward, inputController.LocomotionDefaults.WalkSpeed, 1e-6, "at a walk")
 	T.eq (Usercmd.Has (set.buttons, "jump"),           true,  "jumps")
 	T.eq (Usercmd.Has (Pressed (ply).buttons, "jump"), false, "once")
 end)
@@ -356,13 +359,13 @@ T.test ("aimed at an entity, it looks at its centre", function ()
 end)
 
 T.test ("its head aims where its body is told, over where it goes", function ()
-	local ply, engine, _, brain = Made ("test_player")
+	local ply, engine, _, inputController = Made ("test_player")
 	local Body = ActorOf (engine, "body")
 	ActorOf (engine, "locomotion"):Approach (ply, Vec (1000, 0, 0), 1)
 	T.eq (Body:AimHeadTowards (ply, Vec (0, -1000, 64), 1, 1, "test"), true, "handled")
 	local set = Pressed (ply)
-	T.near (set.angles.y, -90,                                1e-6, "looks at it")
-	T.near (set.side,     -brain.LocomotionDefaults.RunSpeed, 1e-6, "still goes east: to its left")
+	T.near (set.angles.y, -90,                                          1e-6, "looks at it")
+	T.near (set.side,     -inputController.LocomotionDefaults.RunSpeed, 1e-6, "still goes east: to its left")
 	T.eq (Body:IsHeadAimingOnTarget (ply), true, "on target")
 end)
 
@@ -387,9 +390,9 @@ T.test ("crouched by its body's posture, it ducks", function ()
 end)
 
 T.test ("a user command given replaces what it would press, once, held keys and all", function ()
-	local ply, _, _, brain = Made ("test_player")
-	brain:RunCommand (ply, "+duck; impulse 100")
-	brain:SetUserCmd (ply, { forward = 7, buttons = { "attack" }, pitch = 1, yaw = 2, weapon = "weapon_ar2" })
+	local ply, _, _, inputController = Made ("test_player")
+	inputController:RunCommand (ply, "+duck; impulse 100")
+	inputController:SetUserCmd (ply, { forward = 7, buttons = { "attack" }, pitch = 1, yaw = 2, weapon = "weapon_ar2" })
 	local set = Pressed (ply)
 	T.eq (set.forward,                         7,            "its move")
 	T.eq (Usercmd.Has (set.buttons, "attack"), true,         "its buttons")
@@ -404,40 +407,40 @@ T.test ("a user command given replaces what it would press, once, held keys and 
 end)
 
 T.test ("a class has the last word on its command", function ()
-	local ply, _, _, brain = Made ("test_player")
-	function brain:OnUserCmd (me, cmd) return Usercmd.With (cmd, Usercmd.Buttons ({ "reload" })) end
+	local ply, _, _, inputController = Made ("test_player")
+	function inputController:OnUserCmd (me, cmd) return Usercmd.With (cmd, Usercmd.Buttons ({ "reload" })) end
 	T.eq (Usercmd.Has (Pressed (ply).buttons, "reload"), true, "its own")
 end)
 
 T.test ("a user command that is not one is refused as it is given", function ()
-	local ply, _, _, brain = Made ("test_player")
-	T.eq (pcall (brain.SetUserCmd, brain, ply, { forwrad = 1 }), false, "refused")
+	local ply, _, _, inputController = Made ("test_player")
+	T.eq (pcall (inputController.SetUserCmd, inputController, ply, { forwrad = 1 }), false, "refused")
 end)
 
-T.test ("its actors answer the engine from its brain's profile", function ()
-	local ply, engine, _, brain = Made ("test_player")
+T.test ("its actors answer the engine from its input controller's profile", function ()
+	local ply, engine, _, inputController = Made ("test_player")
 	local Loco, Body, Vision = ActorOf (engine, "locomotion"), ActorOf (engine, "body"), ActorOf (engine, "vision")
-	T.eq (Loco:GetRunSpeed (ply),   300,                                 "run")
-	T.eq (Loco:GetWalkSpeed (ply),  brain.LocomotionDefaults.WalkSpeed,  "walk")
-	T.eq (Loco:GetStepHeight (ply), brain.LocomotionDefaults.StepHeight, "step")
-	T.eq (Loco:IsOnGround (ply),    true,                                "on the ground")
+	T.eq (Loco:GetRunSpeed (ply),   300,                                           "run")
+	T.eq (Loco:GetWalkSpeed (ply),  inputController.LocomotionDefaults.WalkSpeed,  "walk")
+	T.eq (Loco:GetStepHeight (ply), inputController.LocomotionDefaults.StepHeight, "step")
+	T.eq (Loco:IsOnGround (ply),    true,                                          "on the ground")
 	T.near (Loco:GetSpeed (ply), 5, 1e-6, "its speed across the ground")
-	T.eq (Loco:SetDesiredSpeed (ply, 42), true,                             "handled")
-	T.eq (Loco:GetDesiredSpeed (ply),     42,                               "kept")
-	T.eq (Body:GetHullHeight (ply),       brain.BodyDefaults.HullHeight,    "hull")
-	T.eq (Vision:GetFieldOfView (ply),    brain.VisionDefaults.FieldOfView, "its default view")
+	T.eq (Loco:SetDesiredSpeed (ply, 42), true,                                       "handled")
+	T.eq (Loco:GetDesiredSpeed (ply),     42,                                         "kept")
+	T.eq (Body:GetHullHeight (ply),       inputController.BodyDefaults.HullHeight,    "hull")
+	T.eq (Vision:GetFieldOfView (ply),    inputController.VisionDefaults.FieldOfView, "its default view")
 	Vision:SetFieldOfView (ply, 45)
-	T.eq (Vision:GetFieldOfView (ply),        45,                                  "narrowed")
-	T.eq (Vision:GetDefaultFieldOfView (ply), brain.VisionDefaults.FieldOfView,    "its default kept")
-	T.eq (Vision:GetMaxVisionRange (ply),     brain.VisionDefaults.MaxVisionRange, "range")
+	T.eq (Vision:GetFieldOfView (ply),        45,                                            "narrowed")
+	T.eq (Vision:GetDefaultFieldOfView (ply), inputController.VisionDefaults.FieldOfView,    "its default kept")
+	T.eq (Vision:GetMaxVisionRange (ply),     inputController.VisionDefaults.MaxVisionRange, "range")
 	local ignored
-	function brain:IsIgnoring (me, ent) ignored = { me, ent } return true end
-	T.eq (Vision:IsIgnored (ply, "ent"),               true, "its brain's IsIgnoring")
+	function inputController:IsIgnoring (me, ent) ignored = { me, ent } return true end
+	T.eq (Vision:IsIgnored (ply, "ent"),               true, "its input controller's IsIgnoring")
 	T.eq (ignored [1] == ply and ignored [2] == "ent", true, "handed the player and the entity")
 end)
 
-T.test ("the game's hooks reach its bots' brains, handing them the player, and only them", function ()
-	local ply, engine, services, brain = Made ("test_player")
+T.test ("the game's hooks reach its bots' input controllers, handing them the player, and only them", function ()
+	local ply, engine, services, inputController = Made ("test_player")
 	local hooks = services.hooks
 	for _, name in ipairs ({ "StartCommand", "PlayerSpawn", "EntityTakeDamage", "DoPlayerDeath", "Think", "EntityRemoved" }) do
 		T.eq (type (hooks [name]), "function", name)
@@ -446,9 +449,9 @@ T.test ("the game's hooks reach its bots' brains, handing them the player, and o
 	T.eq (pcall (hooks.EntityTakeDamage, other, {}), true, "another player is let be")
 
 	local hurt, died, thought
-	function brain:OnInjured (me, dmg) hurt = { me, dmg } end
-	function brain:OnDeath (me, dmg) died = { me, dmg } end
-	function brain:Think (me) thought = me end
+	function inputController:OnInjured (me, dmg) hurt = { me, dmg } end
+	function inputController:OnDeath (me, dmg) died = { me, dmg } end
+	function inputController:Think (me) thought = me end
 	local dmg = { GetAttacker = function () return other end }
 	hooks.EntityTakeDamage (ply, dmg)
 	T.eq (hurt [1] == ply and hurt [2] == dmg, true, "hurt")
@@ -456,10 +459,10 @@ T.test ("the game's hooks reach its bots' brains, handing them the player, and o
 	T.eq (thought, ply, "thinks")
 	hooks.DoPlayerDeath (ply, other, dmg)
 	T.eq (died [1] == ply and died [2] == dmg, true,  "its death")
-	T.eq (brain:IsAlive (ply),                 true,  "its life is the player's")
-	T.eq (brain.state.life.alive,              false, "this life over")
+	T.eq (inputController:IsAlive (ply),       true,  "its life is the player's")
+	T.eq (inputController.state.life.alive,    false, "this life over")
 	hooks.PlayerSpawn (ply)
-	T.eq (brain.state.life.alive, true, "a new life")
+	T.eq (inputController.state.life.alive, true, "a new life")
 	hooks.EntityRemoved (ply)
 	T.eq (engine.ended [1], ply, "its actions ended")
 	T.eq (Player.Of (ply),  nil, "forgotten")
@@ -470,24 +473,24 @@ local Hosted = Player.Register ("test_player_hosted", { Base = "base_nextbot_pla
 function Hosted:RootAction (me) end
 
 T.test ("a class that leaves its tree to its mode inserts none, and is debugged all the same", function ()
-	local _, engine, _, brain = Made ("test_player_hosted")
-	T.eq (#engine.inserted,         0,    "nothing inserted")
-	T.eq (brain.state.debug ~= nil, true, "its stacks shown")
-	T.eq (brain.state.root,         nil,  "nothing run from Lua")
+	local _, engine, _, inputController = Made ("test_player_hosted")
+	T.eq (#engine.inserted,                   0,    "nothing inserted")
+	T.eq (inputController.state.debug ~= nil, true, "its stacks shown")
+	T.eq (inputController.state.root,         nil,  "nothing run from Lua")
 	local services = Services ({ refused = "server.dll is not loaded" })
 	Player.Install (services)
 	local unbound = Player.Create ("test_player_hosted", "Bot")
-	T.eq (Player.Brain (unbound).state.root, nil,  "unbound, nothing to run either")
-	T.eq (pcall (services.hooks.Think),      true, "its Think runs nothing")
+	T.eq (Player.InputController (unbound).state.root, nil,  "unbound, nothing to run either")
+	T.eq (pcall (services.hooks.Think),                true, "its Think runs nothing")
 end)
 
 T.test ("after the game has done it, a bot hears it was hurt and that it died, and only its bots", function ()
-	local ply, _, services, brain = Made ("test_player")
+	local ply, _, services, inputController = Made ("test_player")
 	local hooks = services.hooks
 	local other = FakePlayer ("human")
 	local hurt, died
-	function brain:OnHurt (me, attacker, healthLeft, damage) hurt = { me, attacker, healthLeft, damage } end
-	function brain:OnDied (me, inflictor, attacker) died = { me, inflictor, attacker } end
+	function inputController:OnHurt (me, attacker, healthLeft, damage) hurt = { me, attacker, healthLeft, damage } end
+	function inputController:OnDied (me, inflictor, attacker) died = { me, inflictor, attacker } end
 	hooks.PlayerHurt (ply, other, 40, 60)
 	T.eq (hurt and hurt [1], ply,   "the player")
 	T.eq (hurt and hurt [2], other, "by whom")
@@ -501,12 +504,12 @@ T.test ("after the game has done it, a bot hears it was hurt and that it died, a
 	T.eq (pcall (hooks.PlayerDeath, other, ply, ply),  true,        "another's death too")
 end)
 
-T.test ("a class registered again reaches its live bots' brains, their own profiles and state kept", function ()
+T.test ("a class registered again reaches its live bots' input controllers, their profiles and state kept", function ()
 	Player.Register ("test_player_reloaded", { Base = "base_nextbot_player", Answer = function () return 1 end })
-	local ply, _, _, brain = Made ("test_player_reloaded")
+	local ply, _, _, inputController = Made ("test_player_reloaded")
 	local _, _, _, other = Made ("test_player")
-	brain.LocomotionDefaults.RunSpeed = 50
-	brain.state.mark = true
+	inputController.LocomotionDefaults.RunSpeed = 50
+	inputController.state.mark = true
 	Player.Register ("test_player_reloaded",
 		{
 			Base = "base_nextbot_player",
@@ -514,13 +517,13 @@ T.test ("a class registered again reaches its live bots' brains, their own profi
 			LocomotionDefaults = { WalkSpeed = 77 }
 		}
 	)
-	T.eq (Player.Refresh ("test_player_reloaded"), 1,     "one bot refreshed")
-	T.eq (brain:Answer (),                         2,     "its new method")
-	T.eq (brain.LocomotionDefaults.RunSpeed,       50,    "its own profile kept")
-	T.eq (brain.LocomotionDefaults.WalkSpeed,      77,    "reading through to the new class's")
-	T.eq (brain.state.mark,                        true,  "its state kept")
-	T.eq (Player.Brain (ply),                      brain, "the same brain")
-	T.eq (other.Answer,                            nil,   "another class's bot let be")
+	T.eq (Player.Refresh ("test_player_reloaded"),      1,               "one bot refreshed")
+	T.eq (inputController:Answer (),                    2,               "its new method")
+	T.eq (inputController.LocomotionDefaults.RunSpeed,  50,              "its own profile kept")
+	T.eq (inputController.LocomotionDefaults.WalkSpeed, 77,              "reading through to the new class's")
+	T.eq (inputController.state.mark,                   true,            "its state kept")
+	T.eq (Player.InputController (ply),                 inputController, "the same input controller")
+	T.eq (other.Answer,                                 nil,             "another class's bot let be")
 end)
 
 T.test ("its default hooks are base_nextbot2's", function ()

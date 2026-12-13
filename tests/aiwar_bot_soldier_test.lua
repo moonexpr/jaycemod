@@ -80,8 +80,9 @@ local AT_ONCE =
 T.test ("its port class takes the shared half from the soldier trait, reading through to nothing", function ()
 	T.eq (getmetatable (BotSoldier), nil, "no metatable: nothing of the war's beneath it")
 	local port = setmetatable ({}, BotSoldier)
-	T.eq (nextsoldier.behavior.PORT:Check (port),                                              port, "a soldier port")
-	T.eq (debug.getinfo (port.HealthKits, "S").short_src:match ("trait_soldier%.lua$") ~= nil, true, "the trait's HealthKits")
+	T.eq (nextsoldier.behavior.PORT:Check (port), port, "a soldier port")
+	local source = debug.getinfo (port.FindHealthKits, "S").short_src
+	T.eq (source:match ("trait_soldier%.lua$") ~= nil, true, "the trait's FindHealthKits")
 end)
 
 local function NewSoldier (route, found, plans)

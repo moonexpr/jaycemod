@@ -675,7 +675,7 @@ same form as `trait_teamplay`.
 
 **What "applied to the class and to the entity" means.** A soldier has two
 objects: its holder (the `npc_nextsoldier` entity, or the `ws_bot_soldier`
-brain class) and its port (the object the orders drive, `entry.soldier`). The
+input controller class) and its port (the object the orders drive, `entry.soldier`). The
 port stays an object separate from the holder (§2.5: the port's `LookAt`,
 `HoldStill` and `Hop` take different arguments from the entity's methods of the
 same names). So the trait is applied in two places:
@@ -690,8 +690,9 @@ same names). So the trait is applied in two places:
 - **To each holder**, it adds the methods that keep the war's entry:
   `Enlisted`, `Discharged` and `Enlistment`. Today `npc_nextsoldier/init.lua:39-41`
   and `ws_bot_soldier/init.lua:70-72` each write them out separately. The holder
-  is either an entity class (`self` is the entity) or a NextBot2 brain class
-  (`self` is the brain, and `me` the player), so there are two forms of `Apply`.
+  is either an entity class (`self` is the entity) or a NextBot2 input controller
+  class (`self` is the input controller, and `me` the player), so there are two
+  forms: `CreateEntity` and `CreateInputController`.
 
 **Whether the shared half stops being a controller part.** Yes. Once it is the
 trait, `A/sv_soldier.lua` and `A/sv_gadgets.lua` are deleted, `Controller.Soldier`
@@ -704,16 +705,22 @@ also move `legs.lua` and `threats.lua`, which slice 4 moves into the soldier
 folder (§5, decided). The operator may pull the move forward (§5, decision C).
 
 **The trait's interface** (`includes/trait_soldier.lua`, returning `Trait`, on
-no global):
+no global). The operator's review of sandcastle#16 (2026-12-13) named its
+functions for what they create, called NextBot2's per-bot instance of a player
+class its input controller (NextBot2's term since #39, `nextbot2.player.InputController`),
+gave the port's `HealthKits` and `Burning` verbs (`FindHealthKits`, `IsBurning`),
+made each gadget a named local function (`ThrowGrenade`, `PlaceTurret`,
+`ReleaseManhack`, `PuntEnemy`), and folded `features.aiwar.punt` into the trait
+as a local function. The text below the table keeps the names of its time.
 
 | Name | What |
 |---|---|
 | `Trait.ARRIVED` | `64`, as `A/sv_soldier.lua` returns it today. `A/sv.lua` hands it to `sv_report` |
-| `Trait.Port (class)` | Copies every shared method into `class`, a port class, and returns `class`. The class's own methods are defined after this call, so each one replaces the shared method of the same name, as inheritance does today |
-| `Trait.Apply (ENT)` | An entity class's `ENT:Enlisted (entry)`, `ENT:Discharged ()` and `ENT:Enlistment ()`, on `self.state.enlisted` (`base_nextbot2`'s per-bot table) |
-| `Trait.ApplyBrain (BOT)` | The same three in a NextBot2 brain's form, `BOT:Enlisted (me, entry)`, `BOT:Discharged (me)` and `BOT:Enlistment (me)`, on the brain's `self.state.enlisted` |
+| `Trait.CreatePort (class)` | Copies every shared method into `class`, a port class, and returns `class`. The class's own methods are defined after this call, so each one replaces the shared method of the same name, as inheritance does today |
+| `Trait.CreateEntity (ENT)` | An entity class's `ENT:Enlisted (entry)`, `ENT:Discharged ()` and `ENT:Enlistment ()`, on `self.state.enlisted` (`base_nextbot2`'s per-bot table) |
+| `Trait.CreateInputController (BOT)` | The same three in a NextBot2 input controller's form, `BOT:Enlisted (me, entry)`, `BOT:Discharged (me)` and `BOT:Enlistment (me)`, on the input controller's `self.state.enlisted` |
 
-Both `Apply` forms add functions to the class and nothing else. A table on
+Both forms add functions to the class and nothing else. A table on
 `ENT` would be copied into each entity (§4.1.2, step 6's first fault), and
 GMod's `table.Merge` would follow it on reload (the second fault).
 

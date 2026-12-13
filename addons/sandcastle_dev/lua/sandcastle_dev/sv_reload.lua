@@ -28,8 +28,8 @@
 --   a NextBotPlayer class's file (an addon's nextbots/, a gamemode's
 --     entities/nextbots/): its class loaded again on the server by
 --     nextbot2.player.LoadClass from its root, which refreshes the live bots'
---     brains; a class in a folder is its folder's, whichever file changed.
---     A class a later root also has is that root's, and is skipped. A brain is
+--     input controllers; a class in a folder is its folder's, whichever file changed.
+--     A class a later root also has is that root's, and is skipped. An input controller is
 --     the server's alone: nothing goes to clients
 --   a gamemode's trait (gamemode/includes/trait_<name>.lua, a plain file others
 --     include): reloaded as what includes it, found by its path in the text of

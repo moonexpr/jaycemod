@@ -1,6 +1,6 @@
 -- The AI war's soldier as a trait (WetSands' gamemode/includes/trait_soldier.lua): the half of the
 -- soldier port its two bodies share, copied into each port class, and the methods that keep the
--- war's entry, applied to each holder (an entity, or a NextBot2 brain). A plain file on no global,
+-- war's entry, applied to each holder (an entity, or a NextBot2 input controller). A plain file on no global,
 -- loading none of the war's models until a soldier first needs one.
 local T = dofile ("tests/harness.lua")
 
@@ -19,8 +19,8 @@ end
 -- the trait took them in: every method a bot player's port inherited.
 local SHARED =
 {
-	"Announce", "Bot", "Burning", "CallMedic", "CallingMedic", "CoverSpot", "Detour", "DoorAhead", "FollowCart",
-	"Gesture", "Heal", "Health", "HealthKits", "HeldByDoor", "Hold", "HurtSince", "IsDisarmed", "IsSeated", "Mark",
+	"Announce", "Bot", "CallMedic", "CallingMedic", "CoverSpot", "Detour", "DoorAhead", "FindHealthKits", "FollowCart",
+	"Gesture", "Heal", "Health", "HeldByDoor", "Hold", "HurtSince", "IsBurning", "IsDisarmed", "IsSeated", "Mark",
 	"MaxHealth", "Move", "Now", "PassBlocker", "PatrolSpot", "Position", "RangeTo", "RemoveScript", "RequestRoute",
 	"RouteResult", "RouteStale", "RunState", "Stand", "Unfollow", "UseGadget", "WanderSpot"
 }
@@ -74,19 +74,19 @@ T.test ("the trait is WetSands', and the war's parts that held its half are gone
 	local loaded = LoadTrait ()
 	local trait = loaded.trait
 	T.eq (type (trait),                        "table",    "it returns its table")
-	T.eq (type (trait.Port),                   "function", "Port")
-	T.eq (type (trait.Apply),                  "function", "Apply")
-	T.eq (type (trait.ApplyBrain),             "function", "ApplyBrain")
+	T.eq (type (trait.CreatePort),             "function", "CreatePort")
+	T.eq (type (trait.CreateEntity),           "function", "CreateEntity")
+	T.eq (type (trait.CreateInputController),  "function", "CreateInputController")
 	T.eq (trait.ARRIVED,                       64,         "ARRIVED")
 	T.eq (table.concat (loaded.globals, ", "), "",         "it sets no global")
 end)
 
-T.test ("loaded, it requires no feature; the first door mark and the first punt read theirs", function ()
-	local loaded = LoadTrait ({ ["features.nbdebug.model"] = { MARK_DOOR = "door" }, ["features.aiwar.punt"] = { REACH = 96, Pick = function () return nil end } })
+T.test ("loaded, it requires no feature; the first door mark reads its model, a punt none", function ()
+	local loaded = LoadTrait ({ ["features.nbdebug.model"] = { MARK_DOOR = "door" } })
 	for _, name in ipairs (loaded.required) do
 		T.eq (name:match ("^features%."), nil, name .. " required as it loads")
 	end
-	local port = loaded.trait.Port ({})
+	local port = loaded.trait.CreatePort ({})
 	local count = #loaded.required
 	-- held by a door past its patience: the door marked for its team
 	local door = { GetClass = function () return "func_door" end, EntIndex = function () return 7 end }
@@ -104,14 +104,14 @@ T.test ("loaded, it requires no feature; the first door mark and the first punt 
 	loaded.env.ents = { FindInSphere = function () return {} end }
 	loaded.env.WS.TeamNumber = function () return 2 end
 	loaded.env.WS.TeamRules = { EnemyOf = function () return 3 end }
-	T.eq (port:UseGadget (Vector ()),  nil,                   "no one to punt")
-	T.eq (loaded.required [count + 2], "features.aiwar.punt", "the first punt reads the punt's model")
+	T.eq (port:UseGadget (Vector ()), nil,       "no one to punt")
+	T.eq (#loaded.required,           count + 1, "the punt reads no model")
 end)
 
-T.test ("Port gives a class exactly the shared half; a method the class defines after is its own", function ()
+T.test ("CreatePort gives a class exactly the shared half; a method the class defines after is its own", function ()
 	local trait = LoadTrait ().trait
 	local class = {}
-	T.eq (trait.Port (class), class, "the class handed back")
+	T.eq (trait.CreatePort (class), class, "the class handed back")
 	local names = Sorted (class)
 	T.eq (table.concat (names, " "), table.concat (SHARED, " "), "the shared names")
 	for _, name in ipairs (names) do T.eq (type (class [name]), "function", name) end
@@ -121,10 +121,10 @@ T.test ("Port gives a class exactly the shared half; a method the class defines 
 	T.eq (class:Position (), "its own", "its own replaces the shared one")
 end)
 
-T.test ("Apply gives an entity class its entry's three methods; ApplyBrain a brain's", function ()
+T.test ("CreateEntity gives an entity class its entry's three methods; CreateInputController a BOT's", function ()
 	local trait = LoadTrait ().trait
 	local ENT = {}
-	trait.Apply (ENT)
+	trait.CreateEntity (ENT)
 	T.eq (table.concat (Sorted (ENT), " "), "Discharged Enlisted Enlistment", "the entity's")
 	for _, method in pairs (ENT) do T.eq (type (method), "function") end
 	local ent, entry = setmetatable ({ state = {} }, { __index = ENT }), {}
@@ -134,20 +134,20 @@ T.test ("Apply gives an entity class its entry's three methods; ApplyBrain a bra
 	ent:Discharged ()
 	T.eq (ent:Enlistment (), nil, "discharged, none")
 	local BOT = {}
-	trait.ApplyBrain (BOT)
-	T.eq (table.concat (Sorted (BOT), " "), "Discharged Enlisted Enlistment", "the brain's")
-	local brain, ply = setmetatable ({ state = {} }, { __index = BOT }), {}
-	brain:Enlisted (ply, entry)
-	T.eq (brain:Enlistment (ply), entry, "enlisted, the brain's entry")
-	T.eq (brain.state.enlisted,   entry, "in the brain's state, not the player's")
-	brain:Discharged (ply)
-	T.eq (brain:Enlistment (ply), nil, "discharged, none")
+	trait.CreateInputController (BOT)
+	T.eq (table.concat (Sorted (BOT), " "), "Discharged Enlisted Enlistment", "the input controller's")
+	local inputController, ply = setmetatable ({ state = {} }, { __index = BOT }), {}
+	inputController:Enlisted (ply, entry)
+	T.eq (inputController:Enlistment (ply), entry, "enlisted, the input controller's entry")
+	T.eq (inputController.state.enlisted,   entry, "in the input controller's state, not the player's")
+	inputController:Discharged (ply)
+	T.eq (inputController:Enlistment (ply), nil, "discharged, none")
 end)
 
 -- A port of a class given the trait, over a body and a controller that record what they are asked.
 local function Port (fakes)
 	local loaded = LoadTrait (fakes)
-	local class = loaded.trait.Port ({})
+	local class = loaded.trait.CreatePort ({})
 	class.__index = class
 	local told = {}
 	local ent = { team = 2 }
@@ -179,7 +179,7 @@ T.test ("its health kits: those of its team it can reach", function ()
 	end
 	local mine, theirs, far, anyone = Kit (2, true), Kit (3, true), Kit (2, false), Kit (nil, true)
 	env.ents = { FindByClass = function (class) return class == "item_healthkit_small" and { mine, theirs, far, anyone } or {} end }
-	local kits = port:HealthKits ()
+	local kits = port:FindHealthKits ()
 	T.eq (#kits, 2, "its own team's and anyone's, reachable")
 	T.eq (kits [1].handle, mine)
 	T.eq (kits [2].handle, anyone)
@@ -221,6 +221,33 @@ T.test ("no source reads the war's Soldier: the port classes take the shared hal
 		file:close ()
 		T.eq (text:match ("[Cc]ontroller%.Soldier%f[^%w_]"), nil, path)
 	end
+end)
+
+-- Names the operator's review retired: NextBot2's per-bot instance of a player class is its input
+-- controller, the trait creates rather than applies, and a method that does something says so.
+T.test ("no source keeps a retired name: brain, the trait's Apply, Port, ApplyBrain, HealthKits, Burning", function ()
+	local roots = { WETSANDS, "addons/sandcastle/gamemodes/sandcastle", "addons/sandcastle_dev", "addons/nextsoldier/lua" }
+	local list, paths = io.popen ("find " .. table.concat (roots, " ") .. " -name '*.lua'"), {}
+	for path in list:lines () do paths [#paths + 1] = path end
+	list:close ()
+	T.eq (#paths > 100, true, "the sources found")
+	local trait = TRAIT_PATH:gsub ("%.", "%%.")
+	for _, path in ipairs (paths) do
+		local file = assert (io.open (path))
+		local text = file:read ("*a")
+		file:close ()
+		T.eq (text:lower ():find ("brain", 1, true),       nil, path .. ": brain")
+		T.eq (text:match (trait .. "\"%)%.Apply%f[^%w_]"), nil, path .. ": the trait's Apply")
+		T.eq (text:match (trait .. "\"%)%.Port%f[^%w_]"),  nil, path .. ": the trait's Port")
+		T.eq (text:match ("[:.]HealthKits%f[^%w_]"),       nil, path .. ": HealthKits")
+		T.eq (text:match ("[:.]Burning%s*%("),             nil, path .. ": Burning")
+	end
+	local file = assert (io.open (TRAIT))
+	local text = file:read ("*a")
+	file:close ()
+	T.eq (text:match ("Trait%.Apply%f[^%w_]"), nil, "the trait defines no Apply")
+	T.eq (text:match ("Trait%.Port%f[^%w_]"),  nil, "the trait defines no Port")
+	T.eq (text:match ("function GADGETS%."),   nil, "the gadgets are named functions")
 end)
 
 -- The war's feature models each holder required as it loaded, before it took its entry's methods

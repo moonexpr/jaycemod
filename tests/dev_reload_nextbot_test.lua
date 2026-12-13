@@ -1,6 +1,6 @@
 -- The dev workbench's reload of a NextBotPlayer class (sandcastle_dev's sv_reload.lua): a file of a
 -- class in a nextbots/ folder (an addon's lua/nextbots/, a gamemode's entities/nextbots/) loads its
--- class again through nextbot2.player.LoadClass, which refreshes the live bots' brains. A class in
+-- class again through nextbot2.player.LoadClass, which refreshes the live bots' input controllers. A class in
 -- a folder is its folder's, whichever of its files changed, and loads once a reload. Run under
 -- fakes of GMod's libraries: what LoadClass was asked is kept for the test to read.
 local T = dofile ("tests/harness.lua")
@@ -82,12 +82,12 @@ local TREE =
 T.test ("a class's folder file loads its class again from its root", function ()
 	local dev, did = Workbench (TREE)
 	local result = dev.reload ({ files = { WETSANDS .. "ws_bot_soldier/init.lua" } })
-	T.eq (#result.refused,             0,                             "refused")
-	T.eq (result.reloaded [1].nextbot, "ws_bot_soldier",              "the class reloaded")
-	T.eq (#did.loaded,                 1,                             "LoadClass calls")
+	T.eq (#result.refused,             0, "refused")
+	T.eq (result.reloaded [1].nextbot, "ws_bot_soldier", "the class reloaded")
+	T.eq (#did.loaded,                 1, "LoadClass calls")
 	T.eq (did.loaded [1].root,         "wetsands/entities/nextbots/", "its root")
-	T.eq (did.loaded [1].name,         "ws_bot_soldier",              "its name")
-	T.eq (did.loaded [1].extra,        nil,                           "nothing more: a brain is the server's")
+	T.eq (did.loaded [1].name,         "ws_bot_soldier", "its name")
+	T.eq (did.loaded [1].extra,        nil, "nothing more: an input controller is the server's")
 end)
 
 T.test ("an addon's class on its own file, and a part below a folder class, reload by name", function ()
@@ -114,7 +114,7 @@ T.test ("the loader handed to LoadClass is GMod's: Find and Include, sending not
 	T.eq (folders [1],               "ws_bot_soldier", "Find reads file.Find")
 	T.eq (#files,                    0,                "its files")
 	T.eq (type (did.loader.Include), "function",       "Include")
-	T.eq (did.loader.Send,           nil,              "no Send: clients simulate no brain")
+	T.eq (did.loader.Send,           nil,              "no Send: clients simulate no input controller")
 end)
 
 -- A class a later root also has is the later root's: loading the earlier one would put it over
