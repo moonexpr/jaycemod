@@ -1,8 +1,8 @@
 # The AI war's routes on NextBot2: plan
 
 Status: approved 2026-12-13 (§9's decisions taken), condensed into two checkpoints (§5) to
-land the same day; it runs after soldier-entities slice 3, before slice 4. Checkpoint 1's
-first step is built.
+land the same day; it runs after soldier-entities slice 3, before slice 4. Checkpoint 1 is built
+and checked live.
 
 > "I want to retire a lot of the manual nextbot and locomotion work in Lua and express it in
 > Rust instead so Rust can handle the arithmetic in close collaboration with the engine. I only
@@ -254,6 +254,21 @@ As built, item 3:
    - During setup, `Annotator ():Notes ()` lists the doors, which are gone once the gates
      open.
    - The §5 run passes.
+
+**Checkpoint 1 built and checked live, 2026-12-13.** Probe 86e912f3; annotations sandcastle
+14ae1e2; the dead branch sandcastle 2f86682, nextsoldier 4938e44.
+- ctf_2fort, 16 NPCs, 150 s: 66.7 ticks a second, the war 27.8 ± 1.0 ms/s (p99 a tick
+  4.81 ms) against 26.9 ± 1.0; 4 deaths, 11 recoveries (the earlier runs' rate: 7 in 120 s);
+  all 16 enlisted with a walker spec and no `cost`, every stack whole, no `lua_errors`.
+- `aiwar_route_parity`: 40 compared, 40 alike, none missing.
+- cp_dustbowl, setup: `ws_door:*` notes for the gates and spawn doors, `ws_brush:*`,
+  `ws_engine:2` and `:3`; the three stage gates' notes gone as setup ended (82 s). ctf_2fort
+  has no gates: only `ws_engine:*` there.
+- As built, against the first draft: live soldiers did reach `RequestRoute`, through
+  `Travel:Unstick`, its result never read, so that call went too (and the war report's
+  "Route:" line); the blocker refresh stays asked-for, not a timer; `ws_door` binds every
+  bot, as `BlockedTeam` answers only `ANY` today; the seen-open check is
+  `Doors_:ForgetOpened`, at 1 Hz.
 
 ### Checkpoint 2. Bot players on NextBot2's search, and the Lua route graph retired
 
