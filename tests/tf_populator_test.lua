@@ -50,6 +50,8 @@ local function Player (name, teamIndex)
 	function ply:SetHealth (health) self.health = health end
 	function ply:SetMaxHealth (health) self.maxHealth = health end
 	function ply:SetModelScale (scale) self.scale = scale end
+	function ply:SetWalkSpeed (speed) self.walkSpeed = speed end
+	function ply:SetRunSpeed (speed) self.runSpeed = speed end
 	return ply
 end
 
@@ -123,6 +125,10 @@ local function Load (w)
 				end
 			},
 			timer = { Simple = function (_, fn) fn () end },
+			player_manager =
+			{
+				SetPlayerClass = function (ply, class) ply.class, ply.classBeforeSpawn = class, ply.spawns end
+			},
 			Vector = function (x, y, z) return { x = x, y = y, z = z } end,
 			MASK_PLAYERSOLID = 33636363,
 			-- a hull traced where it stands hits a place w.blocked names, or a living player there
@@ -230,6 +236,45 @@ T.test ("an invader who spawns holding no order is put down again", function ()
 	defender:Spawn ()
 	T.eq (a.alive, false, "the invaders spawn by the popfile alone")
 	T.eq (defender.alive, true)
+end)
+
+T.test ("a robot the game gives no class of its own is its TF2 class, its spawner's health over it", function ()
+	local a = Player ("a", BLU)
+	local w = { players = { a } }
+	local ent = Load (w)
+	ent:BeginWave ()
+	ent:Think ()
+	T.eq (a.class,     nil, "no player class set")
+	T.eq (a.walkSpeed, 400, "a Scout's speed")
+	T.eq (a.runSpeed,  400, "with no sprint")
+	T.eq (a.health,    650, "the spawner's Health")
+	T.eq (a.maxHealth, 650)
+	a.alive = false
+	w.hooks.PlayerDeath (a)
+	w.now = w.now + 1
+	ent:Think ()
+	a.alive = false
+	w.hooks.PlayerDeath (a)
+	w.now = w.now + 1
+	ent:Think ()
+	ent:BeginWave ()
+	ent:Think ()
+	T.eq (a.health, 200, "a Soldier with no Health has a Soldier's")
+	T.eq (a.maxHealth, 200)
+	T.eq (a.walkSpeed, 240)
+end)
+
+T.test ("a class the game names is the robot's, set before it spawns and left to it", function ()
+	local a = Player ("a", BLU)
+	local rules = { PopulationTeam = BLU, InvaderClass = function (class) return "player_tf_" .. class end }
+	local w = { players = { a }, rules = rules }
+	local ent = Load (w)
+	ent:BeginWave ()
+	ent:Think ()
+	T.eq (a.class,            "player_tf_scout", "the game's class for a Scout")
+	T.eq (a.classBeforeSpawn, 0,                 "set before it spawned")
+	T.eq (a.walkSpeed,        nil,               "its speed the class's")
+	T.eq (a.health,           650,               "the spawner's Health over the class's")
 end)
 
 T.test ("a dead invader waits for the popfile, never respawning by itself", function ()
