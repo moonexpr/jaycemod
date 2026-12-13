@@ -1,7 +1,7 @@
 # The AI war's soldiers as entities: plan
 
-Status: approved 2026-12-09 (PR #38). Slice 1 is built and tested over fakes
-(§3.3), except its live check (§3.2.6); the later slices are sketched.
+Status: approved 2026-12-09 (PR #38). Slice 1 is built, tested over fakes
+(§3.3) and checked live (§3.2.6, 2026-12-12); the later slices are sketched.
 
 The goal, in the operator's words: "begin the delicate process of migrating wet
 sands out of the feature-controller architecture into more standard gmod
@@ -170,15 +170,26 @@ class goes in the brain, not the player, and it lives in its own folder.)*
    `Enlist`, `Discharge`, `LookJob` and `TellSight` read the bot's state.
 5. **Reload.** When `bot_soldier.lua` runs again, it re-attaches the live bots of
    its class.
-6. **Live check** (not yet run) on the dev server, using the measures the
-   earlier work used. Also check, there, that none of the class's own method
-   names is one of GMod's (`FindMetaTable ("Player")`, `FindMetaTable
-   ("Entity")`), which no list here can show offline:
-   ctf_2fort 8v8 (`docs/nextsoldier-engine-behaviors.md`'s run) and pl_upward
-   16v16 (`docs/aiwar-components-plan.md`'s baseline). Pass means: 66.7 ticks a
-   second held at 8v8; `aiwar_tick_probe` no worse than the last baseline at
-   16v16; deaths and respawns with no new `lua_errors`; the nb2 debug layer shows
-   each bot's stack; and `dev.reload` of the class reaches the live bots.
+6. **Live check** on the dev server, ctf_2fort 8v8
+   (`docs/nextsoldier-engine-behaviors.md`'s run). Also check, there, that none
+   of the class's own method names is one of GMod's (`FindMetaTable
+   ("Player")`, `FindMetaTable ("Entity")`), which no list here can show
+   offline. Pass means: 66.7 ticks a second held; deaths and respawns with no
+   new `lua_errors`; the nb2 debug layer shows each bot's stack; and
+   `dev.reload` of the class reaches the live bots. No 16v16 run: the war's
+   tactical soldiers cannot play 16v16 on the dev server (pl_upward's 15v15
+   was too much for it), so `docs/aiwar-components-plan.md`'s baseline is not
+   a measure for this slice; 16v16 can only be simulated on lighter bot
+   players. Live checks keep to 16 bots, never over 24.
+
+   Run 2026-12-12, passed: 16 bots of the class, all enlisted; 66.5 ticks a
+   second; in about three minutes 9 deaths and 6 respawns, 14 of 16 moved off
+   their spawn, no new `lua_errors`; every bot's stack from `WarSoldier` down;
+   no method name shared with GMod's; `dev.reload` of the class kept each
+   live bot's brain and enlistment and gave it the new class.
+   `aiwar_tick_probe` now times the bots where their work lives
+   (`nextbot2.player`'s hooks and the class's methods), not the removed
+   `StartCommand/ws_aiwar_bots`.
 
 **Done when** `A/sv_bots.lua` has no per-bot hook, the quota's bots are created
 from the class, each bot holds its own state, and §3.1 and §3.2.6 pass.

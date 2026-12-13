@@ -9,8 +9,10 @@
 --   server_lua.py 'return WarProbe.Start(30, true)'       hooks alone, no method wrapped (the bench's)
 --   server_lua.py 'return WarProbe.Data()'                the window's figures as JSON (aiwar_bench.py)
 --
--- It wraps the aiwar controller's methods, the bot soldier's (BotSoldier.*)
--- and its navigator's (Navigator.*), and the war's hooks (inclusive time, calls, worst call). Each tick it notes the
+-- It wraps the aiwar controller's methods, the bot soldier's (BotSoldier.*),
+-- its navigator's (Navigator.*) and its bot class's own (Bot.*, ws_bot_soldier's
+-- brain), and the war's hooks, the bots' nextbot2.player hooks among them
+-- (inclusive time, calls, worst call). Each tick it notes the
 -- time the war's hooks took and the tick's own length, so a hitch shows as a
 -- long tick and as the war's share of it. The war's time is also summed
 -- over one-second batches: their mean with a 95 % interval (batch means) is
@@ -34,8 +36,16 @@ local WAR_HOOKS =
 	{ "Think", "ws_aiwar_idle_chatter" },
 	{ "Think", "ws_aiwar_celebrations" },
 	{ "Tick", "ws_aiwar_move" },
-	{ "StartCommand", "ws_aiwar_bots" }
+	-- the bots' own: nextbot2.player's hooks reach each bot's brain (ws_bot_soldier)
+	{ "StartCommand", "nextbot2.player" },
+	{ "Think", "nextbot2.player" },
+	{ "PlayerSpawn", "nextbot2.player" },
+	{ "EntityTakeDamage", "nextbot2.player" },
+	{ "PlayerHurt", "nextbot2.player" },
+	{ "PlayerDeath", "nextbot2.player" }
 }
+-- The war's bot players' class, whose methods are wrapped beside the controller's.
+local BOT_CLASS = "ws_bot_soldier"
 -- Timed beside the war, outside its share: the route searches it asks for.
 local OTHER_HOOKS =
 {
@@ -116,7 +126,12 @@ function P.Start (seconds, hooksOnly)
 	end
 	-- the bot soldier's own methods, and its navigator's plan: where a look's steering goes
 	local navigator = scripted_ents.GetStored ("ws_bot_navigator")
-	local classes = hooksOnly and {} or { BotSoldier = controller.BotSoldier, Navigator = navigator and navigator.t }
+	local classes = hooksOnly and {} or
+		{
+			BotSoldier = controller.BotSoldier,
+			Navigator  = navigator and navigator.t,
+			Bot        = nextbot2.player.Get (BOT_CLASS)
+		}
 	for prefix, class in pairs (classes) do
 		for key, fn in pairs (class) do
 			if type (fn) == "function" then
