@@ -601,6 +601,19 @@ Run `.workbench/bin/check/check_lua.sh --changed`, or the same groups by name:
   (-200, 2200) and (200, -2200) hundreds of times each). The operator chose
   to make the NPC war play first, in commits of their own, and retake the
   baseline before step 1.
+  Why it did not play: the npc feature's route mesh (`sv_routes.lua`'s
+  `NavMeshReady`) failed on its first link, `mesh:Link` taking a fifth
+  argument (how the link is crossed) since foundation#2, whose Wetsands half,
+  sandcastle#7 (1f28a8f), was never merged. With no mesh, every enlisted
+  soldier's path cost refused every move (`WS.WarSoldier`'s `NoPath`), so its
+  path was a straight line from its spawn to its goal, into the spawn room's
+  wall; the stranded watch put it back. The bot players route by their own
+  searches and were not held. Fixed by taking 1f28a8f onto slice 2's branch
+  and foundation at its main (83fb71a). Baseline retaken (step 0), 173 s from
+  the war's start: 65.6 ticks a second, the war 29.1 ± 1.9 ms/s (p99 a tick
+  5.22 ms), 4 deaths and 5 recoveries (48 in 120 s before), no `lua_errors`,
+  every stack whole; in the next 120 s, 2 deaths, 7 recoveries, BLU's
+  couriers fighting in RED's half.
 - **Decided 2026-12-12: the roster cut stays in slice 2**, as its last step,
   its own commit after step 6's live check.
 - **Slice 2 decides neither of the questions above.** The behaviours stay in
