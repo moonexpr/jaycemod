@@ -8,8 +8,9 @@
 -- of each team, a route from where it stands to each of the goals (nav area centres spread over
 -- the mesh by id, the same every run), computed twice into paths of the probe's own, which the
 -- soldier never follows:
---   old  Path:Compute with the Lua twin of the cost over the npc controller's EngineCost (HL2 at
---        the soldier's limits, the team's closed areas and the doors noted shut to it): what an
+--   old  Path:Compute with the Lua twin of the cost over a wetsands.navsearch Calculator (HL2 at
+--        the soldier's limits, the team's closed areas and the doors noted shut to it, the spawn
+--        rooms, the uncrossable links: made here, as the npc controller made it): what an
 --        enlisted soldier's GetPathGenerator made before its spec was a walker's
 --   new  nextbot2.engine.ComputePath with the soldier's NativePathSpec
 -- Neither search is bounded, so each route is whole. The report: how many compared and alike,
@@ -17,6 +18,7 @@
 -- the first index where they part. 80 unbounded searches in one call, half of them a Lua call a
 -- link: a hitch, a dev server's tool.
 local HL2Path = WS.require ("foundation.wetsands.path.hl2")
+local NavSearch = wetsands.navsearch
 local Locomotion = include ("entities/base_nextbot2/locomotion/sv_model.lua")
 
 AIWarRouteParity = AIWarRouteParity or {}
@@ -71,12 +73,18 @@ local function PickSoldiers (war)
 end
 
 -- The cost an enlisted soldier's path search took before its spec was a walker's: the Lua twin
--- over the base's spec, its cost the npc controller's calculator of the team; nil while the mesh
--- snapshot is built.
+-- over the base's spec, its cost a navsearch calculator over what its team knew (the areas the
+-- blockers close to it and the doors noted shut, the spawn rooms, the uncrossable links); nil
+-- while the mesh snapshot is built.
 local function OldGenerator (war, ent, team)
-	local bot = war:Enlistment (ent).soldier:Bot ()
-	local cost = WS.Feature ("npc"):EngineCost (team, HL2Path, HL2Path.SOLDIER_LIMITS, bot, war.doors:ShutAreas (team))
-	if not cost then return nil end
+	local npcs = WS.Feature ("npc")
+	if not npcs:NavMeshReady () then return nil end
+	local closed = {}
+	for id in pairs (npcs:ClosedFor (team)) do closed [id] = true end
+	for id in pairs (war.doors:ShutAreas (team).areas) do closed [id] = true end
+	local known = NavSearch.Told (npcs.navMesh,
+		{ closed = closed, rooms = npcs:SpawnRooms (), uncrossable = npcs.navUncrossable })
+	local cost = NavSearch.Calculator (known, HL2Path, HL2Path.SOLDIER_LIMITS, war:Enlistment (ent).soldier:Bot ())
 	return Locomotion.PricedInLua (ent:PathCostSpec (cost, nil, nil))
 end
 
