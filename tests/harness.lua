@@ -35,7 +35,8 @@ T.MODULE_DIRS =
 	"addons/teamtint/lua/includes/modules/",
 	"addons/model_viewer/lua/includes/modules/",
 	"addons/sandcastle_dev/lua/includes/modules/",
-	"addons/ulx_luadev/lua/includes/modules/"
+	"addons/ulx_luadev/lua/includes/modules/",
+	"addons/vfs/lua/includes/modules/"
 }
 
 -- Lua's own require finds them too, as GMod's finds lua/includes/modules/ (NextSoldier's
