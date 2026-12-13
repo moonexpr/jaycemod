@@ -7,6 +7,32 @@ only what comes next and what the last session knows that the plan does not say.
 **The work, in order:** fix the three defects the first run in the game found
 (§2), then slice 4, Wetsands' CTF defense (§3).
 
+**Done since (sandcastle#14, this PR), each checked on instance 2, Sandcastle on
+`mvm_decoy`:**
+
+- §2.1: `tf_populator` claims a spawn point a player fits at (TF2's
+  `IsSpaceToSpawnHere`, players counted) for each invader, one a place; a group
+  spawns as far as there are places. No overlapping invaders over waves 1 to 4.
+- Found on the way: dead invaders were respawned by GMod outside an active round
+  and put down again every 2 s. They now never respawn by themselves
+  (`PlayerDeathThink`), and a round reset leaves a team the game's
+  `RespawnTeams` gives away (23 stray spawns per reset before, 0 after).
+- §2.2, the PROMPTER's call: a game's rules may name a robot's player class
+  (`InvaderClass(class)`); where none is named, as in Sandcastle, the robot has
+  its TF2 class's health and speed (`tf_populator`'s `CLASSES`). Wetsands'
+  `game_mvm` (slice 4) answers `InvaderClass`.
+- §2.3: `tank_boss` drives the path_tracks, sounds TF2's alerts, shows its
+  damage and deploys its bomb; the map's `boss_deploy_relay` then gives BLU the
+  round, and the wave restarts. Killed, its wave ends. The waves run only while
+  a round is played. It drives itself, on the world's ground: GMod's NextBot
+  locomotion stopped at the spawn's forcefield.
+- The PROMPTER's rule from this work: an entity's rules and data live in the
+  entity; `includes/` is for libraries only (`popfile`, `population` and
+  `populator` predate it).
+
+Left of §4: the last wave and the defenders' win, a flag capture, humans under
+the caps, the team menu.
+
 ## 1. Where it stands
 
 Slices 1 to 3 and the reader's leniency fix are merged: sandcastle#11 and #12,
