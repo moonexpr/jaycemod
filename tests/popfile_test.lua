@@ -545,4 +545,10 @@ T.test ("a Mob of none is refused: it would spawn nothing for ever", function ()
 	Has (ErrorOf (InWaveSpawn ("Mob { Count 0 TFBot { Class Scout } }")), "a Mob needs a Count of 1 or more")
 end)
 
+T.test ("a base file there is none of is the popfile's fault", function ()
+	local err = ErrorOf ("#base missing.pop\nWaveSchedule { }", function () return nil end)
+	Has (err, "missing.pop", "names the file")
+	T.eq (Popfile.IsRefusal (err), true)
+end)
+
 T.finish ()

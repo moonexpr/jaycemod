@@ -370,4 +370,18 @@ T.test ("a wave restarted culls its invaders and waits to be begun again", funct
 	T.eq (pcall (model.Restart, model),                    false, "a wave not running is not restarted")
 end)
 
+T.test ("a wave spawn with nowhere to spawn waits, asked each advance", function ()
+	local model = Model ("Wave { WaveSpawn { Where spawnbot TotalCount 1 TFBot { Class Scout } } }", 1)
+	model:Begin (0)
+	local asked = {}
+	local function Nowhere (spawn)
+		asked [#asked + 1] = spawn.where [1]
+		return false
+	end
+	T.eq (Spawns (model:Advance (0, Nowhere)),                     "",           "nothing spawns")
+	T.eq (table.concat (asked, " "),                               "spawnbot",   "asked of its wave spawn")
+	T.eq (model:Waiting (),                                        1,            "its slot still waits")
+	T.eq (Spawns (model:Advance (1, function () return true end)), "1:s1:Scout", "a place found")
+end)
+
 T.finish ()

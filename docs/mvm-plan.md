@@ -1,7 +1,7 @@
 # Mann vs. Machine: plan
 
-Status: proposed 2026-12-12, for the operator's review. Slice 1 is built; the
-rest is sketched and nothing in it is built.
+Status: slices 1 to 3 are built and held by LuaJIT tests alone: nothing of them
+has run in the game (§4). Slice 4 is sketched.
 
 The goal, in the operator's words: "implementing TF2's MvM gamemode properly,
 starting with a rough PvE game rules scenario in Sandcastle, and then expanding
@@ -142,21 +142,59 @@ Left out, on purpose: missions (sentry busters, snipers, spies), currency,
 with no place found, which is the entity's to answer in slice 3 (the model
 has no way yet to be told an order failed).
 
-### Slice 3: Sandcastle's game and its entity
+### Slice 3: Sandcastle's game and its entity (built)
 
+- `S/includes/populator.lua`: the director between a population model and the
+  game, pure Lua over a world port (`WORLD`: `Invaders`, `Placeable`, `Spawn`,
+  `SpawnObject`, `Fire`, `Sound`, `Kill`). It keeps the model's slots to the
+  invaders the world has and remembers the order each holds. The model's
+  `Advance(now, placeable)` asks it whether a wave spawn has somewhere to spawn,
+  each advance, as TF2 looks each tick; one with nowhere waits.
 - `tf_populator` (the operator's name; TF2's is `info_populator`,
-  `CPopulationManager`): a point entity holding the population model. It reads
-  the map's popfile through one seam, finds the `Where` spawns, fires the
-  outputs, and applies a spawn to a player: class, team, health, scale, footsteps.
-  Real MvM maps carry no such entity, so `game_mvm`'s `PatchMap` makes it, as
-  `game_teamplay` makes its systems. An FGD entry and its test.
-- `S/gamerules/game_mvm.lua` on `game_ctf`: applies where a map has a
-  `tf_logic_mann_vs_machine` (which moves down from Wetsands to Sandcastle, cut to
-  what Sandcastle knows); team caps (defenders' limit, the rest invaders); the bot
-  quota for empty invader slots; holding a bot still; RED's win on the last wave,
-  BLU's through `game_ctf`.
-- Team rules: `team_manager` gains caps a game sets, so 6v26 is neither refused
-  nor rebalanced.
+  `CPopulationManager`): the director's world. It reads
+  `scripts/population/<popfile>.pop` (the map's name where its `popfile`
+  keyvalue is empty) from the GAME path, or what the hook `PopulationFile(name)`
+  answers, `#base` files the same way. A spawn goes to the `Where` entities by
+  name (a disabled team spawn left out), or to the invaders' team spawns where a
+  wave spawn names none; the player is spawned, moved there, and given the
+  spawner's health and scale; `PopulationSpawned(ply, order)` is for a gamemode
+  to dress and arm. Outputs fire on the map by targetname, sounds play from the
+  world at level 0. An invader who spawns holding no order is put down again.
+  Real MvM maps carry no such entity, so `game_mvm`'s `PatchMap` makes it. A
+  map with no file, or one refused, says so on the console and the entity
+  removes itself, so a live populator always has a population.
+- `S/gamerules/game_mvm.lua` (priority 2, beside `game_ctf`, not derived from
+  it): applies where a map has a `tf_logic_mann_vs_machine`, Sandcastle's own a
+  few lines adding the `mvm` controller. Its rules: `TeamCaps` (defenders
+  `tf_mvm_defenders_team_size`, 6; invaders `tf_mvm_max_invaders`, 0 for every
+  place the defenders leave: 6v26 on 32), `TeamFill` (defenders first),
+  `RespawnTeams` (no respawn waves for the invaders), `PopulationTeam`. A bot a
+  second fills the invaders' empty places and one is kicked, an idle one first,
+  when a human takes a place. A bot is inert (`StartCommand` cleared) unless
+  `SetBotThinking(bot, true)`, when the hook `PopulationBotCommand(bot, cmd)`
+  drives it. The first wave begins with the round, each next
+  `mp_mvm_wave_break` (15) seconds after the last; the defenders win on the
+  last wave (reason 4), the invaders on a flag capture (reason 3), which loses
+  the wave so the next round begins it again.
+- Team rules: `team_manager` takes caps (`Full`, `Capped`, `TeamChoice` and
+  `TeamMenu` with caps), counted over humans alone, a cap in place of the
+  unbalance limit; `logic_sc_teamrules` and the team menu read `TeamCaps`;
+  `logic_sc_respawn` reads `RespawnTeams`.
+- `sandcastle.fgd`: `tf_populator` and `tf_logic_mann_vs_machine`.
+
+Left out, on purpose, and each a gap in play:
+
+- What is no player (a `Tank`, a `SentryGun`): said once, dead at once.
+- A spawn placed by the bomb (`Where Ahead`/`Behind`/`Anywhere`): the team's
+  spawns instead.
+- A bot's class, name, items and attributes: the popfile's are on the order,
+  and nothing here acts on them but health and scale.
+- `game_ctf` still applies beside `game_mvm` on a map with a flag and announces
+  a capture in its own words.
+- A full server (the defenders' cap of humans, bots in every other place) has
+  no slot for a human to connect to: the quota does not hold one back.
+- Wetsands has its own `tf_logic_mann_vs_machine`, which replaces Sandcastle's
+  there, so `game_mvm` does not apply in Wetsands until slice 4 moves it.
 
 ### Slice 4: Wetsands' CTF defense
 
@@ -172,17 +210,31 @@ has no way yet to be told an order failed).
 
 ## 4. Checks
 
-`check_lua.sh rounds` for slices 1 to 3. On this container the `rounds` and
-`tooling` groups fail 8 tests in each pass before any of this work
-(`player_classes`, `player_spectator`, `cfg_defaults`, `hook_names`;
-`S/cl_init.lua:239` does not compile), so "green" here means no new failure.
+`check_lua.sh rounds` for slices 1 to 3. On this container the `rounds` group
+fails 8 tests in each pass before any of this work (`player_classes`,
+`player_spectator`, `sv_teams`, and two foundation guards), so "green" here
+means no new failure.
+
+Not checked at all: the game. No popfile of TF2's has been read (the reader is
+written from `tf_populators.cpp`, its test files written by hand), and
+`player.CreateNextBot`, `StartCommand`, a kick, a spawn moved after
+`Player:Spawn`, the team menu under caps and the sounds have run nowhere but
+against fakes. The first session on the dev server should load a real
+`mvm_*.pop` before anything else.
 
 ## 5. Open questions
 
+Answered by a default in slice 3, for the operator to overrule:
+
+- Popfiles come from the GAME path's `scripts/population/` (TF2's, mounted), or
+  the `PopulationFile` hook.
+- A human invader may carry the bomb (`FlagRules` makes no difference between
+  invaders).
+- The invaders' slots are `game_mvm`'s quota's in Sandcastle.
+
+Still open:
+
 - A `TFBot`'s AI keys for a human invader, one by one (§2.2).
 - Missions with humans in the slots (§2.3).
-- How many invader slots, and who owns them in Wetsands: the populator or the AI
-  war's quota (§2.4).
-- Where the server's popfiles come from: TF2's mounted `scripts/population/`, or
-  copies under the gamemode.
-- Whether a human invader may carry the bomb.
+- Who owns the invader slots in Wetsands: `game_mvm`'s quota or the AI war's
+  (§2.4).
