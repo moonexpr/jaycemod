@@ -1,5 +1,5 @@
 -- The AI war's bot player as a NextBot2 player class (WetSands' entities/nextbots/ws_bot_soldier/):
--- the quota makes its bots of it, and each bot's brain carries what was the war's hooks over every
+-- the quota makes its bots of it, and each bot's input controller carries what was the war's hooks over every
 -- bot: its keys each tick, a new life enlisted, hurt and killed, each handed the player. Over the
 -- real nextbot2.player and its loader, a fake engine and a fake war.
 local T = dofile ("tests/harness.lua")
@@ -92,16 +92,16 @@ Player.Install (
 	}
 )
 
--- A bot of the class and its brain.
+-- A bot of the class and its input controller.
 local function Made ()
 	local ply = Player.Create (NAME, "Bot")
-	return ply, Player.Brain (ply)
+	return ply, Player.InputController (ply)
 end
 
 -- A bot of the class, the entry the war enlisted it with (its soldier port and its orders), and
--- its brain.
+-- its input controller.
 local function Enlisted (driven)
-	local ply, brain = Made ()
+	local ply, inputController = Made ()
 	local entry =
 	{
 		soldier = { driven = driven, hurtBy = {}, vision = {} },
@@ -109,8 +109,8 @@ local function Enlisted (driven)
 	}
 	function entry.soldier.vision:Hurt (attacker) entry.soldier.hurtBy [#entry.soldier.hurtBy + 1] = attacker end
 	function entry.npc:Event (...) self.events [#self.events + 1] = { ... } end
-	brain:Enlisted (ply, entry)
-	return ply, entry, brain
+	inputController:Enlisted (ply, entry)
+	return ply, entry, inputController
 end
 
 T.test ("its class is on NextBot2's base, its tree left to the war and its components to the engine", function ()
@@ -142,53 +142,53 @@ T.test ("the quota makes its bots of the class, and no hook of the war's reaches
 end)
 
 T.test ("each tick, an undriven bot presses what its body means, a driven one is left to the engine", function ()
-	local ply, _, brain = Enlisted (false)
+	local ply, _, inputController = Enlisted (false)
 	local drove
-	function brain:DriveKeys (me, cmd) drove = { me, cmd } end
+	function inputController:DriveKeys (me, cmd) drove = { me, cmd } end
 	local cmd = FakeCmd ()
-	brain:StartCommand (ply, cmd)
+	inputController:StartCommand (ply, cmd)
 	T.eq (cmd.cleared.buttons and cmd.cleared.movement, true, "the engine's own command cleared")
 	T.eq (drove [1] == ply and drove [2] == cmd,        true, "its keys pressed, as the player")
 
-	local driven, _, drivenBrain = Enlisted (true)
-	function drivenBrain:DriveKeys () error ("a driven bot's keys are the engine's") end
+	local driven, _, drivenController = Enlisted (true)
+	function drivenController:DriveKeys () error ("a driven bot's keys are the engine's") end
 	cmd = FakeCmd ()
-	drivenBrain:StartCommand (driven, cmd)
+	drivenController:StartCommand (driven, cmd)
 	T.eq (next (cmd.cleared), nil, "left as the engine made it")
 end)
 
 T.test ("a bot with no orders presses nothing, and bot_mimic leaves its keys to copy the host's", function ()
-	local idle, idleBrain = Made ()
-	function idleBrain:DriveKeys () error ("no orders, no keys") end
+	local idle, idleController = Made ()
+	function idleController:DriveKeys () error ("no orders, no keys") end
 	local cmd = FakeCmd ()
-	idleBrain:StartCommand (idle, cmd)
+	idleController:StartCommand (idle, cmd)
 	T.eq (cmd.cleared.buttons, true, "not enlisted: nothing pressed")
 
-	local ply, _, brain = Enlisted (false)
-	function brain:DriveKeys () error ("paused, no keys") end
+	local ply, _, inputController = Enlisted (false)
+	function inputController:DriveKeys () error ("paused, no keys") end
 	war.paused = true
 	cmd = FakeCmd ()
-	brain:StartCommand (ply, cmd)
+	inputController:StartCommand (ply, cmd)
 	war.paused = false
 	T.eq (cmd.cleared.buttons, true, "paused: nothing pressed")
 
 	ply.alive = false
 	cmd = FakeCmd ()
-	brain:StartCommand (ply, cmd)
+	inputController:StartCommand (ply, cmd)
 	ply.alive = true
 	T.eq (cmd.cleared.buttons, true, "dead: nothing pressed")
 
 	mimic = true
 	cmd = FakeCmd ()
-	brain:StartCommand (ply, cmd)
+	inputController:StartCommand (ply, cmd)
 	mimic = false
 	T.eq (next (cmd.cleared), nil, "bot_mimic: untouched")
 end)
 
 T.test ("a new life is enlisted on the next tick, after the gamemode's own spawn, while the war runs", function ()
-	local ply, brain = Made ()
+	local ply, inputController = Made ()
 	timers, war.told = {}, {}
-	brain:OnSpawn (ply)
+	inputController:OnSpawn (ply)
 	T.eq (#timers,   1, "deferred")
 	T.eq (#war.told, 0, "not yet")
 	timers [1].fn ()
@@ -196,84 +196,84 @@ T.test ("a new life is enlisted on the next tick, after the gamemode's own spawn
 	T.eq (war.told [1] and war.told [1] [2], ply,         "itself")
 
 	timers, war.told = {}, {}
-	brain:OnSpawn (ply)
+	inputController:OnSpawn (ply)
 	war.war = nil
 	timers [1].fn ()
 	war.war = {}
 	T.eq (#war.told, 0, "the war over by then: not enlisted")
 	ply.gone = true
 	timers, war.told = {}, {}
-	brain:OnSpawn (ply)
+	inputController:OnSpawn (ply)
 	timers [1].fn ()
 	T.eq (#war.told, 0, "gone by then: not enlisted")
 
-	local idle, idleBrain = Made ()
+	local idle, idleController = Made ()
 	war.war = nil
 	timers = {}
-	idleBrain:OnSpawn (idle)
+	idleController:OnSpawn (idle)
 	war.war = {}
-	T.eq (#timers,                    0,    "no war: nothing")
-	T.eq (idleBrain.state.life.alive, true, "its life begun all the same (base_nextbot_player's)")
+	T.eq (#timers,                         0,    "no war: nothing")
+	T.eq (idleController.state.life.alive, true, "its life begun all the same (base_nextbot_player's)")
 end)
 
 T.test ("hurt, whoever hurt it is noticed and its orders hear it; hurting itself, only its orders", function ()
-	local ply, entry, brain = Enlisted (false)
+	local ply, entry, inputController = Enlisted (false)
 	local attacker = FakePlayer ("enemy")
-	brain:OnHurt (ply, attacker, 40, 60)
+	inputController:OnHurt (ply, attacker, 40, 60)
 	T.eq (entry.soldier.hurtBy [1], attacker,    "noticed whichever way it faces")
 	T.eq (entry.npc.events [1] [1], "OnInjured", "its orders told")
 	T.eq (entry.npc.events [1] [2], attacker,    "by whom")
 	T.eq (entry.npc.events [1] [3], 60,          "how much")
-	brain:OnHurt (ply, ply, 30, 10)
+	inputController:OnHurt (ply, ply, 30, 10)
 	T.eq (#entry.soldier.hurtBy, 1, "not itself")
 	T.eq (#entry.npc.events,     2, "its orders told all the same")
 
-	local idle, idleBrain = Made ()
-	T.eq (pcall (idleBrain.OnHurt, idleBrain, idle, attacker, 40, 60), true, "not enlisted: nothing to tell")
+	local idle, idleController = Made ()
+	T.eq (pcall (idleController.OnHurt, idleController, idle, attacker, 40, 60), true, "not enlisted: nothing to tell")
 end)
 
 T.test ("killed, the war hears it fell and discharges it; not enlisted, it hears nothing", function ()
-	local ply, _, brain = Enlisted (false)
+	local ply, _, inputController = Enlisted (false)
 	local attacker = FakePlayer ("enemy")
 	war.told = {}
-	brain:OnDied (ply, "inflictor", attacker)
+	inputController:OnDied (ply, "inflictor", attacker)
 	T.eq (war.told [1] and war.told [1] [1], "Fallen",    "fallen first")
 	T.eq (war.told [1] and war.told [1] [2], ply,         "the player")
 	T.eq (war.told [1] and war.told [1] [3], attacker,    "to whom")
 	T.eq (war.told [2] and war.told [2] [1], "Discharge", "then discharged")
 
-	local idle, idleBrain = Made ()
+	local idle, idleController = Made ()
 	war.told = {}
-	idleBrain:OnDied (idle, "inflictor", attacker)
+	idleController:OnDied (idle, "inflictor", attacker)
 	T.eq (#war.told, 0, "not enlisted")
-	brain:Enlisted (ply, { soldier = {}, npc = {} })
+	inputController:Enlisted (ply, { soldier = {}, npc = {} })
 	war.war, war.told = nil, {}
-	brain:OnDied (ply, "inflictor", attacker)
+	inputController:OnDied (ply, "inflictor", attacker)
 	war.war = {}
 	T.eq (#war.told, 0, "no war")
 end)
 
-T.test ("its file loaded again (dev.reload) reaches the brains of the bots already in the game", function ()
-	local ply, entry, brain = Enlisted (false)
+T.test ("its file loaded again (dev.reload) reaches the input controllers of the bots already in the game", function ()
+	local ply, entry, inputController = Enlisted (false)
 	local reloaded = Load ()
-	T.eq (brain.StartCommand == reloaded.StartCommand, true,  "its new methods")
-	T.eq (brain.StartCommand == Class.StartCommand,    false, "not the old")
-	T.eq (brain:Enlistment (ply),                      entry, "its orders kept")
-	T.eq (Player.Brain (ply),                          brain, "the same brain")
+	T.eq (inputController.StartCommand == reloaded.StartCommand, true,            "its new methods")
+	T.eq (inputController.StartCommand == Class.StartCommand,    false,           "not the old")
+	T.eq (inputController:Enlistment (ply),                      entry,           "its orders kept")
+	T.eq (Player.InputController (ply),                          inputController, "the same input controller")
 end)
 
 T.test ("discharged, it has no orders until enlisted again", function ()
-	local ply, entry, brain = Enlisted (false)
-	T.eq (brain:Enlistment (ply), entry, "its entry")
-	brain:Discharged (ply)
-	T.eq (brain:Enlistment (ply), nil, "none")
+	local ply, entry, inputController = Enlisted (false)
+	T.eq (inputController:Enlistment (ply), entry, "its entry")
+	inputController:Discharged (ply)
+	T.eq (inputController:Enlistment (ply), nil, "none")
 end)
 
-T.test ("the war reaches a bot's brain, handing it the player, never a method on the player", function ()
+T.test ("the war reaches a bot's input controller, handing it the player, never a method on the player", function ()
 	local bots, enlist = ReadFile (BOTS), ReadFile (T.ROOT .. "features/aiwar/sv_enlist.lua")
-	T.eq (bots:find ("Brain (ply):LookAround (ply, now)", 1, true) ~= nil, true, "its look")
-	T.eq (bots:find ("Brain (ply):TellSight (ply,", 1, true) ~= nil,       true, "what it saw")
-	T.eq (enlist:find ("Brain (ent):Enlisted (ent,", 1, true) ~= nil,      true, "enlisted")
+	T.eq (bots:find ("InputController (ply):LookAround (ply, now)", 1, true) ~= nil, true, "its look")
+	T.eq (bots:find ("InputController (ply):TellSight (ply,", 1, true) ~= nil,       true, "what it saw")
+	T.eq (enlist:find ("InputController (ent):Enlisted (ent,", 1, true) ~= nil,      true, "enlisted")
 	-- the bot's branch of Enlist (an NPC's entity, not a player, holds its entry itself)
 	local botBranch = assert (enlist:match ("\n\tif bot then\n.-\n\telse\n"), "Enlist's bot branch")
 	T.eq (bots:find ("ply:LookAround", 1, true) or botBranch:find ("ent:Enlisted", 1, true), nil, "none on the player")

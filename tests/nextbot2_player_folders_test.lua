@@ -1,7 +1,7 @@
 -- nextbot2.player's folders: the bot player classes as GMod's entities/ holds entities, an
 -- addon's nextbots/ and a gamemode's <folder>/entities/nextbots/, a class to a file
 -- (nextbots/<class>.lua) or to a folder (nextbots/<class>/init.lua and what it includes), each
--- run on the server with the global BOT a fresh table and registered under its name. A brain is
+-- run on the server with the global BOT a fresh table and registered under its name. An input controller is
 -- the server's alone: clients simulate none, so nothing of a class is sent. Over a fake LUA tree.
 local T = dofile ("tests/harness.lua")
 local Player = nextbot2.player
@@ -79,7 +79,7 @@ T.test ("a class of one file is the server's: run there, BOT its table, nothing 
 	local tree = Tree ({ ["nextbots/" .. name .. ".lua"] = Sets ({ Base = Player.ROOT_CLASS, Answer = 42 }) })
 	local loaded = Player.LoadFolders (tree, { FolderName = "none" })
 	T.eq (L (loaded),        L ({ name }),                          "loaded by its file's name")
-	T.eq (L (tree.sent),     L ({}),                                "nothing sent: clients run no brain")
+	T.eq (L (tree.sent),     L ({}),                                "nothing sent: clients run no input controller")
 	T.eq (L (tree.included), L ({ "nextbots/" .. name .. ".lua" }), "run")
 	local class = Player.Get (name)
 	T.eq (class.Answer, 42,                  "what it set on BOT")
@@ -87,7 +87,7 @@ T.test ("a class of one file is the server's: run there, BOT its table, nothing 
 	T.eq (BOT,          nil,                 "BOT gone once it is loaded")
 end)
 
--- Clients simulate no brain: NextBot2 sends nothing of a class. One that draws something on
+-- Clients simulate no input controller: NextBot2 sends nothing of a class. One that draws something on
 -- clients sends its own files from init.lua, as any addon does.
 T.test ("a folder class runs its init.lua, which includes and sends its own parts", function ()
 	local name = Unique ("test_folder_")
@@ -173,7 +173,7 @@ T.test ("BOT, set by something else while a class loads, is given back after", f
 	BOT = nil
 end)
 
-T.test ("a class loaded again reaches its live bots' brains (Refresh)", function ()
+T.test ("a class loaded again reaches its live bots' input controllers (Refresh)", function ()
 	local name = Unique ("test_live_")
 	local path = "nextbots/" .. name .. ".lua"
 	-- its life left alone: what is tested is the methods reaching the bot
@@ -186,12 +186,12 @@ T.test ("a class loaded again reaches its live bots' brains (Refresh)", function
 	local tree = Tree ({ [path] = Class (1) })
 	Player.LoadFolders (tree, { FolderName = "none" })
 	local ply = Player.Attach ({}, name)
-	local brain = Player.Brain (ply)
-	T.eq (brain:Answer (), 1, "as made")
+	local inputController = Player.InputController (ply)
+	T.eq (inputController:Answer (), 1, "as made")
 	local again = Tree ({ [path] = Class (20) })
 	Player.LoadClass (again, "nextbots/", name)
-	T.eq (brain:Answer (),    20,    "its brain's, the reloaded method")
-	T.eq (Player.Brain (ply), brain, "the same brain")
+	T.eq (inputController:Answer (),    20,              "its input controller's, the reloaded method")
+	T.eq (Player.InputController (ply), inputController, "the same input controller")
 end)
 
 T.test ("NextBot2's own classes are in its addon's nextbots/: the root one file, the walker the server's folder", function ()
@@ -211,7 +211,7 @@ T.test ("NextBot2 loads the folders once the gamemode is up (Initialize), never 
 	T.eq (string.find (text, "LoadFolders", 1, true) ~= nil,          true, "by LoadFolders")
 end)
 
--- The brain, its keys, its commands and its actors are the server's: a client neither runs nor is
+-- The input controller, its keys, its commands and its actors are the server's: a client neither runs nor is
 -- sent them, and the folders are read on the server alone.
 T.test ("the player module and its parts load on the server only, and the folders are read there", function ()
 	local text = ReadFile (T.File (T.NEXTBOT2_INIT))
