@@ -78,15 +78,15 @@ A virtual path is `<mount>/<rest>`.
 
 | Method | Contract |
 |---|---|
-| `Mount (name, target)` | `target` is a table of path ID → root (`{ LUA = "wetsands/gamemode/", GAME = "gamemodes/wetsands/gamemode/" }`, each root `""` or ending in `/`), **or** a virtual folder (`"G/features/aiwar/"`). An alias is flattened when it is mounted, into the roots of the mount it names, for each path ID that mount has. It must name a mount that already exists, so a cycle cannot be built. Mounting a name again with the identical target does nothing (live reloads). A different target is refused |
-| `Unmount (name)` | Refused while an alias depends on the name, or when the name is unknown |
+| `AddMount (name, target)` | `target` is a table of path ID → root (`{ LUA = "wetsands/gamemode/", GAME = "gamemodes/wetsands/gamemode/" }`, each root `""` or ending in `/`), **or** a virtual folder (`"G/features/aiwar/"`). An alias is flattened when it is mounted, into the roots of the mount it names, for each path ID that mount has. It must name a mount that already exists, so a cycle cannot be built. Mounting a name again with the identical target does nothing (live reloads). A different target is refused |
+| `RemoveMount (name)` | Refused while an alias depends on the name, or when the name is unknown |
 | `Resolve (vpath[, pathId])` | → real path, path ID. The longest mounted prefix wins (`NB/lua/x` takes `NB/lua` over `NB`). Without a `pathId`, the first that mount has in `PATH_ORDER = { "LUA", "GAME", "MOD" }` |
 | `Read`, `Exists`, `IsDir`, `Time (vpath[, pathId])` | `Resolve`, then the port |
 | `Find (vpattern[, pathId])` | → files, folders: names, as `file.Find` returns them |
 | `Walk (vdir[, pathId])` | A generator: `for vpath in fs:Walk ("NB/lua/nextbot2/") do`. It yields each file's **virtual** path, recursively: a folder's files sorted, then its folders sorted |
 | `Include (vpath)`, `AddCSLuaFile (vpath)` | Resolved with `LUA`. `Include` returns what `include` returns |
-| `Name (realPath, pathId)` | → the shortest virtual path naming it, or nil. Used to report paths |
-| `IsVirtual (path)`, `Mounts ()` | The first segment is an upper-case mount name; `Mounts ()` is a generator of name, roots |
+| `FindVirtualPath (realPath, pathId)` | → the shortest virtual path naming it, or nil. Used to report paths |
+| `IsVirtual (path)`, `ListMounts ()` | The first segment is an upper-case mount name; `ListMounts ()` is a generator of name, roots |
 
 Refusals are errors raised with `error (msg, 2)`, each naming the path and the reason:
 
@@ -144,14 +144,14 @@ Who mounts what:
      - resolve for each path ID;
      - the longest prefix wins;
      - `PATH_ORDER` picks the default path ID;
-     - an alias is flattened, an alias of an unknown mount is refused, and `Unmount` of a
+     - an alias is flattened, an alias of an unknown mount is refused, and `RemoveMount` of a
        mount an alias depends on is refused;
      - remounting identically does nothing, remounting differently is refused;
      - each refusal (unknown mount, `..`, `.`, `/x`, `\`, a missing path ID, a lower-case
        name);
      - `Walk`'s order and that it yields virtual paths;
      - `Include` and `AddCSLuaFile` reach the port with the LUA path;
-     - `Name` round-trips `Resolve`;
+     - `FindVirtualPath` round-trips `Resolve`;
      - a port missing a method is refused by `New`.
    - Check: `check_lua.sh addons` (or the new group) passes in both passes.
 2. **Standard mounts and the harness.**
