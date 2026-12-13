@@ -328,4 +328,27 @@ T.test ("mp_allowspectators 0 disables spectating in the menu", function ()
 	T.eq (menu.teams [1].enabled, true,                "the teams stay open")
 end)
 
+T.test ("with caps, a team is full at its cap, and the first team in order with room is the pick", function ()
+	local caps = { [RED] = 2, [BLU] = 3 }
+	T.eq (M.Full ({ [RED] = 2, [BLU] = 0 }, caps, RED, 0),         true,  "RED at its cap")
+	T.eq (M.Full ({ [RED] = 2, [BLU] = 0 }, caps, RED, RED),       false, "one's own team is never full")
+	T.eq (M.Full ({ [RED] = 1, [BLU] = 3 }, caps, RED, BLU),       false, "room on RED")
+	T.eq (M.Full ({ [RED] = 1, [BLU] = 3 }, caps, 1002, 0),        false, "a team with no cap")
+	T.eq (M.Capped ({ [RED] = 1, [BLU] = 0 }, caps, { RED, BLU }), RED,   "the first with room")
+	T.eq (M.Capped ({ [RED] = 2, [BLU] = 0 }, caps, { RED, BLU }), BLU,   "then the next")
+	T.eq (M.Capped ({ [RED] = 2, [BLU] = 3 }, caps, { RED, BLU }), nil,   "none when all are full")
+end)
+
+T.test ("the team menu with caps disables a full team and ignores the unbalance limit", function ()
+	local teams =
+	{
+		{ index = BLU, name = "BLU", count = 20, command = "jointeam blue" },
+		{ index = RED, name = "RED", count = 6, command = "jointeam red" }
+	}
+	local menu = M.TeamMenu (teams, 0, 1, { caps = { [RED] = 6, [BLU] = 26 } })
+	T.eq (menu.teams [1].enabled, true,           "BLU has room, 20 to 6 or not")
+	T.eq (menu.teams [2].enabled, false,          "RED is at its cap")
+	T.eq (menu.teams [2].reason,  "Team is full", "and says so")
+end)
+
 T.finish ()

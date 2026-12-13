@@ -1,0 +1,351 @@
+-- tf_populator loaded in a fake GMod: a popfile's waves carried out on the map's players. The
+-- population's rules are population_test's and populator_test's; here, the entity as their world.
+local T = dofile ("tests/harness.lua")
+
+local ROOT = "addons/sandcastle/gamemodes/"
+local SOURCE = ROOT .. "sandcastle/entities/entities/tf_populator.lua"
+local RED, BLU = TEAM_RED, TEAM_BLUE
+
+local POPFILE = [[
+WaveSchedule
+{
+	Wave
+	{
+		StartWaveOutput { Target wave_start_relay Action Trigger }
+		WaveSpawn
+		{
+			Where spawnbot
+			TotalCount 2
+			MaxActive 2
+			SpawnCount 1
+			FirstSpawnWarningSound "Announcer.Incoming"
+			TFBot { Class Scout Health 650 Scale 1.5 }
+		}
+	}
+	Wave
+	{
+		WaveSpawn
+		{
+			Where spawnbot
+			TotalCount 1
+			TFBot { Class Soldier }
+		}
+	}
+}
+]]
+
+local function Player (name, teamIndex)
+	local ply = { name = name, team = teamIndex, alive = false, spawns = 0 }
+	function ply:Team () return self.team end
+	function ply:Alive () return self.alive end
+	function ply:Nick () return self.name end
+	function ply:Spawn ()
+		self.alive = true
+		self.spawns = self.spawns + 1
+		self.world.hooks.PlayerSpawn (self)
+	end
+	function ply:KillSilent () self.alive = false end
+	function ply:SetPos (pos) self.pos = pos end
+	function ply:SetEyeAngles (angles) self.angles = angles end
+	function ply:SetHealth (health) self.health = health end
+	function ply:SetMaxHealth (health) self.maxHealth = health end
+	function ply:SetModelScale (scale) self.scale = scale end
+	return ply
+end
+
+local function Named (name, pos)
+	local ent = { name = name, pos = pos, fired = {} }
+	function ent:GetPos () return self.pos end
+	function ent:GetAngles () return "angles of " .. self.name end
+	function ent:Fire (action, param, delay) self.fired [#self.fired + 1] = { action, param, delay } end
+	return ent
+end
+
+-- tf_populator as the server loads it. w: players, named (the map's entities), files (popfile
+-- text by name), map, rules, keyvalues, gameplay, now; and what it records: hooks, sounds,
+-- printed, done (the PopulationWaveDone hooks run), spawned (PopulationSpawned).
+local function Load (w)
+	w.players = w.players or {}
+	w.named = w.named or { Named ("spawnbot", "the gate") }
+	w.files = w.files or { ["scripts/population/mvm_test.pop"] = POPFILE }
+	w.now = w.now or 0
+	w.hooks, w.sounds, w.printed, w.done, w.spawned, w.proxies = {}, {}, {}, {}, {}, w.proxies or {}
+	if w.gameplay == nil then w.gameplay = true end
+	for _, ply in ipairs (w.players) do ply.world = w end
+	local world = { EmitSound = function (_, name, level) w.sounds [#w.sounds + 1] = { name, level } end }
+	local env
+	env = setmetatable (
+		{
+			ENT = {},
+			SERVER = true,
+			include = function (path) return setfenv (assert (loadfile (ROOT .. path)), env) () end,
+			round_manager = { Preserve = function (class) w.preserved = class end },
+			game_manager =
+			{
+				GetCurrentScenario = function ()
+					return { GetRules = function () return w.rules or { PopulationTeam = BLU } end }
+				end
+			},
+			game = { GetMap = function () return w.map or "mvm_test" end, GetWorld = function () return world end },
+			file = { Read = function (path, where) return where == "GAME" and w.files [path] or nil end },
+			team =
+			{
+				GetPlayers = function (t)
+					local on = {}
+					for _, ply in ipairs (w.players) do if ply.team == t then on [#on + 1] = ply end end
+					return on
+				end
+			},
+			ents =
+			{
+				FindByName = function (name)
+					local found = {}
+					for _, ent in ipairs (w.named) do if ent.name == name then found [#found + 1] = ent end end
+					return found
+				end
+			},
+			scripted_ents =
+			{
+				GetMember = function (_, member)
+					if member == "All" then return function () return w.proxies end end
+					return function (spawn)
+						for _, proxy in ipairs (w.proxies) do if proxy.spawn == spawn then return proxy end end
+					end
+				end
+			},
+			hook =
+			{
+				Add = function (event, id, fn) w.hooks [event] = function (...) return fn (id, ...) end end,
+				Run = function (event, a, b, c)
+					if event == "PopulationWaveDone" then w.done [#w.done + 1] = { wave = b, over = c } end
+					if event == "PopulationSpawned" then w.spawned [#w.spawned + 1] = { ply = a, order = b } end
+				end
+			},
+			timer = { Simple = function (_, fn) fn () end },
+			math = setmetatable ({ random = function (low) return low end }, { __index = math }),
+			ErrorNoHalt = function (text) w.printed [#w.printed + 1] = text end,
+			CurTime = function () return w.now end,
+			IsValid = function (v) return v ~= nil end,
+			GAMEMODE =
+			{
+				IsGameplay = function () return w.gameplay end,
+				Include = function (_, name) return env.include ("sandcastle/gamemode/includes/" .. name .. ".lua") end
+			}
+		}, { __index = _G })
+	setfenv (assert (loadfile (SOURCE)), env) ()
+	local ent = setmetatable ({}, { __index = env.ENT })
+	function ent:NextThink (at) self.nextThink = at end
+	function ent:Remove () self.removed = true end
+	for key, value in pairs (w.keyvalues or {}) do ent:KeyValue (key, value) end
+	ent:Initialize ()
+	return ent
+end
+
+local function Proxy (spawn, teamIndex, disabled)
+	local proxy = { spawn = spawn, team = teamIndex, disabled = disabled == true }
+	function proxy:GetSpawn () return self.spawn end
+	function proxy:IsDisabled () return self.disabled end
+	function proxy:Serves (t) return not self.disabled and self.team == t end
+	return proxy
+end
+
+T.test ("the populator outlives a round's map reset", function ()
+	local w = {}
+	Load (w)
+	T.eq (w.preserved, "tf_populator")
+end)
+
+T.test ("a wave begun spawns the map's invaders where the popfile says, as its spawner says", function ()
+	local a, b, defender = Player ("a", BLU), Player ("b", BLU), Player ("d", RED)
+	local relay = Named ("wave_start_relay", "nowhere")
+	local w = { players = { a, b, defender }, named = { Named ("spawnbot", "the gate"), relay } }
+	local ent = Load (w)
+	ent:Think ()
+	T.eq (a.spawns, 0, "nothing before a wave begins")
+	ent:BeginWave ()
+	ent:Think ()
+	T.eq (a.spawns, 1,                    "the first in line")
+	T.eq (a.pos,    "the gate",           "at the spawn the wave spawn names")
+	T.eq (a.angles, "angles of spawnbot", "facing as it does")
+	T.eq (a.health, 650,                  "with the spawner's health")
+	T.eq (a.maxHealth, 650)
+	T.eq (a.scale,         1.5, "and scale")
+	T.eq (b.spawns,        0,   "one group an advance")
+	T.eq (defender.spawns, 0,   "a defender is none of its business")
+	T.eq (#relay.fired,    1,   "the wave's start output fired on the map")
+	T.eq (relay.fired [1] [1], "Trigger")
+	T.eq (w.sounds [1] [1],  "Announcer.Incoming", "its warning sounded")
+	T.eq (w.sounds [1] [2],  0,                    "everywhere")
+	T.eq (w.spawned [1].ply, a,                    "and others told who spawned")
+	T.eq (ent:GetOrder (a) ~= nil, true)
+	T.eq (ent.nextThink > w.now, true, "it thinks again")
+end)
+
+T.test ("a wave ends once its invaders are dead, and the schedule with its last", function ()
+	local a = Player ("a", BLU)
+	local w = { players = { a } }
+	local ent = Load (w)
+	ent:BeginWave ()
+	for _ = 1, 2 do
+		ent:Think ()
+		T.eq (a.alive, true)
+		a.alive = false
+		w.hooks.PlayerDeath (a)
+		w.now = w.now + 1
+	end
+	ent:Think ()
+	T.eq (#w.done, 1, "the first wave is done")
+	T.eq (w.done [1].wave, 1)
+	T.eq (w.done [1].over, false)
+	ent:BeginWave ()
+	ent:Think ()
+	a.alive = false
+	w.hooks.PlayerSilentDeath (a)
+	ent:Think ()
+	T.eq (w.done [2].wave, 2)
+	T.eq (w.done [2].over, true, "and the schedule with the second")
+end)
+
+T.test ("an invader who spawns holding no order is put down again", function ()
+	local a, defender = Player ("a", BLU), Player ("d", RED)
+	local w = { players = { a, defender } }
+	Load (w)
+	a:Spawn ()
+	defender:Spawn ()
+	T.eq (a.alive, false, "the invaders spawn by the popfile alone")
+	T.eq (defender.alive, true)
+end)
+
+T.test ("outside gameplay nobody is put down and nothing runs", function ()
+	local a = Player ("a", BLU)
+	local w = { players = { a }, gameplay = false }
+	local ent = Load (w)
+	a:Spawn ()
+	T.eq (a.alive, true)
+	ent:BeginWave ()
+	ent:Think ()
+	T.eq (a.spawns, 1, "no spawn of the wave's")
+end)
+
+T.test ("a wave spawn with nowhere to spawn waits for a place", function ()
+	local a = Player ("a", BLU)
+	local gate = Named ("spawnbot", "the gate")
+	local proxy = Proxy (gate, BLU, true)
+	local w = { players = { a }, named = { gate }, proxies = { proxy } }
+	local ent = Load (w)
+	ent:BeginWave ()
+	ent:Think ()
+	T.eq (a.spawns, 0, "its spawn point is disabled")
+	proxy.disabled = false
+	ent:Think ()
+	T.eq (a.spawns, 1, "enabled, it is used")
+end)
+
+T.test ("a wave spawn naming no place uses the invaders' team spawns", function ()
+	local popfile = "WaveSchedule { Wave { WaveSpawn { TotalCount 1 TFBot { Class Scout } } } }"
+	local a = Player ("a", BLU)
+	local red, blu = Named ("r", "red base"), Named ("b", "blu base")
+	local w =
+	{
+		players = { a },
+		named = { red, blu },
+		proxies = { Proxy (red, RED), Proxy (blu, BLU) },
+		files = { ["scripts/population/mvm_test.pop"] = popfile }
+	}
+	local ent = Load (w)
+	ent:BeginWave ()
+	ent:Think ()
+	T.eq (a.pos, "blu base")
+end)
+
+T.test ("a wave lost is begun again from its start, its invaders killed", function ()
+	local a = Player ("a", BLU)
+	local w = { players = { a } }
+	local ent = Load (w)
+	ent:BeginWave ()
+	ent:Think ()
+	ent:LoseWave ()
+	T.eq (a.alive,          false)
+	T.eq (ent:GetOrder (a), nil)
+	ent:BeginWave ()
+	ent:Think ()
+	T.eq (a.spawns, 2, "the same wave again")
+	T.eq (#w.done, 0)
+end)
+
+T.test ("a round reset after the schedule ended starts it over", function ()
+	local popfile = "WaveSchedule { Wave { WaveSpawn { Where spawnbot TotalCount 1 TFBot { Class Scout } } } }"
+	local a = Player ("a", BLU)
+	local w = { players = { a }, files = { ["scripts/population/mvm_test.pop"] = popfile } }
+	local ent = Load (w)
+	ent:BeginWave ()
+	ent:Think ()
+	a.alive = false
+	w.hooks.PlayerDeath (a)
+	ent:Think ()
+	T.eq (w.done [1].over, true)
+	ent:ResetRound ()
+	ent:BeginWave ()
+	ent:Think ()
+	T.eq (a.spawns, 2, "wave 1 once more")
+end)
+
+T.test ("the popfile is the one its keyvalue names", function ()
+	local other = "WaveSchedule { Wave { WaveSpawn { Where spawnbot TotalCount 1 TFBot { Class Pyro Health 9 } } } }"
+	local a = Player ("a", BLU)
+	local w = { players = { a }, keyvalues = { popfile = "hard" }, files = { ["scripts/population/hard.pop"] = other } }
+	local ent = Load (w)
+	ent:BeginWave ()
+	ent:Think ()
+	T.eq (a.health, 9, "scripts/population/hard.pop")
+end)
+
+T.test ("a popfile's #base is read from beside it", function ()
+	local base = "WaveSchedule { Templates { T_Big { Class Heavy Health 5000 } } }"
+	local popfile = "#base robot_standard.pop\n"
+		.. "WaveSchedule { Wave { WaveSpawn { Where spawnbot TotalCount 1 TFBot { Template T_Big } } } }"
+	local a = Player ("a", BLU)
+	local w =
+	{
+		players = { a },
+		files =
+		{
+			["scripts/population/mvm_test.pop"] = popfile,
+			["scripts/population/robot_standard.pop"] = base
+		}
+	}
+	local ent = Load (w)
+	ent:BeginWave ()
+	ent:Think ()
+	T.eq (a.health, 5000)
+end)
+
+T.test ("on a map with no popfile, or a bad one, it says so and removes itself", function ()
+	local w = { files = {} }
+	local ent = Load (w)
+	T.eq (#w.printed, 1)
+	T.eq (w.printed [1]:find ("mvm_test", 1, true) ~= nil, true, "naming what it looked for")
+	T.eq (ent.removed, true)
+	T.eq (w.hooks.PlayerSpawn, nil, "listening to nothing")
+
+	w = { files = { ["scripts/population/mvm_test.pop"] = "WaveSchedule { Wave { Bogus 1 } }" } }
+	ent = Load (w)
+	T.eq (w.printed [1]:find ("Bogus", 1, true) ~= nil, true, "the reader's refusal")
+	T.eq (ent.removed, true)
+end)
+
+T.test ("a tank is not made here: said once, and its wave goes on without it", function ()
+	local popfile = "WaveSchedule { Wave { WaveSpawn { Where spawnbot TotalCount 2 SpawnCount 1 "
+		.. "Tank { Health 100 } } } }"
+	local w = { files = { ["scripts/population/mvm_test.pop"] = popfile } }
+	local ent = Load (w)
+	ent:BeginWave ()
+	for _ = 1, 4 do
+		ent:Think ()
+		w.now = w.now + 1
+	end
+	T.eq (#w.printed, 1)
+	T.eq (#w.done, 1, "both dead at once")
+end)
+
+T.finish ()

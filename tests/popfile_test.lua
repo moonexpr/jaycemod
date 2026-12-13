@@ -3,7 +3,7 @@
 -- tf_populators.cpp, tf_populator_spawners.cpp).
 local T = dofile ("tests/harness.lua")
 local Popfile = dofile ("addons/sandcastle/gamemodes/sandcastle/gamemode/includes/popfile.lua")
-local KeyValues = dofile ("addons/sandcastle/gamemodes/sandcastle/gamemode/includes/keyvalues.lua")
+local KeyValues = keyvalues
 
 local function NoBase (name) error ("no base file expected: " .. name) end
 
@@ -543,6 +543,12 @@ end)
 T.test ("a Mob of none is refused: it would spawn nothing for ever", function ()
 	Has (ErrorOf (InWaveSpawn ("Mob { TFBot { Class Scout } }")),         "a Mob needs a Count of 1 or more")
 	Has (ErrorOf (InWaveSpawn ("Mob { Count 0 TFBot { Class Scout } }")), "a Mob needs a Count of 1 or more")
+end)
+
+T.test ("a base file there is none of is the popfile's fault", function ()
+	local err = ErrorOf ("#base missing.pop\nWaveSchedule { }", function () return nil end)
+	Has (err, "missing.pop", "names the file")
+	T.eq (Popfile.IsRefusal (err), true)
 end)
 
 T.finish ()
