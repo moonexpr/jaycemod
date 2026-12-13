@@ -20,7 +20,8 @@
 --   RemoveMount(name)            refused while an alias was made from it
 --   ListMounts()                 for name, roots in: by name, roots a copy
 --   ResolvePath(vpath[, pathId]) the real path and its path ID: the longest mounted prefix's,
---                                under pathId or the first it has in PATH_ORDER
+--                                under the first path ID it has in PATH_ORDER; with a pathId,
+--                                the longest prefix's that has a root under it
 --   FindVirtualPath(real, pathId)
 --                                the shortest virtual path naming it, or nil
 --   IsVirtualPath(path)          whether it begins as a mount's name does
@@ -97,14 +98,18 @@ local function RefusePath (vpath)
 	end
 end
 
--- The mount of the longest prefix of vpath, and what follows it.
-local function FindMount (self, vpath)
+-- The mount of the longest prefix of vpath, and what follows it; with a path ID, the longest
+-- that has a root under it (NB/lua/x under MOD is NB's), or failing one the longest, to name.
+local function FindMount (self, vpath, pathId)
 	local name = sub (vpath, -1) == "/" and sub (vpath, 1, -2) or vpath
+	local longest, longestRest
 	while name do
 		local mount = self.mounts [name]
-		if mount then return mount, sub (vpath, #name + 2) end
+		if mount and (pathId == nil or mount.roots [pathId]) then return mount, sub (vpath, #name + 2) end
+		if mount and not longest then longest, longestRest = mount, sub (vpath, #name + 2) end
 		name = match (name, "^(.*)/[^/]*$")
 	end
+	return longest, longestRest
 end
 
 local function DefaultPathId (mount)
@@ -118,7 +123,7 @@ end
 local function ComputeResolution (self, vpath, pathId)
 	local refusal = RefusePath (vpath)
 	if refusal then return refusal end
-	local mount, rest = FindMount (self, vpath)
+	local mount, rest = FindMount (self, vpath, pathId)
 	if not mount then return vpath .. ": no mount is a prefix of it" end
 	pathId = pathId or DefaultPathId (mount)
 	local root = mount.roots [pathId]

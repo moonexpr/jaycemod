@@ -128,6 +128,15 @@ T.test ("the longest mounted prefix wins", function ()
 	T.eq (fs:ResolvePath ("NB/luau/x.lua"), "addons/nextsoldier/luau/x.lua", "a prefix ends at a segment")
 end)
 
+T.test ("with a path ID, the longest mounted prefix that has a root under it", function ()
+	local fs = Mounted ()
+	local real, pathId = fs:ResolvePath ("NB/lua/nextbot2/player.lua", "MOD")
+	T.eq (real,   "addons/nextsoldier/lua/nextbot2/player.lua", "NB's, NB/lua having no MOD root")
+	T.eq (pathId, "MOD",                                        "its path ID")
+	Mentions (Raises (fs.ResolvePath, fs, "NB/lua/nextbot2/player.lua", "GAME"), "NB/lua has no GAME root")
+	for vpath in fs:WalkFiles ("NB/", "MOD") do T.eq (fs:Exists (vpath, "MOD"), true, vpath .. " walked, then read") end
+end)
+
 T.test ("without a path ID, the first the mount has in PATH_ORDER", function ()
 	local fs = Mounted ()
 	T.eq (Joined (Vfs.PATH_ORDER), "LUA GAME MOD", "the order")

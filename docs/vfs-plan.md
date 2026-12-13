@@ -98,7 +98,7 @@ A virtual path is `<mount>/<rest>`.
 |---|---|
 | `AddMount (name, target)` | `target` is a table of path ID → root (`{ LUA = "wetsands/gamemode/", GAME = "gamemodes/wetsands/gamemode/" }`, each root `""` or ending in `/`), **or** a virtual folder (`"G/features/aiwar/"`). An alias is flattened when it is mounted, into the roots of the mount it names, for each path ID that mount has. It must name a mount that already exists, so a cycle cannot be built. Mounting a name again with the identical target does nothing (live reloads). A different target is refused |
 | `RemoveMount (name)` | Refused while an alias depends on the name, or when the name is unknown |
-| `ResolvePath (vpath[, pathId])` | → real path, path ID. The longest mounted prefix wins (`NB/lua/x` takes `NB/lua` over `NB`). Without a `pathId`, the first that mount has in `PATH_ORDER = { "LUA", "GAME", "MOD" }` |
+| `ResolvePath (vpath[, pathId])` | → real path, path ID. The longest mounted prefix wins (`NB/lua/x` takes `NB/lua` over `NB`). Without a `pathId`, the first that mount has in `PATH_ORDER = { "LUA", "GAME", "MOD" }`. With one, the longest mounted prefix that has a root under it (`NB/lua/x` under `MOD` is `NB`'s, `addons/nextsoldier/lua/x`), refused naming the longest when none has |
 | `Read`, `Exists`, `IsDir`, `Time (vpath[, pathId])` | `ResolvePath`, then the port (`Exists` and `IsDir` through the lookup cache) |
 | `Find (vpattern[, pathId])` | → files, folders: names, as `file.Find` returns them, each a fresh list (the listing through the lookup cache) |
 | `WalkFiles (vdir[, pathId])` | A generator: `for vpath in fs:WalkFiles ("NB/lua/nextbot2/") do`. It yields each file's **virtual** path, recursively: a folder's files sorted, then its folders sorted |
@@ -253,6 +253,10 @@ Who mounts what:
 - `F` and `NB` name repo roots under `MOD`, so their `native/` resolves on the dev server
   only.
 - The loaders are not ported to vfs in this plan.
+- With a path ID asked, a path resolves by the longest prefix that has a root under it
+  (found while building: with `NB/lua` = `{ LUA = "" }` over `NB` = `{ MOD = ... }`,
+  `WalkFiles ("NB/", "MOD")` yielded `NB/lua/...` paths that `MOD` then refused). A
+  path no prefix can serve is still refused (`NB/native/` under `LUA`).
 
 ## Decisions (operator)
 
