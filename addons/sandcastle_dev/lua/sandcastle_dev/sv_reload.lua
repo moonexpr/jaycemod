@@ -28,6 +28,11 @@
 --     brains; a class in a folder is its folder's, whichever file changed.
 --     A class a later root also has is that root's, and is skipped. A brain is
 --     the server's alone: nothing goes to clients
+--   a gamemode's trait (gamemode/includes/trait_<name>.lua, a plain file others
+--     include): reloaded as what includes it, found by its path in the text of
+--     the gamemode's entities, NextBotPlayer classes and features, each
+--     reloaded once by its own kind; one nothing there includes is refused as
+--     a root file
 -- Refused, with the reason: the gamemode's root files (GMod's own
 -- refresh runs the whole gamemode again), cl_ and sh_ files (clients keep
 -- what they were sent), files of features or modules this map has not loaded
@@ -151,12 +156,76 @@ local function NextBot (path)
 	return nil
 end
 
+local ROOT_FILE = "the gamemode's root files (init.lua and realm modules) run again only with the whole gamemode; changelevel, or dev.run"
+-- A gamemode's trait, either gamemode's: a plain file in its includes/ that others include.
+local TRAIT = "^[%w_]+/gamemode/includes/(trait_[%w_]+)%.lua$"
+-- The order a reload runs its work in: modules first, so a feature run again builds on the new
+-- models; a bot class after the entities and modules its actions read
+local ORDER =
+{
+	module = 1,
+	entity = 2,
+	nextbot = 3,
+	feature = 4
+}
+
+local function Before (a, b)
+	if ORDER [a.kind] ~= ORDER [b.kind] then return ORDER [a.kind] < ORDER [b.kind] end
+	return a.path < b.path
+end
+
+-- What a reload of c runs once, however many of its files changed: a feature's root, a folder
+-- entity's init.lua, a bot class; nil for what runs once a file.
+local function Once (c)
+	return c.kind == "feature" and "feature " .. c.feature or c.kind == "entity" and "entity " .. c.class
+		or c.kind == "nextbot" and "nextbot " .. c.root .. c.class or nil
+end
+
+local Classify
+
+-- The files that include path (a LUA path): the gamemode's entities', its NextBotPlayer classes'
+-- and its features' whose text names it, each what reloading it means, once each, in the reload's
+-- order.
+local function Includers (path)
+	local quoted, files = "\"" .. path .. "\"", Files (ENTITIES)
+	for _, root in ipairs (nextbot2.player.Roots (gmod.GetGamemode ())) do Files (root, files) end
+	Files (ROOT .. "features/", files)
+	local includers, seen = {}, {}
+	for _, source in ipairs (files) do
+		local text = file.Read (source, "LUA")
+		if text and string.find (text, quoted, 1, true) then
+			local c = Classify (source)
+			c.path = source
+			local once = Once (c) or source
+			if not seen [once] then
+				seen [once] = true
+				includers [#includers + 1] = c
+			end
+		end
+	end
+	table.sort (includers, Before)
+	return includers
+end
+
+-- What each reload is of, by kind and name: "entity npc_nextsoldier", "feature aiwar".
+local function Names (list)
+	local names = {}
+	for i, c in ipairs (list) do names [i] = c.kind .. " " .. (c.class or c.feature or c.name or c.path) end
+	return names
+end
+
 -- What a changed file is, and what reloading it means.
-local function Classify (path)
+function Classify (path)
 	local nextbot = NextBot (path)
 	if nextbot then return nextbot end
 	local entity = Entity (path)
 	if entity then return entity end
+	local trait = string.match (path, TRAIT)
+	if trait then
+		local includers = Includers (path)
+		if #includers == 0 then return { kind = "refused", why = ROOT_FILE } end
+		return { kind = "trait", trait = trait, includers = includers }
+	end
 	local tree = string.match (path, "^[%w_]+/")
 	if tree == FOUNDATION or tree == NEXTSOLDIER or tree == WARTACTICS then
 		if string.match (path, "_init%.lua$") or string.match (path, "_index%.lua$") then
@@ -181,7 +250,7 @@ local function Classify (path)
 	if namespace then
 		return { kind = "module", name = "games." .. namespace .. "." .. string.gsub (module, "/", ".") }
 	end
-	return { kind = "refused", why = "the gamemode's root files (init.lua and realm modules) run again only with the whole gamemode; changelevel, or dev.run" }
+	return { kind = "refused", why = ROOT_FILE }
 end
 
 -- Class tables a module keeps in upvalues, by upvalue name: every table
@@ -338,16 +407,6 @@ local RELOAD =
 	entity = ReloadEntity,
 	nextbot = ReloadNextBot
 }
--- modules first, so a feature run again builds on the new models; a bot class after the entities
--- and modules its actions read
-local ORDER =
-{
-	module = 1,
-	entity = 2,
-	nextbot = 3,
-	feature = 4
-}
-
 local function Ms (since) return math.Round ((SysTime () - since) * 1000, 1) end
 
 function dev.reload (opts)
@@ -359,6 +418,7 @@ function dev.reload (opts)
 		reloaded = {},
 		skipped = {},
 		refused = {},
+		traits = {},
 		timings = {}
 	}
 	local step = SysTime ()
@@ -380,15 +440,13 @@ function dev.reload (opts)
 	result.timings.scan_ms = Ms (step)
 
 	step = SysTime ()
-	-- a feature's files run its root once, a folder entity's its init.lua once
+	-- a feature's files run its root once, a folder entity's its init.lua once, a trait's includers
+	-- each once with the rest
 	local work, queued = {}, {}
-	for _, path in ipairs (changed) do
-		local c = Classify (path)
-		c.path = path
-		local once = c.kind == "feature" and "feature " .. c.feature or c.kind == "entity" and "entity " .. c.class
-			or c.kind == "nextbot" and "nextbot " .. c.root .. c.class
+	local function Queue (c)
+		local once = Once (c)
 		if c.kind == "refused" then
-			result.refused [#result.refused + 1] = path .. ": " .. c.why
+			result.refused [#result.refused + 1] = c.path .. ": " .. c.why
 		elseif once then
 			if not queued [once] then
 				queued [once] = true
@@ -398,10 +456,17 @@ function dev.reload (opts)
 			work [#work + 1] = c
 		end
 	end
-	table.sort (work, function (a, b)
-		if ORDER [a.kind] ~= ORDER [b.kind] then return ORDER [a.kind] < ORDER [b.kind] end
-		return a.path < b.path
-	end)
+	for _, path in ipairs (changed) do
+		local c = Classify (path)
+		c.path = path
+		if c.kind == "trait" then
+			result.traits [#result.traits + 1] = { trait = c.trait, includers = Names (c.includers) }
+			for _, includer in ipairs (c.includers) do Queue (includer) end
+		else
+			Queue (c)
+		end
+	end
+	table.sort (work, Before)
 	for _, c in ipairs (work) do
 		local done = RELOAD [c.kind] (c)
 		if done.skipped then result.skipped [#result.skipped + 1] = done.skipped else result.reloaded [#result.reloaded + 1] = done end
@@ -442,7 +507,8 @@ function dev.reload_plan ()
 	local plan = {}
 	for _, path in ipairs (changed) do
 		local c = Classify (path)
-		plan [#plan + 1] = path .. ": " .. c.kind .. (c.why and (" (" .. c.why .. ")") or "")
+		local detail = c.why or c.includers and table.concat (Names (c.includers), ", ")
+		plan [#plan + 1] = path .. ": " .. c.kind .. (detail and (" (" .. detail .. ")") or "")
 	end
 	return plan
 end

@@ -883,6 +883,27 @@ Run `.workbench/bin/check/check_lua.sh war tooling` (or `--changed`), plus
    - The bot port class is rebuilt with the feature, so a live bot takes the
      new methods with its next life's port, as a feature reload reaches it
      today.
+
+   Steps 1 to 4 built 2026-12-13, one commit each. Where the build differs
+   from the steps above:
+   - The NPC's and the bot's port cases of §4.2.1 sit in
+     `aiwar_npc_soldier_test` and `aiwar_bot_soldier_test`, where each body's
+     fakes already are, not in `aiwar_soldier_trait_test`; the bot's is an
+     instance of `BotSoldier`, not one made by `New`.
+   - The debug model is first read by the door watchdog's mark
+     (`HeldByDoor`), not by `Mark`, which reads no model.
+   - Three tests not listed changed with step 1: `aiwar_controller_test`'s
+     `include` runs a file among its own globals (the trait reads `WS` as it
+     loads); `aiwar_soldier_contract_test` reads the trait beside the
+     controller (the shared half sets `Seated` on a soldier); and
+     `aiwar_soldier_lag_compensation_test` and `aiwar_soldier_noise_test` fake
+     `CreateConVar`, which the NPC's port now calls.
+   - `dev.reload`'s result lists each trait and its includers in `traits`
+     (`"entity npc_nextsoldier"`, `"nextbot ws_bot_soldier"`,
+     `"feature aiwar"`), and `dev.reload_plan` names them.
+   - A feature reload adopts the live controller and keeps its keys, so a
+     server that reloads the war from before step 2 keeps a stale
+     `Controller.Soldier` until the map changes; nothing reads it.
 5. **Live check** on dev server instance 1, ctf_2fort, with step 0's settings:
    16 NPCs, then 16 bots, 8v8, never more. Pass means, for each body:
    - ticks a second within 1 of step 0's, and `aiwar_tick_probe`'s war ms/s no
