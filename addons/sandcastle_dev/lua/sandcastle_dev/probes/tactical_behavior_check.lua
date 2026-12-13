@@ -35,7 +35,7 @@ end
 local function Members ()
 	local out = {}
 	for i, ent in ipairs (followers) do
-		local entry = IsValid (ent) and Controller.soldiers [ent]
+		local entry = IsValid (ent) and Controller:Enlistment (ent)
 		local member = entry and Controller.war and Controller.war:Member (ent)
 		local soldier = entry and entry.soldier
 		local fireTeam = member and member.fireTeam

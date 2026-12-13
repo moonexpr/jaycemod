@@ -453,6 +453,34 @@ T.test ("enlisted, the soldier holds the roster's entry, and no Brain is written
 	T.eq (calls ["Brain written"], nil)
 end)
 
+T.test ("the war reads a soldier's entry from the soldier: an NPC's own, a bot's brain's", function ()
+	local war = FakeWar ()
+	local body = SoldierBody ()
+	war:Enlist (body, 3, false)
+	T.eq (war:Enlistment (body) ~= nil,    true,               "enlisted, it has one")
+	T.eq (war:Enlistment (body),           body:Enlistment (), "the NPC's own")
+	T.eq (war:Enlistment (SoldierBody ()), nil,                "no soldier, none")
+	local bot, entry = { IsPlayer = function () return true end }, { soldier = {}, npc = {} }
+	local brain = { Enlistment = function (_, ply) return ply == bot and entry or nil end }
+	local Brain = nextbot2.player.Brain
+	nextbot2.player.Brain = function (ply) return ply == bot and brain or nil end
+	war.soldiers [bot] = true
+	local ok, found = pcall (war.Enlistment, war, bot)
+	nextbot2.player.Brain = Brain
+	T.eq (ok,    true,  "read: " .. tostring (found))
+	T.eq (found, entry, "the bot's brain's")
+end)
+
+-- The roster's entries read through the soldier alone: no source indexes the roster and reads a
+-- field of what it holds.
+T.test ("no source reads a soldier's state out of the roster", function ()
+	local paths = Lines ("find " .. WETSANDS .. "gamemode " .. WETSANDS .. "entities addons/sandcastle_dev -name '*.lua'")
+	T.eq (#paths > 100, true, "the sources found")
+	for _, path in ipairs (paths) do
+		T.eq (ReadFile (path):match ("soldiers%s*%[[^%]]+%]%."), nil, path)
+	end
+end)
+
 T.test ("the bridge tells the orders of its own entry", function ()
 	local war = FakeWar ()
 	local body = SoldierBody ()

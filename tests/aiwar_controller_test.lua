@@ -710,7 +710,12 @@ T.test ("turning sitting off stands every seated soldier, and turning it on stan
 	local w = World ()
 	local controller = Load (w)
 	local riding, walking = SeatedPort (true), SeatedPort (false)
-	controller.soldiers = { a = { soldier = riding }, b = { soldier = walking } }
+	-- each soldier holds its own entry; the roster lists it
+	local function Holding (port)
+		local entry = { soldier = port }
+		return { IsPlayer = function () return false end, Enlistment = function () return entry end }
+	end
+	controller.soldiers = { [Holding (riding)] = true, [Holding (walking)] = true }
 	local changed = w.convarCallbacks.ws_aiwar_sitting_enabled
 	T.eq (type (changed), "function", "the controller follows the convar")
 	changed ("ws_aiwar_sitting_enabled", "0", "1")
