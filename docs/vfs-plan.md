@@ -1,5 +1,8 @@
 # vfs: named mounts over GMod's file system: plan
 
+Status: approved 2026-12-13 and built, LuaJIT-tested, not yet checked on the server; with two changes written in below: every name held to the
+naming rule (§ The API, "Names"), and caches for lookups (§ Lookup caches).
+
 The operator's review of PR #49 (2026-12-13), on the paths paragraph of
 `docs/aiwar-routes-plan.md` (`G/` is the gamemode, `A/` is `G/features/aiwar/`...):
 "turn this into an actual in-game virtual file system library". This plan does that:
@@ -16,7 +19,7 @@ Questions searched (`dt rag/history search`):
   them rules out virtual paths.
 - "how does the loader map a gamemode-relative path to an addon tree?":
   `docs/foundation-game-split-plan.md` § The loader and 9458045b. **Constraint:** modules
-  and indexes load by lines written by hand, never by a folder scan. So `vfs.Walk` is for
+  and indexes load by lines written by hand, never by a folder scan. So `vfs.WalkFiles` is for
   tools (reload stamps, shipping lists). No loader may use it to find modules.
 
 Nothing else bears on this.
@@ -32,7 +35,7 @@ Nothing else bears on this.
 | Gamemode-relative path → LUA path | `WS.LoaderFile` + `ADDON_TREES` (`shared_loader.lua:36-45`) | Kept. It maps loader paths, not short names. Merging it into vfs is a later step, not this plan's |
 | Repo path from a LUA path (harness) | `T.File`, `T.ADDON_TREES` (`tests/harness.lua:48-78`) | **Extended**: `T.File` takes a virtual path too |
 | Folder listing port | `nextbot2.player.LOADER` (`Find`, `Include`; `player.lua:63`), `games.system.features` `ClientFiles(files, dirs)` (`init.lua:29-35`) | Left alone. Either can later take a vfs-backed adapter |
-| Recursive Lua walk | Written by hand three times: foundation autorun `Send`, `sv_reload.lua:85` `Files`, `T.NextBotLoader`'s `ls` | `vfs.Walk` replaces `sv_reload`'s. foundation's stays, because foundation sits below vfs |
+| Recursive Lua walk | Written by hand three times: foundation autorun `Send`, `sv_reload.lua:85` `Files`, `T.NextBotLoader`'s `ls` | `vfs.WalkFiles` replaces `sv_reload`'s. foundation's stays, because foundation sits below vfs |
 
 **Exception (gmod-reuse):**
 
@@ -41,8 +44,9 @@ Nothing else bears on this.
    library. foundation's rule rules it out too: all 58 index lines are `Twin`s, and a
    native twin of this module would have to call Lua's file functions during its own work
    ("Lua configures, Rust decides").
-3. *What it uses and what it costs.* It uses `core.port`. It is about 200 lines of Lua and
-   one test file.
+3. *What it uses and what it costs.* It uses `core.port` and foundation's caches
+   (`cache.memo`, `cache.expiring`: § Lookup caches), so what it needs of foundation is
+   the `core` and `cache` namespaces. It is about 400 lines of Lua and one test file.
 
 ## Placement: `addons/vfs/`, an in-tree addon on foundation alone
 
@@ -60,10 +64,15 @@ Nothing else bears on this.
   - `addons/vfs/lua/includes/modules/vfs.lua`: the global library, `module ("vfs")`, the
     same pattern as `action_registry`.
   - `addons/vfs/lua/autorun/vfs.lua`: `AddCSLuaFile ("includes/modules/vfs.lua")`, then
-    `require ("vfs")`, then `vfs.Default = vfs.New (vfs.GModPort ())`.
+    `require ("vfs")`, then
+    `vfs.DefaultMounts = vfs.New (vfs.CreateGModPort (), vfs.CreateGModClock ())`.
 
-  Autoruns run in alphabetical order (`foundation` before `vfs`). The module still
-  includes `foundation/sh_init.lua` first, as NextSoldier does.
+  Autoruns run in alphabetical order (`foundation` before `vfs`). The autorun still
+  includes `foundation/sh_init.lua` first, as NextSoldier's does.
+
+  `tests/foundation_layers_test.lua` ranks the trees' modules (`foundation/`,
+  `nextbot2/`, `navgenplus/`...), not an addon's `includes/modules/` (`action_registry`
+  is not ranked either), so vfs has no line there.
 
 ## The API
 
@@ -71,22 +80,32 @@ A virtual path is `<mount>/<rest>`.
 
 - **Mount names.** A name is one or more `/`-joined segments. Its first character is
   upper case (`G`, `NB`, `NB/lua`). GMod lowercases real paths, so a virtual path can
-  never be mistaken for a real one (`IsVirtual`).
-- **Mount table.** `vfs.New (port)` → a `Vfs`. The module's functions (`vfs.Read (p)` and
-  the rest) are `vfs.Default`'s methods. `vfs.Default` is set by the autorun in game and by
-  the harness in tests.
+  never be mistaken for a real one (`IsVirtualPath`).
+- **Mount table.** `vfs.New (port, clock[, policy])` → a `MountTable`. The module's
+  functions (`vfs.Read (p)` and the rest) are `vfs.DefaultMounts`' methods.
+  `vfs.DefaultMounts` is set by the autorun in game and by the harness in tests. `clock`
+  is a port (`Now ()`, seconds) and `policy` the caches' numbers (§ Lookup caches).
+- **Names.** Every name is held to the `glua-style` skill's Naming: a specific verb and
+  its object, two words. So `ResolvePath`, `WalkFiles`, `IsVirtualPath`, `ClearCache`,
+  `CountLookups`, `CreateGModPort` and `CreateGModClock` (`Create`: each makes an
+  interface), `FILE_PORT`, `CLOCK_PORT`, `DefaultMounts`, and the harness's
+  `T.CreateFilePort`. The functions that mirror GMod's `file` library (`Read`, `Find`,
+  `Exists`, `IsDir`, `Time`) and its globals (`Include`, `AddCSLuaFile`) keep GMod's
+  names: each is the same operation on a virtual path, and a reader who knows
+  `file.Find` knows `vfs.Find`. `New` stands alone, as the rule allows.
 
 | Method | Contract |
 |---|---|
 | `AddMount (name, target)` | `target` is a table of path ID → root (`{ LUA = "wetsands/gamemode/", GAME = "gamemodes/wetsands/gamemode/" }`, each root `""` or ending in `/`), **or** a virtual folder (`"G/features/aiwar/"`). An alias is flattened when it is mounted, into the roots of the mount it names, for each path ID that mount has. It must name a mount that already exists, so a cycle cannot be built. Mounting a name again with the identical target does nothing (live reloads). A different target is refused |
 | `RemoveMount (name)` | Refused while an alias depends on the name, or when the name is unknown |
-| `Resolve (vpath[, pathId])` | → real path, path ID. The longest mounted prefix wins (`NB/lua/x` takes `NB/lua` over `NB`). Without a `pathId`, the first that mount has in `PATH_ORDER = { "LUA", "GAME", "MOD" }` |
-| `Read`, `Exists`, `IsDir`, `Time (vpath[, pathId])` | `Resolve`, then the port |
-| `Find (vpattern[, pathId])` | → files, folders: names, as `file.Find` returns them |
-| `Walk (vdir[, pathId])` | A generator: `for vpath in fs:Walk ("NB/lua/nextbot2/") do`. It yields each file's **virtual** path, recursively: a folder's files sorted, then its folders sorted |
+| `ResolvePath (vpath[, pathId])` | → real path, path ID. The longest mounted prefix wins (`NB/lua/x` takes `NB/lua` over `NB`). Without a `pathId`, the first that mount has in `PATH_ORDER = { "LUA", "GAME", "MOD" }`. With one, the longest mounted prefix that has a root under it (`NB/lua/x` under `MOD` is `NB`'s, `addons/nextsoldier/lua/x`), refused naming the longest when none has |
+| `Read`, `Exists`, `IsDir`, `Time (vpath[, pathId])` | `ResolvePath`, then the port (`Exists` and `IsDir` through the lookup cache) |
+| `Find (vpattern[, pathId])` | → files, folders: names, as `file.Find` returns them, each a fresh list (the listing through the lookup cache) |
+| `WalkFiles (vdir[, pathId])` | A generator: `for vpath in fs:WalkFiles ("NB/lua/nextbot2/") do`. It yields each file's **virtual** path, recursively: a folder's files sorted, then its folders sorted |
 | `Include (vpath)`, `AddCSLuaFile (vpath)` | Resolved with `LUA`. `Include` returns what `include` returns |
 | `FindVirtualPath (realPath, pathId)` | → the shortest virtual path naming it, or nil. Used to report paths |
-| `IsVirtual (path)`, `ListMounts ()` | The first segment is an upper-case mount name; `ListMounts ()` is a generator of name, roots |
+| `IsVirtualPath (path)`, `ListMounts ()` | The path's first character is upper case, as a mount name's is; `ListMounts ()` is a generator of name, roots, in name order |
+| `ClearCache ()`, `CountLookups ()` | § Lookup caches |
 
 Refusals are errors raised with `error (msg, 2)`, each naming the path and the reason:
 
@@ -95,12 +114,60 @@ Refusals are errors raised with `error (msg, 2)`, each naming the path and the r
 - a mount without a root for the asked path ID ("`NB` has no LUA root");
 - a bad mount name or root.
 
-The port is a `core.port`, `vfs.PORT`, with methods `Find`, `Read`, `Exists`, `IsDir`,
-`Time`, `Include`, `AddCSLuaFile`. Each takes the real path and the path ID, as GMod's
-functions do. `vfs.GModPort ()` binds GMod's globals when it is called.
+The port is a `core.port`, `vfs.FILE_PORT`, with methods `Find`, `Read`, `Exists`,
+`IsDir`, `Time`, `Include`, `AddCSLuaFile`. Each takes the real path and the path ID, as
+GMod's functions do. `vfs.CreateGModPort ()` binds GMod's globals when it is called. The
+clock is `vfs.CLOCK_PORT` (`Now`); `vfs.CreateGModClock ()` answers `SysTime ()`, which
+runs while the server hibernates.
 
 Realms: mounts and resolution are shared. I/O answers from each realm's own disk. On a
 client, `MOD` `addons/...` simply does not exist, and its `LUA` reaches only what was sent.
+
+## Lookup caches
+
+The operator (2026-12-13): "include cache strategies too for lookups". Reading in chunks
+is not wanted. The caches are foundation's own (`cache.memo`, `cache.expiring`), so the
+library reads foundation's `core` and `cache` namespaces. Time comes from the clock port
+handed to `vfs.New`. GMod gives no notice when a file changes, so what the disk can
+change is kept for a term only.
+
+A mount table carries a version, a whole number raised by every `AddMount` and
+`RemoveMount` that changes it (an identical remount changes nothing).
+
+| Lookup | Cache | Bound | Dropped by |
+|---|---|---|---|
+| `ResolvePath` (virtual path, path ID → real path, path ID, or the refusal) | `cache.memo`, stamped with the version | `resolveCapacity` entries, first in first out | a new version; `ClearCache` |
+| `FindVirtualPath` (real path, path ID → virtual path, or none) | `cache.memo`, stamped with the version | `resolveCapacity` | a new version; `ClearCache` |
+| `Exists`, `IsDir`, `Find`'s listing, when the answer is yes or a listing with a name in it | `cache.expiring`, by lookup, path ID and real path | `lookupCapacity`, the oldest written first | `lookupTerm` seconds after it was asked; a new version; `ClearCache` |
+| The same, when the answer is no or an empty listing | a second `cache.expiring` | `lookupCapacity` | `missingTerm` seconds; a new version; `ClearCache` |
+| `Read`, `Time`, `Include`, `AddCSLuaFile` | never cached: each asks the port | | |
+
+- **Negative results are kept no longer than positive ones.** `vfs.New` refuses a policy
+  whose `missingTerm` is above its `lookupTerm`. A file that was missing is the likelier
+  to appear (a file just written).
+- **A refusal is a resolution**, cached with the rest and raised again from the cache.
+- **`Time` is not cached**: the workbench's reload reads it to see what changed.
+- **Policy.** `vfs.New (port, clock, policy)`: `policy` gives any of `resolveCapacity`,
+  `lookupCapacity`, `lookupTerm`, `missingTerm`, and `vfs.DEFAULT_POLICY` the rest.
+- **`ClearCache ()`** drops all four at once. The dev workbench calls it as a reload
+  begins, so its scan reads the disk, and again when it ends.
+- **`CountLookups ()`** → `{ resolve, virtual, lookup }`, each `{ hits, misses, size }`:
+  the lookups answered from the cache, those that had to be worked out or asked of the
+  port, and the entries held (`lookup`'s size is both of its caches'). A test and the
+  workbench read it.
+- `WalkFiles` reads listings through the same cache.
+
+Tests (written first, over the fake port, which counts what it is asked):
+
+- a repeated `Exists`, `IsDir` and `Find` asks the port once;
+- an `AddMount` or `RemoveMount`, the term elapsing, and `ClearCache` each make it ask
+  again;
+- a missing file is asked again after `missingTerm`, a present one not until
+  `lookupTerm`; a policy with `missingTerm` above `lookupTerm` is refused;
+- past `lookupCapacity` the oldest entry is evicted and asked again;
+- `Read` and `Time` ask every time;
+- a repeated `ResolvePath` and `FindVirtualPath` count as hits, and a mount change makes
+  each a miss; `CountLookups` gives hits, misses and sizes.
 
 ## Standard mounts
 
@@ -120,17 +187,21 @@ Who mounts what:
 - **Wetsands** mounts the table above. Sandcastle mounts nothing, so it takes no new
   dependency, and Wetsands may name its base.
 - **The workbench** mounts `W` = `{ MOD = "addons/sandcastle_dev/" }` and
-  `W/lua` = `{ LUA = "" }` in its own loader, next to where `sv_reload.lua` is included.
-- **The harness** sets `vfs.Default = vfs.New (T.FilePort ())` and runs the same
-  `sh_mounts.lua`, so the tests resolve exactly what the game resolves.
+  `W/lua` = `{ LUA = "" }` in its own loader, next to where `sv_reload.lua` is included:
+  a part of its own, `sv_mounts.lua`, loaded just before it, so a test loads the two as
+  the workbench does. The reload walks the LUA path's folders under `W/lua/`.
+- **The harness** sets `vfs.DefaultMounts = vfs.New (T.CreateFilePort (), clock)` and
+  runs the same `sh_mounts.lua`, so the tests resolve exactly what the game resolves.
+- **A test faking GMod's `file` library** puts vfs's default table over its fake with
+  `T.MountFakeFiles (file)` (the reload's tests), under the same `sh_mounts.lua`.
 
-`T.FilePort` maps each path ID onto the repo:
+`T.CreateFilePort` maps each path ID onto the repo:
 
 - `LUA` → `T.File`;
 - `GAME` `gamemodes/x` → `addons/sandcastle/gamemodes/x`;
 - `MOD` → the path as it is (the repo root stands for `garrysmod/`);
 - `Find` lists with `ls -1p`, as `T.NextBotLoader` does. Move that helper into
-  `T.FilePort`.
+  `T.CreateFilePort`.
 
 ## Steps (one commit each; the test is written first and seen failing)
 
@@ -149,14 +220,15 @@ Who mounts what:
      - remounting identically does nothing, remounting differently is refused;
      - each refusal (unknown mount, `..`, `.`, `/x`, `\`, a missing path ID, a lower-case
        name);
-     - `Walk`'s order and that it yields virtual paths;
+     - `WalkFiles`' order and that it yields virtual paths;
      - `Include` and `AddCSLuaFile` reach the port with the LUA path;
-     - `FindVirtualPath` round-trips `Resolve`;
-     - a port missing a method is refused by `New`.
+     - `FindVirtualPath` round-trips `ResolvePath`;
+     - a port missing a method is refused by `New`;
+     - the caches (§ Lookup caches' tests).
    - Check: `check_lua.sh addons` (or the new group) passes in both passes.
 2. **Standard mounts and the harness.**
-   - Write `tests/ws_mounts_test.lua` first: for every standard mount, `Resolve` then
-     `T.FilePort` gives a repo folder that exists. Also check that `A/sv_lanes.lua` and
+   - Write `tests/ws_mounts_test.lua` first: for every standard mount, `ResolvePath` then
+     `T.CreateFilePort` gives a repo folder that exists. Also check that `A/sv_lanes.lua` and
      `NB/lua/nextbot2/player.lua` exist, that `T.File ("A/sv_lanes.lua")` equals
      `T.File ("wetsands/gamemode/features/aiwar/sv_lanes.lua")`, and that `NB/native/`
      has no LUA root.
@@ -165,16 +237,17 @@ Who mounts what:
      virtual branch.
    - `addons/sandcastle` is a submodule: commit it first, then the pointer.
    - Check: `check_lua.sh ws tooling`. On the server,
-     `lua_run return vfs.Resolve ("A/sv_lanes.lua")` gives
+     `lua_run return vfs.ResolvePath ("A/sv_lanes.lua")` gives
      `"wetsands/gamemode/features/aiwar/sv_lanes.lua", "LUA"`.
 3. **`dev.reload` takes virtual paths.**
    - Write the test first, in `tests/dev_reload_*_test.lua`:
      `dev.reload ({ files = { "A/sv_lanes.lua" } })` plans the same reload as the LUA
      path does. `"NB/native/src/x.rs"` lands in `result.refused` with vfs's reason.
-   - Then, at `sv_reload.lua:433`, resolve a path that passes `vfs.IsVirtual` with `LUA`,
-     mount `W`, and replace `Files` with `vfs.Walk`.
+   - Then, at `sv_reload.lua:433`, resolve a path that passes `vfs.IsVirtualPath` with
+     `LUA`, mount `W`, replace `Files` with `vfs.WalkFiles`, and call `vfs.ClearCache ()`
+     as a reload begins and ends. A real path is taken as before.
    - Check: `check_lua.sh tooling`, then live: `dev.reload ({ files = { "A/sv_lanes.lua" } })`
-     reloads with no new `lua_errors`.
+     reloads with no new `lua_errors`, and `vfs.CountLookups ()` shows hits.
 
 ## Judgment calls
 
@@ -184,6 +257,10 @@ Who mounts what:
 - `F` and `NB` name repo roots under `MOD`, so their `native/` resolves on the dev server
   only.
 - The loaders are not ported to vfs in this plan.
+- With a path ID asked, a path resolves by the longest prefix that has a root under it
+  (found while building: with `NB/lua` = `{ LUA = "" }` over `NB` = `{ MOD = ... }`,
+  `WalkFiles ("NB/", "MOD")` yielded `NB/lua/...` paths that `MOD` then refused). A
+  path no prefix can serve is still refused (`NB/native/` under `LUA`).
 
 ## Decisions (operator)
 

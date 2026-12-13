@@ -56,6 +56,12 @@ return
 		sources = { "addons/navgenplus/" }
 	},
 	{
+		name = "vfs",
+		about = "vfs, named mounts over GMod's file system (its addon): virtual paths, the lookup caches",
+		tests = { "vfs" },
+		sources = { "addons/vfs/" }
+	},
+	{
 		name = "war",
 		about = "the AI war: the tactics engine (its addon) and features/aiwar",
 		tests = { "wartactics_*", "addons_wartactics", "aiwar_*", "features_aiwar_*" },
