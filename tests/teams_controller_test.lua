@@ -94,7 +94,12 @@ local function Player (own, current)
 	function ply:StripWeapons () self.stripped = true end
 	function ply:Alive () return self.alive == true end
 	function ply:KillSilent () self.alive = false end
-	function ply:Kill () self.alive = false end
+	-- a kill leaves the engine's ragdoll (hl2mp_ragdoll), which the player holds until they respawn
+	function ply:Kill ()
+		self.alive = false
+		self.ragdoll = { Dissolve = function (ragdoll, kind) ragdoll.dissolved = kind end }
+	end
+	function ply:GetRagdollEntity () return self.ragdoll end
 	return ply
 end
 
@@ -157,6 +162,31 @@ T.test ("a team request in GMod's numbers puts a player on that team, GMod's spe
 	T.eq (ply.observerMode, 5,               "roaming")
 	world.ws.RequestTeam (ply, Teams.BLUE)
 	T.eq (ply:Team (), Teams.BLUE, "on BLU")
+end)
+
+-- CTFPlayer::HandleCommand_JoinTeam kills a live player who joins the spectators: the body they
+-- leave dissolves (Source's ENTITY_DISSOLVE_NORMAL), as nobody is left to play it.
+T.test ("a live player who joins the spectators leaves no body: its ragdoll dissolves", function ()
+	local world = Load (true)
+	local ply = Player (Teams.RED, Teams.RED)
+	ply.alive = true
+	world.ws.SetPlayerTeam (ply, Teams.SPECTATOR)
+	T.eq (ply.alive,             false, "killed")
+	T.eq (ply.ragdoll.dissolved, 0,     "its ragdoll dissolves")
+end)
+
+T.test ("a dead player or a forced move to the spectators kills nobody and dissolves nothing", function ()
+	local world = Load (true)
+	local dead = Player (Teams.RED, Teams.RED)
+	world.ws.SetPlayerTeam (dead, Teams.SPECTATOR)
+	T.eq (dead:Team (), Teams.SPECTATOR, "a dead player spectates")
+	T.eq (dead.ragdoll, nil,             "and no kill made a body")
+
+	local forced = Player (Teams.BLUE, Teams.BLUE)
+	forced.alive = true
+	world.ws.SetPlayerTeam (forced, Teams.SPECTATOR, true)
+	T.eq (forced.alive,   true, "a forced move kills nobody")
+	T.eq (forced.ragdoll, nil,  "and leaves no body")
 end)
 
 T.test ("a team request for a team no one may join changes nothing", function ()
