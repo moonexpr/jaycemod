@@ -82,6 +82,16 @@ local function Code (path)
 	return (Read (path):gsub ("%-%-%[%[.-%]%]", ""):gsub ("%-%-[^\n]*", ""))
 end
 
+-- The war's soldier, npc_nextsoldier, a folder entity: every file of it.
+local function SoldierCode ()
+	local parts = {}
+	local folder = "addons/sandcastle/gamemodes/wetsands/entities/entities/npc_nextsoldier"
+	for _, path in ipairs (Lines ("find " .. folder .. " -name '*.lua' | sort")) do
+		parts [#parts + 1] = Code (path)
+	end
+	return table.concat (parts, "\n")
+end
+
 -- A folder entity's code, every file of it, and its base's under it: the soldier's base is
 -- base_nextsoldier on base_nextbot2.
 local function BaseCode ()
@@ -163,21 +173,21 @@ T.test ("a host is held to the port before a soldier reads it", function ()
 	local kept, keptSoldier = NextBotHost.current, Host.soldier
 	local host = {}
 	for _, method in ipairs (Host.PORT:Methods ()) do host [method] = function () end end
-	T.eq (Host.Install (host),  host)
+	T.eq (Host.Install (host), host)
 	T.eq (NextBotHost.current, host, "NextBot2's host too")
-	T.eq (Host.Soldier (), host, "a soldier's mode answers both ports")
+	T.eq (Host.Soldier (),     host, "a soldier's mode answers both ports")
 	local nextbot = {}
 	for _, method in ipairs (NextBotHost.NEXTBOT:Methods ()) do nextbot [method] = function () end end
 	T.eq (NextBotHost.Install (nextbot),   nextbot, "a plain NextBot's host needs NEXTBOT alone")
-	T.eq (#NextBotHost.NEXTBOT:Methods (), 6,       "Movement, PathClearance, PathDebug, Marksmanship, SolidMask, TeamOf")
+	T.eq (#NextBotHost.NEXTBOT:Methods (), 6, "Movement, PathClearance, PathDebug, Marksmanship, SolidMask, TeamOf")
 	T.eq (Host.Install (nextbot),          nextbot, "a soldier's library takes a plain NextBot's host")
-	T.eq (pcall (Host.Soldier),            false,   "a soldier asks for the rest, and is refused naming it")
+	T.eq (pcall (Host.Soldier),            false, "a soldier asks for the rest, and is refused naming it")
 	NextBotHost.current, Host.soldier = kept, keptSoldier
 end)
 
 T.test ("jumping is the base's, whatever class asks it to", function ()
 	local base = BaseCode ()
-	local war = Code (T.ROOT .. "sh_war_soldier.lua")
+	local war = SoldierCode ()
 	for _, method in ipairs (
 		{
 			"OnStartClimbing", "CustomClimbing", "VaultPlan", "VaultRun", "Vault", "Hop", "HopPlain", "TakeHop",
@@ -208,11 +218,11 @@ end)
 T.test ("a path's climb lands past the ledge's foot, and plans its path again from there", function ()
 	local base = BaseCode ()
 	T.eq (base:find ("Leap.Landing(after, pos, goal.type == CLIMB_UP)", 1, true) ~= nil, true, "where it lands")
-	T.eq (base:find ("done = function() bot:Repath() end", 1, true) ~= nil,               true, "its path planned again")
+	T.eq (base:find ("done = function() bot:Repath() end", 1, true) ~= nil,              true, "its path planned again")
 end)
 
 T.test ("a rappel shows a rope and sounds, for as long as it lasts", function ()
-	local war = Code (T.ROOT .. "sh_war_soldier.lua")
+	local war = SoldierCode ()
 	T.eq (war:find ('ents.Create ("keyframe_rope")', 1, true) ~= nil, true, "the rope")
 	T.eq (war:find ("self:DeleteOnRemove (self.nsRope)", 1, true) ~= nil, true, "gone with the soldier")
 	T.eq (war:find ("if self.Rappelling then self:RappelEnd (true) end", 1, true) ~= nil, true, "gone on landing")
@@ -221,7 +231,7 @@ end)
 
 T.test ("a hard landing slows the body while it recovers", function ()
 	local base = BaseCode ()
-	local war = Code (T.ROOT .. "sh_war_soldier.lua")
+	local war = SoldierCode ()
 	T.eq (base:find ("self:Recovering(gait, now)", 1, true) ~= nil, true, "its speed each tick")
 	T.eq (war:find ("if Noise.HardLanding (fall) then self:HardLanding () end", 1, true) ~= nil, true, "on a hard landing")
 end)

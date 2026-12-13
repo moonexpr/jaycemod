@@ -46,7 +46,7 @@ return
 		sources =
 		{
 			"addons/nextsoldier/", G .. "sh_nextsoldier_host.lua", "tests/fake_soldier.lua", "tests/fake_room.lua", "tests/fake_legs.lua",
-			E .. "entities/base_nextsoldier", E .. "entities/npc_nextsoldier", E .. "entities/npc_ctfbot",
+			E .. "entities/base_nextsoldier", E .. "entities/npc_ctfbot",
 			E .. "entities/ws_bot_navigator"
 		}
 	},
@@ -62,7 +62,7 @@ return
 		tests = { "wartactics_*", "addons_wartactics", "aiwar_*", "features_aiwar_*" },
 		sources =
 		{
-			"addons/wartactics/", G .. "features/aiwar/", E .. "nextbots/ws_bot_soldier/", G .. "sh_war_soldier.lua",
+			"addons/wartactics/", G .. "features/aiwar/", E .. "nextbots/ws_bot_soldier/", E .. "entities/npc_nextsoldier/",
 			G .. "sh_aiwar.lua", G .. "cl_aiwar_slots.lua"
 		}
 	},

@@ -1,7 +1,8 @@
 # The AI war's soldiers as entities: plan
 
 Status: approved 2026-12-09 (PR #38). Slice 1 is built, tested over fakes
-(§3.3) and checked live (§3.2.6, 2026-12-12); the later slices are sketched.
+(§3.3) and checked live (§3.2.6, 2026-12-12). Slice 2 is built and checked
+live (§4.1, 2026-12-13); the later slices are sketched.
 
 The goal, in the operator's words: "begin the delicate process of migrating wet
 sands out of the feature-controller architecture into more standard gmod
@@ -103,6 +104,48 @@ with `tests/`, `docs/` or `addons/`. `A/` is `gamemode/features/aiwar/`.
    come from `Controller:Drive`. `bot_mimic` has to bypass both. The class's
    `StartCommand` keeps all three cases exactly as `A/sv_bots.lua`'s hook has
    them.
+8. **The NPC actor has not been the default since 2026-10-28** (`dbf8444c`: "the
+   AI war's soldiers are bot players by default"). Slice 2 preserves the NPC
+   soldier's behaviour, but no recent live run shows what that behaviour is.
+   Measure it first (§4.1.2, step 0). If the NPC war is broken on ctf_2fort
+   before anything moves, the slice cannot tell a regression from the old state,
+   and the operator decides what to do (§5).
+9. **`WS.WarSoldier` has three users, not one.** `npc_ctfbot` and Wetsands'
+   `npc_civilian` (the hostage) install it too (`entities/entities/npc_ctfbot.lua:24`,
+   `npc_civilian.lua:36`). Once the code is `npc_nextsoldier`'s, they derive from
+   it (§4.1, judgment call 1). Moving them under it can break them in three ways:
+   - Both capture a war-soldier method at load
+     (`local SoldierInitialize = ENT.CustomInitialize`). Once the method lives
+     on the base, the capture is nil.
+   - `baseclass.Get` called at a file's top sets `ENT.Base` as the file loads.
+     `1024aea9` made squad followers soldiers by accident that way.
+   - `npc_civilian`'s `self.BaseClass.OnInjured` has one more level under it.
+   The tests hold each case (§4.1.1).
+10. **The NPC port and the bot port are one class family.** `BotSoldier`
+    (`A/sv_bot_soldier.lua:83`) derives from `Soldier` and inherits 34 of its
+    methods: routes, cover, kits, gadgets, health kits, seats, door watch, `Move`.
+    If the whole of `A/sv_soldier.lua` moved into the entity, the bot port would
+    inherit from an entity file. Only the 24 methods the bot overrides move
+    (§4.1.2, step 3). The shared half stays in `A/sv_soldier.lua` until slice 3
+    makes it `trait_soldier`. A test computes both sets, so a method the bot
+    still inherits cannot move by mistake.
+11. **A dead soldier's discharge moves later.** Today the war discharges an NPC
+    from its own `OnNPCKilled` hook (`A/sv_enlist.lua:506`). That hook runs in no
+    fixed order among the war's other `OnNPCKilled` hooks (hazards, speech,
+    intel, gestures, marks, bots), so some of them may find the entry already
+    gone. After the move, the entity discharges itself in `OnDeath`, which
+    `base_nextbot2`'s `OnKilled` calls after `hook.Run ("OnNPCKilled")`
+    (`addons/nextsoldier/lua/entities/base_nextbot2/init.lua:279`). Every hook
+    then sees the entry. The order is now fixed rather than preserved, and the
+    test says so.
+12. **The entity still loads the war's models on every map.** `npc_nextsoldier`'s
+    top level reads `features.aiwar.profiles` to precache models in both realms.
+    `WS.WarSoldier` requires `includes.ragdoll`, `includes.voices`, the HL2 path
+    and `features.aiwar.arms` as the entity registers. Both stay as they are, so
+    the folder cannot join `tests/entity_ownership_test.lua`'s `CONVERTED` list,
+    whose "nothing loaded at top level" check it would fail. Making the loads lazy
+    would move the precache to first spawn, which brings back the hitch it exists
+    to prevent. That change is left out.
 
 ## 3. Slice 1: the war's bot player as a class
 
@@ -230,9 +273,7 @@ from the class, each bot holds its own state, and §3.1 and §3.2.6 pass.
 
 ## 4. Later slices (sketch, to be planned when reached)
 
-2. **`npc_nextsoldier` as a folder entity** (`behavior/`, `body/`, `vision/`,
-   `locomotion/`, as Club Random's `npc_civilian`). It takes in `A/sv_soldier.lua`'s
-   port and `WS.WarSoldier`, and its state moves onto `self`.
+2. **`npc_nextsoldier` as a folder entity**: planned in §4.1.
 3. **A soldier trait** (`includes/trait_soldier.lua`, applied as
    `trait_teamplay` is): what the two ports share (routes, cover, kits, gadgets,
    health kits), applied to the class and to the entity.
@@ -243,6 +284,338 @@ from the class, each bot holds its own state, and §3.1 and §3.2.6 pass.
    (`sv_bots.lua`'s per-bot half, `sv_bot_soldier.lua`, `sv_bot_walk.lua`,
    `sv_soldier.lua`, and possibly `sv_gestures.lua` and `sv_responserules.lua`)
    and answers soldiers through a port in place of the 15 controller calls of §1.
+
+### 4.1 Slice 2: `npc_nextsoldier` as a folder entity
+
+The NPC soldier gets what the bot class got in slice 1. It holds the code that
+`WS.WarSoldier (ENT)` installs today, its own half of the soldier port, its
+entry, and its death. All of it lives in a folder entity,
+`entities/entities/npc_nextsoldier/`.
+
+The layout is Club Random's `npc_civilian`
+(`~/Repositories/clubrandom/gamemodes/clubrandom/entities/entities/npc_civilian/`).
+From it the slice takes:
+
+- `init.lua`, `shared.lua` and `cl_init.lua` at the top of the folder;
+- one folder per NextBot component (`behavior/`, `body/`, `vision/`,
+  `locomotion/`), each file named for its realm (`sv_`, `cl_`, `sh_`);
+- `init.lua` including the parts in order, the earlier parts publishing what
+  the later ones read on `ENT` (its `ENT.citizenModel`, `ENT.citizenBehavior`,
+  `init.lua:40`);
+- the base reached as it is called (its `Base ()`, `init.lua:51`), never at
+  load.
+
+The folder follows `docs/entity-ownership-plan.md` §1.1 for what goes in each
+top-level file. `dev.reload` already reloads folder entities
+(`addons/sandcastle_dev/lua/sandcastle_dev/sv_reload.lua:127`), and
+`T.LoadEntity` loads them in tests (`tests/harness.lua:198`).
+
+History searched for this slice:
+
+- "Why is the war soldier's behaviour installed by WS.WarSoldier on three
+  entities?" `696714f6` (the war leaves DrGBase: `WS.DrgSoldier` became
+  `WS.WarSoldier` on `base_nextsoldier` alone) and `56fec52b` (`npc_nextsoldier`,
+  one class with profiles, as TF2's CTFBot). Neither rules out a class
+  hierarchy.
+- "Where does an NPC soldier's state live?" `1024aea9` (`baseclass.Get` at load
+  sets `ENT.Base`) and `docs/entity-ownership-plan.md` (state on `self`).
+- "Why does the bot port extend the NPC port?" `229d76d7` (the bot port is the
+  NPC port "where the two agree") and `a1006fac` (`nextsoldier.behavior.PORT`).
+
+None of these constrains the slice beyond risks 9 to 11 in §2.
+
+**The folder.** "From" names where the code is today. Every method moves word
+for word, apart from the comments that still say DrGBase.
+
+| File | What | From |
+|---|---|---|
+| `shared.lua` | `ENT.Base = "base_nextsoldier"`, `Type`, `PrintName`, `Category`, `Spawnable`, `NextBotDefaults`, `ENT.NSPlayer = true`, `KindModels`, the precache | `npc_nextsoldier.lua:1-46`; `WS.WarSoldier`'s first line |
+| `cl_init.lua` | `include ("shared.lua")` alone | (new: clients need the precache and `NSPlayer`) |
+| `init.lua` | `AddCSLuaFile`s, includes in order (`behavior/sv_orders.lua`, `body/sv_body.lua`, `vision/sv_vision.lua`, `locomotion/sv_locomotion.lua`, `sv_port.lua`). Also `Profile`, `OnProfile`, `CustomInitialize`, `OnDeath` (the war's half first, then today's body), and the new `SoldierPort`, `Enlisted`, `Discharged` and `Enlistment` (below) | `npc_nextsoldier.lua:48-69`; `sh_war_soldier.lua`'s `CustomInitialize`, `OnDeath` |
+| `behavior/sv_orders.lua` | The bridge to the orders, `Trace`, `Show`, `Ask`, `Answered` and `Tell`, published to the later parts as `ENT.warOrders`. `OnRangeAttack`, `OnMeleeAttack`, `OnTakeDamage`, `ShouldRun` | `sh_war_soldier.lua:44-56, 367-452, 529-537` |
+| `body/sv_body.lua` | Voice (`Say`, `TakeVoice`, `PainFeedback`), steps (`PlayStep`, `Gear`, `CustomThink`), `OnAnimEvent`, `OnLandOnGround`, `NoticeNoise`, arms (`ArmFor`, `OnWeaponChange`, `WarKit`), `OnTraceAttack`, stance and animation (`TakeStance`, `PlaysJump`, `OnUpdateAnimation`), `OnDealtDamage`, deaths (`ClientRagdoll`, `CannedDeath`, `BurstDeath`) | `sh_war_soldier.lua` |
+| `vision/sv_vision.lua` | `OnSpotted`, `OnLost`, `OnNewEnemy`, `OnLastEnemy` | `sh_war_soldier.lua:454-470` |
+| `locomotion/sv_locomotion.lua` | Its `LocomotionDefaults` (`ClimbLedges`, `ClimbLedgesMaxHeight`, `DeathDropHeight`), the rappel (`OnLeaveGround`, `RappelBegin`, `RappelRun`, `RappelEnd`, `Rappel`), steering (`SteerSelf`, `ShowHeldPath`, `HoldFeet`, `OnIdle`, `OnChaseEnemy`, `OnAvoidEnemy`, `OnIdleEnemy`), `OnNavAreaChanged`, `GetGroundEntity`, `RepathNow`, `GetPathGenerator`, `NativePathSpec`, `OnComputePath` | `sh_war_soldier.lua` |
+| `sv_port.lua` | The NPC's half of the soldier port, made by `SoldierPort`: the 24 methods the bot port overrides (`New`, `LookAt`, `HoldStill`, `Scope`, `Sit`, `IsAlive`, `DoorToOpen`, `HasEnemy`, `CanWalkTo`, `PlansRoutes`, `MoveTo`, `Watch`, `Release`, `Sweep`, `Blocker`, `Heading`, `Hop`, `Repath`, `Enemy`, `BlockerKind`, `EnemyHealth`, `EnemyPosition`, `Pose`, `Unpose`) and the constants only they use (`HOP_*`, `SEATS_PER_CART`, `SEAT_*`, `CartParts`) | `A/sv_soldier.lua` |
+
+The port goes at the folder's root rather than in `behavior/`. The port is how
+the orders reach this body. It is not a behaviour, and `behavior/` stays clear
+for slice 4's open question (§5). `behavior/` holds only the bridge
+(`sv_orders.lua`), which is the entity's side of the orders.
+
+`Sit` reads the convar `ws_aiwar_sitting_enabled` with `GetConVar` when called.
+The convar is still created by `A/sv_soldier.lua`, where the war's
+`StandSeated` callback watches it.
+
+`A/sv_soldier.lua` keeps the shared half of the port: the 34 methods the bot
+inherits, `ARRIVED`, `DOOR_*` and the sitting convar. It returns `Soldier,
+ARRIVED` as before, and `Controller.Soldier` (`A/sv.lua:176`) still names it.
+`A/sv_gadgets.lua` still extends it. Its header and comments no longer say
+DrGBase.
+
+**The entity's new methods** (server only, on `npc_nextsoldier` alone, never on
+`base_nextsoldier`):
+
+- `ENT:SoldierPort (controller, team)` returns a new port, `{ ent = self,
+  controller, team, ticket = 0, relations = {} }`, the fields `Soldier.New` sets
+  today. Its class is `sv_port.lua`'s table, whose `__index` falls through to
+  `controller.Soldier`. That link is set again on every call, so a reload of
+  the feature reaches the next enlistment. The port stays an object the entity
+  holds, not methods merged into `ENT`: the port's `LookAt`, `HoldStill` and
+  `Hop` take other arguments than the entity's methods of the same names (§2.5).
+- `ENT:Enlisted (entry)`, `ENT:Discharged ()` and `ENT:Enlistment ()` keep the
+  war's entry in `self.state.enlisted` (`base_nextbot2`'s per-bot table,
+  `init.lua:152`). They mirror `ws_bot_soldier`'s methods of the same names
+  (`entities/nextbots/ws_bot_soldier/init.lua:70-72`).
+
+**Controller calls that change** (of §1's seam and the controller's own):
+
+| Call | Where | Change |
+|---|---|---|
+| `Controller:Enlist`, NPC branch | `A/sv_enlist.lua:56-77` | `self.Soldier.New (ent, self, team)` becomes `ent:SoldierPort (self, team)`; `ent.Brain = entry.npc` becomes `ent:Enlisted (entry)` (step 4) |
+| `Controller:Discharge` | `A/sv_enlist.lua:238` | `ent.Brain = nil` becomes `ent:Discharged ()` for a non-player (step 4) |
+| `OnNPCKilled` hook `ws_aiwar` | `A/sv_enlist.lua:506` | Removed. The entity's `OnDeath` calls `War ():Fallen (self, attacker)`, then `War ():Discharge (self)`, as `ws_bot_soldier`'s `OnDied` does (step 5) |
+| `Controller.Soldier` | `A/sv.lua:176` | Now the shared half alone (step 3) |
+| `TeamOf`, `AnnounceStance`, `cartEntities`, `seats`, `soldiers [x]` | read by the moved `BlockerKind`, `Pose`, `Sit`, `Sweep`, `Blocker` | Same calls, now made from `sv_port.lua` through `self.controller` |
+| `doors`, `carts`, `SetupZone`, `KitReachable`, `Gesture`, `CallMedicLine`, `AnnounceLine`, `EjectFromCart`, `war`, `plans`, `AddGadget`, `GadgetsOf` | the shared half and the gadgets | Unchanged |
+
+The war keeps the hooks that span every soldier, whatever its body: `Tick`
+`ws_aiwar_move` (seats, `Move`, heals), `EntityTakeDamage` `ws_aiwar` (the
+cart's trigger, `hurtAt`), `EntityRemoved` `ws_aiwar`, `OnEntityCreated`
+`ws_aiwar` (`Consider`), and the bots' `ForgetFighter` hooks. This is §2.4 and
+slice 1's §3.3 "kept by the war": no soldier gets a `Think` of its own.
+
+#### 4.1.1 Tests first (each seen failing)
+
+- `tests/aiwar_npc_soldier_test.lua`, new, in the war group (`aiwar_*`). It runs
+  over `T.LoadEntity` of `npc_nextsoldier/init.lua` with a fake engine and a fake
+  war, as `tests/aiwar_bot_class_test.lua` does.
+  - The folder is `init.lua`, `shared.lua`, `cl_init.lua`, `sv_port.lua`,
+    `behavior/sv_orders.lua`, `body/sv_body.lua`, `vision/sv_vision.lua` and
+    `locomotion/sv_locomotion.lua`. `entities/entities/npc_nextsoldier.lua` and
+    `gamemode/sh_war_soldier.lua` do not exist, and no file defines or calls
+    `WS.WarSoldier`.
+  - Every method `WS.WarSoldier` installed is the class's own. The list is taken
+    from `sh_war_soldier.lua` at the base commit and written into the test.
+  - `npc_ctfbot` and `npc_civilian` have `ENT.Base == "npc_nextsoldier"`.
+    Walking the bases through `base_nextbot2`'s profile walk, each one's
+    `LocomotionDefaults` and `NextBotDefaults` are the values `WS.WarSoldier`
+    gave it at the base commit, for example `ClimbLedgesMaxHeight ==
+    HL2Path.SOLDIER_LIMITS.jumpHeight` and civilian `RunSpeed == 190`. Neither
+    file reads a method of `ENT` at its top level. Each one's `CustomInitialize`
+    runs the soldier's once (lag compensation set, voice taken). `npc_civilian`'s
+    `OnInjured` reaches `base_nextsoldier`'s once, with no recursion.
+  - Enlisted (the NPC branch of `Controller:Enlist`, over the real `A/sv_enlist.lua`
+    in the fake war), the entity makes its port. The port passes
+    `nextsoldier.behavior.PORT:Check` (`addons/nextsoldier/lua/nextsoldier/behavior.lua:158`).
+    `ent:Enlistment ()` is the roster's entry, and `ent.Brain` is never written.
+  - The bridge reads the orders from the entity's own entry. Hurt, the orders
+    hear `OnInjured`, and a new enemy gives `OnContact` and the
+    `NSPlayerContact` hook. Not enlisted, the bridge tells nothing and reads no
+    feature: `WS.Feature` is never called.
+  - Killed, every `OnNPCKilled` hook still finds the soldier's entry. A fake hook
+    records `A.soldiers [ent]`, and that entry is not nil. After the hooks, the
+    war hears `Fallen` and then `Discharge`. No `OnNPCKilled` hook named
+    `ws_aiwar` is left. An `npc_ctfbot` or `npc_civilian` that dies, not
+    enlisted, tells the war nothing.
+  - Discharged, `ent:Enlistment ()` is nil.
+  - The port split. With the method names read from the files, every method
+    the bot port inherits (those in `A/sv_soldier.lua` and `A/sv_gadgets.lua` not
+    defined in `A/sv_bot_soldier.lua`, `A/sv_bot_walk.lua`,
+    `A/nextsoldier/legs.lua` or `A/nextsoldier/threats.lua`) is still in
+    `A/sv_soldier.lua` or `A/sv_gadgets.lua`. Every method in `sv_port.lua` is
+    one the bot defines. The shared half together with the bot's own methods
+    covers `nextsoldier.behavior.METHODS`.
+  - Reloaded, `sv_port.lua` run again (as `dev.reload` runs a folder's
+    `init.lua`) gives a live soldier's port the new methods. The port's class
+    table is kept and refilled in place, the way `A/sv.lua:164-166` keeps a
+    part's object across a reload. The test compares a method on the live port
+    before and after.
+  - None of the entity's own new names (`SoldierPort`, `Enlisted`, `Discharged`,
+    `Enlistment`, `warOrders`) is defined by `base_nextbot2` or
+    `base_nextsoldier`. GMod's meta tables cannot be listed offline, so they are
+    checked live (step 6).
+- These tests change, each because the code they read as text or load has
+  moved. Each change only points them at the folder (the same assertions on the
+  folder's files read together, as `tests/nbdebug_contract_test.lua`'s
+  `ReadFile` reads a folder), and the commit says so:
+  - `tests/aiwar_soldier_noise_test.lua` and
+    `tests/aiwar_soldier_lag_compensation_test.lua` now use `T.LoadEntity`
+    rather than `WS.WarSoldier (ENT)`.
+  - `tests/aiwar_soldier_contract_test.lua` now asks whether "the soldier reads
+    every steering field" of the folder.
+  - `tests/ws_soldier_profiles_test.lua`'s `FILES` lists the folder's files.
+  - `tests/addons_nextsoldier_test.lua`'s jumping, rappel and hard-landing cases
+    read the folder.
+  - `tests/nbdebug_contract_test.lua`'s `WAR_SOLDIER` becomes the folder.
+  - `tests/suites.lua`: `E .. "entities/npc_nextsoldier"` moves from the
+    nextsoldier group's sources to the war group's (it is the war's soldier, and
+    the war's tests hold it), and `G .. "sh_war_soldier.lua"` goes.
+- These stay green unchanged: `aiwar_bot_class_test`, `aiwar_bot_soldier_test`,
+  `aiwar_controller_test`, `aiwar_hostage_test`, `nextsoldier_ctfbot_test`,
+  `features_hostage_*`, `aiwar_points_test`, `aiwar_carnage_test`,
+  `ws_root_modules_test` (it holds the hand-written loads that drop
+  `sh_war_soldier.lua`).
+
+Run `.workbench/bin/check/check_lua.sh --changed`, or the same groups by name:
+`check_lua.sh war nextsoldier ws features tooling`. Never `all`.
+
+#### 4.1.2 Steps (each one commit, behaviour preserved)
+
+0. **The NPC war's baseline, live, before any change** (no commit; the numbers
+   go into step 1's message). Run the dev server, instance 1, on ctf_2fort with
+   `ns_soldiers_actor npc` and `mp_aiwar_team_size 8` (16 NPCs), and
+   `mp_timelimit 0; mp_winlimit 0; mp_maxrounds 0`. Over three minutes, record:
+   - ticks a second;
+   - `aiwar_tick_probe`;
+   - deaths and respawn waves;
+   - new `lua_errors`;
+   - each NPC's stack in the nb2 debug layer.
+
+   Load the base branch's files the way slice 1's live check loaded its own
+   (§3.2.6). If the NPC war does not play, stop and ask the operator (§5).
+1. **`npc_nextsoldier` becomes a folder, no other change.** Its 71 lines become
+   `shared.lua`, `init.lua` and `cl_init.lua`, which still call
+   `WS.WarSoldier (ENT)`. The tests that name `npc_nextsoldier.lua` follow it.
+2. **The entity takes in `WS.WarSoldier`.** Its body goes into the parts per the
+   table above.
+   - Delete `gamemode/sh_war_soldier.lua`, with its `Include` at
+     `gamemode/shared.lua:96` and its `AddCSLuaFile` at `gamemode/init.lua:79`.
+   - `npc_ctfbot.lua` and `npc_civilian.lua` lose their `WS.WarSoldier (ENT)`
+     line and take `ENT.Base = "npc_nextsoldier"`. Each captured
+     `SoldierInitialize` becomes `baseclass.Get ("npc_nextsoldier").CustomInitialize (self)`,
+     called inside their `CustomInitialize`.
+   - Correct the comments that name `sh_war_soldier.lua` or `WS.WarSoldier`:
+     `sh_core.lua:414`, `sv_hits.lua:30`, `sv_npc_ragdolls.lua:11`,
+     `sv_voices.lua:6`, `A/sv_soldier.lua`, `A/sv_enlist.lua`,
+     `A/sv_obstacles.lua:410`, `A/sv_responserules.lua:129`, and
+     `tests/nextsoldier_responder_test.lua` and `tests/wetsands_path_hl2_test.lua`
+     (comments only).
+3. **The NPC's half of the port moves in.** The 24 methods leave
+   `A/sv_soldier.lua` for `sv_port.lua`, and `SoldierPort` makes the port.
+   `Controller:Enlist`'s NPC branch calls it.
+4. **The entity holds its entry.** Add `Enlisted`, `Discharged` and
+   `Enlistment`. The bridge (`behavior/sv_orders.lua`'s `Brain`) reads
+   `self:Enlistment ()`'s `npc`, not `self.Brain`. `Enlist` and `Discharge`
+   hand over and take back the entry rather than writing `ent.Brain`.
+   `Controller.soldiers [ent]` still points to the same entry, as it does for
+   the bots after slice 1 (§3.3, "Step 4, in part").
+5. **Its death is its own.** `OnDeath` tells the war `Fallen` and `Discharge`
+   when it is enlisted, then plays today's death. Remove the `OnNPCKilled` hook
+   `ws_aiwar` (`A/sv_enlist.lua:506-510`); `Controller:Fallen` stays and the
+   entity calls it. The war is reached as `ws_bot_soldier` reaches it
+   (`WS.Feature ("aiwar")`, only from an enlisted soldier), so a map with no
+   war loads nothing more.
+6. **Live check** on the dev server, instance 1, ctf_2fort, with step 0's
+   settings (16 NPCs, 8v8; never more). Pass means:
+   - ticks a second within 1 of step 0's, and `aiwar_tick_probe` no worse than
+     step 0's by more than its run-to-run spread;
+   - all 16 `npc_nextsoldier` enlisted, each one's `Enlistment ()` the roster's
+     entry, and no `ent.Brain` on any of them;
+   - deaths and respawn waves as at step 0, with no new `lua_errors`;
+   - the nb2 debug layer shows each NPC's stack from `WarSoldier` down, as at
+     step 0;
+   - `dev.reload` of `npc_nextsoldier/sv_port.lua`, and of a body part, reaches
+     the live NPCs: a `lua_run` comparing a method of a live port, and of the
+     entity, before and after;
+   - none of `SoldierPort`, `Enlisted`, `Discharged`, `Enlistment` or `warOrders`
+     is a key of `FindMetaTable ("Entity")`, `("NPC")` or `("NextBot")`;
+   - an `npc_ctfbot` made with `ents.Create` picks up the intel and heads for
+     the capture zone within 60 seconds;
+   - an `npc_civilian` made with `ents.Create` has `ClimbLedges` in its
+     `LocomotionDefaults`, and no new `lua_errors`.
+
+   Clients keep the `shared.lua` they were sent until the map changes
+   (`sv_reload.lua:60`). Their copy differs in nothing they run, so no
+   changelevel is needed. Afterwards set `ns_soldiers_actor bot` and
+   `mp_aiwar_team_size` back.
+
+   Run 2026-12-13. The first run found two faults the fakes hid, each now a
+   test: GMod gives each entity a copy of its class's tables, so a port made
+   through `self.warPort` read through to nothing (`Now`, `IsSeated`, `Stand`
+   nil on every enlisted NPC; d1070fd); and GMod registers a reloaded class
+   by `table.Merge`, which recursed for good into the port class's own
+   `__index` (526f8f9). Then it passed: 65.6 ticks a second, the war 27.1 ±
+   0.9 ms/s (p99 a tick 4.90 ms) against step 0's 29.1 ± 1.9; 16 enlisted,
+   each `Enlistment ()` the roster's entry, no `Brain`; no new `lua_errors`;
+   every stack from `WarSoldier` down; `dev.reload` of `sv_port.lua` kept a
+   live port and gave it the new methods, and of `body/sv_body.lua` the
+   entity's; no name among Entity's, NPC's or NextBot's; `npc_civilian` has
+   `ClimbLedges`. Deaths were as sparse as at step 0 (2 in 175 s, then 0 in
+   150 s, against 4 in 173 s and 2 in 120 s). `npc_ctfbot` did not carry the
+   intel in 60 s, and does not on the code before this slice either: made at
+   (0, -1200, 72), both walk into RED's base and stand on the stairs at
+   (990, 2275, 160) to the end of two minutes (and one made in BLU's spawn
+   room waits at its shut door, as the war opens spawn doors only for the
+   soldiers it enlists). Not this slice's; noted for the soldiers' stairs.
+7. **The roster holds no soldier's state** (bots and NPCs alike). This is the
+   cut §3.3 deferred "until the NPC's entry moves as well". The operator
+   decides whether it is in this slice (§5).
+   - `Controller.soldiers [ent]` becomes `true`.
+   - `Controller:Enlistment (ent)` returns the soldier's own entry: an NPC's
+     `ent:Enlistment ()`, a bot's `nextbot2.player.Brain (ent):Enlistment (ent)`.
+     It replaces every read of `soldiers [x].soldier`, `.npc`, `.speaker` and
+     `.gestures`. Today there are about 110 such reads in 18 files of `A/`,
+     `gamemode/sv_next_soldiers.lua` and `gamemode/cl_aiwar_slots.lua`'s server
+     source, and four of the dev workbench's (`sv_state.lua`, and the probes
+     `tactical_behavior_check`, `bot_status` and `war_round_check`).
+   - The test fakes that build roster entries (`tests/fake_points.lua`,
+     `aiwar_controller_test`, `aiwar_arena_test`, `aiwar_explore_job_test`,
+     `aiwar_freeform_test`, `aiwar_points_test`) change with it, and the commit
+     says why.
+   - A new case in `aiwar_npc_soldier_test` is a ratchet: no source under
+     `gamemode/` or `addons/sandcastle_dev/` matches `soldiers%s*%[[^%]]+%]%.`.
+   - Check live again with step 6's criteria, for 16 NPCs and then for 16 bots
+     (§3.2.6's criteria), because the hot loops (`ws_aiwar_move`, the relations
+     job, speech) now make a call per soldier. Record the tick numbers in the
+     commit.
+
+   Built 2026-12-13 in two commits, then checked live. First every
+   reader went through `Controller:Enlistment` (in `sv_enlist.lua`; nil for
+   anyone off the roster), the roster still holding the entry; then the
+   roster became `true`. `Enlist` now hands the soldier its entry before its
+   orders `Start`, so a read through either path during the start finds it.
+   The ratchet also covers `entities/` (the port read the roster too), and
+   two lists that are not the roster but match its pattern were renamed
+   (`cl_aiwar_slots.lua`'s one row, `sv_state.lua`'s saved soldier). Of the
+   test fakes, only `aiwar_controller_test` built roster entries; the others
+   the step named keep their own `battle.soldiers` lists and did not change.
+
+   Live, 2026-12-13, ctf_2fort 8v8. 16 NPCs over 150 s: 66.7 ticks a second,
+   the war 24.7 ± 0.9 ms/s (p99 a tick 4.42 ms), against step 6's 27.1 ± 0.9;
+   the roster's 16 values all `true`, each soldier's entry read through
+   `Enlistment`, every stack whole; an NPC killed by hand left the roster
+   with no `lua_errors`. 16 bot players over 150 s: 66.9 ticks a second, 16
+   deaths and 18 spawns, the roster all `true`, no `lua_errors`.
+
+**Done when:**
+
+- `npc_nextsoldier` is the folder above, holding what `WS.WarSoldier` did and
+  the NPC's half of the port;
+- `gamemode/sh_war_soldier.lua` and `WS.WarSoldier` are gone, with `npc_ctfbot`
+  and `npc_civilian` on `npc_nextsoldier`;
+- `A/sv_soldier.lua` holds only the shared half;
+- no hook of the war's discharges an NPC;
+- each NPC holds its own entry;
+- §4.1.1 and step 6 pass;
+- if the operator keeps step 7 in this slice, the roster holds no soldier's
+  state and step 7's live check passes.
+
+**Judgment calls the operator may want to revisit:**
+
+1. `npc_ctfbot` and `npc_civilian` derive from `npc_nextsoldier` rather than
+   keep a mixin. The other way was a base of their own,
+   `base_nextsoldier_war`, under all three. Deriving makes them kinds of the
+   war's soldier. They do override its relations and models, and
+   `OnProfile` ignores them because they have no `SoldierKind`.
+2. The port sits at the folder's root (`sv_port.lua`), not in `behavior/`, so
+   slice 4's question stays open.
+3. The bot port stays in `A/sv_bot_soldier.lua`, where slice 1 left it. Moving
+   it into `ws_bot_soldier/` for symmetry waits for slice 3's trait, which
+   decides what the two halves share.
+4. Discharge on death now always comes after every `OnNPCKilled` hook (§2.11).
+5. The folder is not added to `tests/entity_ownership_test.lua`'s `CONVERTED`
+   (§2.12).
 
 ## 5. Open questions
 
@@ -255,3 +628,33 @@ from the class, each bot holds its own state, and §3.1 and §3.2.6 pass.
   name. Another is a folder of their own beside both. Decide before slice 4.
 - **The class's name.** `ws_bot_soldier` in `entities/nextbots/`, as built
   (§3); rename before anything else names it, if at all.
+
+- **Decided 2026-12-12: slice 2 fixes the NPC war first.** Step 0 ran on
+  ctf_2fort, 8v8 NPCs (`ns_soldiers_actor npc`), 170 s: 66.7 ticks a second,
+  the war 22.9 ± 1.0 ms/s, war per tick p99 3.75 ms, every NPC's stack whole
+  (`NextSoldier > WarSoldier > ... > ScenarioMonitor > ...`), no new
+  `lua_errors`, and no deaths: the soldiers kept to their own halves and were
+  put back by the stuck recovery (`ns_hazards_print`: the stair areas near
+  (-200, 2200) and (200, -2200) hundreds of times each). The operator chose
+  to make the NPC war play first, in commits of their own, and retake the
+  baseline before step 1.
+  Why it did not play: the npc feature's route mesh (`sv_routes.lua`'s
+  `NavMeshReady`) failed on its first link, `mesh:Link` taking a fifth
+  argument (how the link is crossed) since foundation#2, whose Wetsands half,
+  sandcastle#7 (1f28a8f), was never merged. With no mesh, every enlisted
+  soldier's path cost refused every move (`WS.WarSoldier`'s `NoPath`), so its
+  path was a straight line from its spawn to its goal, into the spawn room's
+  wall; the stranded watch put it back. The bot players route by their own
+  searches and were not held. Fixed by taking 1f28a8f onto slice 2's branch
+  and foundation at its main (83fb71a). Baseline retaken (step 0), 173 s from
+  the war's start: 65.6 ticks a second, the war 29.1 ± 1.9 ms/s (p99 a tick
+  5.22 ms), 4 deaths and 5 recoveries (48 in 120 s before), no `lua_errors`,
+  every stack whole; in the next 120 s, 2 deaths, 7 recoveries, BLU's
+  couriers fighting in RED's half.
+- **Decided 2026-12-12: the roster cut stays in slice 2**, as its last step,
+  its own commit after step 6's live check.
+- **Slice 2 decides neither of the questions above.** The behaviours stay in
+  `A/nextsoldier/`. `behavior/` holds only the entity's bridge, and the port
+  sits at the folder's root. The orchestrator gains no new seam: the entity
+  calls `Fallen` and `Discharge`, as the bot class already does, and step 7's
+  `Controller:Enlistment` is one more call slice 5's port will take over.

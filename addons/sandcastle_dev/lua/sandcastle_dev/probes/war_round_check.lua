@@ -25,7 +25,7 @@ Note (game.GetMap () .. " started")
 
 -- Where its orders send it, and the point its body makes for.
 local function Going (bot)
-	local entry = War.soldiers [bot]
+	local entry = War:Enlistment (bot)
 	local soldier = entry and entry.soldier
 	if not soldier then return "not enlisted" end
 	local target, steer = soldier.moveTarget, soldier.steer
@@ -59,7 +59,7 @@ end
 
 -- Why a bot is held: its route, the nearest of its team, and what its body meets on its way.
 local function Held (bot)
-	local entry = War.soldiers [bot]
+	local entry = War:Enlistment (bot)
 	local soldier = entry and entry.soldier
 	if not soldier then return "not enlisted" end
 	local pos = bot:GetPos ()

@@ -1,5 +1,5 @@
--- Wetsands' NextBot classes (npc_nextsoldier, npc_ctfbot, npc_civilian, and what WS.WarSoldier
--- gives each) set a value of NextSoldier's profile in its profile table (ENT.LocomotionDefaults =
+-- Wetsands' NextBot classes (npc_nextsoldier, npc_ctfbot, npc_civilian; the soldier's
+-- folder whole) set a value of NextSoldier's profile in its profile table (ENT.LocomotionDefaults =
 -- { ClimbLedges = true }), never as a field of ENT: base_nextbot2 reads each bot's own copy of
 -- those tables (SetupProfile), and a field of the same name on ENT is read by nothing.
 local T = dofile ("tests/harness.lua")
@@ -7,8 +7,12 @@ local T = dofile ("tests/harness.lua")
 local ENTITIES = "addons/nextsoldier/lua/entities/"
 local FILES =
 {
-	T.ROOT .. "sh_war_soldier.lua",
-	"addons/sandcastle/gamemodes/wetsands/entities/entities/npc_nextsoldier.lua",
+	"addons/sandcastle/gamemodes/wetsands/entities/entities/npc_nextsoldier/shared.lua",
+	"addons/sandcastle/gamemodes/wetsands/entities/entities/npc_nextsoldier/init.lua",
+	"addons/sandcastle/gamemodes/wetsands/entities/entities/npc_nextsoldier/behavior/sv_orders.lua",
+	"addons/sandcastle/gamemodes/wetsands/entities/entities/npc_nextsoldier/body/sv_body.lua",
+	"addons/sandcastle/gamemodes/wetsands/entities/entities/npc_nextsoldier/vision/sv_vision.lua",
+	"addons/sandcastle/gamemodes/wetsands/entities/entities/npc_nextsoldier/locomotion/sv_locomotion.lua",
 	"addons/sandcastle/gamemodes/wetsands/entities/entities/npc_ctfbot.lua",
 	"addons/sandcastle/gamemodes/wetsands/entities/entities/npc_civilian.lua"
 }

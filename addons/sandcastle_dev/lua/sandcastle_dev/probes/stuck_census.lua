@@ -46,9 +46,10 @@ local RUNNING = { [7] = true, [4] = true } -- STALEMATE (arena, hostage), RND_RU
 
 timer.Create ("stuck_census", SAMPLE, 0, function ()
 	local running = RUNNING [WS.Feature ("rounds"):State ()] == true
-	for ent, entry in pairs (WS.Feature ("aiwar").soldiers or {}) do
+	local war = WS.Feature ("aiwar")
+	for ent in pairs (war.soldiers or {}) do
 		if IsValid (ent) and ent:IsPlayer () and ent:Alive () then
-			local soldier = entry.soldier
+			local soldier = war:Enlistment (ent).soldier
 			local walk = soldier.walk
 			local busy = running and not ent:IsFrozen () and walk ~= nil and not walk:Done () and soldier.moveTarget ~= nil
 				and soldier.pin == nil

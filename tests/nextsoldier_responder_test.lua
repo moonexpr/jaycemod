@@ -1,5 +1,5 @@
 -- nextbot2.behavior.Responder: a brain with no chart, answering the yes-or-no
--- queries as it is set, as a soldier's brain is asked (sh_war_soldier's Ask).
+-- queries as it is set, as a soldier's brain is asked (npc_nextsoldier's Ask).
 local T = dofile ("tests/harness.lua")
 local Behavior = nextbot2.behavior
 local StateChart = generator.state_chart
