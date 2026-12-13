@@ -105,6 +105,97 @@ for i, entry in ipairs (STRATEGIES) do
 	end)
 end
 
+-- The step a walker prices, as the strategy's step and the bot give it.
+local function WalkerStep (step, bot)
+	return
+	{
+		traversable = step.traversable,
+		room = step.spawnRoomTeam,
+		attributes = step.attributes,
+		distance = step.centerDistance,
+		rise = step.heightChange,
+		soFar = step.fromCostSoFar,
+		areaId = step.areaId,
+		penalized = bot.penalized [step.areaId] == true,
+		ladder = false
+	}
+end
+
+for i, entry in ipairs (STRATEGIES) do
+	local name, strategy = entry [1], entry [2]
+	T.test ("Price gives " .. name .. "'s model the double its Cost gives, step for step", function ()
+		local next = Sequence (i * 104729)
+		local mismatches, impassable, first = 0, 0, nil
+		for _ = 1, STEPS do
+			local limits, bot = Pick (next, LIMITS), Bot (next)
+			local step = Step (next, limits)
+			local lua = strategy.Cost (step, limits, bot)
+			local priced = Path.Price (strategy.Model (limits, bot), WalkerStep (step, bot))
+			if lua == Path.IMPASSABLE then impassable = impassable + 1 end
+			if lua ~= priced then
+				mismatches = mismatches + 1
+				first = first or string.format ("area %d rise %s: Cost %.17g, Price %.17g", step.areaId, step.heightChange, lua, priced)
+			end
+		end
+		T.eq (first,                                 nil,  name .. ": first mismatch")
+		T.eq (mismatches,                            0,    name .. ": mismatches")
+		T.eq (impassable > 0 and impassable < STEPS, true, name .. ": the steps reach both answers")
+	end)
+end
+
+T.test ("Price refuses a ladder to a walker that climbs none", function ()
+	local step =
+	{
+		traversable = true,
+		room = 0,
+		attributes = 0,
+		distance = 100,
+		rise = 0,
+		soFar = 50,
+		areaId = 7,
+		penalized = false,
+		ladder = true
+	}
+	local bot = { entIndex = 1, now = 0 }
+	T.eq (Path.Price (HL2.Model (HL2.LIMITS, bot), step),         Path.IMPASSABLE, "an engine NPC")
+	T.eq (Path.Price (HL2.Model (HL2.SOLDIER_LIMITS, bot), step), 150,             "a soldier")
+end)
+
+T.test ("Price refuses a malformed model by the field it lacks", function ()
+	local step =
+	{
+		traversable = true,
+		room = 0,
+		attributes = 0,
+		distance = 100,
+		rise = 0,
+		soFar = 50,
+		areaId = 7,
+		penalized = false,
+		ladder = false
+	}
+	local ok, why = pcall (Path.Price, { stepHeight = 18, jumpHeight = 56, deathDropHeight = 100 }, step)
+	T.eq (ok,                                      false, "no jump rule")
+	T.eq (why:find ("jumpScaled", 1, true) ~= nil, true,  "names the rule")
+	ok, why = pcall (Path.Price, { jumpHeight = 56, deathDropHeight = 100, jumpScaled = 2 }, step)
+	T.eq (ok,                                      false, "no step height")
+	T.eq (why:find ("stepHeight", 1, true) ~= nil, true,  "names the limit")
+	ok, why = pcall (Path.Price, { stepHeight = 18, jumpHeight = 56, deathDropHeight = 100, jumpScaled = 2, lanePenalty = "4" },
+		step)
+	T.eq (ok,                                       false, "a penalty not a number")
+	T.eq (why:find ("lanePenalty", 1, true) ~= nil, true,  "names the penalty")
+	ok, why = pcall (Path.Price, { stepHeight = 18, jumpHeight = 56, deathDropHeight = 100, jumpScaled = 2, rooms = true,
+		team = "red" }, step)
+	T.eq (ok,                                false, "a team not a number")
+	T.eq (why:find ("team", 1, true) ~= nil, true,  "names the team")
+end)
+
+T.test ("a walker refuses an optional field of the wrong kind, where it once took a default", function ()
+	local ok, why = pcall (Native.Walker, { stepHeight = 18, jumpHeight = 56, deathDropHeight = 100, jumpScaled = 2, lanePenalty = "4" })
+	T.eq (ok,                                       false, "a penalty not a number")
+	T.eq (why:find ("lanePenalty", 1, true) ~= nil, true,  "names the penalty")
+end)
+
 T.test ("a model without its jump rule, or without a limit, is refused", function ()
 	local ok, why = pcall (Native.Walker, { stepHeight = 18, jumpHeight = 56, deathDropHeight = 100 })
 	T.eq (ok,                                     false, "no jump rule")
