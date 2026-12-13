@@ -180,6 +180,146 @@ T.test ("the annotations close an area, or scale a step into it, the class's ext
 	Same ("the first area still costs nothing", Annotated ({ [1] = true }, {}), A, nil, nil, nil, 0)
 end)
 
+-- A strategy's model priced in the spec (spec.walker), held to the war's calculator over a
+-- snapshot of the same mesh (wetsands.navsearch's Calculator of HL2's strategy): the same
+-- closed areas, spawn rooms and uncrossable links, move by move.
+local NavSearch = wetsands.navsearch
+local HL2 = T.require ("foundation.wetsands.path.hl2")
+local TFBot = T.require ("foundation.wetsands.path.tfbot")
+
+-- An area as the engine passes it, its centre anywhere and its NAV_MESH_* attributes read.
+local function Placed (id, x, y, z, soFar, attributes, rises)
+	return
+	{
+		id = id,
+		IsValid = function () return true end,
+		GetID = function (self) return self.id end,
+		GetCenter = function () return Vec (x, y, z) end,
+		GetCostSoFar = function () return soFar end,
+		GetAttributes = function () return attributes end,
+		ComputeAdjacentConnectionHeightChange = function (self, other) return rises [other.id] or 0 end
+	}
+end
+
+local CROUCH, JUMP = HL2.NAV_MESH_CROUCH, HL2.NAV_MESH_JUMP
+
+-- id, centre, cost so far, attributes, and its floor links: to -> rise
+local PLACES =
+{
+	{ 1, 0, 0, 0, 0, 0, { [2] = 0, [3] = 18, [5] = 5.25 } },
+	{ 2, 100, 0, 0, 50, CROUCH, { [1] = 0, [3] = 71.5, [5] = -1000 } },
+	{ 3, 100, 100, 18, 75.5, JUMP, { [2] = -71.5, [4] = 72, [6] = -1000.5 } },
+	{ 4, 0, 100, 90, 120, 0, { [3] = -72, [5] = 17.75 } },
+	{ 5, 200, 0, 5, 33.25, CROUCH + JUMP, { [1] = -5.25, [6] = 18 } },
+	{ 6, 200, 100, 23, 210, 0, { [5] = -18, [4] = 0 } }
+}
+-- a ladder from 1 up to 4, and its length
+local LADDER_FROM, LADDER_TO, LADDER_LENGTH = 1, 4, 120
+local CLOSED = { [6] = true }
+local ROOMS = { [4] = 3, [5] = 2 }
+local UNCROSSABLE = { [1] = { [2] = true, [4] = true }, [6] = { [4] = true } }
+-- the hull refuses area 3, and the opening 5 -> 1
+local AREA_FITS, LINK_FITS = { [3] = false }, { [5] = { [1] = false } }
+
+local function Places ()
+	local areas, mesh = {}, NavSearch.Mesh ()
+	for _, p in ipairs (PLACES) do
+		areas [p [1]] = Placed (p [1], p [2], p [3], p [4], p [5], p [6], p [7])
+		mesh:Area (p [1], p [2], p [3], p [4], p [6])
+	end
+	for _, p in ipairs (PLACES) do
+		local from = areas [p [1]]
+		local tos = {}
+		for to in pairs (p [7]) do tos [#tos + 1] = to end
+		table.sort (tos)
+		for _, to in ipairs (tos) do
+			local distance = areas [to]:GetCenter ():Distance (from:GetCenter ())
+			mesh:Link (p [1], to, distance, p [7] [to], 0)
+		end
+	end
+	mesh:Ladder (LADDER_FROM, LADDER_TO, LADDER_LENGTH, 4)
+	mesh:Seal ()
+	return areas, mesh
+end
+
+local SOLDIER = { entIndex = 3, now = 25, team = 2, route = TFBot.DEFAULT_ROUTE, miniBoss = false }
+
+T.test ("a walker's spec prices each move as the war's calculator does, natively and in its twin", function ()
+	local areas, mesh = Places ()
+	local known = NavSearch.Told (mesh, { closed = CLOSED, rooms = ROOMS, uncrossable = UNCROSSABLE })
+	local moves = {}
+	for _, p in ipairs (PLACES) do
+		for to in pairs (p [7]) do moves [#moves + 1] = { p [1], to } end
+	end
+	moves [#moves + 1] = { LADDER_FROM, LADDER_TO, Ladder (LADDER_LENGTH) }
+	local priced, refused = 0, 0
+	for _, limits in ipairs ({ HL2.SOLDIER_LIMITS, HL2.LIMITS }) do
+		local calculator = NavSearch.Calculator (known, HL2, limits, SOLDIER)
+		for _, length in ipairs ({ false, 30 }) do
+			for _, move in ipairs (moves) do
+				local from, to, ladder = areas [move [1]], areas [move [2]], move [3]
+				length = length or nil
+				local fits = AREA_FITS [to.id] ~= false
+					and (ladder ~= nil or not (LINK_FITS [from.id] and LINK_FITS [from.id] [to.id] == false))
+				local expected = calculator (to, from, ladder, nil, length, fits)
+				local spec =
+				{
+					walker = HL2.Model (limits, SOLDIER),
+					rooms = ROOMS,
+					uncrossable = UNCROSSABLE,
+					annotations = { closed = CLOSED, factors = {} },
+					clearance = Clearance (AREA_FITS, LINK_FITS)
+				}
+				local what = string.format ("%d -> %d, length %s, jump %s", from.id, to.id, tostring (length),
+					limits.jumpHeight)
+				local native, lua = Both (spec, to, from, ladder, length)
+				T.eq (native, expected, what .. ": the native")
+				T.eq (lua,    expected, what .. ": its twin")
+				if expected == -1 then refused = refused + 1 else priced = priced + 1 end
+			end
+		end
+	end
+	T.eq (priced > 0 and refused > 0, true, "the moves reach both answers")
+end)
+
+T.test ("under a walker, a closed annotation refuses the area and a factor scales the step alone", function ()
+	local areas = Places ()
+	local from, to = areas [1], areas [5]
+	local function Walker (annotations)
+		return { walker = HL2.Model (HL2.SOLDIER_LIMITS, SOLDIER), annotations = annotations }
+	end
+	local plain = Both (Walker (nil), to, from)
+	T.eq (plain > from:GetCostSoFar (), true, "priced")
+	Same ("closed", Walker ({ closed = { [5] = true }, factors = {} }), to, from, nil, nil, -1)
+	Same ("avoided: eight", Walker ({ closed = {}, factors = { [5] = 8 } }), to, from, nil, nil,
+		from:GetCostSoFar () + (plain - from:GetCostSoFar ()) * 8)
+	Same ("another area's", Walker ({ closed = { [9] = true }, factors = { [9] = 8 } }), to, from, nil, nil, plain)
+end)
+
+T.test ("a spec with both a cost and a walker is refused, naming both", function ()
+	local spec = { cost = function () return 1 end, walker = HL2.Model (HL2.SOLDIER_LIMITS, SOLDIER) }
+	for what, make in pairs ({ native = Native.New, twin = Locomotion.PricedInLua }) do
+		local ok, why = pcall (make, spec)
+		T.eq (ok,                                                  false, what)
+		T.eq (tostring (why):find ("spec.cost", 1, true) ~= nil,   true,  what .. ": " .. tostring (why))
+		T.eq (tostring (why):find ("spec.walker", 1, true) ~= nil, true,  what .. ": " .. tostring (why))
+	end
+end)
+
+T.test ("a walker's spec is read as it is given: a malformed model or table refused by name", function ()
+	for what, make in pairs ({ native = Native.New, twin = Locomotion.PricedInLua }) do
+		local ok, why = pcall (make, { walker = { stepHeight = 18, jumpHeight = 56, deathDropHeight = 100 } })
+		T.eq (ok,                                                 false, what .. ": no jump rule")
+		T.eq (tostring (why):find ("jumpScaled", 1, true) ~= nil, true,  what .. ": " .. tostring (why))
+		ok, why = pcall (make, { walker = HL2.Model (HL2.SOLDIER_LIMITS, SOLDIER), rooms = 3 })
+		T.eq (ok,                                                 false, what .. ": rooms")
+		T.eq (tostring (why):find ("spec.rooms", 1, true) ~= nil, true,  what .. ": " .. tostring (why))
+		ok, why = pcall (make, { walker = HL2.Model (HL2.SOLDIER_LIMITS, SOLDIER), uncrossable = 3 })
+		T.eq (ok,                                                       false, what .. ": uncrossable")
+		T.eq (tostring (why):find ("spec.uncrossable", 1, true) ~= nil, true,  what .. ": " .. tostring (why))
+	end
+end)
+
 T.test ("annotations are the base rule's: a spec whose strategy prices its own is refused", function ()
 	local spec = Spec ({ cost = function () return 1 end, annotations = { closed = {}, factors = {} } })
 	local ok, why = pcall (Native.New, spec)
