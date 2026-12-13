@@ -110,23 +110,37 @@ It reads KeyValues through a tree reader it is handed (`readTree`), which is
 in Sandcastle (its tokenizer and `Read`, held pair for pair to foundation's by
 `tests/sandcastle_keyvalues_test.lua`), with `Tree(text)` beside it. `Read`'s
 contract cannot carry a popfile: it visits pairs by path, so an empty block
-(`Tank { }`) is never seen and two `Wave` blocks in a row are one path. Until
-foundation's module has a `Tree` of its own, in its Lua twin and its native one,
-Wetsands has nothing to hand in place of Sandcastle's.
+(`Tank { }`) is never seen and two `Wave` blocks in a row are one path. foundation's
+`encoding.keyvalues` has the same `Tree` in both twins (foundation#3), and
+`tests/sandcastle_keyvalues_test.lua` holds Sandcastle's copy to it, trees and
+refusals alike, so Wetsands may hand the reader foundation's.
 
-### Slice 2: the population model
+### Slice 2: the population model (built)
 
-`S/includes/population.lua`, pure: the wave as a state machine over a clock the
-caller passes in.
+`S/includes/population.lua`, pure: a popfile's waves run as TF2's `CWave` and
+`CWaveSpawnPopulator` run them, over a clock the caller passes in.
+`tests/population_test.lua`, group `rounds`.
 
 - A wave spawn's states, TF2's: pending, pre-spawn delay, spawning, waiting for
-  all dead, done; `WaitForAllSpawned` and `WaitForAllDead` between them.
-- `Advance(now, slots)` answers the spawns to issue now: which wave spawn, which
-  spawner drawn (`RandomChoice` through a random source passed in), how many,
-  where. It is told of each death and each slot freed.
-- The invader slots: who holds a spawn, who waits. Spawns go to waiting slots in
-  the order they freed, humans and bots alike.
-- The wave's end (`enemyCount` dead), the schedule's end, the outputs to fire.
+  all dead, done; `WaitForAllSpawned` and `WaitForAllDead` hold one back;
+  `MaxActive`, `SpawnCount`, `WaitBetweenSpawns` and its after-death form pace it.
+- `Advance(now)` answers a report: the spawns to issue (`{ id, slot, spawn,
+  spawner, squad, leader }`), the outputs to fire, the sounds, the invaders
+  culled, the wave that ended. A wave spawn issues one group an advance, as TF2
+  spawns one a tick. `Squad`, `Mob` and `RandomChoice` are drawn to their
+  `TFBot`s, `Tank`s and `SentryGun`s, the random source passed in.
+- The invader slots: `Join(slot)`, `Leave(slot)`. A spawn goes to the slot
+  longest waiting, humans and bots alike; `Died(id)` puts its slot at the back.
+  A group spawns whole, and one waiting for slots holds them from the wave
+  spawns after it (TF2's reserved slots). A tank takes no slot.
+- A wave ends as TF2's does: when each wave spawn that is not support is done,
+  everyone left alive culled. (`enemyCount` is the HUD's number, `Remaining()`,
+  not the test of the end.) `Restart()` for a wave lost.
+
+Left out, on purpose: missions (sentry busters, snipers, spies), currency,
+`SpawnUntil*`, TF2's teleporter spawns, and the 1 second retry after a spawn
+with no place found, which is the entity's to answer in slice 3 (the model
+has no way yet to be told an order failed).
 
 ### Slice 3: Sandcastle's game and its entity
 

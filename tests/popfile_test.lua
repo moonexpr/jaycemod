@@ -540,4 +540,9 @@ T.test ("every refusal is a popfile's, told apart from a bug of the reader's", f
 	T.eq (Popfile.IsRefusal ("attempt to index x"), false, "a bug")
 end)
 
+T.test ("a Mob of none is refused: it would spawn nothing for ever", function ()
+	Has (ErrorOf (InWaveSpawn ("Mob { TFBot { Class Scout } }")),         "a Mob needs a Count of 1 or more")
+	Has (ErrorOf (InWaveSpawn ("Mob { Count 0 TFBot { Class Scout } }")), "a Mob needs a Count of 1 or more")
+end)
+
 T.finish ()
