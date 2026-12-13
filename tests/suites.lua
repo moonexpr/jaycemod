@@ -69,7 +69,7 @@ return
 		{
 			"rounds_*", "gamemode_ready", "gamemode_round_players_ready", "gamemode_tournament", "gameplay",
 			"games_gameplay_rounds_*", "games_gameplay_capture_*", "capture_*", "objective_snapshots", "koth", "flag", "round_manager", "game_timer", "net2", "game_events", "hit_audit", "gesture", "gestures_*",
-			"mvm", "popfile", "population", "populator", "tf_populator", "tf_classes", "game_mvm", "sandcastle_keyvalues", "sandcastle_libraries", "payload_mode", "spawn_*", "teams_controller", "players_teams*", "team_manager",
+			"mvm", "popfile", "population", "populator", "tf_populator", "tank_boss", "game_mvm", "sandcastle_keyvalues", "sandcastle_libraries", "payload_mode", "spawn_*", "teams_controller", "players_teams*", "team_manager",
 			"player_classes", "player_combatant_loadout", "player_combatant_roles", "player_combatant_death", "sandcastle_death_gibs", "player_spectator", "player_expressive_base",
 			"features_rounds_*", "features_world_*", "features_capture_*", "features_arena_*", "features_payload_*"
 		},
@@ -88,7 +88,7 @@ return
 			SE .. "entities/func_capturezone", SE .. "entities/trigger_capture_area", SE .. "entities/item_teamflag",
 			SE .. "entities/info_observer_point", SE .. "entities/sc_gamerules", SE .. "entities/logic_sc_", SE .. "entities/edit_",
 			S .. "hud/", S .. "includes/modules/round_manager.lua", S .. "includes/modules/team_manager.lua", S .. "includes/game_timer.lua", S .. "includes/popfile.lua", S .. "includes/population.lua", S .. "includes/modules/keyvalues.lua",
-			S .. "includes/populator.lua", S .. "includes/tf_classes.lua", S .. "includes/libraries.lua", SE .. "entities/tf_populator",
+			S .. "includes/populator.lua", S .. "includes/libraries.lua", SE .. "entities/tf_populator", SE .. "entities/tank_boss",
 			S .. "includes/modules/net2.lua", S .. "includes/modules/game_events.lua", S .. "includes/hit_audit.lua",
 			S .. "includes/cart_hud.lua",
 			S .. "includes/modules/gesture.lua", S .. "gestures/"

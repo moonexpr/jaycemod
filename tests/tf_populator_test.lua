@@ -72,7 +72,7 @@ local function Load (w)
 	w.files = w.files or { ["scripts/population/mvm_test.pop"] = POPFILE }
 	w.now = w.now or 0
 	w.hooks, w.sounds, w.printed, w.done, w.spawned, w.proxies = {}, {}, {}, {}, {}, w.proxies or {}
-	w.messages, w.traces, w.blocked = {}, {}, w.blocked or {}
+	w.messages, w.traces, w.blocked, w.made = {}, {}, w.blocked or {}, {}
 	if w.gameplay == nil then w.gameplay = true end
 	for _, ply in ipairs (w.players) do ply.world = w end
 	local world = { EmitSound = function (_, name, level) w.sounds [#w.sounds + 1] = { name, level } end }
@@ -101,6 +101,18 @@ local function Load (w)
 			},
 			ents =
 			{
+				-- a tank_boss, made with a route where w.routes is not false
+				Create = function (class)
+					local made = { class = class, spawned = false, removed = false }
+					function made:SetPopulation (populator, order)
+						self.populator, self.order = populator, order
+						return w.routes ~= false
+					end
+					function made:Spawn () self.spawned = true end
+					function made:Remove () self.removed = true end
+					w.made [#w.made + 1] = made
+					return made
+				end,
 				FindByName = function (name)
 					local found = {}
 					for _, ent in ipairs (w.named) do if ent.name == name then found [#found + 1] = ent end end
@@ -147,10 +159,12 @@ local function Load (w)
 			ErrorNoHalt = function (text) w.printed [#w.printed + 1] = text end,
 			MsgN = function (...) w.messages [#w.messages + 1] = table.concat ({ ... }) end,
 			CurTime = function () return w.now end,
+			ROUND_ACTIVE = 2,
 			IsValid = function (v) return v ~= nil end,
 			GAMEMODE =
 			{
 				IsGameplay = function () return w.gameplay end,
+				GetRoundState = function () return w.round or 2 end,
 				Include = function (_, name) return env.include ("sandcastle/gamemode/includes/" .. name .. ".lua") end
 			}
 		}, { __index = _G })
@@ -462,18 +476,70 @@ T.test ("what the reader warns of is said, and the waves run all the same", func
 	T.eq (a.spawns, 1)
 end)
 
-T.test ("a tank is not made here: said once, and its wave goes on without it", function ()
-	local popfile = "WaveSchedule { Wave { WaveSpawn { Where spawnbot TotalCount 2 SpawnCount 1 "
-		.. "Tank { Health 100 } } } }"
-	local w = { files = { ["scripts/population/mvm_test.pop"] = popfile } }
+local TANKS_SOON = "WaveSchedule { Wave { WaveSpawn { TotalCount 1 Tank { Health 100 } } } }"
+
+T.test ("the waves stand still while no round is played, as once a team has won it", function ()
+	local w = { files = { ["scripts/population/mvm_test.pop"] = TANKS_SOON } }
+	local ent = Load (w)
+	ent:BeginWave ()
+	ent:Think ()
+	w.round = 3
+	ent:ObjectDied (w.made [1].order.id)
+	w.now = w.now + 1
+	ent:Think ()
+	T.eq (#w.done, 0, "a tank blown up at the hatch as its team wins ends no wave")
+	ent:ResetRound ()
+	w.round = 2
+	ent:BeginWave ()
+	ent:Think ()
+	T.eq (#w.made, 2, "the wave begun again, its tank with it")
+end)
+
+local TANKS = "WaveSchedule { Wave { WaveSpawn { Where spawnbot TotalCount 2 SpawnCount 1 Tank { Health 100 } } } }"
+
+T.test ("a popfile's Tank is a tank_boss on the map, its wave waiting for its death", function ()
+	local w = { files = { ["scripts/population/mvm_test.pop"] = TANKS } }
+	local ent = Load (w)
+	ent:BeginWave ()
+	ent:Think ()
+	local tank = w.made [1]
+	T.eq (tank.class, "tank_boss")
+	T.eq (tank.populator, ent,  "its populator")
+	T.eq (tank.spawned,   true, "made as its order says")
+	for _ = 1, 3 do
+		w.now = w.now + 1
+		ent:Think ()
+	end
+	T.eq (#w.made, 2, "the next once its wave spawn's timer runs out")
+	T.eq (#w.done, 0, "the wave waits on them")
+	ent:ObjectDied (w.made [1].order.id)
+	ent:ObjectDied (w.made [2].order.id)
+	ent:Think ()
+	T.eq (#w.done, 1, "and ends with them dead")
+end)
+
+T.test ("a Tank on a map with no path_track is said once, and its wave goes on without it", function ()
+	local w = { files = { ["scripts/population/mvm_test.pop"] = TANKS }, routes = false }
 	local ent = Load (w)
 	ent:BeginWave ()
 	for _ = 1, 4 do
 		ent:Think ()
 		w.now = w.now + 1
 	end
+	T.eq (w.made [1].removed, true, "the tank made goes")
 	T.eq (#w.printed, 1)
 	T.eq (#w.done, 1, "both dead at once")
+end)
+
+T.test ("a popfile's event is fired on the map's entities of its name", function ()
+	local relay = Named ("relay", "somewhere")
+	local w = { named = { relay } }
+	local ent = Load (w)
+	ent:FireOutput ({ target = "relay", action = "Trigger", delay = 2 })
+	T.eq (relay.fired [1] [1], "Trigger")
+	T.eq (relay.fired [1] [3], 2)
+	ent:FireOutput (nil)
+	T.eq (#relay.fired, 1, "a popfile naming none fires none")
 end)
 
 T.finish ()
