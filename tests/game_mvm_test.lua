@@ -27,10 +27,10 @@ local function Load (w)
 	if w.applies == nil then w.applies = true end
 	local game
 	local populator = {}
-	for _, method in ipairs ({ "BeginWave", "WaveLost", "RoundReset" }) do
+	for _, method in ipairs ({ "BeginWave", "LoseWave", "ResetRound" }) do
 		populator [method] = function () w.calls [#w.calls + 1] = method end
 	end
-	function populator:Holds (ply) return w.holds [ply] end
+	function populator:GetOrder (ply) return w.holds [ply] end
 	local function Convar (name, default)
 		local function Value () return w.settings [name] or tonumber (default) end
 		return { GetInt = Value, GetFloat = Value }
@@ -171,7 +171,7 @@ T.test ("a round's start begins the wave, and its preparation resets the populat
 	local game = Load (w)
 	game:RoundPrepare ()
 	game:RoundStart ()
-	T.eq (table.concat (w.calls, " "), "RoundReset BeginWave", "in turn")
+	T.eq (table.concat (w.calls, " "), "ResetRound BeginWave", "in turn")
 end)
 
 T.test ("a map with no populator yet plays its round without one", function ()
@@ -193,7 +193,7 @@ T.test ("the invaders win when their bomb is delivered; the defenders' captures 
 	T.eq (w.wins [1].team,             BLU,        "the invaders'")
 	T.eq (w.wins [1].forceMapReset,    true,       "the map reset")
 	T.eq (w.wins [1].switchTeams,      false,      "the teams kept")
-	T.eq (table.concat (w.calls, " "), "WaveLost", "and the wave is lost")
+	T.eq (table.concat (w.calls, " "), "LoseWave", "and the wave is lost")
 end)
 
 T.test ("the defenders win when the last wave ends; a wave before it is followed by the next", function ()

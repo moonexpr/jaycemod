@@ -153,8 +153,7 @@ has no way yet to be told an order failed).
 - `tf_populator` (the operator's name; TF2's is `info_populator`,
   `CPopulationManager`): the director's world. It reads
   `scripts/population/<popfile>.pop` (the map's name where its `popfile`
-  keyvalue is empty) from the GAME path, or what the hook `PopulationFile(name)`
-  answers, `#base` files the same way. A spawn goes to the `Where` entities by
+  keyvalue is empty) from the GAME path, `#base` files from beside it. A spawn goes to the `Where` entities by
   name (a disabled team spawn left out), or to the invaders' team spawns where a
   wave spawn names none; the player is spawned, moved there, and given the
   spawner's health and scale; `PopulationSpawned(ply, order)` is for a gamemode
@@ -226,8 +225,7 @@ against fakes. The first session on the dev server should load a real
 
 Answered by a default in slice 3, for the operator to overrule:
 
-- Popfiles come from the GAME path's `scripts/population/` (TF2's, mounted), or
-  the `PopulationFile` hook.
+- Popfiles come from the GAME path's `scripts/population/` (TF2's, mounted).
 - A human invader may carry the bomb (`FlagRules` makes no difference between
   invaders).
 - The invaders' slots are `game_mvm`'s quota's in Sandcastle.

@@ -117,7 +117,6 @@ local function Load (w)
 			{
 				Add = function (event, id, fn) w.hooks [event] = function (...) return fn (id, ...) end end,
 				Run = function (event, a, b, c)
-					if event == "PopulationFile" then return w.given and w.given [a] end
 					if event == "PopulationWaveDone" then w.done [#w.done + 1] = { wave = b, over = c } end
 					if event == "PopulationSpawned" then w.spawned [#w.spawned + 1] = { ply = a, order = b } end
 				end
@@ -127,7 +126,11 @@ local function Load (w)
 			ErrorNoHalt = function (text) w.printed [#w.printed + 1] = text end,
 			CurTime = function () return w.now end,
 			IsValid = function (v) return v ~= nil end,
-			GAMEMODE = { IsGameplay = function () return w.gameplay end }
+			GAMEMODE =
+			{
+				IsGameplay = function () return w.gameplay end,
+				Include = function (_, name) return env.include ("sandcastle/gamemode/includes/" .. name .. ".lua") end
+			}
 		}, { __index = _G })
 	setfenv (assert (loadfile (SOURCE)), env) ()
 	local ent = setmetatable ({}, { __index = env.ENT })
@@ -174,7 +177,7 @@ T.test ("a wave begun spawns the map's invaders where the popfile says, as its s
 	T.eq (w.sounds [1] [1],  "Announcer.Incoming", "its warning sounded")
 	T.eq (w.sounds [1] [2],  0,                    "everywhere")
 	T.eq (w.spawned [1].ply, a,                    "and others told who spawned")
-	T.eq (ent:Holds (a) ~= nil, true)
+	T.eq (ent:GetOrder (a) ~= nil, true)
 	T.eq (ent.nextThink > w.now, true, "it thinks again")
 end)
 
@@ -261,9 +264,9 @@ T.test ("a wave lost is begun again from its start, its invaders killed", functi
 	local ent = Load (w)
 	ent:BeginWave ()
 	ent:Think ()
-	ent:WaveLost ()
-	T.eq (a.alive,       false)
-	T.eq (ent:Holds (a), nil)
+	ent:LoseWave ()
+	T.eq (a.alive,          false)
+	T.eq (ent:GetOrder (a), nil)
 	ent:BeginWave ()
 	ent:Think ()
 	T.eq (a.spawns, 2, "the same wave again")
@@ -281,13 +284,13 @@ T.test ("a round reset after the schedule ended starts it over", function ()
 	w.hooks.PlayerDeath (a)
 	ent:Think ()
 	T.eq (w.done [1].over, true)
-	ent:RoundReset ()
+	ent:ResetRound ()
 	ent:BeginWave ()
 	ent:Think ()
 	T.eq (a.spawns, 2, "wave 1 once more")
 end)
 
-T.test ("the popfile is the one its keyvalue names, or the hook's over the file's", function ()
+T.test ("the popfile is the one its keyvalue names", function ()
 	local other = "WaveSchedule { Wave { WaveSpawn { Where spawnbot TotalCount 1 TFBot { Class Pyro Health 9 } } } }"
 	local a = Player ("a", BLU)
 	local w = { players = { a }, keyvalues = { popfile = "hard" }, files = { ["scripts/population/hard.pop"] = other } }
@@ -295,14 +298,6 @@ T.test ("the popfile is the one its keyvalue names, or the hook's over the file'
 	ent:BeginWave ()
 	ent:Think ()
 	T.eq (a.health, 9, "scripts/population/hard.pop")
-
-	-- the hook answers for the map's own file, which is not on disk
-	local b = Player ("b", BLU)
-	w = { players = { b }, files = {}, given = { ["mvm_test.pop"] = other } }
-	ent = Load (w)
-	ent:BeginWave ()
-	ent:Think ()
-	T.eq (b.health, 9, "what PopulationFile answered")
 end)
 
 T.test ("a popfile's #base is read from beside it", function ()
