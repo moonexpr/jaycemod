@@ -533,6 +533,24 @@ local function FakeSoldier (index)
 	}
 end
 
+-- npc_nextsoldier's class (its folder entity) as the world w's server registers it: an NPC
+-- soldier makes its own half of the soldier port, under the world's fakes.
+local SOLDIER_ENTITY = "addons/sandcastle/gamemodes/wetsands/entities/entities/npc_nextsoldier/init.lua"
+local function SoldierClass (w)
+	local env = Env (w)
+	local models = { For = function () return { "models/player/soldier.mdl" } end }
+	rawset (env, "WS",            setmetatable ({ PlayerModels = models }, { __index = env.WS }))
+	rawset (env, "util",          setmetatable ({ PrecacheModel = function () end }, { __index = env.util }))
+	rawset (env, "FindMetaTable", function () return {} end)
+	rawset (env, "scripted_ents", { GetStored = function () end })
+	rawset (env, "GAMEMODE",      T.GAMEMODE)
+	rawset (env, "AddCSLuaFile",  function () end)
+	return (T.LoadEntity (SOLDIER_ENTITY, env))
+end
+
+-- An npc_nextsoldier in the world w.
+local function NpcSoldier (index, w) return setmetatable (FakeSoldier (index), { __index = SoldierClass (w) }) end
+
 -- Bug: aiwar/sv.lua lost IsDoor in a refactor; every soldier held at one
 -- spot raised "attempt to call global 'IsDoor'" each tick.
 T.test ("a soldier held up by a door in its way finds the door", function ()
@@ -540,7 +558,7 @@ T.test ("a soldier held up by a door in its way finds the door", function ()
 	local controller = Started (w, PayloadMode.Mode)
 	local door = Ent (Vector (50, 0, 0))
 	door.GetClass = function () return "func_door" end
-	local soldier = FakeSoldier (1)
+	local soldier = NpcSoldier (1, w)
 	soldier.GetClass = function () return "npc_nextsoldier" end
 	soldier.GetPos = function () return Vector (0, 0, 0) end
 	soldier.IsNextBot = function () return false end
@@ -555,7 +573,7 @@ end)
 T.test ("a held soldier sweeps for a door only within reach of it", function ()
 	local w = World ()
 	local controller = Started (w, PayloadMode.Mode)
-	local soldier = FakeSoldier (1)
+	local soldier = NpcSoldier (1, w)
 	soldier.GetClass = function () return "npc_nextsoldier" end
 	soldier.GetPos = function () return Vector (0, 0, 0) end
 	soldier.IsNextBot = function () return false end
@@ -576,7 +594,7 @@ end)
 T.test ("a soldier's tree is a job of its own on the calendar, while the war acts", function ()
 	local w = World ()
 	local controller = Started (w, PayloadMode.Mode)
-	local soldier = FakeSoldier (1)
+	local soldier = NpcSoldier (1, w)
 	soldier.GetClass = function () return "npc_nextsoldier" end
 	soldier.GetPos = function () return Vector (0, 0, 0) end
 	soldier.IsNextBot = function () return false end

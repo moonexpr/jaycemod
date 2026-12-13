@@ -20,6 +20,8 @@ local function SoldierClass ()
 			SERVER = true,
 			CLIENT = false,
 			FindMetaTable = function () return {} end,
+			scripted_ents = { GetStored = function () end },
+			Vector = function (x, y, z) return { x = x, y = y, z = z } end,
 			WS =
 			{
 				require = function (name) return T.require (name) end,

@@ -14,6 +14,8 @@ local function SoldierClass (bots)
 			CurTime = function () return now end,
 			IsValid = function (value) return value ~= nil end,
 			FindMetaTable = function () return {} end,
+			scripted_ents = { GetStored = function () end },
+			Vector = function (x, y, z) return { x = x, y = y, z = z } end,
 			nextbot2 = setmetatable ({ bots = bots }, { __index = nextbot2 }),
 			WS =
 			{

@@ -7,6 +7,7 @@ local WETSANDS = "addons/sandcastle/gamemodes/wetsands/"
 local ENTITIES = WETSANDS .. "entities/entities/"
 local FOLDER = ENTITIES .. "npc_nextsoldier/"
 local NEXTBOT2 = "addons/nextsoldier/lua/entities/base_nextbot2/"
+local AIWAR = WETSANDS .. "gamemode/features/aiwar/"
 local HL2Path = T.require ("foundation.wetsands.path.hl2")
 
 local function ReadFile (path)
@@ -40,10 +41,15 @@ local WAR_SOLDIER_METHODS =
 local FOLDER_FILES =
 {
 	"behavior/sv_orders.lua", "body/sv_body.lua", "cl_init.lua", "init.lua", "locomotion/sv_locomotion.lua",
-	"shared.lua", "vision/sv_vision.lua"
+	"shared.lua", "sv_port.lua", "vision/sv_vision.lua"
 }
 
 local D_HT, D_NU = 1, 3
+
+local VectorMeta = {}
+local function Vector (x, y, z) return setmetatable ({ x = x or 0, y = y or 0, z = z or 0 }, VectorMeta) end
+function VectorMeta.__add (a, b) return Vector (a.x + b.x, a.y + b.y, a.z + b.z) end
+function VectorMeta.__sub (a, b) return Vector (a.x - b.x, a.y - b.y, a.z - b.z) end
 
 -- What a class's files read as they load, faked; the stored classes by name, as scripted_ents
 -- and baseclass give them (each class's BaseClass its base's table, as GMod sets it).
@@ -78,6 +84,14 @@ local function Environment ()
 			baseclass = { Get = function (name) return classes [name] end },
 			ents = { FindByClass = function () return {} end },
 			CurTime = function () return 0 end,
+			Vector = Vector,
+			scripted_ents =
+			{
+				GetStored = function (class)
+					local t = classes [class]
+					return t and { t = t }
+				end
+			},
 			D_HT = D_HT,
 			D_NU = D_NU,
 			COLLISION_GROUP_PASSABLE_DOOR = 15
@@ -117,7 +131,8 @@ classes.base_entity = { Base = "base_entity" }
 Register ("base_nextbot2", LoadNextBot2 ())
 local BaseSoldier = Register ("base_nextsoldier", { Base = "base_nextbot2" })
 function BaseSoldier:OnInjured () Count ("base OnInjured") end
-local Soldier = Register ("npc_nextsoldier", (T.LoadEntity (FOLDER .. "init.lua", Environment ())))
+local function LoadSoldier () return (T.LoadEntity (FOLDER .. "init.lua", Environment ())) end
+local Soldier = Register ("npc_nextsoldier", LoadSoldier ())
 local CTFBot = Register ("npc_ctfbot", (T.LoadEntity (ENTITIES .. "npc_ctfbot.lua", Environment ())))
 local Civilian = Register ("npc_civilian", (T.LoadEntity (ENTITIES .. "npc_civilian.lua", Environment ())))
 
@@ -202,6 +217,158 @@ T.test ("a civilian's hurt reaches base_nextsoldier's once, no deeper", function
 	civilian.revealed = true
 	civilian:OnInjured ({})
 	T.eq (calls ["base OnInjured"], 1)
+end)
+
+-- The method names a file defines on a class: function Name:Method or Name.Method, at any depth.
+local function Methods (path, class)
+	local names, text = {}, "\n" .. ReadFile (path)
+	for name in text:gmatch ("\n%s*function " .. class .. "[:.]([%w_]+)") do names [name] = true end
+	return names
+end
+
+local function Union (...)
+	local all = {}
+	for _, set in ipairs ({ ... }) do
+		for name in pairs (set) do all [name] = true end
+	end
+	return all
+end
+
+local SHARED = Union (Methods (AIWAR .. "sv_soldier.lua", "Soldier"), Methods (AIWAR .. "sv_gadgets.lua", "Soldier"))
+local BOT = Union (Methods (AIWAR .. "sv_bot_soldier.lua", "[%w_]+"), Methods (AIWAR .. "sv_bot_walk.lua", "[%w_]+"),
+	Methods (AIWAR .. "nextsoldier/legs.lua", "[%w_]+"), Methods (AIWAR .. "nextsoldier/threats.lua", "[%w_]+"))
+local NPC = Methods (FOLDER .. "sv_port.lua", "Port")
+
+T.test ("the port splits: the NPC's half holds only what the bot port has its own of", function ()
+	local count = 0
+	for name in pairs (NPC) do
+		count = count + 1
+		T.eq (BOT [name],    true, name .. " in sv_port.lua is one the bot port defines")
+		T.eq (SHARED [name], nil,  name .. " is not left in the shared half too")
+	end
+	T.eq (count, 24, "the NPC's own half")
+	for _, name in ipairs (nextsoldier.behavior.METHODS) do
+		T.eq (SHARED [name] or BOT [name], true, name .. ": the shared half and the bot's own cover the port")
+		T.eq (SHARED [name] or NPC [name], true, name .. ": the shared half and the NPC's own cover the port")
+	end
+end)
+
+-- A map as the war's parts read it (features/aiwar/sv_map.lua), its helpers real in shape.
+local function FakeMap ()
+	local Map =
+	{
+		RED = 2,
+		BLUE = 3,
+		WALK_MINS = Vector (-24, -24, 0),
+		WALK_MAXS = Vector (24, 24, 52),
+		WALK_LIFT = Vector (0, 0, 20),
+		WALK_MAX_RISE = 40,
+		SPAWN_LIFT = Vector (0, 0, 4)
+	}
+	function Map.Point (v) return { x = v.x, y = v.y, z = v.z } end
+	function Map.ToVector (p) return Vector (p.x, p.y, p.z) end
+	function Map.Masks () return { solid = 1 } end
+	function Map.IsDoor () return false end
+	function Map.OnFloor (pos) return pos end
+	function Map.PassThrough () end
+	function Map.SpawnSpots () return {} end
+	function Map.ClearSpotNear () return nil end
+	return Map
+end
+
+-- The war as an NPC soldier meets it: the real enlisting (sv_enlist.lua) and the real shared half
+-- of the port (sv_soldier.lua, sv_gadgets.lua) on a controller whose other parts are fakes; what its hooks add,
+-- kept by event and name.
+local function FakeWar ()
+	local Map = FakeMap ()
+	local hooks = {}
+	local controller =
+	{
+		Map = Map,
+		soldiers = {},
+		told = {},
+		war =
+		{
+			Enlist = function (_, ent, team) return { team = team } end,
+			Discharge = function () end,
+			Fallen = function () end
+		},
+		slotList = { Plan = function () return { Fill = function () return {} end, Vacate = function () end } end }
+	}
+	controller.war.self = controller
+	function controller:SoldierPathCost () return function () end end
+	function controller:RelateToFactions () end
+	function controller:PassTeammates () end
+	function controller:ScheduleTree () end
+	function controller:Hurry () end
+	function controller:TeamOf () return nil end
+	function controller:SweepGadgets () end
+	function controller:Rearm () end
+	local env = setmetatable (
+		{
+			WS =
+			{
+				require = T.require,
+				PlayerModels = { For = function () return {} end },
+				SetTeamMember = function () end,
+				SoldierKind = function (ent) return ent:GetClass () end
+			},
+			CreateConVar = function () return { GetBool = function () return true end } end,
+			cvars = { AddChangeCallback = function () end },
+			hook =
+			{
+				Add = function (event, id, fn)
+					hooks [event] = hooks [event] or {}
+					hooks [event] [id] = fn
+				end
+			},
+			include = T.Include,
+			Vector = Vector
+		}, { __index = _G })
+	local function Part (name, ...) return setfenv (assert (loadfile (AIWAR .. name .. ".lua")), env) (...) end
+	controller.Soldier = Part ("sv_soldier", Map)
+	Part ("sv_gadgets", Map,        controller.Soldier)
+	Part ("sv_enlist",  controller, Map)
+	controller.behaviors = nextbot2.behavior.action.Registered ()
+	return controller, hooks
+end
+
+-- An npc_nextsoldier as the engine makes one, with what the war asks of its body.
+local function SoldierBody ()
+	local body = Body ("npc_nextsoldier")
+	body.state = {}
+	function body:IsPlayer () return false end
+	function body:IsNextBot () return false end
+	function body:GetPos () return Vector (0, 0, 0) end
+	function body:Health () return 100 end
+	function body:GetNW2String (_, default) return default end
+	return body
+end
+
+T.test ("enlisted, the soldier makes its own port, the war's shared half beneath it", function ()
+	local war = FakeWar ()
+	local body = SoldierBody ()
+	war:Enlist (body, 3, false)
+	local port = war.soldiers [body].soldier
+	T.eq (getmetatable (port),                    Soldier.warPort, "the entity's half")
+	T.eq (getmetatable (Soldier.warPort).__index, war.Soldier,     "reading through to the war's")
+	T.eq (port.ent,  body)
+	T.eq (port.team, 3)
+	T.eq (nextsoldier.behavior.PORT:Check (port),                            port, "a soldier port")
+	T.eq (ReadFile (AIWAR .. "sv_enlist.lua"):find ("Soldier.New", 1, true), nil,  "the war makes no NPC's port")
+end)
+
+T.test ("reloaded, the port's class is kept and refilled: a live port takes the new methods", function ()
+	local war = FakeWar ()
+	local body = SoldierBody ()
+	war:Enlist (body, 3, false)
+	local port = war.soldiers [body].soldier
+	local before = port.Scope
+	local reloaded = LoadSoldier ()
+	T.eq (reloaded.warPort, Soldier.warPort, "the same class table")
+	T.eq (getmetatable (port), reloaded.warPort)
+	T.eq (port.Scope ~= before, true, "the live port's method is the new one")
+	T.eq (rawget (reloaded.warPort, "Scope"), port.Scope)
 end)
 
 T.finish ()
