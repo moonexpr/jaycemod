@@ -585,7 +585,7 @@ end
 T.test ("its path is searched for by the engine on the player itself, under the shared budget", function ()
 	WithPathWorld (function (world)
 		local ply, _, _, inputController = Made ("test_player")
-		local path, goal, spec = FakePath ({}), Vec (1, 2, 3), { walker = {} }
+		local path, goal, spec = FakePath ({}), Vec (1, 2, 3), { pricer = {} }
 		T.eq (inputController:ComputePath (ply, path, goal, spec), true, "found")
 		local asked = world.computed [1]
 		T.eq (asked.path,        path, "its path")

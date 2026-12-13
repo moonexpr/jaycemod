@@ -12,7 +12,8 @@
 --        the soldier's limits, the team's closed areas and the doors noted shut to it, the spawn
 --        rooms, the uncrossable links: made here, as the npc controller made it): what an
 --        enlisted soldier's GetPathGenerator made before its spec was a walker's
---   new  nextbot2.engine.ComputePath with the soldier's NativePathSpec
+--   new  nextbot2.engine.ComputePath with the soldier's NativePathSpec (its strategy's walker,
+--        registered by nextsoldier.engine.CreatePathWalker, as the spec's pricer)
 -- Neither search is bounded, so each route is whole. The report: how many compared and alike,
 -- each team's soldier and count, and for each difference the goal, both routes as area ids and
 -- the first index where they part. 80 unbounded searches in one call, half of them a Lua call a

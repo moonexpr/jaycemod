@@ -24,7 +24,7 @@ local function World (count, teams, routes)
 		function ent:PathCostSpec (cost, bound, links)
 			return { cost = cost, clearance = "the hull's", bound = bound, links = links }
 		end
-		function ent:NativePathSpec (bound, links) return { walker = "the war's", bound = bound, links = links } end
+		function ent:NativePathSpec (bound, links) return { pricer = "the war's", bound = bound, links = links } end
 		world.soldiers [ent] = true
 		world.entries [ent] = { soldier = { team = team, Bot = function () return { team = team } end } }
 	end
@@ -171,7 +171,7 @@ T.test ("each team's soldier is priced both ways to 20 goals, and routes alike a
 	T.eq (spec.cost.strategy, HL2Path)
 	T.eq (spec.cost.limits,   HL2Path.SOLDIER_LIMITS)
 	T.eq (spec.cost.bot.team, old.ent.team, "its soldier's bot")
-	T.eq (new.spec.walker,    "the war's",  "the new pricing by its native spec")
+	T.eq (new.spec.pricer,    "the war's",  "the new pricing by its native spec")
 end)
 
 T.test ("a goal whose routes differ is listed with both routes and where they part", function ()

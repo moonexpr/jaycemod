@@ -2,6 +2,9 @@
 -- the war's hooks once installed on it is its own, and npc_ctfbot and npc_civilian derive from it.
 -- Over T.LoadEntity of its init.lua, as GMod registers it, with fakes for what it reads at load.
 local T = dofile ("tests/harness.lua")
+-- The walker's seam (nextsoldier.locomotion.path_walker), recording the model each spec's
+-- pricer and twin were made of in place of the binary's handle.
+nextsoldier.locomotion.path_walker.New = function (model) return { model = model }, { model = model } end
 
 local WETSANDS = "addons/sandcastle/gamemodes/wetsands/"
 local ENTITIES = WETSANDS .. "entities/entities/"
@@ -535,16 +538,19 @@ T.test ("enlisted, its native path spec is its war's walker: HL2 at the soldier'
 		local spec = body:NativePathSpec (500, 64)
 		T.eq (spec ~= nil, true, "a spec")
 		local model = HL2Path.Model (HL2Path.SOLDIER_LIMITS, war:Enlistment (body).soldier:Bot ())
-		for key, value in pairs (model) do T.eq (spec.walker [key], value, "walker." .. key) end
-		for key in pairs (spec.walker) do T.eq (model [key] ~= nil, true, "walker." .. key .. " is the model's") end
-		T.eq (spec.cost,        nil,                 "no cost")
-		T.eq (spec.extra,       nil,                 "its link rule is the walker's to price")
-		T.eq (spec.bound,       500,                 "the base's bound")
-		T.eq (spec.links,       64,                  "the base's links")
-		T.eq (spec.clearance,   "the hull's",        "the base's clearance")
-		T.eq (spec.rooms,       npcs.rooms,          "the spawn rooms")
-		T.eq (spec.uncrossable, npcs.navUncrossable, "the links it cannot cross")
-		T.eq (spec.annotations, nil,                 "no annotation binds it")
+		local walked = spec.pricer.model
+		for key, value in pairs (model) do T.eq (walked [key], value, "walker." .. key) end
+		for key in pairs (walked) do T.eq (model [key] ~= nil, true, "walker." .. key .. " is the model's") end
+		T.eq (spec.pricerTwin.model, walked,              "the same walker's twin, for a price in Lua")
+		T.eq (spec.walker,           nil,                 "no model in the spec: NextBot2 reads none")
+		T.eq (spec.cost,             nil,                 "no cost")
+		T.eq (spec.extra,            nil,                 "its link rule is the walker's to price")
+		T.eq (spec.bound,            500,                 "the base's bound")
+		T.eq (spec.links,            64,                  "the base's links")
+		T.eq (spec.clearance,        "the hull's",        "the base's clearance")
+		T.eq (spec.rooms,            npcs.rooms,          "the spawn rooms")
+		T.eq (spec.uncrossable,      npcs.navUncrossable, "the links it cannot cross")
+		T.eq (spec.annotations,      nil,                 "no annotation binds it")
 	end)
 end)
 

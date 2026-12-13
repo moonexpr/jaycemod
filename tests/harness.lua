@@ -151,6 +151,31 @@ function T.native (crate)
 	error (folder .. " is not built: cargo build --release --workspace in " .. folder, 2)
 end
 
+-- NextSoldier's binary opened as GMod opens it (gmod13_open), after NextBot2's, whose path
+-- pricers it registers with: what it publishes at nextsoldier.engine (CreatePathWalker; its
+-- kinds refused, with no engine bound outside a server). The globals are left as they were.
+local nextSoldierEngine
+function T.NextSoldierEngine ()
+	if nextSoldierEngine then return nextSoldierEngine end
+	T.native ("nextbot2")
+	local base = CRATES.nextbot2 .. "/target/release/libnextsoldier"
+	for _, extension in ipairs ({ ".dylib", ".so" }) do
+		local file = io.open (base .. extension)
+		if file then
+			file:close ()
+			local saved = nextsoldier
+			nextsoldier = nil
+			local ok, err = pcall (assert (package.loadlib (base .. extension, "gmod13_open")))
+			local opened = nextsoldier
+			nextsoldier = saved
+			assert (ok, err)
+			nextSoldierEngine = opened.engine
+			return nextSoldierEngine
+		end
+	end
+	error (CRATES.nextbot2 .. " is not built: cargo build --release --workspace in it", 2)
+end
+
 local function ReadFile (path)
 	local file = assert (io.open (path))
 	local text = file:read ("*a")

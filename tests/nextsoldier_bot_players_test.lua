@@ -1,4 +1,7 @@
 local T = dofile ("tests/harness.lua")
+-- The walker's seam (nextsoldier.locomotion.path_walker), recording the model each spec's
+-- pricer and twin were made of in place of the binary's handle.
+nextsoldier.locomotion.path_walker.New = function (model) return { model = model }, { model = model } end
 
 -- The bot player's soldier (sv_next_soldiers.lua) over fakes of the player and the
 -- engine: what it sweeps with and what it prices its routes by.
@@ -180,10 +183,13 @@ T.test ("its routes are priced as TF2's bots are, as data NextBot2's search pric
 	local Movement = gameplay.movement
 	local limits = { stepHeight = 18, jumpHeight = Movement.CrouchJump (Movement.TF2), deathDropHeight = 300 }
 	local priced = TFBot.Model (limits, bot)
-	for key, value in pairs (priced) do T.eq (planned.walker [key], value, "CTFBotPathCost's " .. key) end
-	T.eq (planned.walker.team, 3,   "its team's spawn rooms are its own")
-	T.eq (planned.cost,        nil, "no Lua prices a link")
-	T.eq (planned.extra,       nil, "nor adds to one")
+	local model = planned.pricer.model
+	for key, value in pairs (priced) do T.eq (model [key], value, "CTFBotPathCost's " .. key) end
+	T.eq (model.team,               3,     "its team's spawn rooms are its own")
+	T.eq (planned.pricerTwin.model, model, "the same walker's twin, for a price in Lua")
+	T.eq (planned.walker,           nil,   "no model in the spec: NextBot2 reads none")
+	T.eq (planned.cost,             nil,   "no Lua prices a link")
+	T.eq (planned.extra,            nil,   "nor adds to one")
 end)
 
 T.test ("its spec carries what its team's searches know, its body's fit and the annotations binding it", function ()

@@ -24,6 +24,42 @@ Rust, against the engine: `engine.ComputePath`, the native path cost, and the en
 No Lua runs per link or per tick. The war hands NextBot2 parameters (annotations, a spec), never
 code for it to call, and NextBot2 names nothing of the war.
 
+## As revised by the review of foundation#4 (2026-12-13)
+
+The sections below say `spec.walker` and `wetsands.path.Price`, as first built. The operator's
+review of foundation#4 changed how the walker reaches the search: NextBot2 knows no walker
+type, and foundation gains nothing for it (foundation#4 is dropped; `addons/foundation` is at
+its main).
+
+- **NextBot2 prices by a registered pricer.** `nextbot2_api` gains `nb_locomotion::path_pricer`:
+  a binary registers a `PathPricer` (a function, the state it owns, its destructor, whether it
+  reads attributes) through the `PathPricers` table and gets a handle back, the Lua value a spec
+  carries as `spec.pricer`. `price_link` calls the pricer where it called the walker, once a
+  link, native to native, with a `PathStep` (traversable, room, attributes, distance, rise,
+  so_far, area id, ladder); the order around it is unchanged. The table is its own
+  (`NextBot2PathPricers001` in the registry, version 1), beside `NextBot2Interface001` and
+  versioned the same way: the engine's interface exists only on a server the engine binds, and
+  a path's cost is published on every build (the LuaJIT tests, Linux).
+- **NextSoldier's binary registers the walker.** `nextsoldier.engine.CreatePathWalker (model)`
+  reads a strategy's `Model` once (`native/nextsoldier`'s `nb_locomotion::path_walker`: a
+  malformed model refused by the field's name), builds foundation's `Walker` through its public
+  fields, and registers it. NextBot2 owns it from then and frees it once: when Lua collects the
+  handle, or when either binary closes. A handle whose pricer has been released refuses every
+  link.
+- **The Lua twin is NextSoldier's.** `nextsoldier.locomotion.path_walker`: `Price (model, step)`
+  (what `wetsands.path.Price` was) and `New (model)` → the handle and the twin, a spec's `pricer`
+  and `pricerTwin`. `PricedInLua` prices by `spec.pricerTwin` (`Price (step)`, `attributes`) and
+  names nothing of NextSoldier.
+- **Callers.** `SoldierPathSpec`, `BotSoldier:RouteSpec ()` and `ns_soldier_add`'s bots build
+  their spec's two fields with `PathWalker.New`; `aiwar_route_parity` reads them through
+  `NativePathSpec`.
+
+Still open from the same review ("if it is not pure arithmetic or general modelling, move it out"
+of foundation): the strategies themselves (`wetsands.path` and its parts, `Walker.price`) are
+game rules and are to leave foundation for NextSoldier. `wartactics.lanes` reads
+`wetsands.path` and its `hl2` part and may not read NextSoldier, so the move waits on the
+operator's choice of where the lanes' strategy gets its price.
+
 Paths: `G/` is `addons/sandcastle/gamemodes/wetsands/gamemode/`, `E/` is
 `addons/sandcastle/gamemodes/wetsands/entities/`, `NB/` is `addons/nextsoldier/`, `F/` is
 `addons/foundation/`, and `A/` is `G/features/aiwar/`.

@@ -1,4 +1,7 @@
 local T = dofile ("tests/harness.lua")
+-- The walker's seam (nextsoldier.locomotion.path_walker), recording the model each spec's
+-- pricer and twin were made of in place of the binary's handle.
+nextsoldier.locomotion.path_walker.New = function (model) return { model = model }, { model = model } end
 
 local SOURCE = T.ROOT .. "features/aiwar/sv_bot_soldier.lua"
 local goal = { x = 1000, y = 0, z = 400 }
@@ -336,11 +339,14 @@ T.test ("its routes are priced as TF2's bots' are, as data: a walker at its body
 	local now = environment.CurTime ()
 	local bot = { entIndex = 12, now = now, team = 3, route = TFBot.FASTEST_ROUTE, miniBoss = false, roundWon = false }
 	local priced = TFBot.Model (limits, bot)
-	for key, value in pairs (priced) do T.eq (spec.walker [key], value, "its walker's " .. key) end
-	for key in pairs (spec.walker) do T.eq (priced [key] ~= nil, true, "nothing more in its walker: " .. key) end
-	T.eq (spec.walker.team, 3,   "the enemy's spawn rooms are closed to its team")
-	T.eq (spec.cost,        nil, "no Lua prices a link")
-	T.eq (spec.extra,       nil, "nor adds to one")
+	local model = spec.pricer.model
+	for key, value in pairs (priced) do T.eq (model [key], value, "its walker's " .. key) end
+	for key in pairs (model) do T.eq (priced [key] ~= nil, true, "nothing more in its walker: " .. key) end
+	T.eq (model.team,            3,     "the enemy's spawn rooms are closed to its team")
+	T.eq (spec.pricerTwin.model, model, "the same walker's twin, for a price in Lua")
+	T.eq (spec.walker,           nil,   "no model in the spec: NextBot2 reads none")
+	T.eq (spec.cost,             nil,   "no Lua prices a link")
+	T.eq (spec.extra,            nil,   "nor adds to one")
 	Done ()
 end)
 
@@ -545,7 +551,7 @@ end
 T.test ("its route is one search of the engine's on the bot itself, laid as the path's points", function ()
 	local waypoint = { x = 200, y = 50, z = 0 }
 	local soldier = NewSoldier ({ waypoint, goal }, true)
-	local spec = { walker = {}, clearance = {} }
+	local spec = { pricer = {}, clearance = {} }
 	soldier.RouteSpec = function (_, to)
 		spec.askedFor = to
 		return spec

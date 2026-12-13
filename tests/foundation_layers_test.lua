@@ -188,6 +188,7 @@ local NEXTSOLDIER =
 	["body/gestures"]               = "nextsoldier",
 	["body/responserules"]          = "nextsoldier",
 	["body/weapons"]                = "nextsoldier",
+	["locomotion/path_walker"]      = "nextsoldier",
 	["behavior"]                    = "nextsoldier",
 	["behavior/ctfbot"]             = "nextsoldier",
 	["behavior/group_identity"]     = "nextsoldier",
