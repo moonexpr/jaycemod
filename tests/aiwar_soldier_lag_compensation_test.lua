@@ -1,4 +1,4 @@
--- A soldier (sh_war_soldier.lua) is lag compensated: a player's shot,
+-- A soldier (npc_nextsoldier) is lag compensated: a player's shot,
 -- which the server traces with every lag-compensated entity moved back to
 -- where the shooter saw it, finds the soldier where the shooter aimed.
 -- GMod compensates only players unless an entity asks (SetLagCompensated),
@@ -15,18 +15,21 @@ local function Body (ENT)
 end
 
 local function SoldierClass ()
-	local ENT = {}
 	local env = setmetatable (
 		{
 			SERVER = true,
 			CLIENT = false,
 			FindMetaTable = function () return {} end,
-			include = T.Include,
-			WS = { require = function (name) return T.require (name) end }
+			scripted_ents = { GetStored = function () end },
+			Vector = function (x, y, z) return { x = x, y = y, z = z } end,
+			WS =
+			{
+				require = function (name) return T.require (name) end,
+				PlayerModels = { For = function () return { "models/player/soldier.mdl" } end }
+			},
+			util = setmetatable ({ PrecacheModel = function () end }, { __index = util })
 		}, { __index = _G })
-	setfenv (assert (loadfile (T.ROOT .. "sh_war_soldier.lua")), env) ()
-	env.WS.WarSoldier (ENT)
-	return ENT
+	return (T.LoadEntity ("addons/sandcastle/gamemodes/wetsands/entities/entities/npc_nextsoldier/init.lua", env))
 end
 
 T.test ("a soldier is lag compensated once DrGBase has initialized it", function ()

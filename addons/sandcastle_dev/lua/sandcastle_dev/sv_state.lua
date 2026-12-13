@@ -354,7 +354,10 @@ local function BotStandIns (A, soldiers)
 	end
 	table.sort (keys)
 	local saved, bots = {}, {}
-	for i, key in ipairs (keys) do saved [i] = { name = string.sub (key, 5), team = soldiers [key].team } end
+	for i, key in ipairs (keys) do
+		local soldier = soldiers [key]
+		saved [i] = { name = string.sub (key, 5), team = soldier.team }
+	end
 	for _, ply in ipairs (player.GetBots ()) do
 		if A.bots [ply] then bots [#bots + 1] = { name = ply:Nick (), team = WS.TeamOf (ply), ply = ply } end
 	end

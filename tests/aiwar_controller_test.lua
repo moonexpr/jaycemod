@@ -533,6 +533,28 @@ local function FakeSoldier (index)
 	}
 end
 
+-- npc_nextsoldier's class (its folder entity) as the world w's server registers it: an NPC
+-- soldier makes its own half of the soldier port, under the world's fakes.
+local SOLDIER_ENTITY = "addons/sandcastle/gamemodes/wetsands/entities/entities/npc_nextsoldier/init.lua"
+local function SoldierClass (w)
+	local env = Env (w)
+	local models = { For = function () return { "models/player/soldier.mdl" } end }
+	rawset (env, "WS",            setmetatable ({ PlayerModels = models }, { __index = env.WS }))
+	rawset (env, "util",          setmetatable ({ PrecacheModel = function () end }, { __index = env.util }))
+	rawset (env, "FindMetaTable", function () return {} end)
+	rawset (env, "scripted_ents", { GetStored = function () end })
+	rawset (env, "GAMEMODE",      T.GAMEMODE)
+	rawset (env, "AddCSLuaFile",  function () end)
+	return (T.LoadEntity (SOLDIER_ENTITY, env))
+end
+
+-- An npc_nextsoldier in the world w, with its per-bot state (base_nextbot2's).
+local function NpcSoldier (index, w)
+	local soldier = FakeSoldier (index)
+	soldier.state = {}
+	return setmetatable (soldier, { __index = SoldierClass (w) })
+end
+
 -- Bug: aiwar/sv.lua lost IsDoor in a refactor; every soldier held at one
 -- spot raised "attempt to call global 'IsDoor'" each tick.
 T.test ("a soldier held up by a door in its way finds the door", function ()
@@ -540,14 +562,14 @@ T.test ("a soldier held up by a door in its way finds the door", function ()
 	local controller = Started (w, PayloadMode.Mode)
 	local door = Ent (Vector (50, 0, 0))
 	door.GetClass = function () return "func_door" end
-	local soldier = FakeSoldier (1)
+	local soldier = NpcSoldier (1, w)
 	soldier.GetClass = function () return "npc_nextsoldier" end
 	soldier.GetPos = function () return Vector (0, 0, 0) end
 	soldier.IsNextBot = function () return false end
 	soldier.SetFactionRelationship = function () end
 	controller:Enlist (soldier, BLUE, false)
 	w.trace = function () return { Hit = true, HitWorld = false, Entity = door } end
-	T.eq (controller.soldiers [soldier].soldier:DoorAhead ({ x = 100, y = 0, z = 0 }), door, "the door")
+	T.eq (controller:Enlistment (soldier).soldier:DoorAhead ({ x = 100, y = 0, z = 0 }), door, "the door")
 end)
 
 -- A door that holds a soldier stands right before it: the sweep for one reaches 96 u toward its
@@ -555,7 +577,7 @@ end)
 T.test ("a held soldier sweeps for a door only within reach of it", function ()
 	local w = World ()
 	local controller = Started (w, PayloadMode.Mode)
-	local soldier = FakeSoldier (1)
+	local soldier = NpcSoldier (1, w)
 	soldier.GetClass = function () return "npc_nextsoldier" end
 	soldier.GetPos = function () return Vector (0, 0, 0) end
 	soldier.IsNextBot = function () return false end
@@ -566,7 +588,7 @@ T.test ("a held soldier sweeps for a door only within reach of it", function ()
 		swept = swept or t
 		return { Hit = false }
 	end
-	T.eq (controller.soldiers [soldier].soldier:DoorAhead ({ x = 3000, y = 0, z = 0 }), nil, "none")
+	T.eq (controller:Enlistment (soldier).soldier:DoorAhead ({ x = 3000, y = 0, z = 0 }), nil, "none")
 	T.near (swept.endpos.x, 96, 1e-6, "swept 96 u toward it")
 end)
 
@@ -576,7 +598,7 @@ end)
 T.test ("a soldier's tree is a job of its own on the calendar, while the war acts", function ()
 	local w = World ()
 	local controller = Started (w, PayloadMode.Mode)
-	local soldier = FakeSoldier (1)
+	local soldier = NpcSoldier (1, w)
 	soldier.GetClass = function () return "npc_nextsoldier" end
 	soldier.GetPos = function () return Vector (0, 0, 0) end
 	soldier.IsNextBot = function () return false end
@@ -584,7 +606,7 @@ T.test ("a soldier's tree is a job of its own on the calendar, while the war act
 	local before = controller.calendar:Report ().trees.jobs
 	controller:Enlist (soldier, BLUE, false)
 	T.eq (controller.calendar:Report ().trees.jobs, before + 1, "its job, in the trees system")
-	local entry = controller.soldiers [soldier]
+	local entry = controller:Enlistment (soldier)
 	local told = {}
 	entry.npc = { Update = function (_, interval) told [#told + 1] = interval end }
 	controller.Acting = function () return true end
@@ -610,7 +632,7 @@ local function Squadded (n)
 	for i = 1, n do
 		ents [i] = FakeSoldier (i)
 		controller.war:Enlist (ents [i], BLUE, false)
-		controller.soldiers [ents [i]] = {}
+		controller.soldiers [ents [i]] = true
 	end
 	return controller, ents, w
 end
@@ -688,7 +710,12 @@ T.test ("turning sitting off stands every seated soldier, and turning it on stan
 	local w = World ()
 	local controller = Load (w)
 	local riding, walking = SeatedPort (true), SeatedPort (false)
-	controller.soldiers = { a = { soldier = riding }, b = { soldier = walking } }
+	-- each soldier holds its own entry; the roster lists it
+	local function Holding (port)
+		local entry = { soldier = port }
+		return { IsPlayer = function () return false end, Enlistment = function () return entry end }
+	end
+	controller.soldiers = { [Holding (riding)] = true, [Holding (walking)] = true }
 	local changed = w.convarCallbacks.ws_aiwar_sitting_enabled
 	T.eq (type (changed), "function", "the controller follows the convar")
 	changed ("ws_aiwar_sitting_enabled", "0", "1")
@@ -938,7 +965,7 @@ T.test ("the countdown waits for every quota bot to spawn and enlist", function 
 			Alive = function (self) return self.alive end
 		}
 		bots [bot] = true
-		controller.soldiers [bot] = {}
+		controller.soldiers [bot] = true
 	end
 	controller.bots = bots
 	T.eq (controller:BotsSpawned (), true, "full quota, spawned and enlisted")
@@ -948,7 +975,7 @@ T.test ("the countdown waits for every quota bot to spawn and enlist", function 
 	first.alive = true
 	controller.soldiers [first] = nil
 	T.eq (controller:BotsSpawned (), false, "unenlisted bot is not ready")
-	controller.soldiers [first] = {}
+	controller.soldiers [first] = true
 	bots [first] = nil
 	T.eq (controller:BotsSpawned (), false, "short quota is not ready")
 end)

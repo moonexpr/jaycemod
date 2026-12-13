@@ -1,4 +1,4 @@
--- A soldier's body noises (sh_war_soldier.lua's NoticeNoise) are told every bot in
+-- A soldier's body noises (npc_nextsoldier's NoticeNoise) are told every bot in
 -- earshot: from one source at most once a NOTICE_INTERVAL, unless louder than the last
 -- let through, so a crowd's steps are not an O(N^2) fan-out each tick (PERFORMANCE
 -- §2.2 #4 in nextsoldier).
@@ -7,7 +7,6 @@ local T = dofile ("tests/harness.lua")
 local now = 0
 
 local function SoldierClass (bots)
-	local ENT = {}
 	local env = setmetatable (
 		{
 			SERVER = true,
@@ -15,13 +14,17 @@ local function SoldierClass (bots)
 			CurTime = function () return now end,
 			IsValid = function (value) return value ~= nil end,
 			FindMetaTable = function () return {} end,
-			include = T.Include,
+			scripted_ents = { GetStored = function () end },
+			Vector = function (x, y, z) return { x = x, y = y, z = z } end,
 			nextbot2 = setmetatable ({ bots = bots }, { __index = nextbot2 }),
-			WS = { require = function (name) return T.require (name) end }
+			WS =
+			{
+				require = function (name) return T.require (name) end,
+				PlayerModels = { For = function () return { "models/player/soldier.mdl" } end }
+			},
+			util = setmetatable ({ PrecacheModel = function () end }, { __index = util })
 		}, { __index = _G })
-	setfenv (assert (loadfile (T.ROOT .. "sh_war_soldier.lua")), env) ()
-	env.WS.WarSoldier (ENT)
-	return ENT
+	return (T.LoadEntity ("addons/sandcastle/gamemodes/wetsands/entities/entities/npc_nextsoldier/init.lua", env))
 end
 
 local function Listener ()

@@ -8,7 +8,7 @@ BotStatus = function ()
 	local lines = {}
 	for bot in pairs (C.bots) do
 		if IsValid (bot) then
-			local entry = C.soldiers [bot]
+			local entry = C:Enlistment (bot)
 			local s = entry and entry.soldier
 			local member = C.war and C.war:Member (bot)
 			local wep = bot:GetActiveWeapon ()

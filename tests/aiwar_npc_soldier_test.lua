@@ -1,0 +1,579 @@
+-- The AI war's NPC soldier as a folder entity (WetSands' entities/entities/npc_nextsoldier/): what
+-- the war's hooks once installed on it is its own, and npc_ctfbot and npc_civilian derive from it.
+-- Over T.LoadEntity of its init.lua, as GMod registers it, with fakes for what it reads at load.
+local T = dofile ("tests/harness.lua")
+
+local WETSANDS = "addons/sandcastle/gamemodes/wetsands/"
+local ENTITIES = WETSANDS .. "entities/entities/"
+local FOLDER = ENTITIES .. "npc_nextsoldier/"
+local NEXTBOT2 = "addons/nextsoldier/lua/entities/base_nextbot2/"
+local AIWAR = WETSANDS .. "gamemode/features/aiwar/"
+local HL2Path = T.require ("foundation.wetsands.path.hl2")
+
+local function ReadFile (path)
+	local f = assert (io.open (path, "r"))
+	local text = f:read ("*a")
+	f:close ()
+	return text
+end
+
+local function Lines (command)
+	local list, lines = io.popen (command), {}
+	for line in list:lines () do lines [#lines + 1] = line end
+	list:close ()
+	table.sort (lines)
+	return lines
+end
+
+-- Every method the war's hooks installed on its soldier, read from gamemode/sh_war_soldier.lua
+-- before the entity took them in.
+local WAR_SOLDIER_METHODS =
+{
+	"TakeVoice", "PainFeedback", "CustomThink", "OnLeaveGround", "RappelBegin", "RappelRun", "RappelEnd", "Rappel",
+	"Gear", "ArmFor", "OnWeaponChange", "OnAnimEvent", "OnLandOnGround", "NoticeNoise", "CustomInitialize",
+	"SteerSelf", "ShowHeldPath", "HoldFeet", "OnIdle", "OnChaseEnemy", "OnAvoidEnemy", "OnIdleEnemy",
+	"OnRangeAttack", "OnMeleeAttack", "OnTraceAttack", "OnTakeDamage", "OnSpotted", "OnLost", "OnNewEnemy",
+	"OnLastEnemy", "OnNavAreaChanged", "GetGroundEntity", "RepathNow", "GetPathGenerator", "NativePathSpec",
+	"OnComputePath", "ShouldRun", "WarKit", "TakeStance", "PlaysJump", "OnUpdateAnimation", "OnDealtDamage",
+	"ClientRagdoll", "CannedDeath", "BurstDeath", "OnDeath"
+}
+
+local FOLDER_FILES =
+{
+	"behavior/sv_orders.lua", "body/sv_body.lua", "cl_init.lua", "init.lua", "locomotion/sv_locomotion.lua",
+	"shared.lua", "sv_port.lua", "vision/sv_vision.lua"
+}
+
+local D_HT, D_NU = 1, 3
+
+local VectorMeta = {}
+local function Vector (x, y, z) return setmetatable ({ x = x or 0, y = y or 0, z = z or 0 }, VectorMeta) end
+function VectorMeta.__add (a, b) return Vector (a.x + b.x, a.y + b.y, a.z + b.z) end
+function VectorMeta.__sub (a, b) return Vector (a.x - b.x, a.y - b.y, a.z - b.z) end
+
+-- What a class's files read as they load, faked; the stored classes by name, as scripted_ents
+-- and baseclass give them (each class's BaseClass its base's table, as GMod sets it).
+local classes = {}
+local calls = {}
+-- The war WS.Feature ("aiwar") gives the soldier.
+local liveWar
+
+local function Count (name) calls [name] = (calls [name] or 0) + 1 end
+
+local STUBS =
+{
+	["features.flag.soldier"] = { Apply = function () end },
+	["features.hostage.models"] = { Pick = function () return "models/civilian.mdl" end }
+}
+
+local function Environment ()
+	return setmetatable (
+		{
+			WS =
+			{
+				require = function (name) return STUBS [name] or T.require (name) end,
+				PlayerModels =
+				{
+					TERRORIST = "terrorist",
+					COUNTER_TERRORISTS = "counter_terrorists",
+					For = function () return { "models/player/soldier.mdl" } end
+				},
+				SetTeamMember = function () end,
+				Feature = function (name)
+					Count ("Feature")
+					assert (name == "aiwar", "the soldier reaches the war alone, not " .. tostring (name))
+					return liveWar
+				end,
+				PlayDeath = function () end
+			},
+			util = setmetatable ({ PrecacheModel = function () end }, { __index = util }),
+			FindMetaTable = function () return {} end,
+			baseclass = { Get = function (name) return classes [name] end },
+			ents = { FindByClass = function () return {} end },
+			CurTime = function () return 0 end,
+			Vector = Vector,
+			IsValid = function (value) return value ~= nil end,
+			hook = { Run = function (event, ...) Count ("hook " .. event) end },
+			scripted_ents =
+			{
+				GetStored = function (class)
+					local t = classes [class]
+					return t and { t = t }
+				end
+			},
+			D_HT = D_HT,
+			D_NU = D_NU,
+			COLLISION_GROUP_PASSABLE_DOOR = 15
+		}, { __index = _G })
+end
+
+-- base_nextbot2's shared.lua as GMod runs it, for its profile walk (SetupProfile).
+local function LoadNextBot2 ()
+	local ENT = {}
+	local env = setmetatable (
+		{
+			ENT = ENT,
+			Vector = function (x, y, z) return { x = x, y = y, z = z } end,
+			FindMetaTable = function () return {} end,
+			AddCSLuaFile = function () end,
+			scripted_ents =
+			{
+				GetStored = function (class)
+					local t = classes [class]
+					return t and { t = t }
+				end
+			}
+		}, { __index = _G })
+	env.include = function (file) setfenv (assert (loadfile (NEXTBOT2 .. file)), env) () end
+	env.include ("shared.lua")
+	return ENT
+end
+
+-- A class registered: its table reads through to its base's, whose table it has as BaseClass.
+local function Register (class, ENT)
+	classes [class] = ENT
+	ENT.BaseClass = classes [ENT.Base]
+	return setmetatable (ENT, { __index = ENT.BaseClass })
+end
+
+classes.base_entity = { Base = "base_entity" }
+-- a death bursts the body (Sandcastle's player_death), so the clients' ragdolls are left out here
+classes.player_death = { Burst = function () return true end }
+Register ("base_nextbot2", LoadNextBot2 ())
+local BaseSoldier = Register ("base_nextsoldier", { Base = "base_nextbot2" })
+function BaseSoldier:OnInjured () Count ("base OnInjured") end
+function BaseSoldier:OnTakeDamage () end
+local function LoadSoldier () return (T.LoadEntity (FOLDER .. "init.lua", Environment ())) end
+local Soldier = Register ("npc_nextsoldier", LoadSoldier ())
+local CTFBot = Register ("npc_ctfbot", (T.LoadEntity (ENTITIES .. "npc_ctfbot.lua", Environment ())))
+local Civilian = Register ("npc_civilian", (T.LoadEntity (ENTITIES .. "npc_civilian.lua", Environment ())))
+
+-- GMod's table.Copy: a deep copy keeping each table's metatable, a table met again its one copy.
+local function Copy (t, lookup)
+	local copy = setmetatable ({}, getmetatable (t))
+	lookup = lookup or {}
+	lookup [t] = copy
+	for key, value in pairs (t) do
+		if type (value) ~= "table" then
+			copy [key] = value
+		else
+			copy [key] = lookup [value] or Copy (value, lookup)
+		end
+	end
+	return copy
+end
+
+-- GMod's table.Merge, which registering a class again uses: a table field merged into the stored
+-- one of its key, recursively, so a table met again recurses for good (a stack overflow).
+local function Merge (dest, source)
+	for key, value in pairs (source) do
+		if type (value) == "table" and type (dest [key]) == "table" then
+			Merge (dest [key], value)
+		else
+			dest [key] = value
+		end
+	end
+	return dest
+end
+
+-- A body of a class, as the engine makes one: GMod's scripted_ents.Get gives each entity its
+-- class's fields, nearest class first, every table among them a copy of its own.
+local function Body (class)
+	local fields, seen = {}, {}
+	local ENT = classes [class]
+	while ENT and not seen [ENT] do
+		seen [ENT] = true
+		for key, value in pairs (ENT) do
+			if fields [key] == nil then fields [key] = type (value) == "table" and Copy (value) or value end
+		end
+		ENT = classes [rawget (ENT, "Base")]
+	end
+	local body = setmetatable ({}, { __index = fields })
+	function body:GetClass () return class end
+	function body:SetLagCompensated (on) Count ("SetLagCompensated") end
+	function body:GetModel () return "models/combine_soldier.mdl" end
+	function body:SetModel () end
+	function body:EntIndex () return 1 end
+	function body:SetNoTarget () end
+	function body:SetCollisionGroup () end
+	return body
+end
+
+T.test ("the soldier is a folder, and the war's hooks installed on it are gone", function ()
+	T.eq (table.concat (Lines ('cd "' .. FOLDER .. '" && find . -name "*.lua" | sed "s|^./||"'), " "),
+		table.concat (FOLDER_FILES, " "), "its files")
+	T.eq (io.open (ENTITIES .. "npc_nextsoldier.lua"),         nil, "no npc_nextsoldier.lua")
+	T.eq (io.open (WETSANDS .. "gamemode/sh_war_soldier.lua"), nil, "no sh_war_soldier.lua")
+	local found = Lines ('grep -rl "WS\\.WarSoldier" addons/sandcastle/gamemodes')
+	T.eq (table.concat (found, ", "), "", "no file defines or calls WS.WarSoldier")
+end)
+
+T.test ("every method the war's hooks installed is the class's own", function ()
+	for _, method in ipairs (WAR_SOLDIER_METHODS) do
+		T.eq (type (rawget (Soldier, method)), "function", method)
+	end
+	T.eq (rawget (Soldier, "NSPlayer"), true, "the NPC context menu offers its trace")
+end)
+
+T.test ("npc_ctfbot and npc_civilian are kinds of the war's soldier", function ()
+	T.eq (CTFBot.Base,   "npc_nextsoldier")
+	T.eq (Civilian.Base, "npc_nextsoldier")
+	T.eq (CTFBot.NSPlayer, true, "the soldier's own, inherited")
+	for _, path in ipairs ({ ENTITIES .. "npc_ctfbot.lua", ENTITIES .. "npc_civilian.lua" }) do
+		for line in ReadFile (path):gmatch ("[^\n]+") do
+			T.eq (line:match ("^local [%w_]+%s*=%s*ENT[.:]"),        nil, path .. " reads no method of ENT as it loads")
+			T.eq (line:match ("^local [%w_]+%s*=%s*baseclass%.Get"), nil, path .. " reaches no class as it loads")
+		end
+	end
+end)
+
+T.test ("each one's profile is what the war's hooks gave it", function ()
+	local limits = HL2Path.SOLDIER_LIMITS
+	local function Profile (class)
+		local body = Body (class)
+		body:SetupProfile ()
+		return body
+	end
+	for _, class in ipairs ({ "npc_nextsoldier", "npc_ctfbot", "npc_civilian" }) do
+		local locomotion = Profile (class).LocomotionDefaults
+		T.eq (locomotion.ClimbLedges,          true,                   class .. " climbs ledges")
+		T.eq (locomotion.ClimbLedgesMaxHeight, limits.jumpHeight,      class .. " as high as its routes")
+		T.eq (locomotion.DeathDropHeight,      limits.deathDropHeight, class .. " drops as deep")
+	end
+	local soldier, ctfbot, civilian = Profile ("npc_nextsoldier"), Profile ("npc_ctfbot"), Profile ("npc_civilian")
+	T.eq (soldier.NextBotDefaults.DefaultRelationship,  D_HT,  "a soldier hates")
+	T.eq (soldier.NextBotDefaults.RagdollOnDeath,       false, "a soldier's ragdoll is the clients'")
+	T.eq (ctfbot.NextBotDefaults.DefaultRelationship,   D_NU,  "the carrier is neutral")
+	T.eq (civilian.NextBotDefaults.DefaultRelationship, D_NU,  "the civilian is neutral")
+	T.eq (civilian.NextBotDefaults.RagdollOnDeath, false)
+	T.eq (civilian.LocomotionDefaults.RunSpeed, 190, "the civilian's own pace")
+	T.eq (civilian.LocomotionDefaults.WalkSpeed, 120)
+	T.eq (ctfbot.BodyDefaults.Model,             "models/player/combine_soldier.mdl")
+end)
+
+T.test ("each one's CustomInitialize runs the soldier's once", function ()
+	for _, class in ipairs ({ "npc_nextsoldier", "npc_ctfbot", "npc_civilian" }) do
+		calls = {}
+		local body = Body (class)
+		body:CustomInitialize ()
+		T.eq (calls.SetLagCompensated, 1,       class .. " lag compensated")
+		T.eq (type (body.VoiceLines),  "table", class .. "'s voice taken")
+	end
+end)
+
+T.test ("a civilian's hurt reaches base_nextsoldier's once, no deeper", function ()
+	calls = {}
+	local civilian = Body ("npc_civilian")
+	civilian.revealed = true
+	civilian:OnInjured ({})
+	T.eq (calls ["base OnInjured"], 1)
+end)
+
+-- The method names a file defines on a class: function Name:Method or Name.Method, at any depth.
+local function Methods (path, class)
+	local names, text = {}, "\n" .. ReadFile (path)
+	for name in text:gmatch ("\n%s*function " .. class .. "[:.]([%w_]+)") do names [name] = true end
+	return names
+end
+
+local function Union (...)
+	local all = {}
+	for _, set in ipairs ({ ... }) do
+		for name in pairs (set) do all [name] = true end
+	end
+	return all
+end
+
+local SHARED = Union (Methods (AIWAR .. "sv_soldier.lua", "Soldier"), Methods (AIWAR .. "sv_gadgets.lua", "Soldier"))
+local BOT = Union (Methods (AIWAR .. "sv_bot_soldier.lua", "[%w_]+"), Methods (AIWAR .. "sv_bot_walk.lua", "[%w_]+"),
+	Methods (AIWAR .. "nextsoldier/legs.lua", "[%w_]+"), Methods (AIWAR .. "nextsoldier/threats.lua", "[%w_]+"))
+local NPC = Methods (FOLDER .. "sv_port.lua", "Port")
+
+T.test ("the port splits: the NPC's half holds only what the bot port has its own of", function ()
+	local count = 0
+	for name in pairs (NPC) do
+		count = count + 1
+		T.eq (BOT [name],    true, name .. " in sv_port.lua is one the bot port defines")
+		T.eq (SHARED [name], nil,  name .. " is not left in the shared half too")
+	end
+	T.eq (count, 24, "the NPC's own half")
+	for _, name in ipairs (nextsoldier.behavior.METHODS) do
+		T.eq (SHARED [name] or BOT [name], true, name .. ": the shared half and the bot's own cover the port")
+		T.eq (SHARED [name] or NPC [name], true, name .. ": the shared half and the NPC's own cover the port")
+	end
+end)
+
+-- A map as the war's parts read it (features/aiwar/sv_map.lua), its helpers real in shape.
+local function FakeMap ()
+	local Map =
+	{
+		RED = 2,
+		BLUE = 3,
+		WALK_MINS = Vector (-24, -24, 0),
+		WALK_MAXS = Vector (24, 24, 52),
+		WALK_LIFT = Vector (0, 0, 20),
+		WALK_MAX_RISE = 40,
+		SPAWN_LIFT = Vector (0, 0, 4)
+	}
+	function Map.Point (v) return { x = v.x, y = v.y, z = v.z } end
+	function Map.ToVector (p) return Vector (p.x, p.y, p.z) end
+	function Map.Masks () return { solid = 1 } end
+	function Map.IsDoor () return false end
+	function Map.OnFloor (pos) return pos end
+	function Map.PassThrough () end
+	function Map.SpawnSpots () return {} end
+	function Map.ClearSpotNear () return nil end
+	return Map
+end
+
+-- The war as an NPC soldier meets it: the real enlisting (sv_enlist.lua) and the real shared half
+-- of the port (sv_soldier.lua, sv_gadgets.lua) on a controller whose other parts are fakes; what its hooks add,
+-- kept by event and name.
+local function FakeWar ()
+	local Map = FakeMap ()
+	local hooks = {}
+	local controller =
+	{
+		Map = Map,
+		soldiers = {},
+		told = {},
+		war =
+		{
+			Enlist = function (_, ent, team) return { team = team } end,
+			Discharge = function () end,
+			Fallen = function () end
+		},
+		slotList = { Plan = function () return { Fill = function () return {} end, Vacate = function () end } end }
+	}
+	controller.war.self = controller
+	function controller:SoldierPathCost () return function () end end
+	function controller:RelateToFactions () end
+	function controller:PassTeammates () end
+	function controller:ScheduleTree () end
+	function controller:Hurry () end
+	function controller:TeamOf () return nil end
+	function controller:SweepGadgets () end
+	function controller:Rearm () end
+	local env = setmetatable (
+		{
+			WS =
+			{
+				require = T.require,
+				PlayerModels = { For = function () return {} end },
+				SetTeamMember = function () end,
+				SoldierKind = function (ent) return ent:GetClass () end
+			},
+			CreateConVar = function () return { GetBool = function () return true end } end,
+			cvars = { AddChangeCallback = function () end },
+			hook =
+			{
+				Add = function (event, id, fn)
+					hooks [event] = hooks [event] or {}
+					hooks [event] [id] = fn
+				end
+			},
+			include = T.Include,
+			Vector = Vector,
+			IsValid = function (value) return value ~= nil end,
+			CurTime = function () return 0 end
+		}, { __index = _G })
+	local function Part (name, ...) return setfenv (assert (loadfile (AIWAR .. name .. ".lua")), env) (...) end
+	controller.Soldier = Part ("sv_soldier", Map)
+	Part ("sv_gadgets", Map,        controller.Soldier)
+	Part ("sv_enlist",  controller, Map)
+	controller.behaviors = nextbot2.behavior.action.Registered ()
+	return controller, hooks
+end
+
+-- An npc_nextsoldier as the engine makes one, with what the war asks of its body.
+local function SoldierBody ()
+	local body = Body ("npc_nextsoldier")
+	body.state = {}
+	getmetatable (body).__newindex = function (t, key, value)
+		if key == "Brain" then Count ("Brain written") end
+		rawset (t, key, value)
+	end
+	function body:IsPlayer () return false end
+	function body:IsNextBot () return false end
+	function body:GetPos () return Vector (0, 0, 0) end
+	function body:Health () return 100 end
+	function body:GetNW2String (_, default) return default end
+	return body
+end
+
+T.test ("enlisted, the soldier makes its own port, the war's shared half beneath it", function ()
+	local war = FakeWar ()
+	local body = SoldierBody ()
+	war:Enlist (body, 3, false)
+	local port = war:Enlistment (body).soldier
+	T.eq (getmetatable (port).__index,            Soldier.warPort, "the entity's half")
+	T.eq (getmetatable (Soldier.warPort).__index, war.Soldier,     "reading through to the war's")
+	T.eq (port.ent,  body)
+	T.eq (port.team, 3)
+	for _, name in ipairs ({ "Now", "IsSeated", "Stand" }) do
+		T.eq (port [name], war.Soldier [name], name .. ": the shared half's, read through the body's own copy")
+	end
+	T.eq (nextsoldier.behavior.PORT:Check (port),                            port, "a soldier port")
+	T.eq (ReadFile (AIWAR .. "sv_enlist.lua"):find ("Soldier.New", 1, true), nil,  "the war makes no NPC's port")
+end)
+
+T.test ("reloaded, the port's class is kept and refilled: a live port takes the new methods", function ()
+	local war = FakeWar ()
+	local body = SoldierBody ()
+	war:Enlist (body, 3, false)
+	local port = war:Enlistment (body).soldier
+	local before = port.Scope
+	local reloaded = LoadSoldier ()
+	T.eq (reloaded.warPort, Soldier.warPort, "the same class table")
+	-- GMod registers a class again by merging the new table into the stored one (table.Merge)
+	local ok, why = pcall (Merge, Soldier, reloaded)
+	T.eq (ok,                          true,             "registered again: " .. tostring (why))
+	T.eq (getmetatable (port).__index, reloaded.warPort, "the live port reads the class")
+	T.eq (port.Scope ~= before,        true,             "the live port's method is the new one")
+	T.eq (rawget (reloaded.warPort, "Scope"), port.Scope)
+end)
+
+-- Orders that record what they are told.
+local function Orders ()
+	local orders = { told = {} }
+	function orders:Event (name, ...) self.told [#self.told + 1] = name end
+	function orders:Query () return nil end
+	return orders
+end
+
+T.test ("enlisted, the soldier holds its entry, the roster only its name, and no Brain is written", function ()
+	calls = {}
+	local war = FakeWar ()
+	local body = SoldierBody ()
+	war:Enlist (body, 3, false)
+	T.eq (type (body:Enlistment ()), "table", "its entry")
+	T.eq (war.soldiers [body],       true,    "the roster lists it, and holds nothing of it")
+	T.eq (calls ["Brain written"],   nil,     "ent.Brain never written")
+	war:Discharge (body)
+	T.eq (body:Enlistment (), nil, "discharged, none")
+	T.eq (calls ["Brain written"], nil)
+end)
+
+T.test ("the war reads a soldier's entry from the soldier: an NPC's own, a bot's brain's", function ()
+	local war = FakeWar ()
+	local body = SoldierBody ()
+	war:Enlist (body, 3, false)
+	T.eq (war:Enlistment (body) ~= nil,    true,               "enlisted, it has one")
+	T.eq (war:Enlistment (body),           body:Enlistment (), "the NPC's own")
+	T.eq (war:Enlistment (SoldierBody ()), nil,                "no soldier, none")
+	local bot, entry = { IsPlayer = function () return true end }, { soldier = {}, npc = {} }
+	local brain = { Enlistment = function (_, ply) return ply == bot and entry or nil end }
+	local Brain = nextbot2.player.Brain
+	nextbot2.player.Brain = function (ply) return ply == bot and brain or nil end
+	war.soldiers [bot] = true
+	local ok, found = pcall (war.Enlistment, war, bot)
+	nextbot2.player.Brain = Brain
+	T.eq (ok,    true,  "read: " .. tostring (found))
+	T.eq (found, entry, "the bot's brain's")
+end)
+
+-- The roster's entries read through the soldier alone: no source indexes the roster and reads a
+-- field of what it holds.
+T.test ("the roster is set only to true or nil, bots and NPCs alike", function ()
+	local enlist = ReadFile (AIWAR .. "sv_enlist.lua")
+	local set = 0
+	for value in enlist:gmatch ("soldiers%s*%[[^%]]+%]%s*=%s*([^\n]+)") do
+		set = set + 1
+		T.eq (value == "true" or value == "nil", true, "soldiers [x] = " .. value)
+	end
+	T.eq (set, 3, "set for a bot, for an NPC, and cleared")
+end)
+
+T.test ("no source reads a soldier's state out of the roster", function ()
+	local paths = Lines ("find " .. WETSANDS .. "gamemode " .. WETSANDS .. "entities addons/sandcastle_dev -name '*.lua'")
+	T.eq (#paths > 100, true, "the sources found")
+	for _, path in ipairs (paths) do
+		T.eq (ReadFile (path):match ("soldiers%s*%[[^%]]+%]%."), nil, path)
+	end
+end)
+
+T.test ("the bridge tells the orders of its own entry", function ()
+	local war = FakeWar ()
+	local body = SoldierBody ()
+	war:Enlist (body, 3, false)
+	local orders = Orders ()
+	body:Enlistment ().npc = orders
+	function body:Health () return 100 end
+	function body:GetMaxHealth () return 100 end
+	body:OnTakeDamage ({ GetAttacker = function () return nil end, GetDamage = function () return 0 end })
+	calls = {}
+	body:OnNewEnemy ({})
+	T.eq (table.concat (orders.told, " "), "OnInjured OnContact", "hurt, then a new enemy")
+	T.eq (calls ["hook NSPlayerContact"],  1,                     "called out")
+end)
+
+T.test ("not enlisted, the bridge tells nothing and reads no feature", function ()
+	calls = {}
+	local body = SoldierBody ()
+	function body:Health () return 100 end
+	function body:GetMaxHealth () return 100 end
+	body:OnTakeDamage ({ GetAttacker = function () return nil end, GetDamage = function () return 0 end })
+	body:OnNewEnemy ({})
+	function body:HasEnemy () return false end
+	T.eq (body:ShouldRun (), false, "its gait its own: no enemy, no run")
+	T.eq (calls.Feature,     nil,   "no feature read")
+end)
+
+T.test ("the entity's own names are none of its bases'", function ()
+	local bases = ""
+	for _, base in ipairs ({ "base_nextbot2", "base_nextsoldier" }) do
+		for _, path in ipairs (Lines ("find addons/nextsoldier/lua/entities/" .. base .. " -name '*.lua'")) do
+			bases = bases .. "\n" .. ReadFile (path)
+		end
+	end
+	for _, name in ipairs ({ "SoldierPort", "Enlisted", "Discharged", "Enlistment", "warOrders", "warPort" }) do
+		T.eq (rawget (Soldier, name) ~= nil,              true, name .. " is the soldier's")
+		T.eq (bases:find ("ENT[:.]" .. name .. "[^%w_]"), nil,  name .. " is no base's")
+	end
+end)
+
+-- Killed as base_nextbot2's OnKilled kills it: the OnNPCKilled hooks, then its OnDeath.
+local function Killed (body, hooks)
+	for _, fn in pairs (hooks.OnNPCKilled or {}) do fn (body, nil, nil) end
+	body:OnDeath ({ GetAttacker = function () return nil end })
+end
+
+T.test ("killed, every OnNPCKilled hook finds its entry, and then the war hears it fell", function ()
+	local base = ReadFile (NEXTBOT2 .. "init.lua")
+	local run, death = base:find ('hook.Run("OnNPCKilled"', 1, true), base:find ("self:OnDeath(dmg)", 1, true)
+	T.eq (run ~= nil and death ~= nil and run < death, true, "base_nextbot2's OnKilled runs the hooks before OnDeath")
+	local war, hooks = FakeWar ()
+	liveWar = war
+	local body = SoldierBody ()
+	war:Enlist (body, 3, false)
+	local heard = {}
+	for _, name in ipairs ({ "Fallen", "Discharge" }) do
+		local told = war [name]
+		war [name] = function (self, ent, ...)
+			heard [#heard + 1] = name
+			return told (self, ent, ...)
+		end
+	end
+	T.eq (hooks.OnNPCKilled and hooks.OnNPCKilled.ws_aiwar, nil, "no hook of the war's discharges it")
+	hooks.OnNPCKilled = hooks.OnNPCKilled or {}
+	local found
+	hooks.OnNPCKilled.test = function (ent) found = war:Enlistment (ent) end
+	Killed (body, hooks)
+	T.eq (found ~= nil,              true,               "a hook found its entry")
+	T.eq (table.concat (heard, " "), "Fallen Discharge", "then the war heard it fell, and discharged it")
+	T.eq (war.soldiers [body], nil)
+	T.eq (body:Enlistment (),  nil)
+end)
+
+T.test ("an npc_ctfbot or npc_civilian dying, not enlisted, tells the war nothing", function ()
+	for _, class in ipairs ({ "npc_ctfbot", "npc_civilian" }) do
+		calls = {}
+		local body = Body (class)
+		body.state = {}
+		function body:GetPos () return Vector (0, 0, 0) end
+		Killed (body, {})
+		T.eq (calls.Feature, nil, class .. ": no war reached")
+	end
+end)
+
+T.finish ()
