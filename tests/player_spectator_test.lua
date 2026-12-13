@@ -176,8 +176,18 @@ T.test ("gamemode spawn bypasses Sandbox's player_sandbox class override", funct
 	local file = assert (io.open (ROOT .. "init.lua"))
 	local source = file:read ("*a")
 	file:close ()
-	T.eq (source:find ("self.BaseClass.BaseClass.PlayerSpawn(self, ply, transition)", 1, true) ~= nil,
-		true, "the selected class reaches the base gamemode spawn")
+	-- Sandcastle's PlayerSpawn sets its own class (player_sandcastle or player_builder): Wetsands'
+	-- passes over it to base's, reached by name, as self.BaseClass recurses in a derived gamemode
+	local base = source:match ('local%s+([%w_]+)%s*=%s*baseclass%.Get%s*%(%s*"gamemode_base"%s*%)')
+	T.eq (base ~= nil, true, "base's gamemode table is held by name")
+	local spawn = source:match ("\nfunction GM:PlayerSpawn%s*%(ply, transition%)(.-)\nend\n")
+	T.eq (spawn ~= nil, true, "Wetsands defines PlayerSpawn")
+	local calls, others = 0, 0
+	for parent in (spawn or ""):gmatch ("([%w_%.]+)%.PlayerSpawn%s*%(") do
+		if parent == base then calls = calls + 1 else others = others + 1 end
+	end
+	T.eq (calls > 0, true, "the selected class reaches the base gamemode spawn")
+	T.eq (others,    0,    "and no other gamemode's PlayerSpawn")
 end)
 
 T.test ("team observer transitions use the class's native mode behavior", function ()

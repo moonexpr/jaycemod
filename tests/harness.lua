@@ -532,4 +532,8 @@ function T.finish ()
 	os.exit (T.failed == 0 and 0 or 1)
 end
 
+-- Sandcastle's keyvalues, included after foundation has loaded, as a server with both does: the
+-- global is foundation's reader.
+dofile ("addons/sandcastle/gamemodes/sandcastle/gamemode/includes/modules/keyvalues.lua")
+
 return T

@@ -1,7 +1,29 @@
--- Sandcastle's includes/keyvalues.lua: foundation's KeyValues reader embedded, and the tree of a
+-- Sandcastle's keyvalues: foundation's KeyValues reader embedded, and the tree of a
 -- text beside it.
 local T = dofile ("tests/harness.lua")
-local KeyValues = dofile ("addons/sandcastle/gamemodes/sandcastle/gamemode/includes/keyvalues.lua")
+local PATH = "addons/sandcastle/gamemodes/sandcastle/gamemode/includes/modules/keyvalues.lua"
+
+-- The file run as the gamemode includes it, with foundation loaded or (hidden) not: the global
+-- keyvalues it leaves, the harness's put back after.
+local function Load (withFoundation)
+	local global, loaded = keyvalues, package.loaded.keyvalues
+	keyvalues, package.loaded.keyvalues = nil, nil
+	local env = setmetatable ({},
+		{
+			__index = function (_, key)
+				if key ~= "encoding" or withFoundation then return _G [key] end
+			end,
+			__newindex = _G
+		}
+	)
+	setfenv (assert (loadfile (PATH)), env) ()
+	local left = keyvalues
+	keyvalues, package.loaded.keyvalues = global, loaded
+	return left
+end
+
+-- Sandcastle's own copy, as a server with no foundation has it.
+local KeyValues = Load (false)
 local Foundation = encoding.keyvalues
 
 -- Every pair a reader visits, a line each: "a/b: key = value".
@@ -113,6 +135,37 @@ T.test ("text that is no tree gives nil and why, with its line", function ()
 	Has (Malformed ("Root {\n a 1\n b\n}"),      "line 3: key 'b' has no value")
 	Has (Malformed ("Root"),                     "line 1: key 'Root' has no value")
 	Has (Malformed (TEXTS.unclosedquote),        "never closed")
+end)
+
+-- A tree as plain text, to compare two readers' answers.
+local function Shape (block)
+	local out = {}
+	for i = 1, #block do
+		local entry = block [i]
+		local value = entry.value
+		if type (value) == "table" then value = "{" .. Shape (value) .. "}" end
+		out [i] = entry.key .. "@" .. entry.line .. "=" .. value
+	end
+	return table.concat (out, " ")
+end
+
+T.test ("Tree answers as foundation's does, trees and refusals alike", function ()
+	local texts = { "Root {\n a 1\n", "Root { }\n}", "\n{ a 1 }", "Root {\n a 1\n b\n}", "Root" }
+	for _, text in pairs (TEXTS) do texts [#texts + 1] = text end
+	for _, text in ipairs (texts) do
+		local ours, why = KeyValues.Tree (text)
+		local theirs, theirWhy = Foundation.Tree (text)
+		T.eq (ours and Shape (ours), theirs and Shape (theirs), "the tree of: " .. text)
+		T.eq (why,                   theirWhy,                  "why not: " .. text)
+	end
+end)
+
+T.test ("the global keyvalues is foundation's where foundation has loaded, Sandcastle's copy where not", function ()
+	T.eq (Load (true),             Foundation, "one KeyValues for both")
+	T.eq (KeyValues ~= Foundation, true,       "the embedded copy without it")
+	T.eq (type (KeyValues.Read), "function")
+	T.eq (type (KeyValues.Tree), "function")
+	T.eq (keyvalues, Foundation, "and so in the harness, as on a server with foundation")
 end)
 
 T.finish ()
