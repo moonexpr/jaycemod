@@ -55,6 +55,8 @@ function VectorMeta.__sub (a, b) return Vector (a.x - b.x, a.y - b.y, a.z - b.z)
 -- and baseclass give them (each class's BaseClass its base's table, as GMod sets it).
 local classes = {}
 local calls = {}
+-- The war WS.Feature ("aiwar") gives the soldier.
+local liveWar
 
 local function Count (name) calls [name] = (calls [name] or 0) + 1 end
 
@@ -77,7 +79,12 @@ local function Environment ()
 					For = function () return { "models/player/soldier.mdl" } end
 				},
 				SetTeamMember = function () end,
-				Feature = function (name) Count ("Feature") end
+				Feature = function (name)
+					Count ("Feature")
+					assert (name == "aiwar", "the soldier reaches the war alone, not " .. tostring (name))
+					return liveWar
+				end,
+				PlayDeath = function () end
 			},
 			util = setmetatable ({ PrecacheModel = function () end }, { __index = util }),
 			FindMetaTable = function () return {} end,
@@ -130,6 +137,8 @@ local function Register (class, ENT)
 end
 
 classes.base_entity = { Base = "base_entity" }
+-- a death bursts the body (Sandcastle's player_death), so the clients' ragdolls are left out here
+classes.player_death = { Burst = function () return true end }
 Register ("base_nextbot2", LoadNextBot2 ())
 local BaseSoldier = Register ("base_nextsoldier", { Base = "base_nextbot2" })
 function BaseSoldier:OnInjured () Count ("base OnInjured") end
@@ -327,7 +336,8 @@ local function FakeWar ()
 			},
 			include = T.Include,
 			Vector = Vector,
-			IsValid = function (value) return value ~= nil end
+			IsValid = function (value) return value ~= nil end,
+			CurTime = function () return 0 end
 		}, { __index = _G })
 	local function Part (name, ...) return setfenv (assert (loadfile (AIWAR .. name .. ".lua")), env) (...) end
 	controller.Soldier = Part ("sv_soldier", Map)
@@ -436,6 +446,50 @@ T.test ("the entity's own names are none of its bases'", function ()
 	for _, name in ipairs ({ "SoldierPort", "Enlisted", "Discharged", "Enlistment", "warOrders", "warPort" }) do
 		T.eq (rawget (Soldier, name) ~= nil,              true, name .. " is the soldier's")
 		T.eq (bases:find ("ENT[:.]" .. name .. "[^%w_]"), nil,  name .. " is no base's")
+	end
+end)
+
+-- Killed as base_nextbot2's OnKilled kills it: the OnNPCKilled hooks, then its OnDeath.
+local function Killed (body, hooks)
+	for _, fn in pairs (hooks.OnNPCKilled or {}) do fn (body, nil, nil) end
+	body:OnDeath ({ GetAttacker = function () return nil end })
+end
+
+T.test ("killed, every OnNPCKilled hook finds its entry, and then the war hears it fell", function ()
+	local base = ReadFile (NEXTBOT2 .. "init.lua")
+	local run, death = base:find ('hook.Run("OnNPCKilled"', 1, true), base:find ("self:OnDeath(dmg)", 1, true)
+	T.eq (run ~= nil and death ~= nil and run < death, true, "base_nextbot2's OnKilled runs the hooks before OnDeath")
+	local war, hooks = FakeWar ()
+	liveWar = war
+	local body = SoldierBody ()
+	war:Enlist (body, 3, false)
+	local heard = {}
+	for _, name in ipairs ({ "Fallen", "Discharge" }) do
+		local told = war [name]
+		war [name] = function (self, ent, ...)
+			heard [#heard + 1] = name
+			return told (self, ent, ...)
+		end
+	end
+	T.eq (hooks.OnNPCKilled and hooks.OnNPCKilled.ws_aiwar, nil, "no hook of the war's discharges it")
+	hooks.OnNPCKilled = hooks.OnNPCKilled or {}
+	local found
+	hooks.OnNPCKilled.test = function (ent) found = war.soldiers [ent] end
+	Killed (body, hooks)
+	T.eq (found ~= nil,              true,               "a hook found its entry")
+	T.eq (table.concat (heard, " "), "Fallen Discharge", "then the war heard it fell, and discharged it")
+	T.eq (war.soldiers [body], nil)
+	T.eq (body:Enlistment (),  nil)
+end)
+
+T.test ("an npc_ctfbot or npc_civilian dying, not enlisted, tells the war nothing", function ()
+	for _, class in ipairs ({ "npc_ctfbot", "npc_civilian" }) do
+		calls = {}
+		local body = Body (class)
+		body.state = {}
+		function body:GetPos () return Vector (0, 0, 0) end
+		Killed (body, {})
+		T.eq (calls.Feature, nil, class .. ": no war reached")
 	end
 end)
 
