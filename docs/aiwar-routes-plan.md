@@ -1,7 +1,8 @@
 # The AI war's routes on NextBot2: plan
 
-Status: approved 2026-12-13 (§9's decisions taken); it runs after soldier-entities slice 3,
-before slice 4. Nothing is built.
+Status: approved 2026-12-13 (§9's decisions taken), condensed into two checkpoints (§5) to
+land the same day; it runs after soldier-entities slice 3, before slice 4. Checkpoint 1's
+first step is built.
 
 > "I want to retire a lot of the manual nextbot and locomotion work in Lua and express it in
 > Rust instead so Rust can handle the arithmetic in close collaboration with the engine. I only
@@ -159,265 +160,128 @@ These are whole-mesh analyses made in planning time, not searches made per soldi
 No new module and no new library. The only new mechanism is the native follower in 3.2, and it
 is gated by an experiment (§5, step 3.2.0).
 
-## 5. Steps
+## 5. Two checkpoints
 
-Each step is one commit, with its tests written first and seen failing, and behaviour preserved
-except where a step says otherwise and names the decision. Run the touched groups with
-`.workbench/bin/check/check_lua.sh --changed`, plus `nextsoldier`, `war` and `foundation` where
-the step names them. Never `all`. Native changes are built by `check_lua.sh` (both passes) and
-by `native_linux.py` for the server.
+(§3, §6 and §7 cite the first draft's step numbers: 1.x, 2.x and 4.1 are checkpoint 1; 3.1,
+4.2 and 4.3 are checkpoint 2; 3.2 is the D3 follow-on.)
 
-**Live checks** use dev instance 1, ctf_2fort, with
-`mp_timelimit 0; mp_winlimit 0; mp_maxrounds 0` and `mp_aiwar_team_size 8` (16 soldiers, 8v8,
-never more). Each runs 150 s from the war's start and records:
+The operator (2026-12-13): condense the plan into two checkpoints, to land the same day. Each
+checkpoint is a few commits, each with its tests written first and seen failing, then one live
+check. Run `.workbench/bin/check/check_lua.sh` for the groups touched (`nextsoldier`, `war`,
+`foundation`, `features`, `ws`, `tooling` as they apply; never `all`), and `cargo test` and
+`cargo clippy -- -D warnings` in each crate changed.
 
+**A live check** uses dev instance 1 on ctf_2fort at 8v8 (`mp_aiwar_team_size 8`, 16 soldiers,
+never more), runs 150 s, and records:
 - ticks a second;
-- `aiwar_tick_probe` (the war's ms/s, its spread, the p99 of a tick);
+- `aiwar_tick_probe`'s war ms/s and its p99 tick;
 - deaths, spawns and stuck recoveries;
 - new `lua_errors`;
 - each soldier's stack whole.
 
-Step 0 (no commit) takes that baseline for NPCs (`ns_soldiers_actor npc`) and for bots
-(`ns_soldiers_actor bot`) on this slice's base. Pass, at every live check, means:
+It passes when:
+- ticks are within 1 of the baseline (slice 3's live check: NPCs 66.2, bots 66.9);
+- the war's ms/s is no worse than the baseline by more than twice its spread;
+- deaths, spawns and recoveries are comparable;
+- there are no new `lua_errors`;
+- the checkpoint's own observables hold.
 
-- ticks a second within 1 of the baseline;
-- the war's ms/s no worse than the baseline by more than twice its spread;
-- deaths, spawns and recoveries comparable;
-- no new `lua_errors`;
-- each step's own observable, listed with the step.
+### Checkpoint 1. NPCs priced natively, blockers as annotations
 
-### Part 1. The soldiers' paths priced natively (nav-annotations phase 3, revised)
+Built so far: 1.1 to 1.3 (foundation 0f92bb7, nextsoldier 95ea248, sandcastle db2e95d).
 
-**1.1 foundation: `wetsands.path.Price (model, step)` and a public `Walker` parse.** This step
-enables the next ones and removes no Lua by itself.
+1. **Prices in Rust** (built).
+   - `wetsands.path.Price (model, step)` is the Lua twin of the native `Walker.price`, and a
+     malformed model is refused by name.
+   - NextBot2's spec takes `walker` (a strategy's `Model` as data), `rooms`, `uncrossable`, and
+     annotations beside a walker, and refuses `cost` together with `walker`.
+   - A link's price runs in this order, as navsearch's `Calculator`: closed annotation,
+     uncrossable link, clearance, the walker's step, then bound, links and the annotation's
+     factor.
+   - Enlisted NPCs set `ent.PathSpec = Controller:SoldierPathSpec (team, bot)`, and their
+     `NativePathSpec` gives `engine.ComputePath` that spec. `PricedInLua` and the `Calculator`
+     leave every NPC link.
+2. **Blockers publish themselves as annotations.**
+   - The war's 1 Hz `RefreshBlockers` drops a named `no_pass` note for each closure that
+     changed, and removes it when the closure clears:
+     - doors: `ws_door:<entindex>`, with the teams they block (none for `Doors.ANY`);
+     - solid brushes: `ws_brush:<entindex>`;
+     - disabled hazard areas: `ws_hazard`;
+     - the engine's `IsBlocked (T)` areas: `ws_engine:<T>`.
+   - Each note binds every NextBot2 bot of its team (D4).
+   - Doors the war notes shut drop `ws_shut:<entindex>`. Their "seen open" check moves from the
+     per-compute `ShutAreas` to the 1 Hz refresh.
+   - `SoldierPathSpec` stops merging closures. The base's `PricedAnnotations` hands them to
+     the search, and `ClosedFor` stays only for navsearch's whole-mesh readers (lanes, gates).
+   - Tests (`npc_door_flags_test`, war group, over a fake annotator):
+     - a door shut to RED yields one note binding RED;
+     - opened, the note is removed;
+     - a refresh with nothing changed bumps no version;
+     - a brush note binds every team;
+     - a spec built after a note binds it.
+3. **The dead route branch goes** (D2). `Travel:Plan`, `FollowRoute`, the trait's
+   `RequestRoute`, `RouteResult`, `RouteStale`, and `PlansRoutes` in the port's `METHODS` are
+   deleted, and `tests/fake_soldier.lua` follows.
+4. **Live check, NPCs.**
+   - `aiwar_route_parity` (a dev probe) runs 20 goals per team with both pricings, the old
+     `Calculator` through `Path:Compute` against `engine.ComputePath` with the spec. Pass:
+     40 of 40 alike. A difference traced to the engine's rise against the snapshot's is
+     recorded and decided.
+   - The watched soldier's `OnPathComputed` names `npc_nextsoldier:engine.ComputePath`.
+   - During setup, `Annotator ():Notes ()` lists the doors, which are gone once the gates
+     open.
+   - The §5 run passes.
 
-- `F/lua/foundation/wetsands/path.lua` gains `Price (model, step)`, the Lua twin of
-  `Walker.price`, operation for operation.
-- `F/native/src/wetsands/bind.rs`'s `walker_from` becomes `pub fn walker_from_table (l: L, index: c_int) -> Result<Walker, String>`.
-  It refuses a malformed model, where today it uses defaults.
-- The native `wetsands.path` publishes `Price` too, so the twins match
-  (`tests/foundation_twin_parity_test.lua`, a `LIBRARIES` line).
-- Test, in `tests/wetsands_path_model_test.lua`: for every strategy and limits already there,
-  over its `STEPS` steps, `Path.Price (S.Model (l, b), step) == S.Cost (step, l, b)` exactly,
-  in both passes. A model missing `jumpScaled` is refused by name.
+### Checkpoint 2. Bot players on NextBot2's search, and the Lua route graph retired
 
-**1.2 NextBot2: `spec.walker`, `spec.rooms`, `spec.uncrossable`, and annotations alongside a
-walker.** In `path_cost.rs`, `path_cost_bind.rs`, `path_compute_bind.rs` and
-`sv_model.lua:PricedInLua`:
+1. **Bot routes from `engine.ComputePath` on the bot itself.**
+   - `BotSoldier:RouteSpec ()` gives `walker = TFBot.Model (LimitsOf (ply), PathBot ())`,
+     `rooms`, `uncrossable`, `clearance = Body ()`, `bound` and `links`. The annotations
+     binding the bot come through the base.
+   - The route task holds a `Path ("Follow")` on the soldier and computes it under
+     `nextbot2_path_budget_ms`, waiting a tick when refused. It lays the segments' points
+     through `PlanRoute`'s `Lay`, so `path_delegate` still follows them until D3's
+     experiment.
+   - `MeshSearch`, `EngineSearch`, `Navigator`, `PrepareRoutes`, `RouteCost`,
+     `ns_bots_routes_engine` and `ws_bot_navigator` are deleted.
+   - Tests (`aiwar_bot_soldier_test`):
+     - a fake `engine.ComputePath` is called once, with the walker and the body's clearance,
+       and no `cost`;
+     - the npc feature's `RequestRoute` is never called;
+     - the segments' points are laid;
+     - a ratchet that `A/` names neither `ws_bot_navigator` nor `MeshSearch`.
+2. **`sv_routes` and `sv_blockers` shrink to their whole-mesh readers.**
+   - Delete `NavGraph`, `FillStep`, the watched-search branch, `RequestRoute`'s `body` option,
+     `EngineKnown`, `EngineCost` and `SearchKnown`'s crossing variant.
+   - Keep the mesh snapshot, which wartactics' rooms and incursion, lanes, gates and spawn
+     rooms read, and `EnginePathCost` while the bosses use it.
+   - Add a ratchet that no source names `NavGraph` or `FillStep`.
+3. **Docs.**
+   - CLAUDE.md: the `graph.pathfinder` line no longer says HL2 NPCs; NextBot2's spec fields;
+     the bot player's locomotion.
+   - `nav-annotations-plan.md`: phase 3 is done as revised here.
+   - This plan's status.
+4. **Live check, NPCs and then bots.**
+   - The §5 run for each.
+   - No `ws_bot_navigator` exists.
+   - The bots' share of the searches' slice (`SearchesRunning`) is 0 outside lanes and gates.
 
-- `walker` is a strategy's `Model` table, parsed once at `New` or `ComputePath` by
-  `walker_from_table`.
-- `rooms` is area id → team, read raw.
-- `uncrossable` is from id → to id → true, read raw.
-- `cost` and `walker` together are refused.
+### After the two checkpoints: bot players on the engine's `PathFollower` (D3)
 
-A link's price, in this order, matching `NavSearch.Calculator` operation for operation:
+This is gated, and starts with an experiment. `.workbench/experiments/bot-player-pathfollower/`
+asks whether `PathFollower::Update`, called on a CLuaNextBotPlayer, drives it through its
+`ILocomotion`'s `Approach` and `FaceTowards`.
 
-1. `annotations.closed [to]` → IMPASSABLE;
-2. `uncrossable [from][to]` → IMPASSABLE;
-3. the clearance (`Area`, then `Link` unless it is a ladder) → IMPASSABLE where it does not fit;
-4. `walker:price (Step{ traversable = true, room = rooms [to] or 0, attributes, distance = link_length, rise, so_far, area_id = to, penalized = false, ladder })`;
-5. then `bound`, `links`, and `annotations.factors [to]` scaling `(price - so_far)`.
+If yes:
+1. NextBot2's native `PlayerLocomotion` (`nb_player/locomotion.rs`) answers `Approach`,
+   `FaceTowards`, `Jump`, `ClimbUpToLedge`, TF2's stuck rule, `GetDesiredSpeed` and
+   `IsAreaTraversable`.
+2. `engine.Drive` takes `orders.path`, and the war's bots send their path once a route.
+3. `path_delegate`, `StandOnRoute`, `RoundCorners`, `Steer` and `Lean` leave every look.
 
-Without `walker`, today's base rule is kept unchanged. The Lua twin prices with `Path.Price`.
-
-Tests, in `tests/nextsoldier_path_cost_test.lua` (nextsoldier group, both passes):
-
-- over the existing mesh fixture, `path_cost.New (spec)` and `PricedInLua (spec)` price each
-  move as `NavSearch.Calculator (Told{ closed, rooms, uncrossable }, HL2, SOLDIER_LIMITS, bot)`
-  does, for the same closed, rooms and uncrossable sets;
-- a closed annotation refuses under a walker;
-- an avoid factor of 8 multiplies the walker's step and not `so_far`;
-- `cost` with `walker` is refused, with a message naming both;
-- `engine.ComputePath`'s price is the same Rust function as `path_cost`'s (one `price_link`), so
-  the native pass covers it. Its engine half is checked live in 1.4.
-
-**1.3 The war: enlisted NPCs on `engine.ComputePath`.** This removes `PricedInLua` and the
-`Calculator` from every NPC link.
-
-- `A/sv_obstacles.lua`: `SoldierPathCost` becomes `Controller:SoldierPathSpec (team, bot)`,
-  `() -> { walker, rooms, uncrossable, annotations }` or nil while the mesh is not ready:
-  - `walker = HL2Path.Model (HL2Path.SOLDIER_LIMITS, bot ())`;
-  - `rooms = npcs:SpawnRooms ()`;
-  - `uncrossable = npcs.navUncrossable`;
-  - `annotations = { closed = ClosedFor (team) ∪ doors:ShutAreas (team).areas ∪ the annotator's closed for the bot, factors = the annotator's factors }`,
-    held while the blocker generation, the door stamp and the annotator's version hold.
-
-  This is phase 3's "the war's told merges the annotations", now on NextBot2's seam.
-- `A/sv_enlist.lua:79`: `ent.PathSpec = self:SoldierPathSpec (...)`.
-- `E/npc_nextsoldier/locomotion/sv_locomotion.lua`: `NativePathSpec` returns the base's spec
-  with `PathSpec ()`'s fields set, and nil (no path yet) while it gives nil, as `NoPath` does
-  today. `GetPathGenerator` builds `PricedInLua` of the same spec, so a debugger's recorded
-  costs agree.
-- `sv_probe.lua`'s path follower takes the same spec.
-- Tests, `tests/aiwar_npc_soldier_test.lua` (war group):
-  - an enlisted NPC's `NativePathSpec ()` has `walker` equal field by field to
-    `HL2Path.Model (SOLDIER_LIMITS, bot)`, and no `cost`;
-  - a door noted shut to its team puts the door's areas in `annotations.closed`;
-  - text ratchet: no source under `E/npc_nextsoldier/` or `A/` calls `PathCost (`.
-
-**1.4 Live check.**
-
-- A new dev probe, `addons/sandcastle_dev/lua/sandcastle_dev/probes/aiwar_route_parity.lua`,
-  computes 20 goals per team on ctf_2fort both ways: `Path:Compute` with the old `Calculator`,
-  and `engine.ComputePath` with `SoldierPathSpec`. It returns the area lists. Pass: 40 of 40
-  alike. A difference is a defect of 1.2, unless it is traced to the engine's rise against the
-  snapshot's, which is then recorded here and decided before 1.3 lands.
-- The §5 run for NPCs, plus the nb2 debug path report (`OnPathComputed`) of a watched soldier
-  showing strategy `npc_nextsoldier:engine.ComputePath`.
-
-### Part 2. Blockers as annotations
-
-**2.1 `RefreshBlockers` publishes its closures.** This removes the per-refresh merge.
-
-Each set becomes a named `no_pass` note on the annotator, with `areas` given and `pos` at the
-blocker's centre:
-
-| Closure | Filter | Name |
-|---|---|---|
-| A door that blocks team T | `teams = { T }` | `ws_door:<entindex>` |
-| A door that blocks any team (`Doors.ANY`) | none | `ws_door:<entindex>` |
-| A solid brush | none | `ws_brush:<entindex>` |
-| A disabled hazard area | none | `ws_hazard` |
-| The engine's `IsBlocked (T)` areas, door areas excepted | `teams = { T }` | `ws_engine:<T>` |
-
-Only sets that changed are removed and dropped again, by comparing them with the last refresh.
-An unchanged refresh bumps no version. `ClosedFor` stays, for navsearch's readers (lanes,
-gates). `SoldierPathSpec`'s merge drops `ClosedFor`.
-
-Tests, `tests/npc_door_flags_test.lua` with a fake annotator (`nextbot2.world.annotations.New`
-with an `areasNear` port):
-
-- a door shut to RED yields one note binding RED with the door's areas;
-- opened, the note is removed;
-- refreshed again unchanged, the version is the same;
-- a brush note has no filter.
-
-**2.2 Doors noted shut become notes; `ShutAreas` leaves the compute.**
-
-- `Doors_:NoteShut` drops `ws_shut:<entindex>` (`teams` = the teams noted).
-- The "seen open, or gone" check (`Doors.StaysShut`) moves from `ShutAreas`, which runs per
-  compute, to the war's 1 Hz blocker refresh, which removes the note.
-- `SoldierPathSpec` stops passing `annotations`. The base's `PathCostSpec` supplies them through
-  `ENT:PricedAnnotations ()` (`sv_locomotion.lua:647`, the "not cost" guard now reads "not
-  walker-less cost").
-- `ShutIn` reads the annotator for the bots until Part 3.
-- Tests (war group): noting a door drops one note; the door opening removes it at the next
-  refresh; a spec built after the note binds it through `PricedAnnotations`.
-
-**2.3 Live check.** The §5 run for NPCs.
-
-- `nextbot2.world.Annotator ():Notes ()` lists the doors on ctf_2fort during setup.
-- They are gone once the gates open.
-- `aiwar_route_parity` passes again, the old way now taking the notes' closed sets.
-
-### Part 3. Bot players on NextBot2
-
-**3.1 Bot routes from `engine.ComputePath` on the bot itself.** This removes navsearch stepping,
-the Lua rules and `RouteWaypoints` for bots.
-
-- `BotSoldier:RouteSpec ()`:
-  - `walker = TFBot.Model (LimitsOf (ply), self:PathBot ())`;
-  - `rooms`, `uncrossable`;
-  - `clearance = self:Body ()`;
-  - `annotations = Annotator ():BriefBot (who)`, where `who` is the player, its team and
-    `player = true`;
-  - `bound` and `links`, as base_nextbot2's `ComputePath` sets them.
-- `RouteSearch` becomes one task in the war's plans:
-  1. hold a `Path ("Follow")` on the soldier;
-  2. call `engine.ComputePath (path, ply, goal, spec)` within `nextbot2_path_budget_ms`
-     (`Path.NewBudget`), and wait a tick when the budget refuses;
-  3. take the points from `path:GetAllSegments ()`;
-  4. hand them to `PlanRoute`'s `Lay`, so `StandOnRoute`, `RoundCorners` and `path_delegate`
-     are unchanged for now.
-- Delete `MeshSearch`, `EngineSearch`, `Navigator`, `PrepareRoutes`, `RouteCost`, the convar
-  `ns_bots_routes_engine` and `ws_bot_navigator`, if nothing else makes one.
-- `G/sv_next_soldiers.lua`'s `Soldier:RouteCost` moves to the same spec.
-
-Behaviour changes in one respect: the points are the engine's placement, not `RouteWaypoints`'
-imitation of it. The live A/B below decides it.
-
-Tests (`tests/aiwar_bot_soldier_test.lua`):
-
-- the route search calls a fake `engine.ComputePath` once, with `spec.walker` equal to
-  `TFBot.Model (...)`, no `cost`, and `clearance` the body's;
-- the fake npc feature's `RequestRoute` raises if it is called;
-- the plan lays the segments' positions;
-- text ratchet: `A/` names neither `ws_bot_navigator` nor `MeshSearch`.
-
-Live: the §5 run for bots; no `ws_bot_navigator` entity exists; the bots' share of the searches'
-slice (`SearchesRunning`) is 0 outside lanes and gates.
-
-**3.2 Bot players follow the engine's `PathFollower` natively** (Decision D3). This removes
-`path_delegate`, `StandOnRoute`, `RoundCorners`, `Steer` and `Lean` from every look.
-
-- **3.2.0, an experiment, no commit to the game.**
-  `.workbench/experiments/bot-player-pathfollower/` asks: "Does `PathFollower::Update`, called
-  on a CLuaNextBotPlayer's INextBot, drive it along the path through its `ILocomotion`'s
-  `Approach` and `FaceTowards`, once those slots are answered?" Its README records the answer.
-  A no stops 3.2. Bots keep `path_delegate`, and the operator is told what failed.
-- **3.2.1, NextBot2's native `PlayerLocomotion`.** `nb_player/locomotion.rs` answers:
-  - `Approach (goal)`: sets drive's move target this tick;
-  - `FaceTowards`;
-  - `Jump`, `ClimbUpToLedge`;
-  - `IsStuck` and `ClearStuckStatus`: TF2's stuck rule, in Rust;
-  - `GetDesiredSpeed`;
-  - `IsAreaTraversable`.
-
-  `engine.Drive (ply, orders)` takes `orders.path`, a `Path` userdata or nil. With one, the
-  bot's Upkeep (`main_nextbotplayer`) calls the engine's `PathFollower::Update (bot)` every
-  tick before it makes the keys.
-
-  Tests:
-  - Rust unit tests: `Approach` sets the move yaw drive turns into keys; stuck after its time
-    without headway;
-  - LuaJIT: `orders.path` is accepted, and refused when it is not a Path.
-
-  Nothing here names the war.
-- **3.2.2, the war's bots use it.** `PlanRoute`'s `Lay` is replaced by
-  `SendOrders{ path = path }`. `PathWalker` and `self.walk` go, and `path_delegate` is no longer
-  required by `A/`. A route's corners and floor are the follower's. `BotSteering.Lean` and
-  `Spread` move onto `nb_locomotion/group.rs` if it gives the same push, and otherwise stay a
-  per-look standing order (data), not a steer.
-
-  Tests (war group):
-  - text ratchet: `A/` does not name `path_delegate`, `StandOnRoute` or `RoundCorners`;
-  - a fake drive receives the path once a route, and nothing per look.
-
-  Live: the §5 run for bots, plus captures in 150 s within the baseline's spread, and the stuck
-  recoveries no more than the baseline's plus its spread.
-
-### Part 4. Retire what nothing reads
-
-**4.1 The never-reached route branch** (Decision D2). After slice 3, this is in
-`trait_soldier.lua`.
-
-- Delete `Travel:Plan`, `FollowRoute` and the `PlansRoutes ()` test.
-- Delete the trait's `RequestRoute`, `RouteResult` and `RouteStale`, and `PlansRoutes` from
-  `nextsoldier.behavior.PORT`'s `METHODS`.
-- `tests/fake_soldier.lua` and its tests change, and the commit says why.
-
-**4.2 `sv_routes` and `sv_blockers` shrink.**
-
-- Delete `NavGraph`, `FillStep`, the watched-search branch and `ObserveRoute`'s use from
-  `RequestRoute`. nbdebug reads `OnPathComputed`.
-- Delete `RequestRoute`'s `body` option.
-- Delete `EngineKnown`, `EngineCost` and `SearchKnown`'s `crossing` variant once no reader is
-  left.
-- `EnginePathCost` stays while `E/base_nextsoldier_npc.lua`'s bosses use it (a follow-on, §6).
-- `sv_blockers` keeps every reader of §1.2 and the publisher of 2.1.
-
-Tests: `tests/suites_test.lua` and `tests/ws_root_modules_test.lua` stay green, and a text
-ratchet confirms that no source names `NavGraph` or `FillStep`.
-
-**4.3 Docs.**
-
-- CLAUDE.md:
-  - `graph.pathfinder`'s HL2-NPC line;
-  - NextBot2's index: the spec's `walker`, `rooms`, `uncrossable`, and `engine.Drive`'s `path`;
-  - the bot player's locomotion.
-- `nav-annotations-plan.md`: phase 3 is done as revised here.
-- This plan's status.
+The bots switch only if an 8v8 A/B shows captures and stuck recoveries within the baseline's
+spread. If the experiment answers no, the bots keep `path_delegate`, and the operator is told
+what failed.
 
 ## 6. Where this slice sits, and what follows it
 
