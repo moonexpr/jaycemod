@@ -548,8 +548,12 @@ local function SoldierClass (w)
 	return (T.LoadEntity (SOLDIER_ENTITY, env))
 end
 
--- An npc_nextsoldier in the world w.
-local function NpcSoldier (index, w) return setmetatable (FakeSoldier (index), { __index = SoldierClass (w) }) end
+-- An npc_nextsoldier in the world w, with its per-bot state (base_nextbot2's).
+local function NpcSoldier (index, w)
+	local soldier = FakeSoldier (index)
+	soldier.state = {}
+	return setmetatable (soldier, { __index = SoldierClass (w) })
+end
 
 -- Bug: aiwar/sv.lua lost IsDoor in a refactor; every soldier held at one
 -- spot raised "attempt to call global 'IsDoor'" each tick.

@@ -85,6 +85,8 @@ local function Environment ()
 			ents = { FindByClass = function () return {} end },
 			CurTime = function () return 0 end,
 			Vector = Vector,
+			IsValid = function (value) return value ~= nil end,
+			hook = { Run = function (event, ...) Count ("hook " .. event) end },
 			scripted_ents =
 			{
 				GetStored = function (class)
@@ -131,6 +133,7 @@ classes.base_entity = { Base = "base_entity" }
 Register ("base_nextbot2", LoadNextBot2 ())
 local BaseSoldier = Register ("base_nextsoldier", { Base = "base_nextbot2" })
 function BaseSoldier:OnInjured () Count ("base OnInjured") end
+function BaseSoldier:OnTakeDamage () end
 local function LoadSoldier () return (T.LoadEntity (FOLDER .. "init.lua", Environment ())) end
 local Soldier = Register ("npc_nextsoldier", LoadSoldier ())
 local CTFBot = Register ("npc_ctfbot", (T.LoadEntity (ENTITIES .. "npc_ctfbot.lua", Environment ())))
@@ -323,7 +326,8 @@ local function FakeWar ()
 				end
 			},
 			include = T.Include,
-			Vector = Vector
+			Vector = Vector,
+			IsValid = function (value) return value ~= nil end
 		}, { __index = _G })
 	local function Part (name, ...) return setfenv (assert (loadfile (AIWAR .. name .. ".lua")), env) (...) end
 	controller.Soldier = Part ("sv_soldier", Map)
@@ -337,6 +341,10 @@ end
 local function SoldierBody ()
 	local body = Body ("npc_nextsoldier")
 	body.state = {}
+	getmetatable (body).__newindex = function (t, key, value)
+		if key == "Brain" then Count ("Brain written") end
+		rawset (t, key, value)
+	end
 	function body:IsPlayer () return false end
 	function body:IsNextBot () return false end
 	function body:GetPos () return Vector (0, 0, 0) end
@@ -369,6 +377,66 @@ T.test ("reloaded, the port's class is kept and refilled: a live port takes the 
 	T.eq (getmetatable (port), reloaded.warPort)
 	T.eq (port.Scope ~= before, true, "the live port's method is the new one")
 	T.eq (rawget (reloaded.warPort, "Scope"), port.Scope)
+end)
+
+-- Orders that record what they are told.
+local function Orders ()
+	local orders = { told = {} }
+	function orders:Event (name, ...) self.told [#self.told + 1] = name end
+	function orders:Query () return nil end
+	return orders
+end
+
+T.test ("enlisted, the soldier holds the roster's entry, and no Brain is written", function ()
+	calls = {}
+	local war = FakeWar ()
+	local body = SoldierBody ()
+	war:Enlist (body, 3, false)
+	T.eq (body:Enlistment (),      war.soldiers [body], "the roster's entry")
+	T.eq (calls ["Brain written"], nil,                 "ent.Brain never written")
+	war:Discharge (body)
+	T.eq (body:Enlistment (), nil, "discharged, none")
+	T.eq (calls ["Brain written"], nil)
+end)
+
+T.test ("the bridge tells the orders of its own entry", function ()
+	local war = FakeWar ()
+	local body = SoldierBody ()
+	war:Enlist (body, 3, false)
+	local orders = Orders ()
+	body:Enlistment ().npc = orders
+	function body:Health () return 100 end
+	function body:GetMaxHealth () return 100 end
+	body:OnTakeDamage ({ GetAttacker = function () return nil end, GetDamage = function () return 0 end })
+	calls = {}
+	body:OnNewEnemy ({})
+	T.eq (table.concat (orders.told, " "), "OnInjured OnContact", "hurt, then a new enemy")
+	T.eq (calls ["hook NSPlayerContact"],  1,                     "called out")
+end)
+
+T.test ("not enlisted, the bridge tells nothing and reads no feature", function ()
+	calls = {}
+	local body = SoldierBody ()
+	function body:Health () return 100 end
+	function body:GetMaxHealth () return 100 end
+	body:OnTakeDamage ({ GetAttacker = function () return nil end, GetDamage = function () return 0 end })
+	body:OnNewEnemy ({})
+	function body:HasEnemy () return false end
+	T.eq (body:ShouldRun (), false, "its gait its own: no enemy, no run")
+	T.eq (calls.Feature,     nil,   "no feature read")
+end)
+
+T.test ("the entity's own names are none of its bases'", function ()
+	local bases = ""
+	for _, base in ipairs ({ "base_nextbot2", "base_nextsoldier" }) do
+		for _, path in ipairs (Lines ("find addons/nextsoldier/lua/entities/" .. base .. " -name '*.lua'")) do
+			bases = bases .. "\n" .. ReadFile (path)
+		end
+	end
+	for _, name in ipairs ({ "SoldierPort", "Enlisted", "Discharged", "Enlistment", "warOrders", "warPort" }) do
+		T.eq (rawget (Soldier, name) ~= nil,              true, name .. " is the soldier's")
+		T.eq (bases:find ("ENT[:.]" .. name .. "[^%w_]"), nil,  name .. " is no base's")
+	end
 end)
 
 T.finish ()
