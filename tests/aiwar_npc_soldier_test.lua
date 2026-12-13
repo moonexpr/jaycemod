@@ -79,6 +79,10 @@ local function Environment ()
 					For = function () return { "models/player/soldier.mdl" } end
 				},
 				SetTeamMember = function () end,
+				-- the round, as its port's Bot reads it: running, won by nobody
+				State = function () return 1 end,
+				STATE = { TEAM_WIN = 4 },
+				TEAM_UNASSIGNED = 0,
 				Feature = function (name)
 					Count ("Feature")
 					assert (name == "aiwar", "the soldier reaches the war alone, not " .. tostring (name))
@@ -91,6 +95,7 @@ local function Environment ()
 			baseclass = { Get = function (name) return classes [name] end },
 			ents = { FindByClass = function () return {} end },
 			CurTime = function () return 0 end,
+			GetGlobal2Int = function (_, default) return default end,
 			-- its port's convar, ws_aiwar_sitting_enabled
 			CreateConVar = function () return { GetBool = function () return true end } end,
 			Vector = Vector,
@@ -328,6 +333,27 @@ local function FakeMap ()
 	return Map
 end
 
+-- The npc feature as the war's path spec reads it: its mesh snapshot ready, the spawn rooms, the
+-- links a soldier cannot cross, the areas closed to each team; boxAreas, what navmesh.FindInBox
+-- finds under a door.
+local function FakeNpcs ()
+	local npcs =
+	{
+		ready = true,
+		rooms = { [40] = 2, [41] = 3 },
+		navUncrossable = { [7] = { [8] = true } },
+		closed = { [2] = { [5] = true }, [3] = { [6] = true } },
+		boxAreas = {}
+	}
+	function npcs:NavMeshReady () return self.ready end
+	function npcs:SpawnRooms () return self.rooms end
+	function npcs:ClosedFor (team) return self.closed [team] end
+	return npcs
+end
+
+-- A nav area as navmesh.FindInBox gives one.
+local function FakeArea (id) return { GetID = function () return id end } end
+
 -- The war as an NPC soldier meets it: the real enlisting (sv_enlist.lua) on a controller whose other
 -- parts are fakes; what its hooks add, kept by event and name.
 local function FakeWar ()
@@ -347,7 +373,6 @@ local function FakeWar ()
 		slotList = { Plan = function () return { Fill = function () return {} end, Vacate = function () end } end }
 	}
 	controller.war.self = controller
-	function controller:SoldierPathCost () return function () end end
 	function controller:RelateToFactions () end
 	function controller:PassTeammates () end
 	function controller:ScheduleTree () end
@@ -355,6 +380,7 @@ local function FakeWar ()
 	function controller:TeamOf () return nil end
 	function controller:SweepGadgets () end
 	function controller:Rearm () end
+	local npcs = FakeNpcs ()
 	local env = setmetatable (
 		{
 			WS =
@@ -362,8 +388,13 @@ local function FakeWar ()
 				require = T.require,
 				PlayerModels = { For = function () return {} end },
 				SetTeamMember = function () end,
-				SoldierKind = function (ent) return ent:GetClass () end
+				SoldierKind = function (ent) return ent:GetClass () end,
+				Feature = function (name)
+					assert (name == "npc", "the war's soldiers price their paths over the npc feature, not " .. tostring (name))
+					return npcs
+				end
 			},
+			navmesh = { FindInBox = function () return npcs.boxAreas end },
 			CreateConVar = function () return { GetBool = function () return true end } end,
 			cvars = { AddChangeCallback = function () end },
 			hook =
@@ -379,8 +410,10 @@ local function FakeWar ()
 		}, { __index = _G })
 	local function Part (name, ...) return setfenv (assert (loadfile (AIWAR .. name .. ".lua")), env) (...) end
 	Part ("sv_enlist", controller, Map)
+	local _, Doors = Part ("sv_obstacles", controller, Map)
+	controller.doors = Doors.New ()
 	controller.behaviors = nextbot2.behavior.action.Registered ()
-	return controller, hooks
+	return controller, hooks, npcs
 end
 
 -- An npc_nextsoldier as the engine makes one, with what the war asks of its body.
@@ -435,6 +468,102 @@ T.test ("reloaded, the port's class is kept and refilled: a live port takes the 
 	T.eq (port.HealthKits ~= kits,                                       true, "the trait's shared half anew")
 	T.eq (Source (port.HealthKits):match ("trait_soldier%.lua$") ~= nil, true, "from the trait")
 	T.eq (war:Enlistment (body).soldier,                                 port, "the same port")
+end)
+
+-- base_nextbot2's own spec of its path's cost (its locomotion's PathCostSpec, not loaded here), as
+-- the war's spec is laid over it: run with it on the base class, then without.
+local function OverBaseSpec (run)
+	rawset (classes.base_nextbot2, "PathCostSpec", function (self, cost, bound, links)
+		return
+		{
+			bound = bound,
+			links = links,
+			cost = cost,
+			clearance = "the hull's",
+			jumpHeight = 64,
+			deathDropHeight = 200,
+			extra = function () return 0 end,
+			annotations = "the base's"
+		}
+	end)
+	local ok, why = pcall (run)
+	rawset (classes.base_nextbot2, "PathCostSpec", nil)
+	assert (ok, why)
+end
+
+-- An enlisted soldier of team, the annotations binding it as told (nil: none), and its war.
+local function EnlistedSoldier (team, told)
+	local war, _, npcs = FakeWar ()
+	local body = SoldierBody ()
+	function body:PricedAnnotations () return told end
+	war:Enlist (body, team, false)
+	return body, war, npcs
+end
+
+T.test ("enlisted, its native path spec is its war's walker: HL2 at the soldier's limits, and no cost", function ()
+	OverBaseSpec (function ()
+		local body, war, npcs = EnlistedSoldier (3)
+		local spec = body:NativePathSpec (500, 64)
+		T.eq (spec ~= nil, true, "a spec")
+		local model = HL2Path.Model (HL2Path.SOLDIER_LIMITS, war:Enlistment (body).soldier:Bot ())
+		for key, value in pairs (model) do T.eq (spec.walker [key], value, "walker." .. key) end
+		for key in pairs (spec.walker) do T.eq (model [key] ~= nil, true, "walker." .. key .. " is the model's") end
+		T.eq (spec.cost,                   nil,                 "no cost")
+		T.eq (spec.extra,                  nil,                 "its link rule is the walker's to price")
+		T.eq (spec.bound,                  500,                 "the base's bound")
+		T.eq (spec.links,                  64,                  "the base's links")
+		T.eq (spec.clearance,              "the hull's",        "the base's clearance")
+		T.eq (spec.rooms,                  npcs.rooms,          "the spawn rooms")
+		T.eq (spec.uncrossable,            npcs.navUncrossable, "the links it cannot cross")
+		T.eq (spec.annotations.closed [6], true,                "closed to its team")
+		T.eq (spec.annotations.closed [5], nil,                 "closed to the other team only")
+	end)
+end)
+
+T.test ("enlisted while the mesh snapshot is built, it has no path: no native spec, every move refused", function ()
+	OverBaseSpec (function ()
+		local body, _, npcs = EnlistedSoldier (3)
+		npcs.ready = false
+		T.eq (body:NativePathSpec (500, 64), nil, "no spec")
+		local cost = body:GetPathGenerator (nil, 500, 64)
+		T.eq (cost ({}, nil), 0,  "the first area")
+		T.eq (cost ({}, {}),  -1, "a move")
+	end)
+end)
+
+T.test ("a door noted shut to its team puts the door's areas in its spec's closed annotations", function ()
+	OverBaseSpec (function ()
+		local body, war, npcs = EnlistedSoldier (3)
+		npcs.boxAreas = { FakeArea (30), FakeArea (31) }
+		local door =
+		{
+			WorldSpaceAABB = function () return Vector (0, 0, 0), Vector (64, 8, 128) end,
+			GetInternalVariable = function () return nil end
+		}
+		T.eq (body:NativePathSpec ().annotations.closed [30], nil, "before")
+		war.doors:NoteShut (door, 3)
+		local closed = body:NativePathSpec ().annotations.closed
+		T.eq (closed [30], true, "the door's areas")
+		T.eq (closed [31], true)
+		T.eq (closed [6], true, "and the team's closed")
+		local other = EnlistedSoldier (2)
+		T.eq (other:NativePathSpec ().annotations.closed [30], nil, "not the other team's")
+	end)
+end)
+
+T.test ("the annotations binding it are merged into its spec: their closed areas, their factors", function ()
+	OverBaseSpec (function ()
+		local body = EnlistedSoldier (3, { closed = { [50] = true }, factors = { [51] = 8 } })
+		local annotations = body:NativePathSpec ().annotations
+		T.eq (annotations.closed [50],  true, "the annotations' closed")
+		T.eq (annotations.closed [6],   true, "the team's closed")
+		T.eq (annotations.factors [51], 8,    "the annotations' factor")
+	end)
+end)
+
+T.test ("no source of the soldier or the war prices a path through a Lua cost (PathCost)", function ()
+	local found = Lines ('grep -rnE "PathCost[[:space:]]*\\(" "' .. FOLDER .. '" "' .. AIWAR .. '"')
+	T.eq (table.concat (found, "\n"), "")
 end)
 
 -- Orders that record what they are told.

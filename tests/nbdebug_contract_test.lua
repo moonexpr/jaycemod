@@ -133,10 +133,11 @@ T.test ("the shared path generator rejects areas and openings the agent's collis
 	T.eq (locomotion:find ("if fits == false then return -1 end", 1, true) ~= nil, true, "default generator rejects an unfit area")
 	T.eq (locomotion:find ("local rise = fromArea:ComputeAdjacentConnectionHeightChange (area)", 1, true) ~= nil
 		and locomotion:find ("if not Walkable (rise, limits) then", 1, true) ~= nil, true, "default generator rejects a rise beyond the body's jump")
-	T.eq (warSoldier:find ("Base ().GetPathGenerator (self, self.PathCost () or NoPath, bound", 1, true) ~= nil, true, "combat costs go through the shared generator")
-	T.eq (botSoldier:find ("WS.NavHullClearance (self.ent, WS.ClipMasks ().brushes)", 1, true) ~= nil,           true, "bot players use their player hull")
-	T.eq (botSoldier:find ("fits = clearance:Area (area)", 1, true) ~= nil,                                      true, "bot player routes reject an unfit area")
-	T.eq (botSoldier:find ("fits = clearance:Link (fromArea, area)", 1, true) ~= nil,                            true, "bot player routes reject an unfit opening")
+	T.eq (warSoldier:find ("Base ().PathCostSpec (self, nil, bound, links)", 1, true) ~= nil, true,
+		"combat costs are laid over the shared spec, its hull's clearance among it")
+	T.eq (botSoldier:find ("WS.NavHullClearance (self.ent, WS.ClipMasks ().brushes)", 1, true) ~= nil, true, "bot players use their player hull")
+	T.eq (botSoldier:find ("fits = clearance:Area (area)", 1, true) ~= nil,                            true, "bot player routes reject an unfit area")
+	T.eq (botSoldier:find ("fits = clearance:Link (fromArea, area)", 1, true) ~= nil,                  true, "bot player routes reject an unfit opening")
 	T.eq (botSoldier:find ("return cost (area, fromArea, ladder, elevator, length, fits)", 1, true) ~= nil, true,
 		"and pass the verdict to the native price")
 end)
