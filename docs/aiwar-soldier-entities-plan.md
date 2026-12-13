@@ -931,6 +931,18 @@ Run `.workbench/bin/check/check_lua.sh war tooling` (or `--changed`), plus
    Afterwards set `ns_soldiers_actor` and `mp_aiwar_team_size` back. Record the
    numbers in this section, as §4.1.2 did.
 
+   Run 2026-12-13, passed. 16 NPCs over 150 s: 66.2 ticks a second, the war
+   26.9 ± 1.0 ms/s (p99 a tick 4.53 ms) against step 0's 24.7 ± 0.9, within
+   the runs' spread (27.1 at slice 2's step 6); `Controller.Soldier` gone, all
+   16 enlisted, every port with the shared half's methods, every stack whole.
+   `dev.reload` of the trait reloaded three and refused none, its `traits`
+   naming `entity npc_nextsoldier`, `nextbot ws_bot_soldier` (listed twice)
+   and `feature aiwar`; a live port kept its table and took the new methods;
+   80 s on, no `lua_errors`. 16 bot players over 150 s: 66.9 ticks a second,
+   10 deaths and 9 spawns, each brain holding its entry, ports whole, no
+   `lua_errors`. `npc_civilian` and `npc_ctfbot` made by hand answer
+   `Enlistment ()` with nil.
+
 **Done when:**
 
 - `gamemode/includes/trait_soldier.lua` holds the shared half and the entry
