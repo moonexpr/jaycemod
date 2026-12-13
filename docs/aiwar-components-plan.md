@@ -80,8 +80,8 @@ Counts are call sites in `addons/wartactics/`, NextSoldier's `behavior/` and
 | `Hop` (1) | `ILocomotion::Jump`, `JumpAcrossGap`, `ClimbUpToLedge` | Locomotion |
 | `Pose` (4), `Unpose` (5), `Sit`, `IsSeated` (2), `Gesture` (4) | `IBody::SetDesiredPosture`, `GetActualPosture`, `StartActivity` | Body |
 | `HurtSince` (2) | `OnInjured` event / the vision's `Hurt` | Vision / events |
-| `Health`, `MaxHealth`, `IsAlive`, `IsDisarmed`, `Burning`, `Now` | the entity's and the game's | stays |
-| `Mark`, `Announce`, `CallMedic`, `UseGadget`, `Heal`, `HealthKits`, `CoverSpot`, `PatrolSpot`, `WanderSpot`, `FollowCart` | the war's own | stays Lua |
+| `Health`, `MaxHealth`, `IsAlive`, `IsDisarmed`, `IsBurning`, `Now` | the entity's and the game's | stays |
+| `Mark`, `Announce`, `CallMedic`, `UseGadget`, `Heal`, `FindHealthKits`, `CoverSpot`, `PatrolSpot`, `WanderSpot`, `FollowCart` | the war's own | stays Lua |
 
 So about 30 of the 45 methods are component questions; the rest are the
 war's.
