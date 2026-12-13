@@ -382,6 +382,13 @@ branch with the review's names and vfs merged in.
   `ns_soldier_add` bots moved to the same search; the path budget is `Path`'s, shared by NPCs
   and bots; bot routes need the binary's `engine.ComputePath`.
 
+**Live after the review of foundation#4, 2026-12-13** (the walker registered with NextBot2 from
+the nextsoldier binary: nextsoldier f05be33, sandcastle 6cacc75; foundation back at its main).
+ctf_2fort 8v8 on the new binaries: `nextsoldier.engine.CreatePathWalker` a function; 16 NPCs,
+each spec with a `pricer` and no `cost`; 66.5 ticks a second, the war 26.6 ± 1.1 ms/s (p99 a
+tick 5.09 ms); `aiwar_route_parity` 40 of 40; then 16 bots for 120 s, 12 deaths, no
+`lua_errors`; a map change after, no crash.
+
 ### After the two checkpoints: bot players on the engine's `PathFollower` (D3)
 
 This is gated, and starts with an experiment. `.workbench/experiments/bot-player-pathfollower/`
