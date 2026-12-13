@@ -135,7 +135,8 @@ its first comment line says what it asks.
 | `dev.probes()` | `dev_probes` | Every probe, `{ name, about }` |
 
 The probes: the AI war's costs (`aiwar_look_probe`, `aiwar_tick_probe`, `aiwar_tree_probe`), its
-NPC soldiers' routes priced by the engine's search against the Lua calculator before it
+NPC soldiers' routes priced by the engine's search against the Lua calculator before it, which
+the probe makes for itself
 (`aiwar_route_parity`: `dev.probe("aiwar_route_parity"[, goals a team])` → `{ compared, alike,
 teams, differences = { team, soldier, goal, old, new, first }, missing }`), its
 bots and rounds (`bot_probe`, `bot_status`, `war_round_check`, `lane_audit`, `stuck_census` then

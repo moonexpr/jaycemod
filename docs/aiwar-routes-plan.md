@@ -2,7 +2,7 @@
 
 Status: approved 2026-12-13 (§9's decisions taken), condensed into two checkpoints (§5) to
 land the same day; it runs after soldier-entities slice 3, before slice 4. Checkpoint 1 is built
-and checked live.
+and checked live; checkpoint 2 is built (items 1 to 3), its live check next.
 
 > "I want to retire a lot of the manual nextbot and locomotion work in Lua and express it in
 > Rust instead so Rust can handle the arithmetic in close collaboration with the engine. I only
@@ -303,6 +303,29 @@ As built, item 3:
    - The §5 run for each.
    - No `ws_bot_navigator` exists.
    - The bots' share of the searches' slice (`SearchesRunning`) is 0 outside lanes and gates.
+
+**Checkpoint 2 built (items 1 to 3), 2026-12-13.** As built, against the list above:
+- **Where the search lives.** NextBot2 gained the pieces a bot player's search needs, each
+  generic: `Path.SharedBudget ()` and `Path.ComputeBudgeted (path, bot, goal, spec)`
+  (`nextbot2_path_budget_ms` moved from base_nextbot2's locomotion to `Path`, so NPCs and bot
+  players spend one budget), `base_nextbot_player`'s `ComputePath (me, path, goal, spec)` and
+  `PricedAnnotations (me)` ("through the base"), and `info_annotator`'s `BriefPathCost (bot)`.
+  The war calls its bot's input controller; a watched search is reported as `OnPathComputed`.
+- **`RouteSpec (goal)`** takes the goal, for the search's `bound`.
+- **No Lua search behind it.** Without the binary's `engine.ComputePath`,
+  `Path.ComputeBudgeted` refuses by name. The mesh search a bot fell back on is the one retired.
+- **`ns_soldier_add`'s bots** (`sv_next_soldiers.lua`) used the navigator and `EngineCost` too,
+  so they moved with the war's: the same spec, `Path.ComputeBudgeted` from their steer.
+- **`SearchKnown`'s crossing variant stays.** The lanes' `RequestRoute` still passes
+  `crossable = WS.NavLinkCrossable`, which that variant tells the search as data; without it
+  the lanes would ask Lua a link. Only the bots' use of it went.
+- **`EngineKnown` and `EngineCost` are gone as the controller's methods**, but `EnginePathCost`
+  (kept for the bosses) needs what they made: it holds a team's `Told` itself, a local of
+  `sv_routes.lua`. `aiwar_route_parity` makes its old calculator itself for the same reason.
+- **`sv_blockers` lost nothing**: every method of it still has a whole-mesh reader, or the
+  bots' `BlockerGeneration`.
+- With the watched search went `ObserveRoute`, `PublishRoute` and `search_step`'s `watched`
+  and `body` cases.
 
 ### After the two checkpoints: bot players on the engine's `PathFollower` (D3)
 
