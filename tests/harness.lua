@@ -436,9 +436,27 @@ end
 
 -- vfs as the game has it: its default mount table over the repo, and Wetsands' standard mounts
 -- (sh_mounts.lua), so a test resolves a virtual path as the game does.
+local MOUNTS_CLOCK = { Now = function () return os.clock () end }
 T.require ("vfs")
-vfs.DefaultMounts = vfs.New (T.CreateFilePort (), { Now = function () return os.clock () end })
+vfs.DefaultMounts = vfs.New (T.CreateFilePort (), MOUNTS_CLOCK)
 dofile (T.ROOT .. "sh_mounts.lua")
+
+-- vfs's default table put over a test's fake of GMod's file library (file: Find, Read, Exists,
+-- IsDir and Time as the test fakes them, each asked only when used), under Wetsands' mounts: what
+-- code reading vfs finds on a server whose disk is the fake. The table.
+function T.MountFakeFiles (file)
+	local port = {}
+	function port:Find (...) return file.Find (...) end
+	function port:Read (...) return file.Read (...) end
+	function port:Exists (...) return file.Exists (...) end
+	function port:IsDir (...) return file.IsDir (...) end
+	function port:Time (...) return file.Time (...) end
+	function port:Include (path) return T.Include (path) end
+	function port:AddCSLuaFile () end
+	vfs.DefaultMounts = vfs.New (port, MOUNTS_CLOCK)
+	dofile (T.ROOT .. "sh_mounts.lua")
+	return vfs.DefaultMounts
+end
 
 -- The bot player classes' folders read as the game reads them (nextbot2.player.LOADER) from the
 -- repo: Find lists a LUA folder (T.File) as file.Find does, its files then its folders, sorted;

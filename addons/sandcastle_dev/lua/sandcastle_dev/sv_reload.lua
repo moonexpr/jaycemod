@@ -2,8 +2,11 @@
 -- state, loads the gamemode's changed Lua again, and restores the state.
 -- Changed files are found by their times since the last reload (or since
 -- the workbench loaded); opts.files names them instead, as repo paths
--- (addons/sandcastle/gamemodes/..., addons/nextsoldier/lua/...) or LUA
--- paths, which skips the scan.
+-- (addons/sandcastle/gamemodes/..., addons/nextsoldier/lua/...), LUA
+-- paths or vfs's virtual paths (A/sv_lanes.lua, resolved on the LUA path;
+-- one vfs cannot resolve there is refused with its reason), which skips the
+-- scan. The scan walks the folders through vfs, whose lookup caches are
+-- dropped as a reload begins, so it reads the disk, and as it ends.
 --   foundation and games modules, and a feature's own modules
 --   (features/<f>/model.lua):
 --     run again in place; module(...) keeps the table, so every holder sees
@@ -81,15 +84,26 @@ local ADOPT_FROM = "\nlocal Controller =%s*{"
 local ADOPT_TO = "\nlocal Controller = __dev_adopt {"
 local CLEANUP_SETTLE = 0.1 -- s: the map's entities made again before the state goes back
 
--- Every Lua file under dir (a LUA path ending in /), recursively.
+local LUA_ROOT = "W/lua/" -- the LUA path's root as vfs names it (sv_mounts.lua)
+
+-- Every Lua file under dir (a LUA path ending in /), recursively, as LUA paths.
 local function Files (dir, out)
 	out = out or {}
-	local files, dirs = file.Find (dir .. "*", "LUA")
-	for _, name in ipairs (files) do
-		if string.EndsWith (name, ".lua") then out [#out + 1] = dir .. name end
+	for vpath in vfs.WalkFiles (LUA_ROOT .. dir, "LUA") do
+		if string.EndsWith (vpath, ".lua") then out [#out + 1] = string.sub (vpath, #LUA_ROOT + 1) end
 	end
-	for _, sub in ipairs (dirs) do Files (dir .. sub .. "/", out) end
 	return out
+end
+
+-- A file a reload was asked for as its LUA path: a virtual path resolved by vfs, a repo path cut
+-- to it, a LUA path as it is; or nil and why vfs refuses it.
+local function LuaPath (path)
+	if not vfs.IsVirtualPath (path) then
+		return (string.gsub (string.gsub (path, "^" .. string.PatternSafe (REPO_GAMEMODES), ""), REPO_ADDON_LUA, ""))
+	end
+	local resolved, real = pcall (vfs.ResolvePath, path, "LUA")
+	if resolved then return real end
+	return nil, real
 end
 
 local function Stamps ()
@@ -426,13 +440,20 @@ function dev.reload (opts)
 	result.timings.capture_ms = Ms (step)
 
 	step = SysTime ()
+	-- the disk changed since vfs last looked: GMod gives no notice of it
+	vfs.ClearCache ()
 	local changed, stamps
 	if opts.files then
 		-- named: no scan (reading every file's time costs ~0.5 ms a file under CrossOver)
 		changed, stamps = {}, live.stamps
-		for i, path in ipairs (opts.files) do
-			changed [i] = string.gsub (string.gsub (path, "^" .. string.PatternSafe (REPO_GAMEMODES), ""), REPO_ADDON_LUA, "")
-			stamps [changed [i]] = file.Time (changed [i], "LUA")
+		for _, path in ipairs (opts.files) do
+			local luaPath, why = LuaPath (path)
+			if luaPath then
+				changed [#changed + 1] = luaPath
+				stamps [luaPath] = file.Time (luaPath, "LUA")
+			else
+				result.refused [#result.refused + 1] = why
+			end
 		end
 	else
 		changed, stamps = Changed ()
@@ -478,6 +499,8 @@ function dev.reload (opts)
 		local applyStep = SysTime ()
 		result.apply = dev.apply (state)
 		result.timings.apply_ms = Ms (applyStep)
+		-- what the reloaded code looks up next is asked of the disk, not of what the reload listed
+		vfs.ClearCache ()
 		result.timings.total_ms = Ms (started)
 		result.ok = #result.refused == 0 and result.apply.ok
 		dev.last_reload = result
@@ -503,6 +526,7 @@ end
 -- The files a reload would take now, and what it would do with each.
 function dev.reload_plan ()
 	Paths ()
+	vfs.ClearCache ()
 	local changed = Changed ()
 	local plan = {}
 	for _, path in ipairs (changed) do

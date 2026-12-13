@@ -1,6 +1,6 @@
 # vfs: named mounts over GMod's file system: plan
 
-Status: approved 2026-12-13, with two changes written in below: every name held to the
+Status: approved 2026-12-13 and built, LuaJIT-tested, not yet checked on the server; with two changes written in below: every name held to the
 naming rule (§ The API, "Names"), and caches for lookups (§ Lookup caches).
 
 The operator's review of PR #49 (2026-12-13), on the paths paragraph of
@@ -187,9 +187,13 @@ Who mounts what:
 - **Wetsands** mounts the table above. Sandcastle mounts nothing, so it takes no new
   dependency, and Wetsands may name its base.
 - **The workbench** mounts `W` = `{ MOD = "addons/sandcastle_dev/" }` and
-  `W/lua` = `{ LUA = "" }` in its own loader, next to where `sv_reload.lua` is included.
+  `W/lua` = `{ LUA = "" }` in its own loader, next to where `sv_reload.lua` is included:
+  a part of its own, `sv_mounts.lua`, loaded just before it, so a test loads the two as
+  the workbench does. The reload walks the LUA path's folders under `W/lua/`.
 - **The harness** sets `vfs.DefaultMounts = vfs.New (T.CreateFilePort (), clock)` and
   runs the same `sh_mounts.lua`, so the tests resolve exactly what the game resolves.
+- **A test faking GMod's `file` library** puts vfs's default table over its fake with
+  `T.MountFakeFiles (file)` (the reload's tests), under the same `sh_mounts.lua`.
 
 `T.CreateFilePort` maps each path ID onto the repo:
 

@@ -19,6 +19,7 @@ local PARTS =
 	"sv_state",
 	"sv_scenarios",
 	"sv_run",
+	"sv_mounts",
 	"sv_reload",
 	"sv_entity",
 	"sv_easylua",
