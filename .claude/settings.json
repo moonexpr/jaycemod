@@ -26,7 +26,17 @@
       "Bash(llvm-objdump *)",
       "mcp__github__pull_request_read",
       "Bash(nm *)",
-      "Bash(git push origin HEAD:main)"
+      "Bash(git push origin HEAD:main)",
+      "mcp__plugin_gmod_gmod__lua_errors",
+      "Bash(dt gmod/mcp lua_errors)",
+      "Bash(dt gmod/mcp lua_errors *)",
+      "mcp__plugin_gmod_gmod__servers",
+      "mcp__plugin_context-mode_context-mode__ctx_search",
+      "Bash(dt rag/history search *)",
+      "mcp__plugin_gmod_gmod__console_log",
+      "mcp__plugin_gmod_gmod__console_messages",
+      "Bash(.workbench/bin/check/lua_format.py --check *)",
+      "Bash(.workbench/bin/check/lua_format.py --diff *)"
     ]
   }
 }
