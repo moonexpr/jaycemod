@@ -91,6 +91,8 @@ local function Environment ()
 			baseclass = { Get = function (name) return classes [name] end },
 			ents = { FindByClass = function () return {} end },
 			CurTime = function () return 0 end,
+			-- its port's convar, ws_aiwar_sitting_enabled
+			CreateConVar = function () return { GetBool = function () return true end } end,
 			Vector = Vector,
 			IsValid = function (value) return value ~= nil end,
 			hook = { Run = function (event, ...) Count ("hook " .. event) end },
@@ -284,7 +286,7 @@ local function Union (...)
 	return all
 end
 
-local SHARED = Union (Methods (AIWAR .. "sv_soldier.lua", "Soldier"), Methods (AIWAR .. "sv_gadgets.lua", "Soldier"))
+local SHARED = Methods (WETSANDS .. "gamemode/includes/trait_soldier.lua", "Soldier")
 local BOT = Union (Methods (AIWAR .. "sv_bot_soldier.lua", "[%w_]+"), Methods (AIWAR .. "sv_bot_walk.lua", "[%w_]+"),
 	Methods (AIWAR .. "nextsoldier/legs.lua", "[%w_]+"), Methods (AIWAR .. "nextsoldier/threats.lua", "[%w_]+"))
 local NPC = Methods (FOLDER .. "sv_port.lua", "Port")
@@ -327,8 +329,8 @@ local function FakeMap ()
 end
 
 -- The war as an NPC soldier meets it: the real enlisting (sv_enlist.lua) and the real shared half
--- of the port (sv_soldier.lua, sv_gadgets.lua) on a controller whose other parts are fakes; what its hooks add,
--- kept by event and name.
+-- of the port (the soldier trait, as sv.lua builds the war's Soldier from it) on a controller whose
+-- other parts are fakes; what its hooks add, kept by event and name.
 local function FakeWar ()
 	local Map = FakeMap ()
 	local hooks = {}
@@ -372,15 +374,15 @@ local function FakeWar ()
 					hooks [event] [id] = fn
 				end
 			},
-			include = T.Include,
 			Vector = Vector,
 			IsValid = function (value) return value ~= nil end,
 			CurTime = function () return 0 end
 		}, { __index = _G })
 	local function Part (name, ...) return setfenv (assert (loadfile (AIWAR .. name .. ".lua")), env) (...) end
-	controller.Soldier = Part ("sv_soldier", Map)
-	Part ("sv_gadgets", Map,        controller.Soldier)
-	Part ("sv_enlist",  controller, Map)
+	env.include = function (path) return setfenv (assert (loadfile (T.File (path))), env) () end
+	controller.Soldier = env.include ("wetsands/gamemode/includes/trait_soldier.lua").Port ({})
+	controller.Soldier.__index = controller.Soldier
+	Part ("sv_enlist", controller, Map)
 	controller.behaviors = nextbot2.behavior.action.Registered ()
 	return controller, hooks
 end

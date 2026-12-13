@@ -1,4 +1,5 @@
--- The AI war controller (features/aiwar's server realm) and its soldier entities
+-- The AI war controller (features/aiwar's server realm, with the half of the soldier port it
+-- shares with every body, the soldier trait) and its soldier entities
 -- (npc_nextsoldier, every file of its folder) agree on the fields the controller sets on a
 -- soldier to steer it: each one the controller writes (self.ent.X = ...)
 -- the soldier reads (self.X). A field written under one name and read under
@@ -15,6 +16,7 @@ local function ReadFile (path)
 end
 
 local controller = T.RealmSource ("aiwar", "sv")
+local trait = ReadFile (ROOT .. "includes/trait_soldier.lua")
 local function ReadFolder (folder)
 	local parts, list = {}, assert (io.popen ("find " .. folder .. " -name '*.lua' | sort"))
 	for path in list:lines () do parts [#parts + 1] = ReadFile (path) end
@@ -34,7 +36,7 @@ end)
 
 T.test ("the soldier reads every steering field the controller sets on it", function ()
 	local count = 0
-	for field in controller:gmatch ("self%.ent%.([%w_]+)%s*=[^=]") do
+	for field in (controller .. "\n" .. trait):gmatch ("self%.ent%.([%w_]+)%s*=[^=]") do
 		count = count + 1
 		T.eq (soldier:find ("self%." .. field .. "[^%w_]") ~= nil, true, field .. " is read by the soldier")
 	end

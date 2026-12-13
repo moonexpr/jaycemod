@@ -1,0 +1,213 @@
+-- The AI war's soldier as a trait (WetSands' gamemode/includes/trait_soldier.lua): the half of the
+-- soldier port its two bodies share, copied into each port class, and the methods that keep the
+-- war's entry, applied to each holder (an entity, or a NextBot2 brain). A plain file on no global,
+-- loading none of the war's models until a soldier first needs one.
+local T = dofile ("tests/harness.lua")
+
+local WETSANDS = "addons/sandcastle/gamemodes/wetsands/"
+local TRAIT_PATH = "wetsands/gamemode/includes/trait_soldier.lua"
+local TRAIT = T.File (TRAIT_PATH)
+local AIWAR = WETSANDS .. "gamemode/features/aiwar/"
+
+local function Exists (path)
+	local file = io.open (path)
+	if file then file:close () end
+	return file ~= nil
+end
+
+-- The shared half of the port, read from features/aiwar/sv_soldier.lua and sv_gadgets.lua before
+-- the trait took them in: every method a bot player's port inherited.
+local SHARED =
+{
+	"Announce", "Bot", "Burning", "CallMedic", "CallingMedic", "CoverSpot", "Detour", "DoorAhead", "FollowCart",
+	"Gesture", "Heal", "Health", "HealthKits", "HeldByDoor", "Hold", "HurtSince", "IsDisarmed", "IsSeated", "Mark",
+	"MaxHealth", "Move", "Now", "PassBlocker", "PatrolSpot", "Position", "RangeTo", "RemoveScript", "RequestRoute",
+	"RouteResult", "RouteStale", "RunState", "Stand", "Unfollow", "UseGadget", "WanderSpot"
+}
+
+local VectorMeta = {}
+local function Vector (x, y, z) return setmetatable ({ x = x or 0, y = y or 0, z = z or 0 }, VectorMeta) end
+function VectorMeta.__add (a, b) return Vector (a.x + b.x, a.y + b.y, a.z + b.z) end
+function VectorMeta.__sub (a, b) return Vector (a.x - b.x, a.y - b.y, a.z - b.z) end
+
+-- The trait loaded as a file including it loads it, under a fresh environment: what it set as a
+-- global, and every module it required, kept in order.
+local function LoadTrait (fakes)
+	local loaded = { globals = {}, required = {} }
+	local env = setmetatable (
+		{
+			WS =
+			{
+				require = function (name)
+					loaded.required [#loaded.required + 1] = name
+					return (fakes and fakes [name]) or T.require (name)
+				end
+			},
+			Vector = Vector,
+			include = function (path) return setfenv (assert (loadfile (T.File (path))), setmetatable ({}, { __index = _G })) () end
+		},
+		{
+			__index = _G,
+			__newindex = function (t, key, value)
+				loaded.globals [#loaded.globals + 1] = key
+				rawset (t, key, value)
+			end
+		}
+	)
+	for key, value in pairs (fakes and fakes.globals or {}) do rawset (env, key, value) end
+	loaded.trait = setfenv (assert (loadfile (TRAIT)), env) ()
+	loaded.env = env
+	return loaded
+end
+
+local function Sorted (set)
+	local list = {}
+	for name in pairs (set) do list [#list + 1] = name end
+	table.sort (list)
+	return list
+end
+
+T.test ("the trait is WetSands', and the war's parts that held its half are gone", function ()
+	T.eq (Exists (TRAIT),                     true,  TRAIT)
+	T.eq (Exists (AIWAR .. "sv_soldier.lua"), false, "no features/aiwar/sv_soldier.lua")
+	T.eq (Exists (AIWAR .. "sv_gadgets.lua"), false, "no features/aiwar/sv_gadgets.lua")
+	local loaded = LoadTrait ()
+	local trait = loaded.trait
+	T.eq (type (trait),                        "table",    "it returns its table")
+	T.eq (type (trait.Port),                   "function", "Port")
+	T.eq (type (trait.Apply),                  "function", "Apply")
+	T.eq (type (trait.ApplyBrain),             "function", "ApplyBrain")
+	T.eq (trait.ARRIVED,                       64,         "ARRIVED")
+	T.eq (table.concat (loaded.globals, ", "), "",         "it sets no global")
+end)
+
+T.test ("loaded, it requires no feature; the first door mark and the first punt read theirs", function ()
+	local loaded = LoadTrait ({ ["features.nbdebug.model"] = { MARK_DOOR = "door" }, ["features.aiwar.punt"] = { REACH = 96, Pick = function () return nil end } })
+	for _, name in ipairs (loaded.required) do
+		T.eq (name:match ("^features%."), nil, name .. " required as it loads")
+	end
+	local port = loaded.trait.Port ({})
+	local count = #loaded.required
+	-- held by a door past its patience: the door marked for its team
+	local door = { GetClass = function () return "func_door" end, EntIndex = function () return 7 end }
+	port.controller = { doors = { OpenFor = function () end, NoteShut = function () end } }
+	port.heldBy = { door = door, since = -10 }
+	port.ent = { GetPos = function () return Vector () end }
+	loaded.env.hook = { Run = function () end }
+	loaded.env.CurTime = function () return 0 end
+	port:HeldByDoor (door)
+	T.eq (loaded.required [count + 1], "features.nbdebug.model", "the first mark reads the debug model")
+	-- a punt with no one in reach
+	port.ent = { EyePos = function () return Vector () end }
+	port.kit = { gadgets = { "punt" } }
+	port.controller.Map = { ToVector = function (p) return p end }
+	loaded.env.ents = { FindInSphere = function () return {} end }
+	loaded.env.WS.TeamNumber = function () return 2 end
+	loaded.env.WS.TeamRules = { EnemyOf = function () return 3 end }
+	T.eq (port:UseGadget (Vector ()),  nil,                   "no one to punt")
+	T.eq (loaded.required [count + 2], "features.aiwar.punt", "the first punt reads the punt's model")
+end)
+
+T.test ("Port gives a class exactly the shared half; a method the class defines after is its own", function ()
+	local trait = LoadTrait ().trait
+	local class = {}
+	T.eq (trait.Port (class), class, "the class handed back")
+	local names = Sorted (class)
+	T.eq (table.concat (names, " "), table.concat (SHARED, " "), "the shared names")
+	for _, name in ipairs (names) do T.eq (type (class [name]), "function", name) end
+	T.eq (getmetatable (class), nil, "copied, not read through")
+	function class:LookAt () return "its own" end
+	function class:Position () return "its own" end
+	T.eq (class:Position (), "its own", "its own replaces the shared one")
+end)
+
+T.test ("Apply gives an entity class its entry's three methods; ApplyBrain a brain's", function ()
+	local trait = LoadTrait ().trait
+	local ENT = {}
+	trait.Apply (ENT)
+	T.eq (table.concat (Sorted (ENT), " "), "Discharged Enlisted Enlistment", "the entity's")
+	for _, method in pairs (ENT) do T.eq (type (method), "function") end
+	local ent, entry = setmetatable ({ state = {} }, { __index = ENT }), {}
+	ent:Enlisted (entry)
+	T.eq (ent:Enlistment (),  entry, "enlisted, its entry")
+	T.eq (ent.state.enlisted, entry, "in its state")
+	ent:Discharged ()
+	T.eq (ent:Enlistment (), nil, "discharged, none")
+	local BOT = {}
+	trait.ApplyBrain (BOT)
+	T.eq (table.concat (Sorted (BOT), " "), "Discharged Enlisted Enlistment", "the brain's")
+	local brain, ply = setmetatable ({ state = {} }, { __index = BOT }), {}
+	brain:Enlisted (ply, entry)
+	T.eq (brain:Enlistment (ply), entry, "enlisted, the brain's entry")
+	T.eq (brain.state.enlisted,   entry, "in the brain's state, not the player's")
+	brain:Discharged (ply)
+	T.eq (brain:Enlistment (ply), nil, "discharged, none")
+end)
+
+-- A port of a class given the trait, over a body and a controller that record what they are asked.
+local function Port (fakes)
+	local loaded = LoadTrait (fakes)
+	local class = loaded.trait.Port ({})
+	class.__index = class
+	local told = {}
+	local ent = { team = 2 }
+	function ent:GetPos () return Vector (1, 2, 3) end
+	local controller =
+	{
+		Map =
+		{
+			Point = function (v) return { x = v.x, y = v.y, z = v.z } end,
+			ToVector = function (p) return Vector (p.x, p.y, p.z) end
+		},
+		seats = {}
+	}
+	function controller:KitReachable (kit) return kit.reachable end
+	function controller:Enlistment (who) return who == ent and { soldier = true } or nil end
+	function controller:EjectFromCart (who, entry, train, now) told [#told + 1] = { "EjectFromCart", who, train, now } end
+	return setmetatable ({ ent = ent, controller = controller, team = 2 }, class), told, loaded.env
+end
+
+T.test ("its health kits: those of its team it can reach", function ()
+	local port, _, env = Port ()
+	local function Kit (team, reachable)
+		return
+		{
+			reachable = reachable,
+			ValidTouch = function (_, who) return team == nil or team == who.team end,
+			GetPos = function () return Vector (team or 0, 0, 0) end
+		}
+	end
+	local mine, theirs, far, anyone = Kit (2, true), Kit (3, true), Kit (2, false), Kit (nil, true)
+	env.ents = { FindByClass = function (class) return class == "item_healthkit_small" and { mine, theirs, far, anyone } or {} end }
+	local kits = port:HealthKits ()
+	T.eq (#kits, 2, "its own team's and anyone's, reachable")
+	T.eq (kits [1].handle, mine)
+	T.eq (kits [2].handle, anyone)
+	T.eq (kits [1].pos.x, 2, "where it stands, a point")
+end)
+
+T.test ("standing from its seat, it gets off beside the cart", function ()
+	local port, told, env = Port ()
+	env.IsValid = function (value) return value ~= nil end
+	local train = {}
+	port.controller.seats [train] = { port.ent }
+	port.ent.Seated = true
+	port.seat = { train = train, index = 1 }
+	T.eq (port:IsSeated (), true)
+	port:Stand ()
+	T.eq (port:IsSeated (),                  false, "stood")
+	T.eq (port.controller.seats [train] [1], nil,   "its seat free")
+	T.eq (port.ent.Seated, nil)
+	T.eq (told [1] and told [1] [1], "EjectFromCart", "ejected through the war")
+	T.eq (told [1] [3], train)
+end)
+
+T.test ("with no kit, it uses no gadget", function ()
+	local port = Port ()
+	T.eq (port:UseGadget ({ x = 0, y = 0, z = 0 }), nil, "no kit")
+	port.kit = { gadgets = { "grenade" } }
+	port.disarmed = true
+	T.eq (port:UseGadget ({ x = 0, y = 0, z = 0 }), nil, "disarmed")
+end)
+
+T.finish ()

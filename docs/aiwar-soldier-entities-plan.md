@@ -831,6 +831,10 @@ Run `.workbench/bin/check/check_lua.sh war tooling` (or `--changed`), plus
    Load the base branch (`aiwar-soldier-slice2`'s head) as §4.1.2 step 0 did.
    Slice 2's step 7 numbers (NPCs: 66.7 ticks a second, 24.7 ± 0.9 ms/s; bots:
    66.9 ticks a second) give the order of magnitude, not the baseline.
+
+   Done 2026-12-13: slice 2's step 7 live check, taken today on the base
+   branch's head, stands as this step: 16 NPCs, 8v8, 66.7 ticks a second, the
+   war 24.7 ± 0.9 ms/s; 16 bots, 8v8, 66.9 ticks a second, 16 deaths in 150 s.
 1. **The shared half becomes the trait. The war builds its `Soldier` from it.**
    - Create `gamemode/includes/trait_soldier.lua`, holding
      `A/sv_soldier.lua`'s and `A/sv_gadgets.lua`'s methods word for word, with
@@ -949,7 +953,10 @@ Run `.workbench/bin/check/check_lua.sh war tooling` (or `--changed`), plus
   holds no behaviour, and `A/nextsoldier/legs.lua` and `threats.lua` stay where
   they are. Slice 4 moves them into that folder, and their
   `Extend (Map, BotSoldier)` seam moves with them.
-- **For slice 3 (§4.2), the operator's to decide:**
+- **Decided 2026-12-13, for slice 3 (§4.2), each as recommended:** A, the
+  trait is Wetsands'; B, the `dev.reload` trait kind is in this slice; C, the
+  bot port stays in `A/` until slice 5; D, a live bot takes a reloaded trait
+  at its next life, accepted until C is done. The questions as they were put:
   - **A. The trait's home.** Wetsands' `gamemode/includes/trait_soldier.lua`,
     as planned, or Sandcastle's. Recommended: Wetsands'. The shared half names
     `WS`, foundation and the war's features, and Sandcastle is Wetsands without

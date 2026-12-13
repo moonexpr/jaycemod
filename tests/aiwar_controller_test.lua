@@ -299,7 +299,6 @@ local function Env (w)
 		end,
 		FCVAR_ARCHIVE = 128,
 		FCVAR_NOTIFY = 256,
-		include = T.Include,
 		cvars =
 		{
 			AddChangeCallback = function (name, fn, id)
@@ -368,6 +367,8 @@ local function Env (w)
 				end
 			}, { __index = table })
 	}
+	-- GMod's include of a file by its LUA path, run among the same globals (the soldier trait reads WS)
+	env.include = function (path) return setfenv (assert (loadfile (T.File (path))), env) () end
 	return setmetatable (env,
 		{
 			__index = function (_, name)
