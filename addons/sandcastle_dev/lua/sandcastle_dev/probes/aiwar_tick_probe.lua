@@ -11,7 +11,7 @@
 --
 -- It wraps the aiwar controller's methods, the bot soldier's (BotSoldier.*),
 -- its navigator's (Navigator.*) and its bot class's own (Bot.*, ws_bot_soldier's
--- brain), and the war's hooks, the bots' nextbot2.player hooks among them
+-- input controller), and the war's hooks, the bots' nextbot2.player hooks among them
 -- (inclusive time, calls, worst call). Each tick it notes the
 -- time the war's hooks took and the tick's own length, so a hitch shows as a
 -- long tick and as the war's share of it. The war's time is also summed
@@ -36,7 +36,7 @@ local WAR_HOOKS =
 	{ "Think", "ws_aiwar_idle_chatter" },
 	{ "Think", "ws_aiwar_celebrations" },
 	{ "Tick", "ws_aiwar_move" },
-	-- the bots' own: nextbot2.player's hooks reach each bot's brain (ws_bot_soldier)
+	-- the bots' own: nextbot2.player's hooks reach each bot's input controller (ws_bot_soldier)
 	{ "StartCommand", "nextbot2.player" },
 	{ "Think", "nextbot2.player" },
 	{ "PlayerSpawn", "nextbot2.player" },
