@@ -57,8 +57,8 @@ T.ADDON_TREES =
 -- A gamemode-relative path, as shared_loader.lua's LoaderFile reads it, as
 -- a repo path.
 -- What NextSoldier's addon serves from the LUA root beside its trees: its base entity, whose
--- locomotion model its bot players include, and its city scanner.
-local NEXTSOLDIER_ROOTS = { "^entities/base_nextbot2/", "^entities/nextbot_cscanner/" }
+-- locomotion model its bot players include, its city scanner, and its bot player classes.
+local NEXTSOLDIER_ROOTS = { "^entities/base_nextbot2/", "^entities/nextbot_cscanner/", "^nextbots/" }
 
 -- What Sandcastle's GAMEMODE gives an entity's file as it loads (init.lua's GM:CreateTeamplayEntity,
 -- on includes/trait_teamplay.lua).
@@ -70,6 +70,7 @@ local GAMEMODES = { sandcastle = true, wetsands = true }
 
 function T.File (path)
 	if GAMEMODES [path:match ("^([%w_]+)/gamemode/")] then return "addons/sandcastle/gamemodes/" .. path end
+	if GAMEMODES [path:match ("^([%w_]+)/entities/")] then return "addons/sandcastle/gamemodes/" .. path end
 	for _, root in ipairs (NEXTSOLDIER_ROOTS) do
 		if path:match (root) then return T.ADDON_TREES.nextsoldier .. path end
 	end
@@ -222,7 +223,9 @@ for _, path in ipairs (T.Indexes ()) do
 	end
 end
 for _, init in ipairs ({ T.NEXTBOT2_INIT, T.NEXTSOLDIER_INIT, T.NAVGENPLUS_INIT }) do
-	for path in ReadFile (T.File (init)):gmatch ('Load%s*%(%s*"([%w_/.]+)%.lua"%s*%)') do
+	-- each file loaded in any realm (Load, LoadServer, LoadClient, LoadGMod), so a module only the
+	-- server loads keeps its readers in sight of the layers test
+	for path in ReadFile (T.File (init)):gmatch ('Load%a*%s*%(%s*"([%w_/.]+)%.lua"%s*%)') do
 		local module = path:gsub ("/", ".")
 		T.Published.global [module], T.Published.module [module] = module, module
 	end
@@ -362,6 +365,31 @@ do
 		RunIndex (path)
 	end
 end
+
+-- The bot player classes' folders read as the game reads them (nextbot2.player.LOADER) from the
+-- repo: Find lists a LUA folder (T.File) as file.Find does, its files then its folders, sorted;
+-- Include runs a file under env (a file's includes beside it first, as GMod's).
+function T.NextBotLoader (env)
+	local loader = {}
+	function loader.Find (dir)
+		local files, folders = {}, {}
+		local list = io.popen ("ls -1p '" .. T.File (dir) .. "' 2>/dev/null")
+		for name in list:lines () do
+			if name:sub (-1) == "/" then folders [#folders + 1] = name:sub (1, -2) else files [#files + 1] = name end
+		end
+		list:close ()
+		table.sort (files)
+		table.sort (folders)
+		return files, folders
+	end
+	function loader.Include (path) return RunOnServer (T.File (path), env or setmetatable ({}, { __index = _G })) end
+	return loader
+end
+
+-- NextBot2's bot player classes, its addon's nextbots/, loaded as the game loads them once the
+-- gamemode is up (nextbot2/sh_init.lua's Initialize); a gamemode's own a test loads itself
+-- (nextbot2.player.LoadClass over T.NextBotLoader), with the fakes its file reads.
+nextbot2.player.LoadFolders (T.NextBotLoader (), nil)
 
 -- A preloaded native part is the whole module, as Twin holds a global's
 -- native twin to: every key of the Lua twin's, or the harness refuses it.

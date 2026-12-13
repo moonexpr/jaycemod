@@ -47,6 +47,8 @@ local function Workbench (registered, broken)
 				LoaderFile = function (path) return "wetsands/gamemode/" .. path end,
 				require = function () end
 			},
+			nextbot2 = { player = { Roots = function () return { "nextbots/" } end } },
+			gmod = { GetGamemode = function () return {} end },
 			string = setmetatable (STRING, { __index = string }),
 			math = setmetatable ({ Round = function (x) return x end }, { __index = math }),
 			SysTime = os.clock,

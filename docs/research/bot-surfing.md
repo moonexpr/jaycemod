@@ -57,7 +57,7 @@ maps nobody has run).
 3. **A ramp-hold controller.** Each tick on a ramp: the eye yawed along the line, the strafe
    key toward the face, no forward key. This is analytic: from the ramp's normal and the
    wished direction, which side to press and how far to look. A `usercmd` per tick through
-   `nextbot2.player.base_nextbot_player`'s `ComposeUserCmd`.
+   `base_nextbot_player`'s `ComposeUserCmd` (`lua/nextbots/`).
 4. **An air-strafe controller** between ramps: the yaw rate and key per tick that turn the
    velocity toward the next ramp's entry. The optimal angle is known: wish direction about
    `acos((30 - airaccelerate·30·dt) / |v|)` off the velocity. Steering it onto a target is

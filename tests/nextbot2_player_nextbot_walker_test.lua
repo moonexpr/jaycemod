@@ -1,17 +1,18 @@
--- nextbot2.player.nextbot_walker: the bot player any gamemode can put in the game, which walks
--- where it is sent over the nav mesh (nextbot2.locomotion.nav_route) by its path delegate and
--- the keys its locomotion presses; and the console commands that make one and send it. Over
--- fakes of the services, the player and the mesh, unbound (no binary).
+-- nextbot_walker (NextBot2's nextbots/nextbot_walker/): the bot player any gamemode can put in
+-- the game, whose brain walks it where it is sent over the nav mesh
+-- (nextbot2.locomotion.nav_route) by its path delegate and the keys its locomotion presses; and
+-- the console commands that make one and send it. Over fakes of the services, the player and the
+-- mesh, unbound (no binary).
 local T = dofile ("tests/harness.lua")
 local Player = nextbot2.player
-local Walker = nextbot2.player.nextbot_walker
+local Walker = Player.Get ("nextbot_walker")
 local PathDelegate = nextbot2.locomotion.path_delegate
 
 -- Two flat areas side by side, and a ledge above a step beside the second.
 local AREAS =
 {
-	{ lo = { 0, 0 },   hi = { 100, 100 }, z = 0,  links = { 2 } },
-	{ lo = { 100, 0 }, hi = { 200, 100 }, z = 0,  links = { 1, 3 } },
+	{ lo = { 0, 0 }, hi = { 100, 100 }, z = 0, links = { 2 } },
+	{ lo = { 100, 0 }, hi = { 200, 100 }, z = 0, links = { 1, 3 } },
 	{ lo = { 200, 0 }, hi = { 300, 100 }, z = 40, links = { 2 } }
 }
 
@@ -66,7 +67,7 @@ end
 local class = Player.Get (Walker.NAME)
 class.NavMesh = function () return MESH end
 class.WalkClear = function () return true end
-class.WalkSteer = function (_, _, point) return point end
+class.WalkSteer = function (_, _, _, point) return point end
 
 local function Made ()
 	local services = Services ()
@@ -74,7 +75,7 @@ local function Made ()
 	local ply = Player.Create (Walker.NAME, "Walker")
 	-- started, then updated: the unbound root's first two ticks
 	services.hooks.Think ()
-	return ply, services
+	return ply, services, Player.Brain (ply)
 end
 
 local function Tick (services)
@@ -83,51 +84,52 @@ local function Tick (services)
 end
 
 T.test ("a walker is a bot player of its own class, on the base's", function ()
-	local ply = Made ()
-	T.eq (Player.Of (ply),        Walker.NAME,          "its class")
-	T.eq (ply.Behavior,           Walker.ROOT_NAME,     "its root")
-	T.eq (ply:WalkStatus (),      nil,                  "sent nowhere yet")
+	local ply, _, brain = Made ()
+	T.eq (Player.Of (ply),                   Walker.NAME, "its class")
+	T.eq (brain.Behavior,                    Walker.ROOT_NAME, "its root")
+	T.eq (brain:WalkStatus (ply),            nil, "sent nowhere yet")
+	T.eq (class.Folder,                      "nextbots/nextbot_walker", "loaded from its folder")
 	T.eq (class.LocomotionDefaults.RunSpeed, Player.Get (Player.ROOT_CLASS).LocomotionDefaults.RunSpeed, "a player's paces")
 end)
 
 T.test ("sent somewhere, it makes for its route's points, then stops there", function ()
-	local ply, services = Made ()
+	local ply, services, brain = Made ()
 	local goal = { x = 150, y = 50, z = 0 }
-	T.eq (#ply:WalkTo (goal) > 0, true,                 "a route")
-	T.eq (ply:WalkStatus (),      PathDelegate.MOVING,  "under way")
+	T.eq (#brain:WalkTo (ply, goal) > 0, true,                "a route")
+	T.eq (brain:WalkStatus (ply),        PathDelegate.MOVING, "under way")
 	Tick (services)
-	local going = ply.state.loco.goal
-	T.eq (going ~= nil,           true,                 "its locomotion has a point to make for")
-	T.eq (going.x > ply.pos.x,    true,                 "ahead, toward the goal")
+	local going = brain.state.loco.goal
+	T.eq (going ~= nil,        true, "its locomotion has a point to make for")
+	T.eq (going.x > ply.pos.x, true, "ahead, toward the goal")
 	ply.pos = { x = 150, y = 50, z = 0 }
 	Tick (services)
-	T.eq (ply:WalkStatus (),      PathDelegate.REACHED, "there")
-	T.eq (ply.state.loco.goal,    nil,                  "and stopped")
+	T.eq (brain:WalkStatus (ply), PathDelegate.REACHED, "there")
+	T.eq (brain.state.loco.goal,  nil,                  "and stopped")
 end)
 
 T.test ("somewhere it cannot walk to, it does not set out", function ()
-	local ply = Made ()
-	T.eq (ply:WalkTo ({ x = 250, y = 50, z = 40 }), nil,                "a ledge above its step")
-	T.eq (ply:WalkStatus (),                         Walker.UNREACHABLE, "said so")
-	T.eq (ply.state.loco.goal,                       nil,                "standing")
+	local ply, _, brain = Made ()
+	T.eq (brain:WalkTo (ply, { x = 250, y = 50, z = 40 }), nil,                "a ledge above its step")
+	T.eq (brain:WalkStatus (ply),                          Walker.UNREACHABLE, "said so")
+	T.eq (brain.state.loco.goal,                           nil,                "standing")
 end)
 
 T.test ("no nearer its waypoint a while, it is stuck and stops", function ()
-	local ply, services = Made ()
-	ply:WalkTo ({ x = 150, y = 50, z = 0 })
+	local ply, services, brain = Made ()
+	brain:WalkTo (ply, { x = 150, y = 50, z = 0 })
 	for _ = 1, (PathDelegate.STALL_TIME + 1) * 10 do Tick (services) end
-	T.eq (ply:WalkStatus (),   PathDelegate.STUCK, "stuck")
-	T.eq (ply.state.loco.goal, nil,                "stopped")
+	T.eq (brain:WalkStatus (ply), PathDelegate.STUCK, "stuck")
+	T.eq (brain.state.loco.goal,  nil,                "stopped")
 end)
 
 T.test ("a death, or a new life, ends the walk", function ()
-	local ply, services = Made ()
-	ply:WalkTo ({ x = 150, y = 50, z = 0 })
-	ply:OnKilled ({})
-	T.eq (ply:WalkStatus (), nil, "killed")
-	ply:WalkTo ({ x = 150, y = 50, z = 0 })
+	local ply, services, brain = Made ()
+	brain:WalkTo (ply, { x = 150, y = 50, z = 0 })
+	brain:OnKilled (ply, {})
+	T.eq (brain:WalkStatus (ply), nil, "killed")
+	brain:WalkTo (ply, { x = 150, y = 50, z = 0 })
 	services.hooks.PlayerSpawn (ply)
-	T.eq (ply:WalkStatus (), nil, "respawned")
+	T.eq (brain:WalkStatus (ply), nil, "respawned")
 end)
 
 -- The console commands, installed with a recording add and an allowed rule, the bots of the
@@ -149,12 +151,12 @@ T.test ("nb2_walker_add puts a walker in the game, named or not", function ()
 	Player.Install (services)
 	local commands, told = Commands (true)
 	commands.nb2_walker_add (nil, "nb2_walker_add", { "Pat" })
-	T.eq (#services.made,             1,           "one made")
-	T.eq (services.made [1].name,     "Pat",       "as named")
+	T.eq (#services.made,                1,           "one made")
+	T.eq (services.made [1].name,        "Pat",       "as named")
 	T.eq (Player.Of (services.made [1]), Walker.NAME, "a walker")
 	commands.nb2_walker_add (nil, "nb2_walker_add", {})
-	T.eq (services.made [2].name ~= nil, true,     "a name of its own")
-	T.eq (#told,                       2,          "each told")
+	T.eq (services.made [2].name ~= nil, true, "a name of its own")
+	T.eq (#told,                         2,    "each told")
 end)
 
 T.test ("nb2_walker_goto sends every walker to a point, else where its caller looks", function ()
@@ -163,13 +165,14 @@ T.test ("nb2_walker_goto sends every walker to a point, else where its caller lo
 	local commands, told = Commands (true)
 	commands.nb2_walker_add (nil, "nb2_walker_add", {})
 	local ply = services.made [1]
+	local brain = Player.Brain (ply)
 	commands.nb2_walker_goto (nil, "nb2_walker_goto", { "150", "50", "0" })
-	T.eq (ply:WalkStatus (), PathDelegate.MOVING, "sent to the point given")
-	ply:WalkTo ({ x = 250, y = 50, z = 40 })
+	T.eq (brain:WalkStatus (ply), PathDelegate.MOVING, "sent to the point given")
+	brain:WalkTo (ply, { x = 250, y = 50, z = 40 })
 	local caller = FakePlayer ("admin")
 	commands.nb2_walker_goto (caller, "nb2_walker_goto", {})
-	T.eq (ply:WalkStatus (), PathDelegate.MOVING, "sent where its caller looks")
-	T.eq (told [#told]:find ("1 of 1", 1, true) ~= nil, true, "how many have a route")
+	T.eq (brain:WalkStatus (ply),                       PathDelegate.MOVING, "sent where its caller looks")
+	T.eq (told [#told]:find ("1 of 1", 1, true) ~= nil, true,                "how many have a route")
 	commands.nb2_walker_goto (nil, "nb2_walker_goto", { "x" })
 	T.eq (told [#told]:find ("x y z", 1, true) ~= nil, true, "a point that is no point refused")
 end)
