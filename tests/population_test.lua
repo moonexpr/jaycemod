@@ -370,18 +370,72 @@ T.test ("a wave restarted culls its invaders and waits to be begun again", funct
 	T.eq (pcall (model.Restart, model),                    false, "a wave not running is not restarted")
 end)
 
+-- A place source handing out the places listed, one a call, then none.
+local function Places (...)
+	local places = { ... }
+	return function () return table.remove (places, 1) end
+end
+
 T.test ("a wave spawn with nowhere to spawn waits, asked each advance", function ()
 	local model = Model ("Wave { WaveSpawn { Where spawnbot TotalCount 1 TFBot { Class Scout } } }", 1)
 	model:Begin (0)
 	local asked = {}
 	local function Nowhere (spawn)
 		asked [#asked + 1] = spawn.where [1]
-		return false
+		return nil
 	end
-	T.eq (Spawns (model:Advance (0, Nowhere)),                     "",           "nothing spawns")
-	T.eq (table.concat (asked, " "),                               "spawnbot",   "asked of its wave spawn")
-	T.eq (model:Waiting (),                                        1,            "its slot still waits")
-	T.eq (Spawns (model:Advance (1, function () return true end)), "1:s1:Scout", "a place found")
+	T.eq (Spawns (model:Advance (0, Nowhere)), "",         "nothing spawns")
+	T.eq (table.concat (asked, " "),           "spawnbot", "asked of its wave spawn")
+	T.eq (model:Waiting (),                    1,          "its slot still waits")
+	local report = model:Advance (1, Places ("the gate"))
+	T.eq (Spawns (report),         "1:s1:Scout", "a place found")
+	T.eq (report.spawns [1].place, "the gate",   "its order the place it was given")
+end)
+
+T.test ("a group spawns as far as there are places, the rest when there is room", function ()
+	local model = Model ( [[
+		Wave
+		{
+			WaveSpawn { TotalCount 6 SpawnCount 3 Squad { TFBot { Class Heavy } TFBot { Class Medic } TFBot { Class Medic } } }
+			WaveSpawn { TotalCount 1 TFBot { Class Scout } }
+		}
+	]], 4)
+	model:Begin (0)
+	local first = model:Advance (0, Places ("p1", "p2"))
+	T.eq (Spawns (first),         "1:s1:Heavy 2:s2:Medic", "two places, two of the squad")
+	T.eq (first.spawns [2].place, "p2",                    "each in its own")
+	local second = model:Advance (1, Places ("p3", "p4"))
+	T.eq (Spawns (second),          "3:s3:Medic 4:s4:Scout", "the squad's last, before the next wave spawn's")
+	T.eq (second.spawns [1].leader, 1,                       "led by its leader, spawned an advance before")
+	T.eq (second.spawns [1].squad,  first.spawns [1].squad,  "in its squad")
+end)
+
+T.test ("a group partly spawned keeps the slots it lacks from the wave spawns after it", function ()
+	local model = Model ( [[
+		Wave
+		{
+			WaveSpawn { Where heavy TotalCount 2 SpawnCount 2 TFBot { Class Heavy } }
+			WaveSpawn { Where scout TotalCount 1 TFBot { Class Scout } }
+		}
+	]], 2)
+	model:Begin (0)
+	local heavyRoom = 1
+	local function Place (spawn)
+		if spawn.where [1] == "scout" then return "scout's" end
+		if heavyRoom == 0 then return nil end
+		heavyRoom = heavyRoom - 1
+		return "heavy's"
+	end
+	T.eq (Spawns (model:Advance (0, Place)), "1:s1:Heavy", "one place for two")
+	T.eq (Spawns (model:Advance (1, Place)), "",           "the Scout, with a place, leaves the Heavy's slot")
+	heavyRoom = 1
+	T.eq (Spawns (model:Advance (2, Place)), "2:s2:Heavy", "the group's rest")
+end)
+
+T.test ("what is no player spawns without a place", function ()
+	local model = Model ("Wave { WaveSpawn { TotalCount 1 Tank { } } }", 0)
+	model:Begin (0)
+	T.eq (Spawns (model:Advance (0, Places ())), "1:-:Tank", "a tank needs no spawn point")
 end)
 
 T.test ("a wave spawn with no spawner fires its outputs and is done when it comes to spawn", function ()

@@ -13,11 +13,11 @@ local function Low (low) return low end
 -- A world that records what it is asked to do. invaders: the slots it has; objects: whether it
 -- makes what is no player (a tank).
 local function World (invaders, objects)
-	local world = { invaders = invaders, did = {}, placeable = true }
+	local world = { invaders = invaders, did = {}, place = "the gate" }
 	local function Did (text) world.did [#world.did + 1] = text end
 	function world:Invaders () return self.invaders end
-	function world:Placeable () return self.placeable end
-	function world:Spawn (order) Did ("spawn " .. order.slot .. " " .. order.spawner.name) end
+	function world:ClaimSpawnPlace () return self.place end
+	function world:Spawn (order) Did ("spawn " .. order.slot .. " " .. order.spawner.name .. " at " .. order.place) end
 	function world:SpawnObject (order)
 		Did ("object " .. order.id .. " " .. order.spawner.name)
 		return objects == true
@@ -57,7 +57,7 @@ T.test ("a report is carried out: spawns, outputs and sounds, in that order", fu
 	]], world)
 	populator:Begin (0)
 	populator:Think (0)
-	T.eq (world:Take (),                      "spawn a Scout, spawn b Scout, fire relay, sound wave.wav", "carried out")
+	T.eq (world:Take (),                      "spawn a Scout at the gate, spawn b Scout at the gate, fire relay, sound wave.wav", "carried out")
 	T.eq (populator:Holds ("a").spawner.name, "Scout", "a holds its order")
 end)
 
@@ -66,11 +66,11 @@ T.test ("the model's slots follow the world's invaders", function ()
 	local populator = Make ("Wave { WaveSpawn { TotalCount 3 MaxActive 1 TFBot { Class Scout } } }", world)
 	populator:Begin (0)
 	populator:Think (0)
-	T.eq (world:Take (), "spawn a Scout", "the one invader")
+	T.eq (world:Take (), "spawn a Scout at the gate", "the one invader")
 	world.invaders = { "b" }
 	populator:Think (1)
-	T.eq (world:Take (),         "spawn b Scout", "a left holding its spawn, so b takes the next")
-	T.eq (populator:Holds ("a"), nil,             "a holds nothing")
+	T.eq (world:Take (),         "spawn b Scout at the gate", "a left holding its spawn, so b takes the next")
+	T.eq (populator:Holds ("a"), nil,                         "a holds nothing")
 end)
 
 T.test ("a death frees the slot for the next spawn; one of no holder is answered false", function ()
@@ -83,7 +83,7 @@ T.test ("a death frees the slot for the next spawn; one of no holder is answered
 	T.eq (populator:Died ("a"), false, "and holds none now")
 	T.eq (populator:Died ("z"), false, "nor does a stranger")
 	populator:Think (1)
-	T.eq (world:Take (), "spawn a Scout", "again")
+	T.eq (world:Take (), "spawn a Scout at the gate", "again")
 end)
 
 T.test ("the culled are killed and hold nothing, and the report is answered", function ()
@@ -124,14 +124,32 @@ end)
 
 T.test ("a wave spawn the world has no place for waits", function ()
 	local world = World ({ "a" })
-	world.placeable = false
+	world.place = nil
 	local populator = Make ("Wave { WaveSpawn { TotalCount 1 TFBot { Class Scout } } }", world)
 	populator:Begin (0)
 	populator:Think (0)
 	T.eq (world:Take (), "", "nothing spawns")
-	world.placeable = true
+	world.place = "the yard"
 	populator:Think (1)
-	T.eq (world:Take (), "spawn a Scout", "a place found")
+	T.eq (world:Take (), "spawn a Scout at the yard", "spawned where the world found room")
+end)
+
+T.test ("the places claimed in a think are the world's to keep apart, afresh each think", function ()
+	local world = World ({ "a", "b", "c" })
+	function world:ClaimSpawnPlace (_, taken)
+		for _, place in ipairs ({ "p1", "p2" }) do
+			if not taken [place] then
+				taken [place] = true
+				return place
+			end
+		end
+	end
+	local populator = Make ("Wave { WaveSpawn { TotalCount 3 SpawnCount 3 MaxActive 3 TFBot { Class Scout } } }", world)
+	populator:Begin (0)
+	populator:Think (0)
+	T.eq (world:Take (), "spawn a Scout at p1, spawn b Scout at p2", "two places, two invaders")
+	populator:Think (1)
+	T.eq (world:Take (), "spawn c Scout at p1", "the next think claims anew")
 end)
 
 T.test ("a wave lost kills its invaders and waits to be begun again", function ()

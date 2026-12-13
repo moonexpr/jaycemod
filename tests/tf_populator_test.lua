@@ -70,7 +70,7 @@ local function Load (w)
 	w.files = w.files or { ["scripts/population/mvm_test.pop"] = POPFILE }
 	w.now = w.now or 0
 	w.hooks, w.sounds, w.printed, w.done, w.spawned, w.proxies = {}, {}, {}, {}, {}, w.proxies or {}
-	w.messages = {}
+	w.messages, w.traces, w.blocked = {}, {}, w.blocked or {}
 	if w.gameplay == nil then w.gameplay = true end
 	for _, ply in ipairs (w.players) do ply.world = w end
 	local world = { EmitSound = function (_, name, level) w.sounds [#w.sounds + 1] = { name, level } end }
@@ -123,6 +123,20 @@ local function Load (w)
 				end
 			},
 			timer = { Simple = function (_, fn) fn () end },
+			Vector = function (x, y, z) return { x = x, y = y, z = z } end,
+			MASK_PLAYERSOLID = 33636363,
+			-- a hull traced where it stands hits a place w.blocked names, or a living player there
+			util =
+			{
+				TraceHull = function (trace)
+					w.traces [#w.traces + 1] = trace
+					local hit = w.blocked [trace.start] == true
+					for _, ply in ipairs (w.players) do
+						if ply.alive and ply.pos == trace.start then hit = true end
+					end
+					return { Hit = hit, StartSolid = hit }
+				end
+			},
 			math = setmetatable ({ random = function (low) return low end }, { __index = math }),
 			ErrorNoHalt = function (text) w.printed [#w.printed + 1] = text end,
 			MsgN = function (...) w.messages [#w.messages + 1] = table.concat ({ ... }) end,
@@ -218,6 +232,16 @@ T.test ("an invader who spawns holding no order is put down again", function ()
 	T.eq (defender.alive, true)
 end)
 
+T.test ("a dead invader waits for the popfile, never respawning by itself", function ()
+	local a, defender = Player ("a", BLU), Player ("d", RED)
+	local w = { players = { a, defender } }
+	Load (w)
+	T.eq (w.hooks.PlayerDeathThink (a),        false, "the invader stays down, whatever the round's state")
+	T.eq (w.hooks.PlayerDeathThink (defender), nil,   "a defender respawns as the gamemode says")
+	w.gameplay = false
+	T.eq (w.hooks.PlayerDeathThink (a), nil, "and anyone outside gameplay")
+end)
+
 T.test ("outside gameplay nobody is put down and nothing runs", function ()
 	local a = Player ("a", BLU)
 	local w = { players = { a }, gameplay = false }
@@ -241,6 +265,49 @@ T.test ("a wave spawn with nowhere to spawn waits for a place", function ()
 	proxy.disabled = false
 	ent:Think ()
 	T.eq (a.spawns, 1, "enabled, it is used")
+end)
+
+-- A popfile whose one wave spawns count Scouts at spawnbot, all at once.
+local function Crowd (count)
+	return ("WaveSchedule { Wave { WaveSpawn { Where spawnbot TotalCount %d SpawnCount %d MaxActive %d "
+		.. "TFBot { Class Scout } } } }"):format (count, count, count)
+end
+
+T.test ("a spawn point a player does not fit at is passed over", function ()
+	local a = Player ("a", BLU)
+	local gate, yard = Named ("spawnbot", "the gate"), Named ("spawnbot", "the yard")
+	local w = { players = { a }, named = { gate, yard }, blocked = { ["the gate"] = true } }
+	local ent = Load (w)
+	ent:BeginWave ()
+	ent:Think ()
+	T.eq (a.pos,                                     "the yard",          "where there is room")
+	T.eq (w.traces [1].mask ~= nil,                  true,                "traced against what stops a player")
+	T.eq (w.traces [1].start,                        w.traces [1].endpos, "a hull where it stands")
+	T.eq (w.traces [1].maxs.z > w.traces [1].mins.z, true,                "a body's height")
+end)
+
+T.test ("invaders spawned at once each have a place of their own, the rest waiting for room", function ()
+	local a, b, c = Player ("a", BLU), Player ("b", BLU), Player ("c", BLU)
+	local w =
+	{
+		players = { a, b, c },
+		named = { Named ("spawnbot", "the gate"), Named ("spawnbot", "the yard") },
+		files = { ["scripts/population/mvm_test.pop"] = Crowd (3) }
+	}
+	local ent = Load (w)
+	ent:BeginWave ()
+	ent:Think ()
+	T.eq (a.pos,    "the yard", "the first")
+	T.eq (b.pos,    "the gate", "the second where the first is not")
+	T.eq (c.spawns, 0,          "the third with nowhere to go")
+	w.now = w.now + 1
+	ent:Think ()
+	T.eq (c.spawns, 0, "nor while both are stood on")
+	a.alive = false
+	w.hooks.PlayerDeath (a)
+	w.now = w.now + 1
+	ent:Think ()
+	T.eq (c.pos, "the yard", "once one is free")
 end)
 
 T.test ("a wave spawn naming no place uses the invaders' team spawns", function ()

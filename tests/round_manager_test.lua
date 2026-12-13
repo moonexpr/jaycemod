@@ -42,8 +42,11 @@ team =
 	GetScore = function () return 0 end,
 	SetScore = function () end
 }
+-- the rules of the game being played (a game's RespawnTeams)
+local rules = {}
 game_manager =
 {
+	GetCurrentScenario = function () return { GetRules = function () return rules end } end,
 	RunActive = function (name, info)
 		order [#order + 1] = "game:" .. name
 		hookArgs.game = info
@@ -453,6 +456,25 @@ T.test ("the match's state is Main's: the module keeps none of it", function ()
 	T.eq (rawget (Rounds, "state"),    nil, "no phase")
 	T.eq (rawget (Rounds, "winner"),   nil, "no winner")
 	T.eq (rawget (Rounds, "declared"), nil, "no declaration")
+end)
+
+T.test ("a round prepared spawns every joinable team's players, but a team the game leaves to another", function ()
+	local function Player (teamIndex)
+		local ply = { spawns = 0 }
+		function ply:Team () return teamIndex end
+		function ply:Spawn () self.spawns = self.spawns + 1 end
+		return ply
+	end
+	local red, blu, spectator = Player (RED), Player (3), Player (1002)
+	local GetAll, Joinable = player.GetAll, team.Joinable
+	player.GetAll = function () return { red, blu, spectator } end
+	team.Joinable = function (t) return t ~= 1002 end
+	rules = { RespawnTeams = { [3] = false } }
+	Prepared ()
+	player.GetAll, team.Joinable, rules = GetAll, Joinable, {}
+	T.eq (red.spawns,       1, "a playing team's")
+	T.eq (blu.spawns,       0, "not the team whose dead are the game's (MvM's invaders, the populator's)")
+	T.eq (spectator.spawns, 0, "nor a spectator")
 end)
 
 T.finish ()
