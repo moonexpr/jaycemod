@@ -223,4 +223,65 @@ T.test ("no source reads the war's Soldier: the port classes take the shared hal
 	end
 end)
 
+-- The war's feature models each holder required as it loaded, before it took its entry's methods
+-- from the trait.
+local HOLDER_FEATURES =
+{
+	npc_nextsoldier = "features.aiwar.arms features.aiwar.profiles",
+	ws_bot_soldier = ""
+}
+
+local NPC_INIT = WETSANDS .. "entities/entities/npc_nextsoldier/init.lua"
+local BOT_ROOT, BOT_NAME = "wetsands/entities/nextbots/", "ws_bot_soldier"
+
+-- A holder's class loaded as the game loads it, under globals that record the war's feature models
+-- it required: its class, and those names, sorted, each once.
+local function LoadHolder (load)
+	local required = {}
+	local env = setmetatable (
+		{
+			WS =
+			{
+				require = function (name)
+					if name:match ("^features%.") then required [name] = true end
+					return T.require (name)
+				end,
+				PlayerModels = { For = function () return { "models/player/soldier.mdl" } end }
+			},
+			util = setmetatable ({ PrecacheModel = function () end }, { __index = util }),
+			FindMetaTable = function () return {} end,
+			scripted_ents = { GetStored = function () end },
+			CreateConVar = function () return {} end,
+			GetConVar = function () return { GetBool = function () return false end } end,
+			Vector = Vector
+		}, { __index = _G })
+	local class = load (env)
+	return class, table.concat (Sorted (required), " ")
+end
+
+local HOLDERS =
+{
+	npc_nextsoldier = function (env) return (T.LoadEntity (NPC_INIT, env)) end,
+	ws_bot_soldier = function (env) return nextbot2.player.LoadClass (T.NextBotLoader (env), BOT_ROOT, BOT_NAME) end
+}
+
+T.test ("the holders take their entry's methods from the trait, and load no more of the war for it", function ()
+	local sources =
+	{
+		npc_nextsoldier = NPC_INIT,
+		ws_bot_soldier = T.File (BOT_ROOT .. BOT_NAME .. "/init.lua")
+	}
+	for name, load in pairs (HOLDERS) do
+		local file = assert (io.open (sources [name]))
+		local text = file:read ("*a")
+		file:close ()
+		local class, required = LoadHolder (load)
+		for _, method in ipairs ({ "Enlisted", "Discharged", "Enlistment" }) do
+			T.eq (text:match ("function [%w_]+[:.]" .. method .. "%f[^%w_]"), nil,        name .. " defines no " .. method .. " itself")
+			T.eq (type (class [method]),                                      "function", name .. " has " .. method)
+		end
+		T.eq (required, HOLDER_FEATURES [name], name .. ": the war's models required as it loads")
+	end
+end)
+
 T.finish ()
