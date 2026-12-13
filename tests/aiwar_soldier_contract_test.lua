@@ -1,5 +1,5 @@
 -- The AI war controller (features/aiwar's server realm) and its soldier entities
--- (sh_war_soldier.lua) agree on the fields the controller sets on a
+-- (npc_nextsoldier, every file of its folder) agree on the fields the controller sets on a
 -- soldier to steer it: each one the controller writes (self.ent.X = ...)
 -- the soldier reads (self.X). A field written under one name and read under
 -- another leaves the soldier ignoring it (a gait it never hears walks).
@@ -15,7 +15,14 @@ local function ReadFile (path)
 end
 
 local controller = T.RealmSource ("aiwar", "sv")
-local soldier = ReadFile (ROOT .. "sh_war_soldier.lua")
+local function ReadFolder (folder)
+	local parts, list = {}, assert (io.popen ("find " .. folder .. " -name '*.lua' | sort"))
+	for path in list:lines () do parts [#parts + 1] = ReadFile (path) end
+	list:close ()
+	return table.concat (parts, "\n")
+end
+
+local soldier = ReadFolder (ROOT .. "../entities/entities/npc_nextsoldier")
 
 T.test ("bot fighters include live NPCs and health-bearing GM13 entities", function ()
 	T.eq (controller:find ("local function IsGM13Entity", 1, true) ~= nil,                            true)
