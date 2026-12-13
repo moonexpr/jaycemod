@@ -303,7 +303,7 @@ T.test ("the port splits: the NPC's half holds only what the bot port has its ow
 		T.eq (BOT [name],    true, name .. " in sv_port.lua is one the bot port defines")
 		T.eq (SHARED [name], nil,  name .. " is not left in the shared half too")
 	end
-	T.eq (count, 24, "the NPC's own half")
+	T.eq (count, 23, "the NPC's own half")
 	for _, name in ipairs (nextsoldier.behavior.METHODS) do
 		T.eq (SHARED [name] or BOT [name], true, name .. ": the shared half and the bot's own cover the port")
 		T.eq (SHARED [name] or NPC [name], true, name .. ": the shared half and the NPC's own cover the port")

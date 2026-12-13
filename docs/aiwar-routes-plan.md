@@ -189,7 +189,8 @@ It passes when:
 ### Checkpoint 1. NPCs priced natively, blockers as annotations
 
 Built so far: 1.1 to 1.3 (foundation 0f92bb7, nextsoldier 95ea248, sandcastle db2e95d).
-The parity probe of the live check is built too (`aiwar_route_parity`, `86e912f3`), and item 2.
+The parity probe of the live check is built too (`aiwar_route_parity`, `86e912f3`), and items 2
+and 3.
 
 As built, item 2:
 - `RefreshBlockers` stays asked-for, at most once a second, as before: an enlisted soldier's spec
@@ -200,6 +201,16 @@ As built, item 2:
   the war's `ws_shut:<entindex>`.
 - `ws_hazard` and `ws_engine:<T>` cover areas of the whole mesh, their `pos` the origin.
 - `ws_shut` is dropped again, binding both teams, when a second team notes the same door shut.
+
+As built, item 3:
+- §1.4 was wrong in one place: a live soldier did reach the trait's `RequestRoute`. `Travel:Unstick`
+  called `Travel:Plan` with each step aside, which started a search of the war's whose result no
+  body read (`TakeRoute` ran only under `FollowRoute`). That call is gone with the rest, so a step
+  aside costs no search; nothing a soldier does changes.
+- Gone with the branch, as only it read them: `Travel:TakeRoute`, `Advance`, `SetRoute`,
+  `StuckTarget`, the state's `route` and `routeIndex`, `LOOKAHEAD`, `REPATH_INTERVAL`,
+  `REPATH_DISTANCE`, `CHASE_RANGE`, `CHASE_BACKOFF`, the ports' `ticket` and `result`, and the war
+  report's "Route:" line (the debug overlay's `route` is sent empty).
 
 1. **Prices in Rust** (built).
    - `wetsands.path.Price (model, step)` is the Lua twin of the native `Walker.price`, and a

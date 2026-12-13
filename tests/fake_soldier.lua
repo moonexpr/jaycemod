@@ -1,7 +1,6 @@
 -- An in-memory nextsoldier.behavior for model tests: a fake clock, a
--- position the test moves by hand, a scripted enemy, a route finder that
--- answers after a set number of polls, and a log of the moves and releases
--- the model asked for. It implements every name in
+-- position the test moves by hand, a scripted enemy, and a log of the moves
+-- and releases the model asked for. It implements every name in
 -- foundation.aiwar.soldier.METHODS (features_aiwar_nextsoldier_behaviors_test checks that).
 local Fake = {}
 
@@ -17,15 +16,13 @@ Fake.Distance = Distance
 local Soldier = {}
 Soldier.__index = Soldier
 
--- t = { now, pos, route = function(from, goal) -> points | false,
--- routeDelay = polls before the answer, walkable = function(from, to) ->
+-- t = { now, pos, walkable = function(from, to) ->
 -- bool, hoppable = function(from, to) -> bool (default: never),
 -- passable = function(from, to) -> bool: a blocker only NPCs collide with
 -- stands between (default: never), detour = function(from, to) -> point
 -- beside a solid entity in the way, or nil (default: nil), wanderSpots =
 -- list of points WanderSpot hands out in turn (default: none) }. Without
--- route, a route is the goal alone; without walkable,
--- nothing past the current waypoint counts as walkable.
+-- walkable, nothing counts as walkable.
 function Fake.Soldier (t)
 	t = t or {}
 	return setmetatable (
@@ -35,8 +32,6 @@ function Fake.Soldier (t)
 			doorToOpen = t.doorToOpen,
 			alive = true,
 			enemy = false,
-			route = t.route or function (from, goal) return { goal } end,
-			routeDelay = t.routeDelay or 0,
 			walkable = t.walkable or function () return false end,
 			hoppable = t.hoppable or function () return false end,
 			passable = t.passable or function () return false end,
@@ -45,15 +40,12 @@ function Fake.Soldier (t)
 			detours = {},
 			wanderSpots = t.wanderSpots or {},
 			patrolSpots = t.patrolSpots,
-			plansRoutes = t.plansRoutes,
 			follows = t.follows,
 			enemyPos = t.enemyPos,
 			covers = t.covers,
 			wandered = 0,
 			hops = {},
 			marks = {},
-			requests = {},
-			pending = nil,
 			moves = {},
 			releases = 0,
 			moving = nil
@@ -70,20 +62,6 @@ function Soldier:RangeTo (p) return Distance (self.pos, p) end
 function Soldier:DoorToOpen () return self.doorToOpen end
 function Soldier:HasEnemy () return self.enemy end
 
-function Soldier:RequestRoute (goal)
-	self.requests [#self.requests + 1] = goal
-	self.pending = { polls = self.routeDelay, answer = self.route (self.pos, goal) }
-end
-
-function Soldier:RouteResult ()
-	local pending = self.pending
-	if pending.polls > 0 then
-		pending.polls = pending.polls - 1
-		return nil
-	end
-	return pending.answer
-end
-
 function Soldier:CanWalkTo (p) return self.walkable (self.pos, p) end
 
 function Soldier:PassBlocker (p)
@@ -98,13 +76,6 @@ function Soldier:Detour (p)
 	return point
 end
 
--- The test sets me.stale for the next poll.
-function Soldier:RouteStale ()
-	local stale = self.stale
-	self.stale = false
-	return stale == true
-end
-
 -- patrolSpots: the points PatrolSpot hands out in turn (default: none).
 function Soldier:PatrolSpot (center, radius)
 	self.patrolled = (self.patrolled or 0) + 1
@@ -113,9 +84,6 @@ end
 
 -- watching: the point Watch was last given (nil: none).
 function Soldier:Watch (p) self.watching = p end
-
--- plansRoutes: the engine finds its own way (default: no).
-function Soldier:PlansRoutes () return self.plansRoutes == true end
 
 -- follows: whether FollowCart succeeds (default: no).
 function Soldier:FollowCart ()

@@ -313,15 +313,6 @@ T.test ("a door that never opens does not hold the tactical monitor indefinitely
 	T.eq (npc:Describe ():find ("/OpenDoor", 1, true) ~= nil, false, "gives the job time to recover")
 end)
 
-T.test ("a route planned before a door shut is planned again", function ()
-	local me, npc = Enlist ({ role = AiWar.PUSH, field = Field ({}) })
-	Tick (me, npc, 3)
-	T.eq (#me.requests, 1, "one route")
-	me.stale = true
-	Tick (me, npc, 2)
-	T.eq (#me.requests, 2, "another, around the door")
-end)
-
 -- Tactics in a fight.
 
 local Tactics = wartactics.fireteam
@@ -625,8 +616,8 @@ T.test ("retreating, a soldier waits for no blocker across its path", function (
 	T.eq (npc:Query ("IsHindrance", "crate"), N.ANSWER_UNDEFINED, "at its job, a prop is the engine's to judge")
 	me.health = 20
 	Tick (me, npc, 2)
-	T.eq (npc:Describe (), "WarSoldier/StrategyMonitor/RetreatToCover", "retreating")
-	T.eq (npc:Query ("IsHindrance", "crate"), N.ANSWER_NO, "it pushes through")
+	T.eq (npc:Describe (),                    "WarSoldier/StrategyMonitor/RetreatToCover", "retreating")
+	T.eq (npc:Query ("IsHindrance", "crate"), N.ANSWER_NO,                                 "it pushes through")
 end)
 
 T.test ("a chaser that gets hurt badly still retreats", function ()
@@ -1213,7 +1204,7 @@ end)
 T.test ("an escort that cannot follow travels to its post as before", function ()
 	local me, npc = Enlist ({ role = AiWar.ESCORT, field = Field ({}), follows = false, walkable = function () return true end })
 	Tick (me, npc, 3)
-	T.eq (me.moving ~= nil or #me.requests > 0, true, "on its way")
+	T.eq (me.moving ~= nil, true, "on its way")
 end)
 
 -- The defenders' patrol.
@@ -1339,9 +1330,18 @@ T.test ("with no threat known, a soldier watches nothing in particular", functio
 	T.eq (me.watching, nil)
 end)
 
+-- A pusher's spot at its cart, the cart `distance` along its track; and on the field as it starts.
+local function PushSpot (distance)
+	return Orders.Goal (Field ({ carts = { [BLUE] = Cart (distance) } }), { team = BLUE, role = AiWar.PUSH, slot = 0 })
+end
+
+local function PushGoal ()
+	return Orders.Goal (Field ({}), { team = BLUE, role = AiWar.PUSH, slot = 0 })
+end
+
 -- Setup: the attackers wander near where they are until it ends.
 
-T.test ("in setup an attacker wanders from spot to spot, resting at each, with no route searches for spots in sight", function ()
+T.test ("in setup an attacker wanders from spot to spot, resting at each", function ()
 	local spots = { P (100, 0), P (0, 150) }
 	local field = SetupField ({})
 	local me, npc, war = Enlist ({ role = AiWar.PUSH, field = field, wanderSpots = spots, walkable = function () return true end })
@@ -1355,44 +1355,15 @@ T.test ("in setup an attacker wanders from spot to spot, resting at each, with n
 	T.eq (npc:State ().pose, me.posing, "shown")
 	Tick (me, npc, Orders.WANDER_REST / TICK + 2)
 	Near (me.moving, spots [2], "then on to another")
-	T.eq (#me.requests,           0,    "no routes")
 	T.eq (npc:State ().wandering, true, "shown as wandering")
 end)
 
-T.test ("a wander spot out of sight, rooms away behind the gates, is reached by a route", function ()
-	local spot = P (900, 600)
-	local me, npc = Enlist (
-		{
-			role = AiWar.ESCORT,
-			field = SetupField ({}),
-			wanderSpots = { spot },
-			walkable = function (from, to) return FS.Distance (from, to) < 200 end,
-			route = function () return { P (0, 600), spot } end
-		}
-	)
+T.test ("a soldier is given the goal itself, however far and out of sight: its engine plans the way", function ()
+	local spot = P (3000, 600)
+	local me, npc = Enlist ({ role = AiWar.ESCORT, field = SetupField ({}), wanderSpots = { spot } })
 	Tick (me, npc, 3)
-	T.eq (#me.requests, 1, "a route searched")
-	Near (me.requests [1], spot, "to the spot")
+	Near (me.moving, spot, "the goal, no waypoint of the orders'")
 	T.eq (npc:State ().wandering, true, "still wandering")
-end)
-
-T.test ("a far goal is reached by a route even when the line to it looks clear", function ()
-	local spot = P (1000, 0)
-	local me, npc = Enlist ({ role = AiWar.ESCORT, field = SetupField ({}), wanderSpots = { spot }, walkable = function () return true end })
-	Tick (me, npc, 3)
-	T.eq (#me.requests, 1, "a route searched")
-	local near = P (100, 0)
-	local me2, npc2 = Enlist ({ role = AiWar.ESCORT, field = SetupField ({}), wanderSpots = { near }, walkable = function () return true end })
-	Tick (me2, npc2, 3)
-	T.eq (#me2.requests, 0, "a spot close by and in sight is walked to straight")
-end)
-
-T.test ("an engine that plans its own routes is given the goal itself, however far", function ()
-	local spot = P (3000, 0)
-	local me, npc = Enlist ({ role = AiWar.ESCORT, field = SetupField ({}), wanderSpots = { spot }, plansRoutes = true })
-	Tick (me, npc, 3)
-	Near (me.moving, spot, "straight to the goal")
-	T.eq (#me.requests, 0, "no route of ours")
 end)
 
 T.test ("a wander spot not reached in time is given up for another", function ()
@@ -1412,7 +1383,7 @@ T.test ("when setup ends the attackers head for the cart", function ()
 	Tick (me, npc)
 	war:SetField (Field ({}))
 	Tick (me, npc, 3)
-	T.eq (#me.requests,           1,     "a route to the cart")
+	Near (me.moving, PushGoal (), "to the cart")
 	T.eq (npc:State ().wandering, false, "no longer wandering")
 end)
 
@@ -1494,39 +1465,15 @@ end)
 
 -- Behaviour -----------------------------------------------------------------
 
-T.test ("a pusher asks for a route to the cart and walks it waypoint by waypoint", function ()
-	local route = { P (100, 0), P (500, 0), P (950, 0) }
-	local me, npc = Enlist ({ role = AiWar.PUSH, route = function () return route end })
+T.test ("a pusher travels to the cart, given its spot there as its goal all the way", function ()
+	local me, npc = Enlist ({ role = AiWar.PUSH })
 	Tick (me, npc)
 	T.eq (Orders.JobOf (npc:Describe ()), "Travel", "travelling")
 	Tick (me, npc)
-	T.eq (#me.requests, 1, "one route asked for, the cart being out of walking line")
-	Near (me.moving, route [1], "to the first waypoint")
+	Near (me.moving, PushGoal (), "to its spot at the cart, out of walking line or not")
 	me.pos = P (90, 0)
 	Tick (me, npc)
-	Near (me.moving, route [2], "on to the second")
-end)
-
-T.test ("a soldier waits in place while its route is being searched", function ()
-	local me, npc = Enlist ({ role = AiWar.PUSH, routeDelay = 1 })
-	Tick (me, npc, 2)
-	T.eq (me.moving,       nil,  "not moving yet")
-	T.eq (me.releases > 0, true, "left to the engine")
-	Tick (me, npc)
-	T.eq (me.moving ~= nil, true, "moving once the route came")
-end)
-
-T.test ("a waypoint it can walk straight to is skipped to", function ()
-	local route = { P (100, 0), P (200, 0), P (300, 0), P (950, 0) }
-	local me, npc = Enlist (
-		{
-			role = AiWar.PUSH,
-			route = function () return route end,
-			walkable = function (from, to) return to.x <= 300 end
-		}
-	)
-	Tick (me, npc, 2)
-	Near (me.moving, route [3], "the farthest walkable of the next few")
+	Near (me.moving, PushGoal (), "the same goal on the way")
 end)
 
 T.test ("a soldier that reaches its goal stops travelling and holds", function ()
@@ -1539,7 +1486,6 @@ T.test ("a soldier that reaches its goal stops travelling and holds", function (
 	local releases = me.releases
 	Tick (me, npc)
 	T.eq (me.releases > releases, true, "holds, leaving fights to the engine")
-	T.eq (#me.requests,           1,    "no new route")
 end)
 
 T.test ("an escort squad's leader roams its sphere, resting at each spot", function ()
@@ -1549,7 +1495,6 @@ T.test ("an escort squad's leader roams its sphere, resting at each spot", funct
 	T.eq (npc:State ().inSphere, true,                    "in the support sphere")
 	T.eq (npc:State ().tactic,   "roaming the objective", "roaming")
 	Near (me.moving, first, "to a spot in it")
-	T.eq (#me.requests, 0, "no trip")
 	me.pos = first
 	local releases = me.releases
 	Tick (me, npc)
@@ -1563,7 +1508,6 @@ T.test ("a defender that sees an enemy near its post fights instead of walking",
 	me.enemy = true
 	Tick (me, npc)
 	T.eq (Orders.JobOf (npc:Describe ()), "EstablishLine", "fighting at the post")
-	T.eq (#me.requests,                   0,               "no route")
 end)
 
 T.test ("an escort on the way breaks off to fight once near its goal", function ()
@@ -1584,16 +1528,6 @@ T.test ("a pusher rushes the cart through enemy fire", function ()
 	T.eq (me.moving ~= nil,               true,     "moving")
 end)
 
-T.test ("with no route the soldier holds and tries again later", function ()
-	local me, npc = Enlist ({ role = AiWar.PUSH, route = function () return false end })
-	Tick (me, npc, 2)
-	T.eq (Orders.JobOf (npc:Describe ()), "Push", "gave up for now")
-	Tick (me, npc, 2)
-	T.eq (#me.requests, 1, "waiting before retrying")
-	Tick (me, npc, Orders.RETRY_WAIT / TICK)
-	T.eq (#me.requests, 2, "retried")
-end)
-
 -- The first stuck plans the soldier's path afresh, and nothing more.
 local function FreshPath (me, npc)
 	local before = me.repathed or 0
@@ -1601,31 +1535,29 @@ local function FreshPath (me, npc)
 	T.eq (me.repathed, before + 1, "a fresh path first")
 end
 
-T.test ("a soldier that stops getting closer asks for a new route, and gives up after a few", function ()
-	local me, npc = Enlist ({ role = AiWar.PUSH, route = function () return { P (900, 0) } end })
+T.test ("a soldier that stops getting closer takes a fresh path, steps aside, and gives up after a few", function ()
+	local me, npc = Enlist ({ role = AiWar.PUSH })
 	Tick (me, npc, 2)
 	FreshPath (me, npc)
 	Tick (me, npc, (Orders.STUCK_TIME + TICK) / TICK)
-	T.eq (#me.requests, 2, "a new route")
+	T.eq (me.marks [#me.marks].kind, Debug.MARK_SIDESTEP, "a step aside")
 	for _ = 1, Orders.MAX_REPATHS do Tick (me, npc, (Orders.STUCK_TIME + TICK) / TICK + 1) end
 	T.eq (Orders.JobOf (npc:Describe ()), "Push", "gave up")
 end)
 
-T.test ("a goal that moves far off is routed to again, no more often than REPATH_INTERVAL", function ()
-	local me, npc, war = Enlist ({ role = AiWar.PUSH, route = function (from, goal) return { goal } end })
+T.test ("a goal that moves far off is the soldier's goal at once, where it is now", function ()
+	local me, npc, war = Enlist ({ role = AiWar.PUSH })
 	Tick (me, npc, 2)
+	Near (me.moving, PushSpot (1000), "the cart's spot")
 	war:SetField (Field ({ carts = { [BLUE] = Cart (1500) } }))
 	Tick (me, npc)
-	T.eq (#me.requests, 1, "too soon")
-	Tick (me, npc, Orders.REPATH_INTERVAL / TICK)
-	T.eq (#me.requests, 2, "routed again")
+	Near (me.moving, PushSpot (1500), "where the cart went")
 end)
 
 T.test ("nobody moves while the round is frozen", function ()
 	local me, npc = Enlist ({ role = AiWar.PUSH, field = Field ({ phase = AiWar.PHASES.frozen }) })
 	Tick (me, npc, 3)
-	T.eq (#me.moves,    0, "no moves")
-	T.eq (#me.requests, 0, "no routes")
+	T.eq (#me.moves, 0, "no moves")
 end)
 
 T.test ("a new role changes the soldier's objective", function ()
@@ -1658,11 +1590,7 @@ end)
 
 -- Following a moving cart ------------------------------------------------------
 
-local function PushSpot (distance)
-	return Orders.Goal (Field ({ carts = { [BLUE] = Cart (distance) } }), { team = BLUE, role = AiWar.PUSH, slot = 0 })
-end
-
-T.test ("a pusher at the cart keeps to its spot as the cart moves, without searching", function ()
+T.test ("a pusher at the cart keeps to its spot as the cart moves", function ()
 	local me, npc, war = Enlist ({ role = AiWar.PUSH, walkable = function () return true end })
 	me.seats = false -- no free seat on the cart
 	me.pos = PushSpot (1000)
@@ -1671,14 +1599,13 @@ T.test ("a pusher at the cart keeps to its spot as the cart moves, without searc
 	war:SetField (Field ({ carts = { [BLUE] = Cart (1040) } }))
 	Tick (me, npc)
 	Near (me.moving, PushSpot (1040), "runs after its spot")
-	T.eq (#me.requests, 0, "no route needed")
 	me.pos = PushSpot (1040)
 	Tick (me, npc)
 	T.eq (me.moving, nil, "caught up: left to the engine")
 end)
 
-T.test ("a soldier near its goal that can walk straight to it chases it without waiting on a route", function ()
-	local me, npc, war = Enlist ({ role = AiWar.PUSH, routeDelay = 100, pos = P (900, 0), walkable = function () return true end })
+T.test ("a soldier near its goal follows it as it moves", function ()
+	local me, npc, war = Enlist ({ role = AiWar.PUSH, pos = P (900, 0), walkable = function () return true end })
 	Tick (me, npc, 2)
 	Near (me.moving, PushSpot (1000), "straight at the cart")
 	war:SetField (Field ({ carts = { [BLUE] = Cart (1100) } }))
@@ -1705,19 +1632,17 @@ local function Marked (me)
 	return table.concat (kinds, " ")
 end
 
-T.test ("a stuck soldier first steps aside, then goes on along its new route", function ()
-	local route = { P (900, 0) }
-	local me, npc = Enlist ({ role = AiWar.PUSH, route = function () return route end })
+T.test ("a stuck soldier first steps aside, then goes on to its goal", function ()
+	local me, npc = Enlist ({ role = AiWar.PUSH })
 	Tick (me, npc, 2)
 	FreshPath (me, npc)
 	Tick (me, npc, (Orders.STUCK_TIME + TICK) / TICK)
-	T.eq (#me.requests, 2, "a new route")
 	T.near (FS.Distance (me.moving, P (0, 0)), Orders.SIDESTEP_DISTANCE, 1e-6, "a step aside first")
 	T.eq (Marked (me), Debug.MARK_REPATH .. " " .. Debug.MARK_SIDESTEP, "marked")
 	Near (me.marks [2].to, me.moving, "marked where it steps to")
 	local aside = me.moving
 	Tick (me, npc, Orders.SIDESTEP_TIME / TICK + 1)
-	Near (me.moving, route [1], "then the route again")
+	Near (me.moving, PushSpot (1000), "then its goal again")
 	local before = #me.moves
 	Tick (me, npc, (Orders.STUCK_TIME + TICK) / TICK)
 	local another = false
@@ -1732,27 +1657,23 @@ T.test ("a soldier stuck on something only NPCs collide with is let through it, 
 	local me, npc = Enlist (
 		{
 			role = AiWar.PUSH,
-			route = function () return { P (900, 0) } end,
 			passable = function () return true end
 		}
 	)
 	Tick (me, npc, 2)
 	Tick (me, npc, (Orders.STUCK_TIME + TICK) / TICK)
 	T.eq (#me.passed, 1, "let through")
-	Near (me.passed [1], P (900, 0), "toward its waypoint")
-	T.eq (#me.requests, 1, "no new route needed")
-	Near (me.moving, P (900, 0), "running on")
+	Near (me.passed [1], PushSpot (1000), "toward its goal")
+	Near (me.moving,     PushSpot (1000), "running on")
 	T.eq (npc:State ().passed, 1,               "counted for the report")
 	T.eq (Marked (me),         Debug.MARK_PASS, "marked")
 end)
 
-T.test ("a soldier stuck against a solid entity walks round it, then goes on along its route", function ()
-	local route = { P (900, 0) }
+T.test ("a soldier stuck against a solid entity walks round it, then goes on to its goal", function ()
 	local beside = P (300, 120)
 	local me, npc = Enlist (
 		{
 			role = AiWar.PUSH,
-			route = function () return route end,
 			detour = function () return beside end
 		}
 	)
@@ -1762,10 +1683,9 @@ T.test ("a soldier stuck against a solid entity walks round it, then goes on alo
 	T.eq (Marked (me), Debug.MARK_DETOUR, "marked")
 	Near (me.marks [1].to, beside, "marked where it walks round to")
 	Near (me.moving,       beside, "to the point beside it")
-	T.eq (#me.requests, 1, "no new route")
 	me.pos = P (beside.x, beside.y)
 	Tick (me, npc)
-	Near (me.moving, route [1], "back on its route")
+	Near (me.moving, PushSpot (1000), "on to its goal again")
 end)
 
 -- Pushed off its path (a crowd, a hop, a blast), a soldier heads straight
@@ -1776,7 +1696,6 @@ T.test ("a stuck soldier first plans its path afresh, and hops only when stuck a
 	local me, npc = Enlist (
 		{
 			role = AiWar.PUSH,
-			route = function () return { P (900, 0) } end,
 			hoppable = function () return true end
 		}
 	)
@@ -1791,31 +1710,13 @@ T.test ("a stuck soldier first plans its path afresh, and hops only when stuck a
 	T.eq (Orders.REPATH_AGAIN > Orders.STUCK_TIME, true, "a second stuck falls within it")
 end)
 
-T.test ("a soldier stuck while climbing hops at once, without stepping aside first", function ()
-	local me, npc = Enlist (
-		{
-			role = AiWar.PUSH,
-			route = function () return { P (100, 0, 60), P (900, 0, 120) } end,
-			hoppable = function () return true end
-		}
-	)
-	Tick (me, npc, 2)
-	FreshPath (me, npc)
-	Tick (me, npc, (Orders.STUCK_TIME + TICK) / TICK)
-	T.eq (#me.hops,      1,                                          "hopped up")
-	T.eq (me.hops [1].z, 60,                                         "onto the waypoint above")
-	T.eq (Marked (me),   Debug.MARK_REPATH .. " " .. Debug.MARK_HOP, "marked")
-	T.eq (#me.requests,  1,                                          "no step aside, no new route")
-end)
-
 -- Something it cannot walk round (a crate across a narrow lane) it leaps
--- over toward its waypoint at once, where the port allows a hop, before any
--- step aside: a step aside and a new route lead back into the same crate.
-T.test ("a soldier stuck where it may hop hops toward its waypoint at once, without stepping aside", function ()
+-- over toward its goal at once, where the port allows a hop, before any
+-- step aside: a step aside leads back into the same crate.
+T.test ("a soldier stuck where it may hop hops toward its goal at once, without stepping aside", function ()
 	local me, npc = Enlist (
 		{
 			role = AiWar.PUSH,
-			route = function () return { P (900, 0) } end,
 			hoppable = function () return true end
 		}
 	)
@@ -1823,11 +1724,11 @@ T.test ("a soldier stuck where it may hop hops toward its waypoint at once, with
 	FreshPath (me, npc)
 	Tick (me, npc, (Orders.STUCK_TIME + TICK) / TICK)
 	T.eq (#me.hops, 1, "one hop")
-	Near (me.hops [1], P (Orders.HOP_DISTANCE, 0), "a hop's length toward the waypoint")
-	T.eq (#me.requests,                   1,              "no step aside, no new route")
-	T.eq (Orders.JobOf (npc:Describe ()), "Travel",       "still on its way")
-	T.eq (npc:State ().hops,              1,              "counted for the report")
-	T.eq (me.marks [#me.marks].kind,      Debug.MARK_HOP, "the hop marked")
+	Near (me.hops [1], P (Orders.HOP_DISTANCE, 0), "a hop's length toward the goal")
+	T.eq (Marked (me),                    Debug.MARK_REPATH .. " " .. Debug.MARK_HOP, "no step aside")
+	T.eq (Orders.JobOf (npc:Describe ()), "Travel",                                   "still on its way")
+	T.eq (npc:State ().hops,              1,                                          "counted for the report")
+	T.eq (me.marks [#me.marks].kind,      Debug.MARK_HOP,                             "the hop marked")
 	Near (me.marks [#me.marks].to, me.hops [1], "where it hopped to")
 end)
 
@@ -1836,7 +1737,6 @@ T.test ("a soldier that may walk round what holds it does, rather than hop", fun
 	local me, npc = Enlist (
 		{
 			role = AiWar.PUSH,
-			route = function () return { P (900, 0) } end,
 			detour = function () return beside end,
 			hoppable = function () return true end
 		}
@@ -1848,7 +1748,7 @@ T.test ("a soldier that may walk round what holds it does, rather than hop", fun
 end)
 
 T.test ("a hop to somewhere a player could not walk is refused, and the trip ends", function ()
-	local me, npc = Enlist ({ role = AiWar.PUSH, route = function () return { P (900, 0) } end })
+	local me, npc = Enlist ({ role = AiWar.PUSH })
 	Tick (me, npc, 2)
 	FreshPath (me, npc)
 	for _ = 1, Orders.MAX_REPATHS + 1 do Tick (me, npc, (Orders.STUCK_TIME + TICK) / TICK + 1) end
@@ -1857,27 +1757,15 @@ T.test ("a hop to somewhere a player could not walk is refused, and the trip end
 	T.eq (me.marks [#me.marks].kind, Debug.MARK_GAVE_UP, "marked")
 end)
 
-T.test ("a straight chase that goes nowhere falls back to a route", function ()
-	local me, npc = Enlist ({ role = AiWar.PUSH, walkable = function () return true end })
-	Tick (me, npc)
-	Tick (me, npc, (Orders.STUCK_TIME + TICK) / TICK + 1)
-	T.eq (#me.requests >= 1, true, "asked for a route")
-end)
-
-T.test ("the soldier's state shows its route and how its last trip ended, for the war report", function ()
-	local route = { P (100, 0), P (950, 0) }
-	local me, npc = Enlist ({ role = AiWar.PUSH, route = function () return route end })
+T.test ("the soldier's state shows its goal and how its last trip ended, for the war report", function ()
+	local me, npc = Enlist ({ role = AiWar.PUSH })
 	Tick (me, npc, 2)
 	local state = npc:State ()
-	T.eq (state.route,       route, "the route")
-	T.eq (state.routeIndex,  1,     "its waypoint")
-	T.eq (state.goal ~= nil, true,  "its goal")
+	T.eq (state.goal ~= nil, true, "its goal")
+	T.eq (state.route,       nil,  "no route of the orders': its engine's own")
 	me.pos = Orders.Goal (Field ({}), { team = BLUE, role = AiWar.PUSH, slot = 0 })
 	Tick (me, npc)
 	T.eq (state.trip, "arrived", "arrived")
-	local lost, lostNpc = Enlist ({ role = AiWar.PUSH, route = function () return false end })
-	Tick (lost, lostNpc, 2)
-	T.eq (lostNpc:State ().trip, "no route", "no route")
 end)
 
 -- Sides: the scenario's side action holds the job (ScenarioMonitor >
@@ -2166,6 +2054,45 @@ T.test ("a soldier's root is the WarSoldier its compiled behaviours give", funct
 		FS.Soldier ({}))
 	npc:Update (TICK)
 	T.eq (npc:Describe ():match ("^StandIn") ~= nil, true, npc:Describe ())
+end)
+
+-- Every soldier's body plans its own way to the goal it is given (an NPC's engine path, a bot
+-- player's planner), so the orders search no route and walk no waypoints of their own.
+T.test ("the orders plan no route: the port has no route search, and no source of the soldiers names one", function ()
+	local port = {}
+	for _, name in ipairs (nextsoldier.behavior.METHODS) do port [name] = true end
+	for _, name in ipairs ({ "RequestRoute", "RouteResult", "RouteStale", "PlansRoutes" }) do
+		T.eq (port [name], nil, name .. " is no method of the soldier port")
+	end
+	local GAMEMODE = "addons/sandcastle/gamemodes/wetsands/"
+	local sources =
+	{
+		GAMEMODE .. "gamemode/features/aiwar/nextsoldier/behaviors.lua",
+		GAMEMODE .. "gamemode/includes/trait_soldier.lua",
+		GAMEMODE .. "gamemode/features/aiwar/sv_bot_soldier.lua",
+		GAMEMODE .. "entities/entities/npc_nextsoldier/sv_port.lua",
+		"addons/nextsoldier/lua/nextsoldier/behavior.lua",
+		"tests/fake_soldier.lua"
+	}
+	local names =
+	{
+		"PlansRoutes", "RouteResult", "RouteStale", "FollowRoute", "TakeRoute", "Travel:Plan", ":RequestRoute %(goal"
+	}
+	for _, path in ipairs (sources) do
+		local file = assert (io.open (path))
+		local text = file:read ("*a")
+		file:close ()
+		for _, name in ipairs (names) do T.eq (text:find (name), nil, path .. " names " .. name) end
+	end
+end)
+
+T.test ("a stuck soldier's step aside asks the port for no route search", function ()
+	local me, npc = Enlist ({ role = AiWar.PUSH })
+	function me:RequestRoute () error ("a route search asked of the port") end
+	Tick (me, npc, 2)
+	Tick (me, npc, (Orders.STUCK_TIME + TICK) / TICK)
+	Tick (me, npc, (Orders.STUCK_TIME + TICK) / TICK)
+	T.eq (me.marks [#me.marks].kind, Debug.MARK_SIDESTEP, "stepped aside")
 end)
 
 T.finish ()
