@@ -115,4 +115,27 @@ T.test ("text that is no tree gives nil and why, with its line", function ()
 	Has (Malformed (TEXTS.unclosedquote),        "never closed")
 end)
 
+-- A tree as plain text, to compare two readers' answers.
+local function Shape (block)
+	local out = {}
+	for i = 1, #block do
+		local entry = block [i]
+		local value = entry.value
+		if type (value) == "table" then value = "{" .. Shape (value) .. "}" end
+		out [i] = entry.key .. "@" .. entry.line .. "=" .. value
+	end
+	return table.concat (out, " ")
+end
+
+T.test ("Tree answers as foundation's does, trees and refusals alike", function ()
+	local texts = { "Root {\n a 1\n", "Root { }\n}", "\n{ a 1 }", "Root {\n a 1\n b\n}", "Root" }
+	for _, text in pairs (TEXTS) do texts [#texts + 1] = text end
+	for _, text in ipairs (texts) do
+		local ours, why = KeyValues.Tree (text)
+		local theirs, theirWhy = Foundation.Tree (text)
+		T.eq (ours and Shape (ours), theirs and Shape (theirs), "the tree of: " .. text)
+		T.eq (why,                   theirWhy,                  "why not: " .. text)
+	end
+end)
+
 T.finish ()
