@@ -293,6 +293,7 @@ end
 --                   T.Commands [name]
 --   ents            a world with no entities yet
 --   Vector          a point { x, y, z }, for the constants it makes as it loads
+--   CreateConVar    a convar at its default (Path's budget)
 --   include         a file by its LUA path, as sh_init.lua's own include reads one
 T.MetaTables, T.Navmesh, T.Hooks, T.Receivers, T.Commands = {}, {}, {}, {}, {}
 local LOADING_GMOD =
@@ -319,6 +320,8 @@ local LOADING_GMOD =
 		GetAll = function () return {} end
 	},
 	Vector = function (x, y, z) return { x = x or 0, y = y or 0, z = z or 0 } end,
+	CreateConVar = function (_, default) return { GetFloat = function () return tonumber (default) end } end,
+	FCVAR_ARCHIVE = 128,
 	-- what its files include from the LUA root (a bot player's locomotion model)
 	include = T.Include
 }

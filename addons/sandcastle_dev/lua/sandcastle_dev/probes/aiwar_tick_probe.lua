@@ -9,8 +9,8 @@
 --   server_lua.py 'return WarProbe.Start(30, true)'       hooks alone, no method wrapped (the bench's)
 --   server_lua.py 'return WarProbe.Data()'                the window's figures as JSON (aiwar_bench.py)
 --
--- It wraps the aiwar controller's methods, the bot soldier's (BotSoldier.*),
--- its navigator's (Navigator.*) and its bot class's own (Bot.*, ws_bot_soldier's
+-- It wraps the aiwar controller's methods, the bot soldier's (BotSoldier.*)
+-- and its bot class's own (Bot.*, ws_bot_soldier's
 -- input controller), and the war's hooks, the bots' nextbot2.player hooks among them
 -- (inclusive time, calls, worst call). Each tick it notes the
 -- time the war's hooks took and the tick's own length, so a hitch shows as a
@@ -124,12 +124,10 @@ function P.Start (seconds, hooksOnly)
 			controller [key] = Timed (fn, run.stats [key])
 		end
 	end
-	-- the bot soldier's own methods, and its navigator's plan: where a look's steering goes
-	local navigator = scripted_ents.GetStored ("ws_bot_navigator")
+	-- the bot soldier's own methods: where a look's steering goes
 	local classes = hooksOnly and {} or
 		{
 			BotSoldier = controller.BotSoldier,
-			Navigator  = navigator and navigator.t,
 			Bot        = nextbot2.player.Get (BOT_CLASS)
 		}
 	for prefix, class in pairs (classes) do

@@ -1,6 +1,6 @@
 -- nextbot2.senses.sight: the bodies every bot's vision may look at, kept as they come and go
 -- and told to Rust (engine.SightKeep) with their team. What the engine marks no one's target
--- (FL_NOTARGET: a bot player's hidden navigator, a NextBot that plans its routes) is no body
+-- (FL_NOTARGET: a hidden helper body, a NextBot that only stands in for another) is no body
 -- to look at, so its mode is never asked its team.
 local T = dofile ("tests/harness.lua")
 

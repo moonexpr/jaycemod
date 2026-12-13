@@ -89,16 +89,20 @@ local function Held (bot)
 	end
 	local walk = soldier.walk
 	local points = walk and walk.points
-	local navigator = soldier:Navigator ()
 	local goal = soldier.moveTarget
+	-- a fresh route by the engine's own search on the bot, as its own are (its base's ComputePath,
+	-- under the tick's path budget: "waits" where the tick has spent it)
 	local fresh, found = "-", "-"
-	if goal then
-		local route, ok = navigator:PlanRoute (Vector (goal.x, goal.y, goal.z), soldier:RouteCost ())
-		fresh, found = route and #route or "none", tostring (ok)
+	local spec = goal and soldier:RouteSpec (goal)
+	if spec then
+		local path, to = Path ("Follow"), Vector (goal.x, goal.y, goal.z)
+		local ok = nextbot2.player.InputController (bot):ComputePath (bot, path, to, spec)
+		fresh = ok == nil and "waits" or path:IsValid () and #path:GetAllSegments () or "none"
+		found = tostring (ok)
 	end
-	return string.format ("nearest %s %.0f | %s | walk %s/%s done %s settled %s in %.1f | fresh %s found %s | ground %s use %s",
+	return string.format ("nearest %s %.0f | %s | walk %s/%s done %s in %.1f | fresh %s found %s | ground %s use %s",
 		near, nearest, met, tostring (walk and walk.index), tostring (points and #points), tostring (walk and walk:Done ()),
-		tostring (navigator:Settled ()), (soldier.nextPlan or 0) - CurTime (), tostring (fresh), found,
+		(soldier.nextPlan or 0) - CurTime (), tostring (fresh), found,
 		tostring (bot:OnGround ()), tostring (soldier.doorAhead))
 end
 

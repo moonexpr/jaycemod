@@ -15,7 +15,8 @@ local NAV = ROOT .. "sv_nav.lua"
 -- the path cost's Lua twin (base_nextbot2's locomotion model, PricedInLua), beside the native one
 local LOCOMOTION = T.ADDON_TREES.nextsoldier .. "entities/base_nextbot2/locomotion/sv_model.lua"
 local BOT_SOLDIER = ROOT .. "features/aiwar/sv_bot_soldier.lua"
-local BOT_NAVIGATOR = ROOT .. "../entities/entities/ws_bot_navigator.lua"
+-- a bot player's base, whose path search reports (NextBot2's)
+local BOT_PLAYER = T.ADDON_TREES.nextbot2 .. "nextbots/base_nextbot_player.lua"
 
 local function ReadFile (path)
 	if type (path) == "table" then
@@ -46,7 +47,7 @@ local aiwar = T.RealmSource ("aiwar", "sv")
 local nextsoldier, warSoldier = ReadFile (NEXTSOLDIER), ReadFile (WAR_SOLDIER)
 local locomotion = ReadFile (LOCOMOTION)
 local navClearance, nav, botSoldier = ReadFile (NAV_CLEARANCE), ReadFile (NAV), ReadFile (BOT_SOLDIER)
-local botNavigator = ReadFile (BOT_NAVIGATOR)
+local botPlayer = ReadFile (BOT_PLAYER)
 
 -- What the nbdebug controller fires, and the AI war's overlay.
 local function Fired ()
@@ -112,10 +113,11 @@ T.test ("bot player path searches report to the PATH layer", function ()
 	T.eq (controller:find ("ent:IsPlayer () and ent:IsBot ()", 1, true) ~= nil, true, "recognizes AI-war player bots")
 	local sync = assert (controller:find ("ent.DebugPathWatch = watch", 1, true))
 	local sameWatchReturn = assert (controller:find ("if same then return end", 1, true))
-	T.eq (sync < sameWatchReturn, true, "synchronizes the navigator owner even when the watch is unchanged")
-	T.eq (botNavigator:find ('WS.require ("features.nbdebug.model")', 1, true) ~= nil, true, "uses the PATH report contract")
-	T.eq (botNavigator:find ('hook.Run ("NPCPathComputed", owner', 1, true) ~= nil, true, "reports the search as the player bot")
-	T.eq (botNavigator:find ("Debug.MoveOfSegment (segment.type)", 1, true) ~= nil, true, "preserves route move types")
+	T.eq (sync < sameWatchReturn, true, "synchronizes the bot player's watch even when the watch is unchanged")
+	T.eq (botPlayer:find ("me.DebugPathWatch", 1, true) ~= nil, true, "its base reads the watch set on the player")
+	T.eq (botPlayer:find ("nextbot2.host.current:PathDebug ()", 1, true) ~= nil, true, "uses the PATH report contract, its host's")
+	T.eq (botPlayer:find ('hook.Run ("OnPathComputed", me', 1, true) ~= nil, true, "reports the search as the player bot")
+	T.eq (botPlayer:find ("Debug.MoveOfSegment (segment.type)", 1, true) ~= nil, true, "preserves route move types")
 	T.eq (aiwar:find ("found [ent] = entry.npc", 1, true) ~= nil, true, "bot players are registered for selection")
 end)
 
@@ -136,10 +138,10 @@ T.test ("the shared path generator rejects areas and openings the agent's collis
 	T.eq (warSoldier:find ("Base ().PathCostSpec (self, nil, bound, links)", 1, true) ~= nil, true,
 		"combat costs are laid over the shared spec, its hull's clearance among it")
 	T.eq (botSoldier:find ("WS.NavHullClearance (self.ent, WS.ClipMasks ().brushes)", 1, true) ~= nil, true, "bot players use their player hull")
-	T.eq (botSoldier:find ("fits = clearance:Area (area)", 1, true) ~= nil,                            true, "bot player routes reject an unfit area")
-	T.eq (botSoldier:find ("fits = clearance:Link (fromArea, area)", 1, true) ~= nil,                  true, "bot player routes reject an unfit opening")
-	T.eq (botSoldier:find ("return cost (area, fromArea, ladder, elevator, length, fits)", 1, true) ~= nil, true,
-		"and pass the verdict to the native price")
+	T.eq (botSoldier:find ("clearance = self:Body ()", 1, true) ~= nil, true,
+		"bot player routes hand their hull's clearance to the search, which rejects an unfit area or opening")
+	T.eq (botSoldier:find ("InputController (ply):ComputePath (ply, path, ToVector (goal), spec)", 1, true) ~= nil, true,
+		"priced by the engine's search, the verdict asked natively")
 end)
 
 T.test ("a war's bot player follows and steers as a NextSoldier does, on NextSoldier's own", function ()

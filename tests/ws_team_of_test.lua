@@ -1,7 +1,7 @@
 -- sh_core.lua's WS.TeamOf: the playable team an entity fights for, else UNASSIGNED. A player's
 -- is GMod's; any other entity's is its Entity:Team (Sandcastle's entity extension, loaded here
 -- as a client runs it), whether or not it is a soldier. A NextBot that is no soldier (a path
--- follower sent along a lane, a bot player's navigator) has no Team of its own, and is answered
+-- follower sent along a lane, a scanner) has no Team of its own, and is answered
 -- all the same: NextSoldier's sight asks every body it keeps.
 local T = dofile ("tests/harness.lua")
 

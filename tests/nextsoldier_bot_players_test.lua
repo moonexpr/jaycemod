@@ -13,15 +13,29 @@ local Meta =
 }
 Vec = function (x, y, z) return setmetatable ({ x = x, y = y, z = z }, Meta) end
 
-local swept, planned, asked, ready
-local verdicts = {}
-local navigator =
-{
-	Settled = function () return true end,
-	PlanRoute = function (_, _, cost) planned = cost return { Vec (0, 0, 0), Vec (100, 0, 0) } end
-}
+-- swept: its last hull trace; planned: the spec of its last search (nil: none searched); ready:
+-- whether the mesh snapshot is.
+local swept, planned, ready
+-- The engine's search as NextBot2 answers it (Path.ComputeBudgeted, a fake): how many it made, the
+-- points it lays on the path, whether it found the goal, and whether the tick's budget refuses it.
+local search = { count = 0, points = { Vec (0, 0, 0), Vec (100, 0, 0) }, found = nil, refused = false }
+local clearance = {}
+local rooms, uncrossable = { [5] = 2 }, { [1] = { [2] = true } }
+-- what the annotations binding the bot price its path by, and who was briefed
+local priced, briefed = { closed = { [9] = true }, factors = {} }, nil
+local refreshed = 0
+local function FakePath (kind)
+	local path = { kind = kind, points = nil }
+	function path:IsValid () return self.points ~= nil end
+	function path:GetAllSegments ()
+		local segments = {}
+		for i, pos in ipairs (self.points or {}) do segments [i] = { pos = pos } end
+		return segments
+	end
+	return path
+end
 local function ValidPlayer ()
-	local ply = { BotNavigator = navigator }
+	local ply = {}
 	function ply:GetPos () return Vec (0, 0, 0) end
 	function ply:Team () return 3 end
 	function ply:EntIndex () return 7 end
@@ -40,6 +54,18 @@ local environment = setmetatable (
 		Vector = Vec,
 		IsValid = function (value) return value ~= nil end,
 		CurTime = function () return 1 end,
+		GetConVar = function () return { GetInt = function () return 0 end } end,
+		Path = setmetatable (
+			{
+				SearchBound = function (distance) return distance * 4 end,
+				ComputeBudgeted = function (path, bot, to, spec)
+					if search.refused then return nil end
+					search.count, search.path, search.bot, search.goal = search.count + 1, path, bot, to
+					planned = spec
+					path.points = search.points
+					return search.found == true
+				end
+			}, { __call = function (_, kind) return FakePath (kind) end }),
 		MASK_PLAYERSOLID = 1,
 		util = { TraceHull = function (trace) swept = trace return { Hit = false } end, TraceLine = function () return { Hit = true } end },
 		navmesh = { GetNearestNavArea = function () return nil end },
@@ -57,28 +83,28 @@ local environment = setmetatable (
 				return T.require (name)
 			end,
 			ClipMasks = function () return { brushes = 1 } end,
-			NavHullClearance = function ()
-				return
-				{
-					Area = function (_, area) return area ~= "narrow" end,
-					Link = function (_, _, area) return area ~= "behind a frame" end
-				}
-			end,
+			NavHullClearance = function () return clearance end,
 			Feature = function ()
 				return
 				{
-					EngineCost = function (_, team, strategy, limits, bot)
-						asked = { team = team, strategy = strategy, limits = limits, bot = bot }
-						return ready and function (area, fromArea, ladder, elevator, length, fits)
-							verdicts [area] = fits
-							return 1
-						end or nil
-					end
+					NavMeshReady = function () return ready end,
+					RefreshBlockers = function () refreshed = refreshed + 1 end,
+					SpawnRooms = function () return rooms end,
+					navUncrossable = uncrossable
 				}
 			end
 		},
 		nextbot2 = setmetatable (
 			{
+				world = setmetatable (
+					{
+						Annotator = function ()
+							return { BriefPathCost = function (_, bot)
+								briefed = bot
+								return priced
+							end }
+						end
+					}, { __index = nextbot2.world }),
 				engine =
 				{
 					Insert = function (ent) inserted [#inserted + 1] = ent end,
@@ -121,8 +147,8 @@ local function New ()
 	return soldier
 end
 
-local function Route (points)
-	navigator.PlanRoute = function (_, _, cost) planned = cost return points end
+local function Route (points, found)
+	search.points, search.found = points, found
 end
 
 T.test ("no soldier is added where NextSoldier's binary has not added its kinds", function ()
@@ -143,30 +169,67 @@ T.test ("its walks are swept with its own width, not a narrower box", function (
 	T.eq (swept.maxs.y, 24,  "its shoulders, the other way")
 end)
 
-T.test ("its routes are priced as TF2's bots are, over what its team knows", function ()
+T.test ("its routes are priced as TF2's bots are, as data NextBot2's search prices natively", function ()
+	local TFBot = T.require ("foundation.wetsands.path.tfbot")
 	ready, planned = true, nil
 	local soldier = New ()
 	soldier:FollowPath (Vec (5000, 0, 0))
 	soldier:Steer (1)
-	T.eq (asked.strategy, T.require ("foundation.wetsands.path.tfbot"), "CTFBotPathCost")
-	T.eq (asked.team,     3,                                            "its team's")
-	T.eq (asked.bot.team, 3,                                            "its team's spawn rooms are its own")
-	T.eq (planned ~= nil, true,                                         "the route is priced")
+	T.eq (planned ~= nil, true, "the route is priced")
+	local bot = { entIndex = 7, now = 1, team = 3, route = TFBot.FASTEST_ROUTE, miniBoss = false, roundWon = false }
+	local Movement = gameplay.movement
+	local limits = { stepHeight = 18, jumpHeight = Movement.CrouchJump (Movement.TF2), deathDropHeight = 300 }
+	local priced = TFBot.Model (limits, bot)
+	for key, value in pairs (priced) do T.eq (planned.walker [key], value, "CTFBotPathCost's " .. key) end
+	T.eq (planned.walker.team, 3,   "its team's spawn rooms are its own")
+	T.eq (planned.cost,        nil, "no Lua prices a link")
+	T.eq (planned.extra,       nil, "nor adds to one")
 end)
 
-T.test ("each step is told whether its body fits", function ()
+T.test ("its spec carries what its team's searches know, its body's fit and the annotations binding it", function ()
+	ready, planned, briefed = true, nil, nil
+	local before = refreshed
+	local soldier = New ()
+	soldier:FollowPath (Vec (5000, 0, 0))
+	soldier:Steer (1)
+	T.eq (planned.rooms,       rooms,                               "the spawn rooms")
+	T.eq (planned.uncrossable, uncrossable,                         "the links no body crosses")
+	T.eq (planned.clearance,   clearance,                           "whether its body fits each area and opening")
+	T.eq (planned.annotations, priced,                              "the areas the blockers close to it")
+	T.eq (briefed,             soldier.ent,                         "as they bind it")
+	T.eq (refreshed,           before + 1,                          "the blockers looked at first")
+	T.eq (planned.bound,       environment.Path.SearchBound (5000), "bounded as every NextBot2 search is")
+end)
+
+T.test ("the engine searches for the bot player itself, on a follower it keeps", function ()
 	ready, planned = true, nil
 	local soldier = New ()
 	soldier:FollowPath (Vec (5000, 0, 0))
 	soldier:Steer (1)
-	planned ("open",           "from")
-	planned ("narrow",         "from")
-	planned ("behind a frame", "from")
-	planned ("up a ladder", "from", "ladder")
-	T.eq (verdicts ["open"],           true,  "room to pass")
-	T.eq (verdicts ["narrow"],         false, "its body does not stand there")
-	T.eq (verdicts ["behind a frame"], false, "its shoulders catch on the way in")
-	T.eq (verdicts ["up a ladder"],    true,  "a ladder crosses no opening")
+	T.eq (search.bot,       soldier.ent, "no other body stands in for it")
+	T.eq (search.path.kind, "Follow",    "a path follower")
+	T.eq (search.goal.x,    5000,        "to its goal")
+	local first = search.path
+	soldier.followedAt = 3
+	soldier:Steer (3.1)
+	T.eq (search.path, first, "the same follower each search")
+end)
+
+T.test ("a search the tick's budget refuses is asked again at its next steer, its route kept", function ()
+	ready, planned = true, nil
+	Route ({ Vec (0, 0, 0), Vec (100, 0, 0), Vec (500, 0, 0) })
+	local soldier = New ()
+	soldier:FollowPath (Vec (5000, 0, 0))
+	soldier:Steer (1)
+	local walked, count = soldier.walk, search.count
+	search.refused = true
+	soldier.followedAt = 3
+	soldier:Steer (3.1)
+	T.eq (soldier.walk, walked, "the route it has is kept")
+	search.refused = false
+	soldier:Steer (3.2)
+	T.eq (search.count,           count + 1, "asked again, not a whole interval later")
+	T.eq (soldier.walk ~= walked, true,      "and its new route is its to walk")
 end)
 
 T.test ("no route is planned until the mesh is ready", function ()
@@ -305,6 +368,7 @@ end)
 T.test ("a soldier's head is given its config as it is added", function ()
 	local given
 	environment.nextbot2.engine.Look = function (_, config) given = config end
+	local convar = environment.GetConVar
 	environment.GetConVar = function () return { GetFloat = function () return 0.5 end } end
 	environment.engine = { TickInterval = function () return 0.015 end }
 	local soldier = New ()
@@ -313,6 +377,7 @@ T.test ("a soldier's head is given its config as it is added", function ()
 	T.eq (given.settle,           0.5,          "the engine's own convars")
 	T.eq (given.sources [1].kind, "BodyFacing", "what makes it look")
 	environment.nextbot2.engine.Look = nil
+	environment.GetConVar = convar
 end)
 
 T.test ("the debug layer reads its head's lines, only when it has one", function ()
@@ -329,25 +394,22 @@ end)
 
 T.test ("its route is planned again on a timer, whether or not its goal has moved", function ()
 	ready, planned = true, nil
-	local plans = 0
-	navigator.PlanRoute = function (_, _, cost)
-		planned, plans = cost, plans + 1
-		return { Vec (0, 0, 0), Vec (100, 0, 0), Vec (500, 0, 0) }
-	end
+	Route ({ Vec (0, 0, 0), Vec (100, 0, 0), Vec (500, 0, 0) })
 	local soldier = New ()
+	local before = search.count
 	soldier:FollowPath (Vec (5000, 0, 0))
 	soldier:Steer (1)
-	T.eq (plans, 1, "its first")
+	T.eq (search.count - before, 1, "its first")
 	soldier.followedAt = 3
 	soldier:Steer (1.5)
-	T.eq (plans, 1, "not within the least of its interval")
+	T.eq (search.count - before, 1, "not within the least of its interval")
 	soldier:Steer (3.1)
-	T.eq (plans, 2, "and again, its goal where it was")
+	T.eq (search.count - before, 2, "and again, its goal where it was")
 end)
 
 T.test ("a straight path the engine found, within one area, is a route however far", function ()
 	ready, planned = true, nil
-	navigator.PlanRoute = function () return { Vec (0, 0, 0), Vec (5000, 0, 0) }, true end
+	Route ({ Vec (0, 0, 0), Vec (5000, 0, 0) }, true)
 	local soldier = New ()
 	soldier:FollowPath (Vec (5000, 0, 0))
 	soldier:Steer (1)
@@ -356,11 +418,18 @@ end)
 
 T.test ("one it did not find is no route", function ()
 	ready, planned = true, nil
-	navigator.PlanRoute = function () return { Vec (0, 0, 0), Vec (5000, 0, 0) }, false end
+	Route ({ Vec (0, 0, 0), Vec (5000, 0, 0) }, false)
 	local soldier = New ()
 	soldier:FollowPath (Vec (5000, 0, 0))
 	soldier:Steer (1)
 	T.eq (soldier.walk, nil, "not walked: it runs into whatever lies between")
+end)
+
+T.test ("it makes no navigator: nothing of it names one", function ()
+	local text = assert (io.open (T.ROOT .. "sv_next_soldiers.lua")):read ("*a")
+	for _, name in ipairs ({ "ws_bot_navigator", "BotNavigator", "EngineCost", "Path:Compute" }) do
+		T.eq (text:find (name, 1, true), nil, name)
+	end
 end)
 
 T.test ("each life it is given its trees afresh, its orders and its group's beside them", function ()
