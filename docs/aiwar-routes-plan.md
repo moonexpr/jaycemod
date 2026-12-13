@@ -189,6 +189,17 @@ It passes when:
 ### Checkpoint 1. NPCs priced natively, blockers as annotations
 
 Built so far: 1.1 to 1.3 (foundation 0f92bb7, nextsoldier 95ea248, sandcastle db2e95d).
+The parity probe of the live check is built too (`aiwar_route_parity`, `86e912f3`), and item 2.
+
+As built, item 2:
+- `RefreshBlockers` stays asked-for, at most once a second, as before: an enlisted soldier's spec
+  maker asks it (and the doors' `ForgetOpened`) before each compute, in place of `ClosedFor`. No
+  timer was added, so with nothing asking, the notes stand as last published.
+- `nextbot2.world.doors`' `BlockedTeam` answers a team for no door today, only `ANY`: a
+  `ws_door` note binds every bot until it does. The team-bound closures are `ws_engine:<T>` and
+  the war's `ws_shut:<entindex>`.
+- `ws_hazard` and `ws_engine:<T>` cover areas of the whole mesh, their `pos` the origin.
+- `ws_shut` is dropped again, binding both teams, when a second team notes the same door shut.
 
 1. **Prices in Rust** (built).
    - `wetsands.path.Price (model, step)` is the Lua twin of the native `Walker.price`, and a
