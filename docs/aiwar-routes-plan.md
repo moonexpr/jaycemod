@@ -202,8 +202,9 @@ Built so far: 1.1 to 1.3 (foundation 0f92bb7, nextsoldier 95ea248, sandcastle db
      `NativePathSpec` gives `engine.ComputePath` that spec. `PricedInLua` and the `Calculator`
      leave every NPC link.
 2. **Blockers publish themselves as annotations.**
-   - The war's 1 Hz `RefreshBlockers` drops a named `no_pass` note for each closure that
-     changed, and removes it when the closure clears:
+   - The war's 1 Hz `RefreshBlockers` calls `ApplyNavAnnotations` (the operator's name for
+     it: parameters put into effect), which drops a named `no_pass` note for each closure
+     that changed, and removes it when the closure clears:
      - doors: `ws_door:<entindex>`, with the teams they block (none for `Doors.ANY`);
      - solid brushes: `ws_brush:<entindex>`;
      - disabled hazard areas: `ws_hazard`;
