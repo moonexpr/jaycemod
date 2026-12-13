@@ -327,6 +327,25 @@ As built, item 3:
 - With the watched search went `ObserveRoute`, `PublishRoute` and `search_step`'s `watched`
   and `body` cases.
 
+**Checkpoint 2 built and checked live, 2026-12-13** (bot routes: nextsoldier 8cc03a1,
+sandcastle 5a44cdc; the route graph: sandcastle 22eefc3; docs: nextsoldier d567dcf), on the
+branch with the review's names and vfs merged in.
+- NPCs, ctf_2fort 8v8, 150 s: 66.5 ticks a second, the war 30.9 ± 1.0 ms/s (p99 a tick
+  5.63 ms), 0 deaths, all 16 enlisted, no `lua_errors`; `aiwar_route_parity` 40 of 40 again.
+  The war's figure is above the pass line (26.9 + 2 × 1.0); NPC runs today ranged 24.7 to
+  30.9 on fights that differed, so it is recorded, not explained.
+- Bots, 8v8: 66.7 ticks a second, 16 enlisted, all 16 moved, 9 deaths and 11 spawns, 6
+  recoveries, no `ws_bot_navigator`, `SearchesRunning` 0, no `lua_errors`. The war 260.6 ±
+  6.2 ms/s in one 150 s run and 181.0 ± 6.8 in the next (120 s, methods wrapped); the code
+  before it, same server, 214.6 ± 8.1 plus 11.0 of route searches (`Think/ws_npc_spawners`,
+  now 1.8). Fights differ too much run to run for a verdict on cost: neither a gain nor a
+  loss is shown. One tick of 155 ms in `Think/ws_aiwar_bots` in the second run (69 before):
+  to watch.
+- As built: `SearchKnown`'s crossing variant stays (lanes pass `crossable`);
+  `EngineKnown`/`EngineCost` survive only inside `EnginePathCost` for the bosses;
+  `ns_soldier_add` bots moved to the same search; the path budget is `Path`'s, shared by NPCs
+  and bots; bot routes need the binary's `engine.ComputePath`.
+
 ### After the two checkpoints: bot players on the engine's `PathFollower` (D3)
 
 This is gated, and starts with an experiment. `.workbench/experiments/bot-player-pathfollower/`
