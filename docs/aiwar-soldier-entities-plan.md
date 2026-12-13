@@ -529,6 +529,25 @@ Run `.workbench/bin/check/check_lua.sh --changed`, or the same groups by name:
    (`sv_reload.lua:60`). Their copy differs in nothing they run, so no
    changelevel is needed. Afterwards set `ns_soldiers_actor bot` and
    `mp_aiwar_team_size` back.
+
+   Run 2026-12-13. The first run found two faults the fakes hid, each now a
+   test: GMod gives each entity a copy of its class's tables, so a port made
+   through `self.warPort` read through to nothing (`Now`, `IsSeated`, `Stand`
+   nil on every enlisted NPC; d1070fd); and GMod registers a reloaded class
+   by `table.Merge`, which recursed for good into the port class's own
+   `__index` (526f8f9). Then it passed: 65.6 ticks a second, the war 27.1 ±
+   0.9 ms/s (p99 a tick 4.90 ms) against step 0's 29.1 ± 1.9; 16 enlisted,
+   each `Enlistment ()` the roster's entry, no `Brain`; no new `lua_errors`;
+   every stack from `WarSoldier` down; `dev.reload` of `sv_port.lua` kept a
+   live port and gave it the new methods, and of `body/sv_body.lua` the
+   entity's; no name among Entity's, NPC's or NextBot's; `npc_civilian` has
+   `ClimbLedges`. Deaths were as sparse as at step 0 (2 in 175 s, then 0 in
+   150 s, against 4 in 173 s and 2 in 120 s). `npc_ctfbot` did not carry the
+   intel in 60 s, and does not on the code before this slice either: made at
+   (0, -1200, 72), both walk into RED's base and stand on the stairs at
+   (990, 2275, 160) to the end of two minutes (and one made in BLU's spawn
+   room waits at its shut door, as the war opens spawn doors only for the
+   soldiers it enlists). Not this slice's; noted for the soldiers' stairs.
 7. **The roster holds no soldier's state** (bots and NPCs alike). This is the
    cut §3.3 deferred "until the NPC's entry moves as well". The operator
    decides whether it is in this slice (§5).

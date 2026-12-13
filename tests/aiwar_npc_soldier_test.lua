@@ -163,6 +163,19 @@ local function Copy (t, lookup)
 	return copy
 end
 
+-- GMod's table.Merge, which registering a class again uses: a table field merged into the stored
+-- one of its key, recursively, so a table met again recurses for good (a stack overflow).
+local function Merge (dest, source)
+	for key, value in pairs (source) do
+		if type (value) == "table" and type (dest [key]) == "table" then
+			Merge (dest [key], value)
+		else
+			dest [key] = value
+		end
+	end
+	return dest
+end
+
 -- A body of a class, as the engine makes one: GMod's scripted_ents.Get gives each entity its
 -- class's fields, nearest class first, every table among them a copy of its own.
 local function Body (class)
@@ -393,7 +406,7 @@ T.test ("enlisted, the soldier makes its own port, the war's shared half beneath
 	local body = SoldierBody ()
 	war:Enlist (body, 3, false)
 	local port = war.soldiers [body].soldier
-	T.eq (getmetatable (port),                    Soldier.warPort, "the entity's half")
+	T.eq (getmetatable (port).__index,            Soldier.warPort, "the entity's half")
 	T.eq (getmetatable (Soldier.warPort).__index, war.Soldier,     "reading through to the war's")
 	T.eq (port.ent,  body)
 	T.eq (port.team, 3)
@@ -412,8 +425,11 @@ T.test ("reloaded, the port's class is kept and refilled: a live port takes the 
 	local before = port.Scope
 	local reloaded = LoadSoldier ()
 	T.eq (reloaded.warPort, Soldier.warPort, "the same class table")
-	T.eq (getmetatable (port), reloaded.warPort)
-	T.eq (port.Scope ~= before, true, "the live port's method is the new one")
+	-- GMod registers a class again by merging the new table into the stored one (table.Merge)
+	local ok, why = pcall (Merge, Soldier, reloaded)
+	T.eq (ok,                          true,             "registered again: " .. tostring (why))
+	T.eq (getmetatable (port).__index, reloaded.warPort, "the live port reads the class")
+	T.eq (port.Scope ~= before,        true,             "the live port's method is the new one")
 	T.eq (rawget (reloaded.warPort, "Scope"), port.Scope)
 end)
 
