@@ -1,12 +1,13 @@
 -- foundation.wetsands.navsearch's contract, held by both implementations:
 -- the Lua one (the oracle, published by the index) and the native one
 -- (the native foundation, which a server installs over it). Every case runs
--- through each, and the two must also agree with each other.
+-- through each, and the two must also agree with each other. The search is
+-- priced by a pricer it is given and names no walker: here foundation's own,
+-- by length within limits, and functions of this file's. A game's walker as a
+-- pricer is tests/nextsoldier_path_search_test.lua's.
 local T = dofile ("tests/harness.lua")
 local Pathfinder = graph.pathfinder
-local HL2 = nextsoldier.locomotion.path_hl2
-local TFBot = nextsoldier.locomotion.path_tfbot
-local Lanes = wartactics.lanes
+local Lua = wetsands.navsearch
 
 local IMPLEMENTATIONS =
 {
@@ -14,8 +15,11 @@ local IMPLEMENTATIONS =
 	{ "native", T.native ("foundation").wetsands.navsearch }
 }
 
-local RED, BLUE = 2, 3
 local CELL = 100
+
+-- A walker's limits: its jump, its death drop, and that it climbs ladders.
+local LIMITS = { jumpHeight = 72, deathDropHeight = 1000, ladders = true }
+local GROUNDED = { jumpHeight = 72, deathDropHeight = 1000, ladders = false }
 
 --  1 - 2 - 3 - 4
 --   \     /
@@ -53,15 +57,6 @@ local function LadderMesh (NavSearch)
 	return mesh
 end
 
--- A player's body, which climbs ladders or does not.
-local function Climber (ladders)
-	return { stepHeight = 18, jumpHeight = 72, deathDropHeight = 300, ladders = ladders }
-end
-
-local function Bot ()
-	return { entIndex = 12, now = 30, team = RED, route = TFBot.FASTEST_ROUTE, miniBoss = false, roundWon = false, winningTeam = 0, penalized = {} }
-end
-
 local GOAL = { x = 3 * CELL, y = 0, z = 0 }
 
 local function Run (search)
@@ -82,8 +77,8 @@ end
 
 local function Search (NavSearch, fields)
 	fields = fields or {}
-	return NavSearch.New (fields.mesh or Mesh (NavSearch), fields.strategy or HL2, fields.limits or HL2.SOLDIER_LIMITS,
-		fields.bot or Bot (), fields.start or 1, fields.goal or 4, fields.goalPos or GOAL, fields.maxExpanded or Pathfinder.MAX_EXPANDED,
+	return NavSearch.New (fields.mesh or Mesh (NavSearch), fields.pricer or NavSearch.LengthPricer (fields.limits or LIMITS),
+		fields.start or 1, fields.goal or 4, fields.goalPos or GOAL, fields.maxExpanded or Pathfinder.MAX_EXPANDED,
 		fields.told, fields.rules)
 end
 
@@ -101,11 +96,18 @@ local function EngineLadder (length)
 	return { GetLength = function () return length end }
 end
 
--- A calculator over Mesh(N) and told, for the strategy (TFBot by default).
+-- A calculator over Mesh(N) and told, priced by length within the limits.
 local function Calculator (N, fields)
 	fields = fields or {}
 	local known = N.Told (fields.mesh or Mesh (N), fields.told)
-	return N.Calculator (known, fields.strategy or TFBot, fields.limits or HL2.SOLDIER_LIMITS, fields.bot or Bot ())
+	return N.Calculator (known, N.LengthPricer (fields.limits or LIMITS))
+end
+
+-- A step as a search hands it to a pricer.
+local function Step (fields)
+	local step = { traversable = true, mark = 0, attributes = 0, distance = 100, rise = 0, soFar = 50, areaId = 7, ladder = false }
+	for key, value in pairs (fields or {}) do step [key] = value end
+	return step
 end
 
 -- Each case: name, a function of an implementation returning what it saw.
@@ -124,13 +126,6 @@ local CASES =
 		local back = Run (Search (N, { start = 4, goal = 1, goalPos = { x = 0, y = 0, z = 0 }, told = { uncrossable = { [3] = { [4] = true } } } }))
 		return { there.status, Joined (there:Route ()), back.status }
 	end },
-	{ "an enemy spawn room is closed until the round is won", function (N)
-		local closed = Run (Search (N, { told = { rooms = { [2] = BLUE } } }))
-		local bot = Bot ()
-		bot.roundWon, bot.winningTeam = true, RED
-		local won = Run (Search (N, { bot = bot, told = { rooms = { [2] = BLUE } } }))
-		return { Joined (closed:Route ()), Joined (won:Route ()) }
-	end },
 	{ "told estimates steer the search", function (N)
 		local s = Run (Search (N, { told = { estimates = { [2] = 1e6 } } }))
 		return { s.status, Joined (s:Route ()), s.expanded }
@@ -148,28 +143,6 @@ local CASES =
 		local once = true
 		for _, n in pairs (seen) do once = once and n == 1 end
 		return { s.status, Joined (s:Route ()), once, crossed > 0 }
-	end },
-	{ "a room rule is asked once an area, after what the search was told", function (N)
-		local asked = {}
-		local s = Run (Search (N, { told = { rooms = { [5] = RED } }, rules =
-			{
-				room = function (id) asked [id] = (asked [id] or 0) + 1 return id == 2 and BLUE or 0 end
-			}
-		}))
-		local once = true
-		for _, n in pairs (asked) do once = once and n == 1 end
-		return { s.status, Joined (s:Route ()), once, asked [5] == nil }
-	end },
-	{ "a crouch area is closed to a walker that cannot crouch", function (N)
-		local mesh = Mesh (N, { [2] = HL2.NAV_MESH_CROUCH })
-		local s = Run (Search (N, { mesh = mesh, limits = HL2.LIMITS }))
-		return { s.status, Joined (s:Route ()) }
-	end },
-	{ "the lanes' penalty pushes a plan off an earlier lane", function (N)
-		local bot = Bot ()
-		bot.penalized = { [2] = true }
-		local s = Run (Search (N, { strategy = Lanes.PenalizedStrategy (HL2), bot = bot, goal = 3, goalPos = { x = 2 * CELL, y = 0, z = 0 } }))
-		return { s.status, Joined (s:Route ()) }
 	end },
 	{ "a search past its limit gives up with the closest route", function (N)
 		local s = Run (Search (N, { maxExpanded = 1 }))
@@ -219,14 +192,10 @@ local CASES =
 			cost (EngineArea (2), EngineArea (1)),
 			cost (EngineArea (2), EngineArea (1), EngineLadder (10), nil, -1, false) }
 	end },
-	{ "a calculator closes what its Told holds: areas, links one way, enemy rooms", function (N)
-		local told = { closed = { [5] = true }, uncrossable = { [3] = { [4] = true } }, rooms = { [2] = BLUE } }
+	{ "a calculator closes what its Told holds: areas, links one way", function (N)
+		local told = { closed = { [5] = true }, uncrossable = { [3] = { [4] = true } } }
 		local cost = Calculator (N, { told = told })
-		local won = Bot ()
-		won.roundWon, won.winningTeam = true, RED
-		local winners = Calculator (N, { told = told, bot = won })
-		return { cost (EngineArea (5), EngineArea (1)), cost (EngineArea (4), EngineArea (3)), cost (EngineArea (3), EngineArea (4)),
-			cost (EngineArea (2), EngineArea (1)), winners (EngineArea (2), EngineArea (1)) }
+		return { cost (EngineArea (5), EngineArea (1)), cost (EngineArea (4), EngineArea (3)), cost (EngineArea (3), EngineArea (4)) }
 	end },
 	{ "a calculator's Told is a copy: changing the tables after changes nothing", function (N)
 		local told = { closed = {} }
@@ -236,7 +205,7 @@ local CASES =
 	end },
 	{ "a search told a Told runs as one told its tables", function (N)
 		local mesh, routes = Mesh (N), {}
-		for _, told in ipairs ({ { closed = { [2] = true } }, { uncrossable = { [3] = { [4] = true } } }, { rooms = { [2] = BLUE } } }) do
+		for _, told in ipairs ({ { closed = { [2] = true } }, { uncrossable = { [3] = { [4] = true } } }, { marks = { [2] = 3 } } }) do
 			local held = Run (Search (N, { mesh = mesh, told = N.Told (mesh, told) }))
 			local tables = Run (Search (N, { mesh = mesh, told = told }))
 			routes [#routes + 1] = held.status .. " " .. Joined (held:Route ())
@@ -264,11 +233,11 @@ local CASES =
 		local mesh = Mesh (N)
 		return { (pcall (Search, N, { mesh = mesh, told = N.Told (Mesh (N)) })) }
 	end },
-	{ "a calculator prices a climb, a jump and a fall by the mesh's rise", function (N)
-		local limits = HL2.SOLDIER_LIMITS
+	{ "a calculator hands its pricer the mesh's rise: a climb, one too high, a fall too deep", function (N)
+		local limits = LIMITS
 		local mesh = N.Mesh ()
 		for id = 1, 4 do mesh:Area (id, id * CELL, 0, 0, 0) end
-		mesh:Link (1, 2, CELL, limits.stepHeight + 1,       0) -- a jump
+		mesh:Link (1, 2, CELL, limits.jumpHeight - 1,       0) -- a climb
 		mesh:Link (2, 3, CELL, limits.jumpHeight,           0) -- too high
 		mesh:Link (1, 4, CELL, -limits.deathDropHeight - 1, 0) -- too deep
 		mesh:Seal ()
@@ -276,12 +245,12 @@ local CASES =
 		return { cost (EngineArea (2), EngineArea (1)), cost (EngineArea (3), EngineArea (2)), cost (EngineArea (4), EngineArea (1)) }
 	end },
 	{ "a ladder move is priced by its length, whatever the engine's height change", function (N)
-		local cost = Calculator (N, { strategy = HL2 })
+		local cost = Calculator (N)
 		return { cost (EngineArea (4), EngineArea (1, 10, { [4] = 40 }), EngineLadder (250), nil, -1),
 			cost (EngineArea (4), EngineArea (1, 10, { [4] = 4000 }), EngineLadder (250), nil, -1) }
 	end },
 	{ "a walker that climbs no ladders is refused a ladder move", function (N)
-		local cost = Calculator (N, { strategy = HL2, limits = HL2.LIMITS })
+		local cost = Calculator (N, { limits = GROUNDED })
 		return { cost (EngineArea (4), EngineArea (1, 10), EngineLadder (250), nil, -1) }
 	end },
 	{ "a move the mesh lacks is impassable (the engine's mesh runs ahead of it while links are laid); a Told refuses what it names amiss", function (N)
@@ -291,16 +260,16 @@ local CASES =
 		return { cost (EngineArea (4), EngineArea (1)), cost (EngineArea (9), EngineArea (1)), cost (EngineArea (9), EngineArea (1), EngineLadder (50)),
 			(pcall (N.Told, mesh, { closed = { [9] = true } })),
 			(pcall (N.Told, mesh, { uncrossable = { [1] = { [4] = true } } })), (pcall (N.Told, unsealed)),
-			(pcall (N.Calculator, {}, TFBot, HL2.SOLDIER_LIMITS, Bot ())) }
+			(pcall (N.Calculator, {}, N.LengthPricer (LIMITS))) }
 	end },
 
 	{ "distances walk from the nearest start, up to the limit", function (N)
 		local mesh = Mesh (N)
-		return { Walks (N.Distances (mesh, { 1 }, math.huge, HL2.SOLDIER_LIMITS)), Walks (N.Distances (mesh, { 1, 4 }, math.huge, HL2.SOLDIER_LIMITS)),
-			Walks (N.Distances (mesh, { 1 }, 2 * CELL, HL2.SOLDIER_LIMITS)), Walks (N.Distances (mesh, { 4 }, 0, HL2.SOLDIER_LIMITS)) }
+		return { Walks (N.Distances (mesh, { 1 }, math.huge, LIMITS)), Walks (N.Distances (mesh, { 1, 4 }, math.huge, LIMITS)),
+			Walks (N.Distances (mesh, { 1 }, 2 * CELL, LIMITS)), Walks (N.Distances (mesh, { 4 }, 0, LIMITS)) }
 	end },
 	{ "distances keep to links the limits can walk", function (N)
-		local limits = HL2.SOLDIER_LIMITS
+		local limits = LIMITS
 		local mesh = N.Mesh ()
 		for id = 1, 4 do mesh:Area (id, id * CELL, 0, 0, 0) end
 		mesh:Link (1, 2, CELL, limits.jumpHeight - 1,       0) -- a climb it makes
@@ -313,7 +282,7 @@ local CASES =
 	{ "distances keep off the links told uncrossable, one way only", function (N)
 		local mesh = Mesh (N)
 		local told = { uncrossable = { [2] = { [3] = true } } }
-		return { Walks (N.Distances (mesh, { 1 }, math.huge, HL2.SOLDIER_LIMITS, told)), Walks (N.Distances (mesh, { 4 }, math.huge, HL2.SOLDIER_LIMITS, told)) }
+		return { Walks (N.Distances (mesh, { 1 }, math.huge, LIMITS, told)), Walks (N.Distances (mesh, { 4 }, math.huge, LIMITS, told)) }
 	end },
 	{ "distances over a map's worth of areas", function (N)
 		local mesh, x, size = N.Mesh (), 41, 40
@@ -330,29 +299,29 @@ local CASES =
 			end
 		end
 		mesh:Seal ()
-		return { Walks (N.Distances (mesh, { 1, size * size }, 30 * CELL, HL2.SOLDIER_LIMITS, told)) }
+		return { Walks (N.Distances (mesh, { 1, size * size }, 30 * CELL, LIMITS, told)) }
 	end },
 	{ "distances refuse a start the mesh lacks", function (N)
-		return { (pcall (N.Distances, Mesh (N), { 9 }, math.huge, HL2.SOLDIER_LIMITS)) }
+		return { (pcall (N.Distances, Mesh (N), { 9 }, math.huge, LIMITS)) }
 	end },
 	{ "a ladder is a way only for a walker that climbs, as long as it is tall", function (N)
-		local climber = Run (Search (N, { mesh = LadderMesh (N), strategy = TFBot, limits = Climber (true) }))
-		local walker = Run (Search (N, { mesh = LadderMesh (N), strategy = TFBot, limits = Climber (false) }))
+		local climber = Run (Search (N, { mesh = LadderMesh (N), limits = LIMITS }))
+		local walker = Run (Search (N, { mesh = LadderMesh (N), limits = GROUNDED }))
 		return { climber.status, Joined (climber:Route ()), climber:CostSoFar (4), walker.status, Joined (walker:Route ()) }
 	end },
 	{ "a ladder goes one way, as it was laid: up it is no way down", function (N)
-		local down = Run (Search (N, { mesh = LadderMesh (N), strategy = TFBot, limits = Climber (true), start = 4, goal = 1,
+		local down = Run (Search (N, { mesh = LadderMesh (N), limits = LIMITS, start = 4, goal = 1,
 			goalPos = { x = 0, y = 0, z = 0 } }))
 		return { down.status, Joined (down:Route ()) }
 	end },
 	{ "a ladder told uncrossable is not climbed", function (N)
-		local s = Run (Search (N, { mesh = LadderMesh (N), strategy = TFBot, limits = Climber (true),
+		local s = Run (Search (N, { mesh = LadderMesh (N), limits = LIMITS,
 			told = { uncrossable = { [1] = { [4] = true } } } }))
 		return { s.status, Joined (s:Route ()) }
 	end },
 	{ "distances climb a ladder only for a walker that climbs", function (N)
-		return { Walks (N.Distances (LadderMesh (N), { 1 }, math.huge, Climber (true))),
-			Walks (N.Distances (LadderMesh (N), { 1 }, math.huge, Climber (false))) }
+		return { Walks (N.Distances (LadderMesh (N), { 1 }, math.huge, LIMITS)),
+			Walks (N.Distances (LadderMesh (N), { 1 }, math.huge, GROUNDED)) }
 	end },
 	{ "a ladder is laid between areas of the mesh, before it is sealed", function (N)
 		local mesh = N.Mesh ()
@@ -362,6 +331,18 @@ local CASES =
 		local noTo = pcall (mesh.Seal, mesh)
 		local sealed = Mesh (N)
 		return { noFrom, noTo, (pcall (sealed.Ladder, sealed, 1, 4, LADDER)) }
+	end },
+	{ "the pricer by length, called as a pricer: a step's distance on what was spent, within its limits", function (N)
+		local walker, grounded = N.LengthPricer (LIMITS), N.LengthPricer (GROUNDED)
+		return { walker (Step ()), walker (Step ({ traversable = false })), walker (Step ({ rise = LIMITS.jumpHeight })),
+			walker (Step ({ rise = -LIMITS.deathDropHeight })), walker (Step ({ rise = -LIMITS.deathDropHeight - 1 })),
+			walker (Step ({ ladder = true })), grounded (Step ({ ladder = true })), walker (Step ({ mark = 9, attributes = 3 })),
+			(pcall (N.LengthPricer, { jumpHeight = 72 })) }
+	end },
+	{ "a search is refused anything but a pricer", function (N)
+		local mesh = Mesh (N)
+		return { (pcall (N.New, mesh, nil, 1, 4, GOAL, 100)), (pcall (N.New, mesh, LIMITS, 1, 4, GOAL, 100)),
+			(pcall (N.Calculator, N.Told (mesh), nil)) }
 	end }
 }
 
@@ -398,25 +379,21 @@ T.test ("the Lua implementation's answers are the expected ones", function ()
 	T.eq (seen ["a ladder told uncrossable is not climbed"].lua, "found | 1 2 3 4", "the walk")
 	T.eq (seen ["a ladder is laid between areas of the mesh, before it is sealed"].lua, "false | false | false", "refused")
 	T.eq (seen ["an uncrossable link is closed one way only"].lua, "failed | 1 2 3 | found", "one way")
-	T.eq (seen ["an enemy spawn room is closed until the round is won"].lua, "1 5 3 4 | 1 2 3 4", "rooms")
 	T.eq (seen ["rules are asked once an area and a link, and refuse"].lua, "failed | 1 2 | true | true", "rules")
-	T.eq (seen ["a crouch area is closed to a walker that cannot crouch"].lua, "found | 1 5 3 4", "crouch")
-	T.eq (seen ["a room rule is asked once an area, after what the search was told"].lua, "found | 1 5 3 4 | true | true", "room rule")
-	T.eq (seen ["the lanes' penalty pushes a plan off an earlier lane"].lua, "found | 1 5 3", "lanes")
 	T.eq (seen ["a start that is the goal is found at once"].lua, "found | 2 | found", "no move")
 	T.eq (seen ["an area the mesh lacks is refused"].lua, "false | false", "refused")
 	T.eq (seen ["a mesh says whether it is sealed, and once sealed how many areas it has"].lua, "false | false | true | 1 | 5", "sealed, areas")
 	T.eq (seen ["a calculator gives the first area nothing and prices the engine's moves"].lua, "0 | 150 | 200 | 150", "calculator")
 	T.eq (seen ["a calculator refuses a destination or opening the caller's hull cannot fit"].lua,
 		"-1 | 100 | 100 | -1", "hull clearance")
-	T.eq (seen ["a calculator closes what its Told holds: areas, links one way, enemy rooms"].lua, "-1 | -1 | 100 | -1 | 100", "calculator told")
-	T.eq (seen ["a calculator's Told is a copy: changing the tables after changes nothing"].lua,   "100", "told copied")
+	T.eq (seen ["a calculator closes what its Told holds: areas, links one way"].lua,            "-1 | -1 | 100", "calculator told")
+	T.eq (seen ["a calculator's Told is a copy: changing the tables after changes nothing"].lua, "100", "told copied")
 	T.eq (seen ["a search told a Told runs as one told its tables"].lua,
-		"found 1 5 3 4 | true | failed 1 2 3 | true | found 1 5 3 4 | true", "search told a Told")
+		"found 1 5 3 4 | true | failed 1 2 3 | true | found 1 2 3 4 | true", "search told a Told (a mark the pricer does not read)")
 	T.eq (seen ["a search's Told is a copy: changing the tables after changes nothing"].lua, "1 2 3 4", "search's Told copied")
 	T.eq (seen ["rules are asked only of what a search's Told leaves open"].lua, "1 5 3 4 | true | true", "rules after a Told")
 	T.eq (seen ["a search refuses a Told of another mesh"].lua, "false", "another mesh's Told")
-	T.eq (seen ["a calculator prices a climb, a jump and a fall by the mesh's rise"].lua, "200 | -1 | -1", "rise")
+	T.eq (seen ["a calculator hands its pricer the mesh's rise: a climb, one too high, a fall too deep"].lua, "100 | -1 | -1", "rise")
 	T.eq (seen ["a ladder move is priced by its length, whatever the engine's height change"].lua, "260 | 260", "ladder")
 	T.eq (seen ["a walker that climbs no ladders is refused a ladder move"].lua, "-1", "no ladders")
 	local impassable = tostring (wetsands.navsearch.IMPASSABLE)
@@ -431,44 +408,130 @@ T.test ("the Lua implementation's answers are the expected ones", function ()
 	T.eq (seen ["distances keep off the links told uncrossable, one way only"].lua,
 		"1=0.000000 2=100.000000 3=400.000000 4=500.000000 5=200.000000 | 1=300.000000 2=200.000000 3=100.000000 4=0.000000 5=300.000000", "uncrossable")
 	T.eq (seen ["distances refuse a start the mesh lacks"].lua, "false", "refused start")
+	T.eq (seen ["the pricer by length, called as a pricer: a step's distance on what was spent, within its limits"].lua,
+		"150 | -1 | -1 | 150 | -1 | 150 | -1 | 150 | false", "the pricer by length")
+	T.eq (seen ["a search is refused anything but a pricer"].lua, "false | false | false", "no pricer")
 end)
 
--- The cost model is one: a calculator answers the engine with what
--- strategy.Cost answers for the step the npc controller's FillStep builds
--- from the same move, for every strategy, link and told state.
-T.test ("a calculator's price is the strategy's Cost of the engine's step", function ()
-	local Ground = nextsoldier.locomotion.path_ground
-	local Scatter = nextsoldier.locomotion.path_scatter
-	local strategies = { { "ground", Ground }, { "hl2", HL2 }, { "tfbot", TFBot }, { "scatter", Scatter } }
-	local tolds = { {}, { closed = { [3] = true }, rooms = { [2] = BLUE, [5] = RED }, uncrossable = { [1] = { [5] = true } } } }
-	local limits = HL2.SOLDIER_LIMITS
-	for _, implementation in ipairs (IMPLEMENTATIONS) do
-		local N = implementation [2]
-		local mesh = N.Mesh ()
-		for _, a in ipairs (AREAS) do mesh:Area (a [1], a [2], a [3], 0, a [1] == 4 and HL2.NAV_MESH_CROUCH or 0) end
-		for _, a in ipairs (AREAS) do
-			for i, link in ipairs (a [4]) do mesh:Link (a [1], link [1], link [2], (i * 23) % 60 - 30, 0) end
-		end
-		mesh:Seal ()
-		for _, entry in ipairs (strategies) do
-			for _, told in ipairs (tolds) do
-				local bot = Bot ()
-				local cost = N.Calculator (N.Told (mesh, told), entry [2], limits, bot)
-				for _, a in ipairs (AREAS) do
-					for i, link in ipairs (a [4]) do
-						local from, to, rise = a [1], link [1], (i * 23) % 60 - 30
-						local refused = told.uncrossable and told.uncrossable [from] and told.uncrossable [from] [to]
-						local step = { hasFrom = true, traversable = not (told.closed and told.closed [to]), length = -1,
-							centerDistance = link [2], heightChange = rise, fromCostSoFar = 40, areaId = to,
-							spawnRoomTeam = told.rooms and told.rooms [to] or 0, attributes = to == 4 and HL2.NAV_MESH_CROUCH or 0 }
-						local want = refused and wetsands.navsearch.IMPASSABLE or entry [2].StepCost (step, limits, bot)
-						local got = cost (EngineArea (to), EngineArea (from, 40), nil, nil, -1)
-						T.eq (got, want, implementation [1] .. " " .. entry [1] .. " " .. from .. "->" .. to)
-					end
-				end
-			end
+-- The seam: a pricer is asked once a link, with the step's facts, and its answer is the link's
+-- cost. A function prices the Lua search; the native one takes a handle and calls no Lua.
+-- The Lua twin's side of the seam is held here, with pricers that are functions; the native
+-- one's by its crate's tests (search.rs, pricer.rs) and, with a binary's walker,
+-- tests/nextsoldier_path_search_test.lua. In the native pass the published search is the native
+-- one, which is handed no function.
+if not T.NATIVE then
+	-- A pricer by length that keeps each step it was asked (a copy: the table is the search's own).
+	local function Recording (asked)
+		return function (step)
+			local copy = {}
+			for key, value in pairs (step) do copy [key] = value end
+			asked [#asked + 1] = copy
+			if not step.traversable then return Lua.IMPASSABLE end
+			return step.soFar + step.distance
 		end
 	end
+
+	local function Asked (asked, areaId)
+		for _, step in ipairs (asked) do
+			if step.areaId == areaId then return step end
+		end
+	end
+
+	T.test ("a pricer is handed each step's facts: the area's mark and attributes, the link's distance and rise", function ()
+		local mesh = Lua.Mesh ()
+		mesh:Area (1, 0,        0, 0, 0)
+		mesh:Area (2, CELL,     0, 0, 5)
+		mesh:Area (3, 2 * CELL, 0, 0, 0)
+		mesh:Link (1, 2, 120,  16, 1)
+		mesh:Link (2, 3, CELL, -8, 1)
+		mesh:Ladder (1, 3, 400, 4)
+		mesh:Seal ()
+		local asked = {}
+		local told = { marks = { [2] = 7 }, closed = { [9] = nil } }
+		local search = Run (Lua.New (mesh, Recording (asked), 1, 3, { x = 2 * CELL, y = 0, z = 0 }, 100, told))
+		T.eq (search.status, Pathfinder.FOUND)
+		local into2 = Asked (asked, 2)
+		T.eq (into2.mark,        7,     "what the search was told of the area")
+		T.eq (into2.attributes,  5,     "the mesh's attributes of it")
+		T.eq (into2.distance,    120,   "the link's distance")
+		T.eq (into2.rise,        16,    "the link's rise")
+		T.eq (into2.soFar,       0,     "what was spent reaching the area moved from")
+		T.eq (into2.traversable, true,  "open to the search")
+		T.eq (into2.ladder,      false, "a floor link")
+		local steps = {}
+		for _, step in ipairs (asked) do
+			if step.areaId == 3 then steps [#steps + 1] = (step.ladder and "ladder " or "floor ") .. step.distance .. " " .. step.rise .. " " .. step.soFar end
+		end
+		table.sort (steps)
+		T.eq (Joined (steps),        "floor 100 -8 120 ladder 400 0 0", "each way into an area is priced, a ladder with no rise")
+		T.eq (Asked (asked, 3).mark, Lua.NO_MARK,                       "an area told no mark")
+		T.eq (search:CostSoFar (3),  220,                               "the cheaper way's cost is the pricer's answer")
+	end)
+
+	T.test ("a mark the search was not told is asked of the rules, once an area", function ()
+		local asked, marks = {}, {}
+		local rules = { mark = function (id) marks [id] = (marks [id] or 0) + 1 return id == 2 and 4 or nil end }
+		local search = Run (Lua.New (Mesh (Lua), Recording (asked), 1, 4, GOAL, 100, { marks = { [5] = 6 } }, rules))
+		T.eq (search.status, Pathfinder.FOUND)
+		T.eq (Asked (asked, 2).mark, 4,           "the rule's answer")
+		T.eq (Asked (asked, 5).mark, 6,           "what it was told")
+		T.eq (Asked (asked, 3).mark, Lua.NO_MARK, "a rule with no answer: none")
+		T.eq (marks [5],             nil,         "a told area is not asked")
+		for id, count in pairs (marks) do T.eq (count, 1, "area " .. id .. " asked once") end
+	end)
+
+	T.test ("a pricer's refusal closes the link, and a closed area reaches it as not traversable", function ()
+		local asked = {}
+		local guarded = function (step)
+			asked [#asked + 1] = step.areaId .. (step.traversable and "" or " closed")
+			if step.mark ~= Lua.NO_MARK then return Lua.IMPASSABLE end
+			return step.traversable and step.soFar + step.distance or Lua.IMPASSABLE
+		end
+		local search = Run (Lua.New (Mesh (Lua), guarded, 1, 4, GOAL, 100, { marks = { [2] = 1 }, closed = { [5] = true } }))
+		T.eq (search.status, Pathfinder.FAILED, "both ways refused")
+		table.sort (asked)
+		T.eq (Joined (asked), "2 5 closed", "asked of each")
+	end)
+
+	T.test ("a calculator hands its pricer the engine's move as a step", function ()
+		local mesh = Lua.Mesh ()
+		mesh:Area (1, 0,    0, 0, 0)
+		mesh:Area (2, CELL, 0, 0, 5)
+		mesh:Link (1, 2, 120, 16, 1)
+		mesh:Seal ()
+		local asked = {}
+		local cost = Lua.Calculator (Lua.Told (mesh, { marks = { [2] = 7 } }), Recording (asked))
+		T.eq (cost (EngineArea (2), EngineArea (1, 40), nil, nil, -1), 160, "the link's distance on what was spent")
+		T.eq (cost (EngineArea (2), EngineArea (1, 40), nil, nil, 30), 70, "the engine's length, when it gives one")
+		T.eq (cost (EngineArea (2), EngineArea (1, 40), EngineLadder (250), nil, -1), 290, "a ladder's length")
+		T.eq (asked [1].mark, 7, "the Told's mark")
+		T.eq (asked [1].attributes, 5, "the mesh's attributes")
+		T.eq (asked [1].rise, 16, "the link's rise")
+		T.eq (asked [1].ladder, false)
+		T.eq (asked [3].ladder, true, "a ladder move")
+		T.eq (asked [3].rise,   0,    "no rise up a ladder")
+	end)
+end
+
+local Native = T.native ("foundation").wetsands.navsearch
+
+T.test ("the native search takes a handle for a pricer, and calls no Lua for a price", function ()
+	local mesh = Mesh (Native)
+	local ok, why = pcall (Native.New, mesh, function (step) return step.soFar + step.distance end, 1, 4, GOAL, 100)
+	T.eq (ok,                                             false, "a Lua function is refused")
+	T.eq (tostring (why):find ("handle", 1, true) ~= nil, true,  tostring (why))
+	ok = pcall (Native.Calculator, Native.Told (mesh), function () return 0 end)
+	T.eq (ok,                                  false,      "by a calculator too")
+	T.eq (type (Native.LengthPricer (LIMITS)), "userdata", "its own pricer is a handle")
+end)
+
+T.test ("a native pricer's handle prices the Lua search as it prices the native one", function ()
+	local handle = Native.LengthPricer (LIMITS)
+	local lua = Run (Lua.New (Mesh (Lua), handle, 1, 4, GOAL, 100, { closed = { [2] = true } }))
+	local native = Run (Native.New (Mesh (Native), handle, 1, 4, GOAL, 100, { closed = { [2] = true } }))
+	T.eq (Joined (lua:Route ()), "1 5 3 4")
+	T.eq (Joined (lua:Route ()), Joined (native:Route ()), "the same route")
+	T.eq (lua:CostSoFar (4),     native:CostSoFar (4),     "at the same cost")
 end)
 
 T.finish ()

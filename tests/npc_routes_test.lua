@@ -61,18 +61,18 @@ local function World ()
 						world.told [#world.told + 1] = known
 						return known
 					end,
-					Calculator = function (known, strategy, limits, bot)
-						local asked = { known = known, strategy = strategy, limits = limits, bot = bot, now = bot.now }
+					Calculator = function (known, pricer)
+						local asked = { known = known, pricer = pricer }
 						world.calculated [#world.calculated + 1] = asked
 						return function (...)
 							asked.calls = (asked.calls or 0) + 1
 							return 42
 						end
 					end,
-					New = function (mesh, strategy, limits, bot, start, goal, goalPos, maxExpanded, known, rules)
+					New = function (mesh, pricer, start, goal, goalPos, maxExpanded, known, rules)
 						local search =
 						{
-							mesh = mesh, strategy = strategy, limits = limits, bot = bot, start = start, goal = goal,
+							mesh = mesh, pricer = pricer, start = start, goal = goal,
 							goalPos = goalPos, maxExpanded = maxExpanded, known = known, rules = rules,
 							status = Pathfinder.RUNNING, steps = {}
 						}
@@ -109,9 +109,8 @@ local function World ()
 		{
 			from = { area = 1 },
 			to = { area = 3 },
-			strategy = "a strategy",
-			limits = "its limits",
-			bot = { entIndex = 9, team = RED },
+			pricer = "a pricer",
+			team = RED,
 			onDone = function (route, found) world.done = { route = route, found = found } end
 		}
 		for key, value in pairs (fields or {}) do request [key] = value end
@@ -127,14 +126,12 @@ T.test ("a route is searched for on the mesh snapshot, told what is closed to it
 	local request, search = world:Request ()
 	T.eq (world.refreshed,               1,                  "the blockers looked at first")
 	T.eq (search.mesh,                   "the snapshot",     "the snapshot")
-	T.eq (search.strategy,               "a strategy",       "priced by the request's strategy")
-	T.eq (search.limits,                 "its limits",       "at its limits")
-	T.eq (search.bot,                    request.bot,        "for its bot")
+	T.eq (search.pricer,                 "a pricer",         "priced by the pricer the request hands it")
 	T.eq (search.start,                  1,                  "from the area it starts in")
 	T.eq (search.goal,                   3,                  "to its goal's")
 	T.eq (search.goalPos,                request.to,         "estimated to the goal itself")
 	T.eq (search.known.told.closed,      world.closed [RED], "the areas closed to its team")
-	T.eq (search.known.told.rooms,       world.rooms,        "the spawn rooms")
+	T.eq (search.known.told.marks,       world.rooms,        "the spawn rooms, each area's mark")
 	T.eq (search.rules.traversable,      nil,                "no Lua asked an area")
 	T.eq (search.rules.crossable,        nil,                "nor a link")
 	T.eq (#world.done.route,             3,                  "answered with its areas")
@@ -194,22 +191,25 @@ T.test ("a request off the mesh is answered with no route", function ()
 end)
 
 -- The bosses' cost (base_nextsoldier_npc's variants with a PATH): Path:Compute's generator.
-T.test ("a boss's path cost is its strategy's calculator over what its team knows, made each compute", function ()
+T.test ("a boss's path cost is a calculator of the pricer its entity makes, over what its team knows, made each compute", function ()
 	local world = World ()
-	local ent, bot = { team = RED }, { team = RED }
-	local maker = world.controller:EnginePathCost (ent, "a strategy", "its limits", bot)
+	local ent, made = { team = RED }, 0
+	local maker = world.controller:EnginePathCost (ent, function ()
+		made = made + 1
+		return "pricer " .. made
+	end)
+	T.eq (made, 0, "no pricer until a compute")
 	local cost = maker ()
 	local asked = world.calculated [1]
 	T.eq (type (cost),                  "function",         "Path:Compute's generator")
-	T.eq (asked.strategy,               "a strategy",       "its strategy")
-	T.eq (asked.limits,                 "its limits",       "at its limits")
-	T.eq (asked.now,                    world.now,          "its bot told the time of this compute")
+	T.eq (asked.pricer,                 "pricer 1",         "the pricer the entity handed for this compute")
 	T.eq (asked.known.mesh,             "the snapshot",     "over the snapshot")
 	T.eq (asked.known.told.closed,      world.closed [RED], "the areas closed to its team")
-	T.eq (asked.known.told.rooms,       world.rooms,        "the spawn rooms")
+	T.eq (asked.known.told.marks,       world.rooms,        "the spawn rooms, each area's mark")
 	T.eq (asked.known.told.uncrossable, world.uncrossable,  "and the links no body crosses")
 	maker ()
-	T.eq (#world.told, 1, "what its team knows is held while nothing of it changes")
+	T.eq (world.calculated [2].pricer, "pricer 2", "a pricer a compute")
+	T.eq (#world.told,                 1,          "what its team knows is held while nothing of it changes")
 	world.closed [RED] = { [8] = true }
 	maker ()
 	T.eq (#world.told,                    2,    "and made again when the blockers change")
@@ -219,14 +219,14 @@ end)
 T.test ("a boss has no path cost while the mesh snapshot is built", function ()
 	local world = World ()
 	world.controller.navMesh, world.controller.navMeshBuilding = nil, 0
-	local maker = world.controller:EnginePathCost ({ team = RED }, "a strategy", "its limits", { team = RED })
+	local maker = world.controller:EnginePathCost ({ team = RED }, function () error ("a pricer made with no mesh") end)
 	T.eq (maker (), nil, "no path yet")
 end)
 
 T.test ("a boss's cost is counted and timed while a path probe measures its compute", function ()
 	local world = World ()
 	local ent = { team = RED, pathProbe = { costCalls = 0, costSeconds = 0 } }
-	local cost = world.controller:EnginePathCost (ent, "a strategy", "its limits", { team = RED }) ()
+	local cost = world.controller:EnginePathCost (ent, function () return "a pricer" end) ()
 	T.eq (cost (Area (2), Area (1)), 42, "the calculator's price")
 	T.eq (ent.pathProbe.costCalls,   1,  "counted")
 end)

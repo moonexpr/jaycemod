@@ -19,6 +19,7 @@
 -- the first index where they part. 80 unbounded searches in one call, half of them a Lua call a
 -- link: a hitch, a dev server's tool.
 local HL2Path = nextsoldier.locomotion.path_hl2
+local PathWalker = nextsoldier.locomotion.path_walker
 local NavSearch = wetsands.navsearch
 local Locomotion = include ("entities/base_nextbot2/locomotion/sv_model.lua")
 
@@ -84,8 +85,9 @@ local function OldGenerator (war, ent, team)
 	for id in pairs (npcs:ClosedFor (team)) do closed [id] = true end
 	for id in pairs (war.doors:ShutAreas (team).areas) do closed [id] = true end
 	local known = NavSearch.Told (npcs.navMesh,
-		{ closed = closed, rooms = npcs:SpawnRooms (), uncrossable = npcs.navUncrossable })
-	local cost = NavSearch.Calculator (known, HL2Path, HL2Path.SOLDIER_LIMITS, war:Enlistment (ent).soldier:Bot ())
+		{ closed = closed, marks = npcs:SpawnRooms (), uncrossable = npcs.navUncrossable })
+	local model = HL2Path.WalkerModel (HL2Path.SOLDIER_LIMITS, war:Enlistment (ent).soldier:Bot ())
+	local cost = NavSearch.Calculator (known, PathWalker.NewPricer (model))
 	return Locomotion.PricedInLua (ent:PathCostSpec (cost, nil, nil))
 end
 

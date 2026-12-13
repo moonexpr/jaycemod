@@ -29,10 +29,7 @@ local MECHANICS = { __gc = true, __index = true, __newindex = true, __mode = tru
 
 -- Native-only names: seams the native suites price or probe the binary
 -- through, which no gamemode code reads.
-local NATIVE_ONLY =
-{
-	["wetsands.navsearch.Walker"] = "tests/nextsoldier_path_model_test.lua prices a strategy's model natively"
-}
+local NATIVE_ONLY = {}
 
 -- How deep a module's tables are compared: HULLS[0].mins[1] is four down.
 local MODULE_DEPTH = 4
@@ -323,14 +320,13 @@ local RECIPES =
 	["foundation.wetsands.navsearch"] =
 	{
 		Make = function (M)
-			local HL2 = nextsoldier.locomotion.path_hl2
-			local mesh = Mesh (M)
+			local mesh, pricer = Mesh (M), M.LengthPricer ({ jumpHeight = 72, deathDropHeight = 300 })
 			return
 			{
 				mesh = mesh,
-				search = M.New (mesh, HL2, HL2.SOLDIER_LIMITS, Bot (), 1, 2, { x = 100, y = 0, z = 0 }, 100),
+				search = M.New (mesh, pricer, 1, 2, { x = 100, y = 0, z = 0 }, 100),
 				told = M.Told (mesh, nil),
-				calculator = M.Calculator (M.Told (mesh, nil), HL2, HL2.SOLDIER_LIMITS, Bot ())
+				calculator = M.Calculator (M.Told (mesh, nil), pricer)
 			}
 		end,
 		fields = { search = SEARCH_FIELDS }

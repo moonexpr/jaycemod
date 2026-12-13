@@ -463,4 +463,28 @@ T.test ("a categorised module requires only categorised modules at its rank or b
 	end
 end)
 
+-- Path pricing that names the game is not foundation's (the operator's rule: what is not pure
+-- arithmetic or general modelling moves out): the strategies and their walker are NextSoldier's
+-- (nextsoldier.locomotion), and the search here is priced through a seam that names none of them.
+T.test ("foundation names no path strategy, walker rule or spawn room", function ()
+	local EVERYWHERE = { "path[%._]tfbot", "ctfbotpathcost", "czombiepathcost", "spawn_?room", "spawn room", "no_room",
+		"lane_?penalty", "path[%._]hl2", "hl2path", "path_walker", "attribute_?rule", "wetsands%.path" }
+	-- the search's own tree names no engine's body or mesh flags either
+	local SEARCH = { "hl2", "nav_mesh_", "nextsoldier" }
+	local pipe = assert (io.popen ("find addons/foundation/lua addons/foundation/native/src -name '*.lua' -o -name '*.rs'"))
+	local count = 0
+	for path in pipe:lines () do
+		count = count + 1
+		local file = assert (io.open (path))
+		local source = file:read ("*a"):lower ()
+		file:close ()
+		for _, name in ipairs (EVERYWHERE) do T.eq (source:find (name), nil, path .. " names " .. name) end
+		if path:find ("/wetsands/", 1, true) then
+			for _, name in ipairs (SEARCH) do T.eq (source:find (name), nil, path .. " names " .. name) end
+		end
+	end
+	pipe:close ()
+	T.eq (count > 50, true, "foundation's sources were read")
+end)
+
 T.finish ()

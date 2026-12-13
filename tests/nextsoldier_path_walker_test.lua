@@ -1,4 +1,4 @@
--- nextsoldier.locomotion.path_walker: a strategy's model (wetsands.path's Model(limits, bot))
+-- nextsoldier.locomotion.path_walker: a path strategy's model (its WalkerModel(limits, bot))
 -- as a pricer of NextBot2's paths. Its Lua twin, Price, gives every model the very double its
 -- strategy's Cost gives, step for step, over steps chosen to sit on every boundary the costs
 -- test (a rise of exactly a step, a jump, a drop; each room; each attribute; penalised or not).
@@ -80,8 +80,8 @@ local STRATEGIES =
 	{ "lanes", Lanes.PenalizedStrategy (HL2) }
 }
 
--- The step a walker prices, as the strategy's step and the bot give it.
-local function WalkerStep (step, bot)
+-- The step a walker prices, as the strategy's step gives it (the lanes' areas are its model's).
+local function WalkerStep (step)
 	return
 	{
 		traversable = step.traversable,
@@ -91,7 +91,6 @@ local function WalkerStep (step, bot)
 		rise = step.heightChange,
 		soFar = step.fromCostSoFar,
 		areaId = step.areaId,
-		penalized = bot.penalized [step.areaId] == true,
 		ladder = false
 	}
 end
@@ -105,7 +104,7 @@ for i, entry in ipairs (STRATEGIES) do
 			local limits, bot = Pick (next, LIMITS), Bot (next)
 			local step = Step (next, limits)
 			local lua = strategy.StepCost (step, limits, bot)
-			local priced = PathWalker.Price (strategy.WalkerModel (limits, bot), WalkerStep (step, bot))
+			local priced = PathWalker.Price (strategy.WalkerModel (limits, bot), WalkerStep (step))
 			if lua == Path.IMPASSABLE then impassable = impassable + 1 end
 			if lua ~= priced then
 				mismatches = mismatches + 1
@@ -129,7 +128,6 @@ T.test ("Price refuses a ladder to a walker that climbs none", function ()
 		rise = 0,
 		soFar = 50,
 		areaId = 7,
-		penalized = false,
 		ladder = true
 	}
 	local bot = { entIndex = 1, now = 0 }
@@ -146,7 +144,6 @@ local STEP =
 	rise = 0,
 	soFar = 50,
 	areaId = 7,
-	penalized = false,
 	ladder = false
 }
 
@@ -159,7 +156,8 @@ local MALFORMED =
 	{ "deathDropHeight", { stepHeight = 18, jumpHeight = 56, deathDropHeight = "far", jumpScaled = 2 } },
 	{ "lanePenalty", { stepHeight = 18, jumpHeight = 56, deathDropHeight = 100, jumpScaled = 2, lanePenalty = "4" } },
 	{ "team", { stepHeight = 18, jumpHeight = 56, deathDropHeight = 100, jumpScaled = 2, rooms = true, team = "red" } },
-	{ "entIndex", { stepHeight = 18, jumpHeight = 56, deathDropHeight = 100, jumpScaled = 2, scatter = true, now = 1 } }
+	{ "entIndex", { stepHeight = 18, jumpHeight = 56, deathDropHeight = 100, jumpScaled = 2, scatter = true, now = 1 } },
+	{ "penalized", { stepHeight = 18, jumpHeight = 56, deathDropHeight = 100, jumpScaled = 2, penalized = 7 } }
 }
 
 T.test ("the binary refuses a malformed model by the field's name, and anything but a table", function ()
@@ -178,7 +176,12 @@ end)
 
 T.test ("the twin refuses each malformed model the binary refuses, by the same name", function ()
 	for _, case in ipairs (MALFORMED) do
-		local makers = { Price = function (model) return PathWalker.Price (model, STEP) end, New = PathWalker.New }
+		local makers =
+		{
+			Price = function (model) return PathWalker.Price (model, STEP) end,
+			New = PathWalker.New,
+			NewPricer = PathWalker.NewPricer
+		}
 		for what, make in pairs (makers) do
 			local ok, why = pcall (make, case [2])
 			T.eq (ok,                                             false, what .. ": " .. case [1])
@@ -225,6 +228,53 @@ T.test ("a binary that could not find NextBot2's path pricers refuses New with i
 	nextsoldier.engine = saved
 	T.eq (ok, false)
 	T.eq (tostring (why):find ("no NextBot2 path pricers", 1, true) ~= nil, true, tostring (why))
+end)
+
+-- A search's step, as wetsands.navsearch hands it to a pricer: the area's mark where a walker
+-- reads its spawn room.
+local SEARCH_STEP = { traversable = true, mark = 0, attributes = 0, distance = 100, rise = 0, soFar = 50, areaId = 7, ladder = false }
+
+T.test ("with no binary, NewPricer gives a function pricing as Price does, an area's mark its room", function ()
+	local saved = nextsoldier.engine
+	nextsoldier.engine = nil
+	local model = HL2.WalkerModel (HL2.SOLDIER_LIMITS, SOLDIER)
+	local pricer = PathWalker.NewPricer (model)
+	nextsoldier.engine = saved
+	T.eq (type (pricer),        "function",                     "the twin, called as a pricer")
+	T.eq (pricer (SEARCH_STEP), PathWalker.Price (model, STEP), "a step")
+	local theirs = setmetatable ({ mark = 3 }, { __index = SEARCH_STEP })
+	T.eq (pricer (theirs), Path.IMPASSABLE, "the enemy's room, by the area's mark")
+	local ours = setmetatable ({ mark = 2 }, { __index = SEARCH_STEP })
+	T.eq (pricer (ours), PathWalker.Price (model, STEP), "its own")
+end)
+
+T.test ("a pricer of a lane's model costs more into the areas the model penalises", function ()
+	local saved = nextsoldier.engine
+	nextsoldier.engine = nil
+	local bot = { entIndex = 3, now = 25, team = 2, route = TFBot.FASTEST_ROUTE, penalized = { [7] = true } }
+	local plain = PathWalker.NewPricer (HL2.WalkerModel (HL2.SOLDIER_LIMITS, bot)) (SEARCH_STEP)
+	local pricer = PathWalker.NewPricer (Lanes.PenalizedStrategy (HL2).WalkerModel (HL2.SOLDIER_LIMITS, bot))
+	nextsoldier.engine = saved
+	T.eq (pricer (SEARCH_STEP), 50 + (plain - 50) * Lanes.LANE_PENALTY, "into a lane's area")
+	local off = setmetatable ({ areaId = 8 }, { __index = SEARCH_STEP })
+	T.eq (pricer (off), plain, "off every lane")
+end)
+
+T.test ("a binary that found foundation's pricers gives NewPricer its handle", function ()
+	local saved = nextsoldier.engine
+	local made = {}
+	nextsoldier.engine =
+	{
+		CreateSearchWalker = function (model)
+			made [#made + 1] = model
+			return "the handle"
+		end
+	}
+	local model = HL2.WalkerModel (HL2.SOLDIER_LIMITS, SOLDIER)
+	local pricer = PathWalker.NewPricer (model)
+	nextsoldier.engine = saved
+	T.eq (pricer,   "the handle", "what the binary registered")
+	T.eq (made [1], model,        "of the model")
 end)
 
 T.finish ()

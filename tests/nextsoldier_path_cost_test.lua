@@ -267,7 +267,7 @@ for _, walked in ipairs (WALKED) do
 	T.test (name .. "'s walker prices each move as the war's calculator does, its handle natively and its twin in Lua",
 		function ()
 			local areas, mesh = Places ()
-			local known = NavSearch.Told (mesh, { closed = CLOSED, rooms = ROOMS, uncrossable = UNCROSSABLE })
+			local known = NavSearch.Told (mesh, { closed = CLOSED, marks = ROOMS, uncrossable = UNCROSSABLE })
 			local moves = {}
 			for _, p in ipairs (PLACES) do
 				for to in pairs (p [7]) do moves [#moves + 1] = { p [1], to } end
@@ -275,7 +275,7 @@ for _, walked in ipairs (WALKED) do
 			moves [#moves + 1] = { LADDER_FROM, LADDER_TO, Ladder (LADDER_LENGTH) }
 			local priced, refused = 0, 0
 			for _, limits in ipairs (walked [3]) do
-				local calculator = NavSearch.Calculator (known, strategy, limits, SOLDIER)
+				local calculator = NavSearch.Calculator (known, PathWalker.NewPricer (strategy.WalkerModel (limits, SOLDIER)))
 				for _, length in ipairs ({ false, 30 }) do
 					for _, move in ipairs (moves) do
 						local from, to, ladder = areas [move [1]], areas [move [2]], move [3]

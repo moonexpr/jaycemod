@@ -64,9 +64,7 @@ local function World (count, teams, routes)
 				navsearch =
 				{
 					Told = function (mesh, told) return { mesh = mesh, told = told } end,
-					Calculator = function (known, strategy, limits, bot)
-						return { known = known, strategy = strategy, limits = limits, bot = bot }
-					end
+					Calculator = function (known, pricer) return { known = known, pricer = pricer } end
 				}
 			},
 			game = { GetMap = function () return "a_map" end },
@@ -166,12 +164,15 @@ T.test ("each team's soldier is priced both ways to 20 goals, and routes alike a
 	T.eq (spec.cost.known.mesh,            "the snapshot",          "a calculator over the snapshot")
 	T.eq (told.closed [old.ent.team],      true,                    "the areas the blockers close to its team")
 	T.eq (told.closed [old.ent.team * 10], true,                    "and the doors noted shut to it")
-	T.eq (told.rooms,                      "the spawn rooms",       "the spawn rooms")
+	T.eq (told.marks,                      "the spawn rooms",       "the spawn rooms, each area's mark")
 	T.eq (told.uncrossable,                "the uncrossable links", "the links no soldier crosses")
-	T.eq (spec.cost.strategy, HL2Path)
-	T.eq (spec.cost.limits,   HL2Path.SOLDIER_LIMITS)
-	T.eq (spec.cost.bot.team, old.ent.team, "its soldier's bot")
-	T.eq (new.spec.pricer,    "the war's",  "the new pricing by its native spec")
+	local step = { traversable = true, mark = 0, attributes = HL2Path.NAV_MESH_CROUCH, distance = 100, rise = 0, soFar = 0, areaId = 1, ladder = true }
+	T.eq (spec.cost.pricer (step), 100, "priced by HL2's walker at a soldier's limits: it crouches and climbs")
+	step.mark = old.ent.team
+	T.eq (spec.cost.pricer (step), 100, "for its soldier's bot: its own room is open")
+	step.mark = old.ent.team + 1
+	T.eq (spec.cost.pricer (step), nextsoldier.locomotion.path_walker.IMPASSABLE, "another team's closed")
+	T.eq (new.spec.pricer,         "the war's",                                   "the new pricing by its native spec")
 end)
 
 T.test ("a goal whose routes differ is listed with both routes and where they part", function ()

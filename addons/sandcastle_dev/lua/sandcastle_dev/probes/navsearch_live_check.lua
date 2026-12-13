@@ -11,6 +11,8 @@
 -- tool, never a live game's.
 local Pathfinder = graph.pathfinder
 local HL2 = nextsoldier.locomotion.path_hl2
+local TFBot = nextsoldier.locomotion.path_tfbot
+local PathWalker = nextsoldier.locomotion.path_walker
 
 WSNavSearchCheck = WSNavSearchCheck or {}
 local Check = WSNavSearchCheck
@@ -31,8 +33,11 @@ local function Snapshot (NavSearch, areas)
 	end
 	for _, area in ipairs (areas) do
 		local c = area:GetCenter ()
-		for _, other in ipairs (area:GetAdjacentAreas ()) do
-			mesh:Link (area:GetID (), other:GetID (), other:GetCenter ():Distance (c), area:ComputeAdjacentConnectionHeightChange (other))
+		for how = NavSearch.GO_NORTH, NavSearch.GO_WEST do
+			for _, other in ipairs (area:GetAdjacentAreasAtSide (how)) do
+				mesh:Link (area:GetID (), other:GetID (), other:GetCenter ():Distance (c),
+					area:ComputeAdjacentConnectionHeightChange (other), how)
+			end
 		end
 	end
 	mesh:Seal ()
@@ -40,9 +45,11 @@ local function Snapshot (NavSearch, areas)
 end
 
 local function Run1 (NavSearch, mesh, start, goal, goalPos, max)
-	local bot = { entIndex = 1, now = CurTime (), team = 2 }
+	-- a soldier's walker by the shortest way: the binary's handle, which either twin is priced by
+	local bot = { entIndex = 1, now = CurTime (), team = 2, route = TFBot.FASTEST_ROUTE }
+	local pricer = PathWalker.NewPricer (HL2.WalkerModel (HL2.SOLDIER_LIMITS, bot))
 	local began = SysTime ()
-	local search = NavSearch.New (mesh, HL2, HL2.SOLDIER_LIMITS, bot, start, goal, goalPos, max)
+	local search = NavSearch.New (mesh, pricer, start, goal, goalPos, max)
 	while search:Step (max + 1) == Pathfinder.RUNNING do end
 	return { status = search.status, expanded = search.expanded, route = table.concat (search:Route (), " "), seconds = SysTime () - began }
 end

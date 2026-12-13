@@ -476,3 +476,14 @@ recommended (retire).
 - **D4. Closures bind every NextBot2 bot of the team**, not only the war's soldiers. A shut door
   then also stops an `ns_soldier_add` bot or a path follower of that team, and a solid brush
   stops every bot. *Recommended: yes. They are facts of the world, as TF2's nav mesh blocks are.*
+
+## 10. The walker out of foundation (2026-12-13)
+
+The path strategies and the walker that prices them left foundation for NextSoldier, and the
+whole-mesh search (`wetsands.navsearch`: the lanes, the gates, the bosses' calculator) is priced
+through a seam of foundation's own, as NextBot2's path cost is through `PathPricer`
+(`docs/native-foundation-plan.md` says how). For the routes: a path spec's `pricer` is unchanged
+(`nextsoldier.locomotion.path_walker.New`); a route request to the npc feature carries `pricer`
+(`path_walker.NewPricer` of the war's model: `Map.SoldierPricer`) and `team` where it carried
+`strategy`, `limits` and `bot`; a Told's `rooms` are its `marks`; a lane's penalised areas are its
+walker's model's, read when the pricer is made, a leg at a time.
