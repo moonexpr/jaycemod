@@ -5,8 +5,8 @@ import subprocess
 from pathlib import Path
 
 import native_linux
-from native_linux import DOCKERFILE_DIR, IMAGE, LINUX_NATIVE_BINARIES, LINUX_TARGET, REPO, build_command, crates, \
-    ensure_image
+from native_linux import DOCKERFILE_DIR, IMAGE, LINUX_NATIVE_BINARIES, LINUX_TARGET, REPO, TARGETS, build_command, \
+    builds, crates, ensure_image
 from srcds_docker import CONTAINER_CA, Egress
 
 
@@ -33,6 +33,35 @@ def test_each_build_lands_where_server_root_links_it_from():
         assert outputs, crate
         for output in outputs:
             assert output.parent == crate / "target" / LINUX_TARGET / "release", output
+
+
+# A 32-bit Linux server (GMod's default branch) requires gmsv_<name>_linux.dll: foundation alone
+# is built for it, since NextBot2's engine binds no 32-bit server.
+def test_foundation_alone_has_a_linux32_build_named_as_gmod_requires_it():
+    from project import Project
+    linux32 = Project.load(REPO).native["linux32"]
+    assert linux32 == {"gmsv_foundation_linux.dll": REPO / "addons/foundation/native/target"
+                       / TARGETS["linux32"] / "release/libfoundation.so"}
+    assert TARGETS["linux32"] == "i686-unknown-linux-gnu"
+
+
+def test_each_crate_is_built_once_for_each_target_a_platform_links():
+    assert builds() == [(REPO / "native/ws_profile", LINUX_TARGET),
+                        (REPO / "addons/foundation/native", LINUX_TARGET),
+                        (REPO / "addons/nextsoldier/native", LINUX_TARGET),
+                        (REPO / "addons/foundation/native", TARGETS["linux32"])]
+
+
+def test_a_crate_is_built_for_the_target_named():
+    command = build_command(REPO / "addons/foundation/native", 501, 20, target=TARGETS["linux32"])
+    assert command[-2:] == ["--target", "i686-unknown-linux-gnu"]
+
+
+def test_the_builder_can_link_a_32_bit_module():
+    builder = (DOCKERFILE_DIR / "Dockerfile").read_text()
+    assert "gcc-multilib" in builder, "the 32-bit C runtime the i686 linker needs"
+    assert "rustup target add i686-unknown-linux-gnu" in builder
+    assert IMAGE.endswith(":3"), "the tag goes up with the Dockerfile"
 
 
 def test_a_workspace_with_several_modules_is_built_once_for_all_of_them():

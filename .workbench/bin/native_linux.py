@@ -1,15 +1,17 @@
 #!/usr/bin/env python3
 """Build the repo's binary modules for GMod's Linux server (srcds.py --runtime docker).
 
-  native_linux.py        build every crate the server links a linux64 build of (gmod.toml's [native.linux64])
+  native_linux.py        build every crate a Linux server links a build of (gmod.toml's [native.linux64],
+                         and [native.linux32], a 32-bit server's gmsv_<name>_linux.dll)
 
 Each crate is built in a container (DOCKERFILE_DIR, made the first time it is
 missing) on Ubuntu 22.04, the server image's: a module linked against a newer
 glibc than the server's may not load there. The repo is mounted at its own
 path (NextSoldier's crate reads foundation's by a relative path), the build
 runs as the operator, and cargo keeps its downloads in .workbench/artifacts.
-The output lands in each crate's target/x86_64-unknown-linux-gnu/release/,
+The output lands in each crate's target/<its platform's target>/release/,
 where the server's root links it from (.workbench/gmod.toml's [native.linux64]).
+No root links a linux32 build yet: the plugin runs the x86-64 server alone.
 """
 from __future__ import annotations
 
@@ -17,18 +19,21 @@ import os
 import subprocess
 import sys
 from pathlib import Path
-from typing import Callable, List
+from typing import Callable, List, Tuple
 
 import gmod_plugin  # noqa: F401  (the gmod plugin's tools on sys.path)
 from project import Project
 from srcds_docker import Egress
 
 REPO = Path(__file__).resolve().parents[2]
-LINUX_TARGET = "x86_64-unknown-linux-gnu"
+# each Linux platform of gmod.toml's [native] and the Rust target that builds for it
+TARGETS = {"linux64": "x86_64-unknown-linux-gnu", "linux32": "i686-unknown-linux-gnu"}
+LINUX_TARGET = TARGETS["linux64"]
+NATIVE = Project.load(REPO).native
 # the modules the server links, built for Linux: name in its lua/bin -> the build's output
-LINUX_NATIVE_BINARIES = Project.load(REPO).native.get("linux64", {})
+LINUX_NATIVE_BINARIES = NATIVE.get("linux64", {})
 DOCKERFILE_DIR = REPO / ".workbench" / "docker" / "native-linux"
-IMAGE = "sandcastle-native-linux:2"  # its tag goes up with every change to the Dockerfile
+IMAGE = "sandcastle-native-linux:3"  # its tag goes up with every change to the Dockerfile
 CARGO_HOME = REPO / ".workbench" / "artifacts" / "docker" / "cargo"
 
 
@@ -40,12 +45,21 @@ def crates() -> List[Path]:
     return list(dict.fromkeys(found))
 
 
-def build_command(crate: Path, uid: int, gid: int, egress: Egress = Egress()) -> List[str]:
-    """cargo's build of crate in IMAGE; behind a proxy (egress) through it, trusting its CA
+def builds() -> List[Tuple[Path, str]]:
+    """Every (crate, target) a Linux platform links a build of, the platforms in TARGETS' order
+    and each pair once."""
+    found = [(path.parents[3], target) for platform, target in TARGETS.items()
+             for path in NATIVE.get(platform, {}).values() if target in path.parts]
+    return list(dict.fromkeys(found))
+
+
+def build_command(crate: Path, uid: int, gid: int, egress: Egress = Egress(),
+                  target: str = LINUX_TARGET) -> List[str]:
+    """cargo's build of crate for target in IMAGE; behind a proxy (egress) through it, trusting its CA
     (cargo's curl reads the SSL_CERT_FILE egress sets)."""
     return ["docker", "run", "--rm", "--user", f"{uid}:{gid}", "-e", f"CARGO_HOME={CARGO_HOME}"] \
         + egress.run_args() + ["-v", f"{REPO}:{REPO}", "-w", str(crate), IMAGE,
-                               "cargo", "build", "--release", "--workspace", "--target", LINUX_TARGET]
+                               "cargo", "build", "--release", "--workspace", "--target", target]
 
 
 Run = Callable[..., subprocess.CompletedProcess]
@@ -62,9 +76,9 @@ def main() -> int:
     egress = Egress.of_host()
     ensure_image(egress=egress)
     CARGO_HOME.mkdir(parents=True, exist_ok=True)
-    for crate in crates():
-        print(f"native_linux: {crate.relative_to(REPO)}", flush=True)
-        subprocess.run(build_command(crate, os.getuid(), os.getgid(), egress), check=True)
+    for crate, target in builds():
+        print(f"native_linux: {crate.relative_to(REPO)} ({target})", flush=True)
+        subprocess.run(build_command(crate, os.getuid(), os.getgid(), egress, target), check=True)
     return 0
 
 
