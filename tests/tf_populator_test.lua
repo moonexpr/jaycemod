@@ -70,6 +70,7 @@ local function Load (w)
 	w.files = w.files or { ["scripts/population/mvm_test.pop"] = POPFILE }
 	w.now = w.now or 0
 	w.hooks, w.sounds, w.printed, w.done, w.spawned, w.proxies = {}, {}, {}, {}, {}, w.proxies or {}
+	w.messages = {}
 	if w.gameplay == nil then w.gameplay = true end
 	for _, ply in ipairs (w.players) do ply.world = w end
 	local world = { EmitSound = function (_, name, level) w.sounds [#w.sounds + 1] = { name, level } end }
@@ -124,6 +125,7 @@ local function Load (w)
 			timer = { Simple = function (_, fn) fn () end },
 			math = setmetatable ({ random = function (low) return low end }, { __index = math }),
 			ErrorNoHalt = function (text) w.printed [#w.printed + 1] = text end,
+			MsgN = function (...) w.messages [#w.messages + 1] = table.concat ({ ... }) end,
 			CurTime = function () return w.now end,
 			IsValid = function (v) return v ~= nil end,
 			GAMEMODE =
@@ -328,10 +330,24 @@ T.test ("on a map with no popfile, or a bad one, it says so and removes itself",
 	T.eq (ent.removed, true)
 	T.eq (w.hooks.PlayerSpawn, nil, "listening to nothing")
 
-	w = { files = { ["scripts/population/mvm_test.pop"] = "WaveSchedule { Wave { Bogus 1 } }" } }
+	w = { files = { ["scripts/population/mvm_test.pop"] = "WaveSchedule { Wave { WaveSpawn { TFBot { Bogus 1 } } } }" } }
 	ent = Load (w)
 	T.eq (w.printed [1]:find ("Bogus", 1, true) ~= nil, true, "the reader's refusal")
 	T.eq (ent.removed, true)
+end)
+
+T.test ("what the reader warns of is said, and the waves run all the same", function ()
+	local popfile = "WaveSchedule { Bogus 1 Wave { WaveSpawn { Where spawnbot TotalCount 1 TFBot { Class Scout } } } }"
+	local a = Player ("a", BLU)
+	local w = { players = { a }, files = { ["scripts/population/mvm_test.pop"] = popfile } }
+	local ent = Load (w)
+	T.eq (#w.messages, 1)
+	T.eq (w.messages [1]:find ("Bogus", 1, true) ~= nil,        true, "the warning")
+	T.eq (w.messages [1]:find ("mvm_test.pop", 1, true) ~= nil, true, "and its file")
+	T.eq (#w.printed,                                           0,    "no error")
+	ent:BeginWave ()
+	ent:Think ()
+	T.eq (a.spawns, 1)
 end)
 
 T.test ("a tank is not made here: said once, and its wave goes on without it", function ()

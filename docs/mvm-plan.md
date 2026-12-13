@@ -1,7 +1,7 @@
 # Mann vs. Machine: plan
 
-Status: slices 1 to 3 are built and held by LuaJIT tests alone: nothing of them
-has run in the game (§4). Slice 4 is sketched.
+Status: slices 1 to 3 are built, held by LuaJIT tests, and have had a first
+run in the game (§4). Slice 4 is sketched.
 
 The goal, in the operator's words: "implementing TF2's MvM gamemode properly,
 starting with a rough PvE game rules scenario in Sandcastle, and then expanding
@@ -214,12 +214,24 @@ fails 8 tests in each pass before any of this work (`player_classes`,
 `player_spectator`, `sv_teams`, and two foundation guards), so "green" here
 means no new failure.
 
-Not checked at all: the game. No popfile of TF2's has been read (the reader is
-written from `tf_populators.cpp`, its test files written by hand), and
-`player.CreateNextBot`, `StartCommand`, a kick, a spawn moved after
-`Player:Spawn`, the team menu under caps and the sounds have run nowhere but
-against fakes. The first session on the dev server should load a real
-`mvm_*.pop` before anything else.
+In the game, 2026-12-13, on a second server instance running Sandcastle on
+`mvm_decoy` with TF2's own `mvm_decoy.pop` and no one playing:
+
+- Held: foundation loads before the gamemode, so `keyvalues` is foundation's
+  native reader; `game_mvm` applies; the populator reads the file; 26 bots fill
+  the invaders (32 less the defenders' 6); waves 1 to 5 spawned at the map's
+  `spawnbot` points, each ending when its invaders had died and the next
+  beginning 15 seconds on; no Lua error but the Tank's notice.
+- Found: two invaders spawn on one point inside each other (nothing asks
+  whether a place is clear, as TF2 does); wave 5, a Tank's, is over in seconds;
+  every bot has 100 health (no class is applied).
+- Not yet seen: the last wave and the defenders' win, a flag capture, a human
+  joining either team under the caps, a bot kicked for a human, the team menu.
+
+The reader against real files is `.workbench/experiments/popfile-corpus/`: as
+merged it refused 410 of a server's 734, one of Valve's among them; made as
+strict as TF2 and no stricter it reads 450, every one of Valve's. The rest
+need KeyValues conditionals (`[$SIGSEGV]`) or the rafmod plugin's own keys.
 
 ## 5. Open questions
 

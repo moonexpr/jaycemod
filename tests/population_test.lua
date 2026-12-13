@@ -384,4 +384,29 @@ T.test ("a wave spawn with nowhere to spawn waits, asked each advance", function
 	T.eq (Spawns (model:Advance (1, function () return true end)), "1:s1:Scout", "a place found")
 end)
 
+T.test ("a wave spawn with no spawner fires its outputs and is done when it comes to spawn", function ()
+	local model = Model ( [[
+		Wave
+		{
+			WaveSpawn
+			{
+				WaitBeforeStarting 5
+				StartWaveOutput { Target start Action Trigger }
+				DoneOutput { Target done Action Trigger }
+			}
+			WaveSpawn { TotalCount 1 TFBot { Class Scout } }
+		}
+	]], 2)
+	model:Begin (0)
+	local report = model:Advance (0)
+	T.eq (Targets (report), "start",      "as it starts")
+	T.eq (Spawns (report),  "1:s1:Scout", "the other spawns as ever")
+	model:Died (1)
+	report = model:Advance (1)
+	T.eq (report.waveDone, nil, "the wave waits on its timer")
+	report = model:Advance (5)
+	T.eq (Targets (report), "done", "done at once, having nothing to spawn")
+	T.eq (report.waveDone,  1,      "and the wave with it")
+end)
+
 T.finish ()
