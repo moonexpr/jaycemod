@@ -8,11 +8,11 @@
 local T = dofile ("tests/harness.lua")
 local Engine = T.NextSoldierEngine ()
 local PathWalker = nextsoldier.locomotion.path_walker
-local Path = wetsands.path
-local Ground = T.require ("foundation.wetsands.path.ground")
-local Scatter = T.require ("foundation.wetsands.path.scatter")
-local TFBot = T.require ("foundation.wetsands.path.tfbot")
-local HL2 = T.require ("foundation.wetsands.path.hl2")
+local Path = nextsoldier.locomotion.path_walker
+local Ground = nextsoldier.locomotion.path_ground
+local Scatter = nextsoldier.locomotion.path_scatter
+local TFBot = nextsoldier.locomotion.path_tfbot
+local HL2 = nextsoldier.locomotion.path_hl2
 local Lanes = wartactics.lanes
 
 local STEPS = 4000
@@ -77,7 +77,7 @@ local STRATEGIES =
 	{ "scatter", Scatter },
 	{ "tfbot", TFBot },
 	{ "hl2", HL2 },
-	{ "lanes", Lanes.Strategy }
+	{ "lanes", Lanes.PenalizedStrategy (HL2) }
 }
 
 -- The step a walker prices, as the strategy's step and the bot give it.
@@ -104,8 +104,8 @@ for i, entry in ipairs (STRATEGIES) do
 		for _ = 1, STEPS do
 			local limits, bot = Pick (next, LIMITS), Bot (next)
 			local step = Step (next, limits)
-			local lua = strategy.Cost (step, limits, bot)
-			local priced = PathWalker.Price (strategy.Model (limits, bot), WalkerStep (step, bot))
+			local lua = strategy.StepCost (step, limits, bot)
+			local priced = PathWalker.Price (strategy.WalkerModel (limits, bot), WalkerStep (step, bot))
 			if lua == Path.IMPASSABLE then impassable = impassable + 1 end
 			if lua ~= priced then
 				mismatches = mismatches + 1
@@ -133,8 +133,8 @@ T.test ("Price refuses a ladder to a walker that climbs none", function ()
 		ladder = true
 	}
 	local bot = { entIndex = 1, now = 0 }
-	T.eq (PathWalker.Price (HL2.Model (HL2.LIMITS, bot), step),         Path.IMPASSABLE, "an engine NPC")
-	T.eq (PathWalker.Price (HL2.Model (HL2.SOLDIER_LIMITS, bot), step), 150,             "a soldier")
+	T.eq (PathWalker.Price (HL2.WalkerModel (HL2.LIMITS, bot), step),         Path.IMPASSABLE, "an engine NPC")
+	T.eq (PathWalker.Price (HL2.WalkerModel (HL2.SOLDIER_LIMITS, bot), step), 150,             "a soldier")
 end)
 
 local STEP =
@@ -195,7 +195,7 @@ local SOLDIER = { entIndex = 3, now = 25, team = 2, route = TFBot.DEFAULT_ROUTE,
 T.test ("New gives a spec's two fields: the binary's handle and the twin that prices as Price does", function ()
 	local saved = nextsoldier.engine
 	nextsoldier.engine = Engine
-	local model = HL2.Model (HL2.SOLDIER_LIMITS, SOLDIER)
+	local model = HL2.WalkerModel (HL2.SOLDIER_LIMITS, SOLDIER)
 	local handle, twin = PathWalker.New (model)
 	nextsoldier.engine = saved
 	T.eq (type (handle),   "userdata", "the handle")
@@ -204,14 +204,14 @@ T.test ("New gives a spec's two fields: the binary's handle and the twin that pr
 	T.eq (twin.Price (STEP) > STEP.soFar, true, "priced")
 	local up = setmetatable ({ rise = HL2.SOLDIER_LIMITS.stepHeight }, { __index = STEP })
 	T.eq (twin.Price (up), PathWalker.Price (model, up), "a jump up")
-	local _, ground = PathWalker.New (Ground.Model (HL2.SOLDIER_LIMITS, SOLDIER))
+	local _, ground = PathWalker.New (Ground.WalkerModel (HL2.SOLDIER_LIMITS, SOLDIER))
 	T.eq (ground.attributes, false, "the ground's reads none")
 end)
 
 T.test ("with no binary, New gives the twin alone", function ()
 	local saved = nextsoldier.engine
 	nextsoldier.engine = nil
-	local model = HL2.Model (HL2.SOLDIER_LIMITS, SOLDIER)
+	local model = HL2.WalkerModel (HL2.SOLDIER_LIMITS, SOLDIER)
 	local handle, twin = PathWalker.New (model)
 	nextsoldier.engine = saved
 	T.eq (handle, nil, "no handle")
@@ -221,7 +221,7 @@ end)
 T.test ("a binary that could not find NextBot2's path pricers refuses New with its reason", function ()
 	local saved = nextsoldier.engine
 	nextsoldier.engine = { CreatePathWalkerRefused = "no NextBot2 path pricers in the registry" }
-	local ok, why = pcall (PathWalker.New, HL2.Model (HL2.SOLDIER_LIMITS, SOLDIER))
+	local ok, why = pcall (PathWalker.New, HL2.WalkerModel (HL2.SOLDIER_LIMITS, SOLDIER))
 	nextsoldier.engine = saved
 	T.eq (ok, false)
 	T.eq (tostring (why):find ("no NextBot2 path pricers", 1, true) ~= nil, true, tostring (why))

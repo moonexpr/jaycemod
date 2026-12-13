@@ -31,7 +31,7 @@ local MECHANICS = { __gc = true, __index = true, __newindex = true, __mode = tru
 -- through, which no gamemode code reads.
 local NATIVE_ONLY =
 {
-	["wetsands.navsearch.Walker"] = "tests/wetsands_path_model_test.lua prices a strategy's model natively"
+	["wetsands.navsearch.Walker"] = "tests/nextsoldier_path_model_test.lua prices a strategy's model natively"
 }
 
 -- How deep a module's tables are compared: HULLS[0].mins[1] is four down.
@@ -206,8 +206,8 @@ local function Mesh (NavSearch)
 	local mesh = NavSearch.Mesh ()
 	mesh:Area (1, 0,   0, 0, 0)
 	mesh:Area (2, 100, 0, 0, 0)
-	mesh:Link (1, 2, 100, 0)
-	mesh:Link (2, 1, 100, 0)
+	mesh:Link (1, 2, 100, 0, NavSearch.GO_EAST)
+	mesh:Link (2, 1, 100, 0, NavSearch.GO_WEST)
 	mesh:Seal ()
 	return mesh
 end
@@ -323,7 +323,7 @@ local RECIPES =
 	["foundation.wetsands.navsearch"] =
 	{
 		Make = function (M)
-			local HL2 = T.require ("foundation.wetsands.path.hl2")
+			local HL2 = nextsoldier.locomotion.path_hl2
 			local mesh = Mesh (M)
 			return
 			{
@@ -357,7 +357,6 @@ local LIBRARIES =
 	["foundation.encoding.cvarfile"] = true,
 	["foundation.encoding.gma"] = true,
 	["foundation.analysis.memory"] = true,
-	["foundation.wetsands.path"] = true,
 	["foundation.nodegraph"] = true
 }
 

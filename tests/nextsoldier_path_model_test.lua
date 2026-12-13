@@ -1,15 +1,15 @@
--- foundation.wetsands.path's strategies as models: each strategy's
+-- nextsoldier.locomotion's strategies as models: each strategy's
 -- Model(limits, bot), priced by the native foundation's walker, gives the very
 -- double its Lua Cost gives, step for step, over steps chosen to sit on
 -- every boundary the costs test (a rise of exactly a step, a jump, a drop;
 -- each room; each attribute; penalised or not; a closed area).
 local T = dofile ("tests/harness.lua")
 local Native = T.native ("foundation").wetsands.navsearch
-local Path = wetsands.path
-local Ground = T.require ("foundation.wetsands.path.ground")
-local Scatter = T.require ("foundation.wetsands.path.scatter")
-local TFBot = T.require ("foundation.wetsands.path.tfbot")
-local HL2 = T.require ("foundation.wetsands.path.hl2")
+local Path = nextsoldier.locomotion.path_walker
+local Ground = nextsoldier.locomotion.path_ground
+local Scatter = nextsoldier.locomotion.path_scatter
+local TFBot = nextsoldier.locomotion.path_tfbot
+local HL2 = nextsoldier.locomotion.path_hl2
 local Lanes = wartactics.lanes
 
 local STEPS = 4000
@@ -80,7 +80,7 @@ local STRATEGIES =
 	{ "scatter", Scatter },
 	{ "tfbot", TFBot },
 	{ "hl2", HL2 },
-	{ "lanes", Lanes.Strategy }
+	{ "lanes", Lanes.PenalizedStrategy (HL2) }
 }
 
 for i, entry in ipairs (STRATEGIES) do
@@ -91,8 +91,8 @@ for i, entry in ipairs (STRATEGIES) do
 		for _ = 1, STEPS do
 			local limits, bot = Pick (next, LIMITS), Bot (next)
 			local step = Step (next, limits)
-			local lua = strategy.Cost (step, limits, bot)
-			local native = NativePrice (Native.Walker (strategy.Model (limits, bot)), step, bot)
+			local lua = strategy.StepCost (step, limits, bot)
+			local native = NativePrice (Native.Walker (strategy.WalkerModel (limits, bot)), step, bot)
 			if lua == Path.IMPASSABLE then impassable = impassable + 1 end
 			if lua ~= native then
 				mismatches = mismatches + 1

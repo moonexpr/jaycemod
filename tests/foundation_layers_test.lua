@@ -82,15 +82,9 @@ local CATEGORY =
 	["timer/cooldowns"] = "structures",
 	["timer/interval"] = "structures",
 
-	-- foundation.wetsands: systems moved out of games/ for native backing
-	-- (docs/native-foundation-plan.md), the one part that names game things:
-	-- a NextBot's paths, at NextBot2's rank.
-	["wetsands/path"] = "nextbot2",
-	["wetsands/path/ground"] = "nextbot2",
-	["wetsands/path/hl2"] = "nextsoldier",
-	["wetsands/path/scatter"] = "nextbot2",
-	["wetsands/path/tfbot"] = "nextbot2",
-	["wetsands/navsearch"] = "nextbot2"
+	-- foundation.wetsands: the route search on a nav mesh snapshot, on native
+	-- backing (docs/native-foundation-plan.md), priced by what its caller gives.
+	["wetsands/navsearch"] = "formalisms"
 }
 
 -- games/'s modules, by the same categories (docs/foundation-game-split-plan.md).
@@ -189,6 +183,10 @@ local NEXTSOLDIER =
 	["body/responserules"]          = "nextsoldier",
 	["body/weapons"]                = "nextsoldier",
 	["locomotion/path_walker"]      = "nextsoldier",
+	["locomotion/path_ground"]      = "nextsoldier",
+	["locomotion/path_scatter"]     = "nextsoldier",
+	["locomotion/path_tfbot"]       = "nextsoldier",
+	["locomotion/path_hl2"]         = "nextsoldier",
 	["behavior"]                    = "nextsoldier",
 	["behavior/ctfbot"]             = "nextsoldier",
 	["behavior/group_identity"]     = "nextsoldier",

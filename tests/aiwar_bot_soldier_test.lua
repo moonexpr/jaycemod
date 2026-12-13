@@ -332,13 +332,13 @@ local function Speccing (ready)
 end
 
 T.test ("its routes are priced as TF2's bots' are, as data: a walker at its body's limits, for its team", function ()
-	local TFBot = T.require ("foundation.wetsands.path.tfbot")
+	local TFBot = nextsoldier.locomotion.path_tfbot
 	local soldier, _, _, Done = Speccing (true)
 	local spec = soldier:RouteSpec ({ x = 300, y = 400, z = 0 })
 	local limits = { stepHeight = 18, jumpHeight = 70, deathDropHeight = 300, ladders = true }
 	local now = environment.CurTime ()
 	local bot = { entIndex = 12, now = now, team = 3, route = TFBot.FASTEST_ROUTE, miniBoss = false, roundWon = false }
-	local priced = TFBot.Model (limits, bot)
+	local priced = TFBot.WalkerModel (limits, bot)
 	local model = spec.pricer.model
 	for key, value in pairs (priced) do T.eq (model [key], value, "its walker's " .. key) end
 	for key in pairs (model) do T.eq (priced [key] ~= nil, true, "nothing more in its walker: " .. key) end

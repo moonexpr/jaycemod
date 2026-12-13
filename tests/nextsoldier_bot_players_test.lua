@@ -173,7 +173,7 @@ T.test ("its walks are swept with its own width, not a narrower box", function (
 end)
 
 T.test ("its routes are priced as TF2's bots are, as data NextBot2's search prices natively", function ()
-	local TFBot = T.require ("foundation.wetsands.path.tfbot")
+	local TFBot = nextsoldier.locomotion.path_tfbot
 	ready, planned = true, nil
 	local soldier = New ()
 	soldier:FollowPath (Vec (5000, 0, 0))
@@ -182,7 +182,7 @@ T.test ("its routes are priced as TF2's bots are, as data NextBot2's search pric
 	local bot = { entIndex = 7, now = 1, team = 3, route = TFBot.FASTEST_ROUTE, miniBoss = false, roundWon = false }
 	local Movement = gameplay.movement
 	local limits = { stepHeight = 18, jumpHeight = Movement.CrouchJump (Movement.TF2), deathDropHeight = 300 }
-	local priced = TFBot.Model (limits, bot)
+	local priced = TFBot.WalkerModel (limits, bot)
 	local model = planned.pricer.model
 	for key, value in pairs (priced) do T.eq (model [key], value, "CTFBotPathCost's " .. key) end
 	T.eq (model.team,               3,     "its team's spawn rooms are its own")

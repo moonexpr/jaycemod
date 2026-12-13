@@ -11,7 +11,7 @@ local ENTITIES = WETSANDS .. "entities/entities/"
 local FOLDER = ENTITIES .. "npc_nextsoldier/"
 local NEXTBOT2 = "addons/nextsoldier/lua/entities/base_nextbot2/"
 local AIWAR = WETSANDS .. "gamemode/features/aiwar/"
-local HL2Path = T.require ("foundation.wetsands.path.hl2")
+local HL2Path = nextsoldier.locomotion.path_hl2
 
 local function ReadFile (path)
 	local f = assert (io.open (path, "r"))
@@ -537,7 +537,7 @@ T.test ("enlisted, its native path spec is its war's walker: HL2 at the soldier'
 		local body, war, npcs = EnlistedSoldier (3)
 		local spec = body:NativePathSpec (500, 64)
 		T.eq (spec ~= nil, true, "a spec")
-		local model = HL2Path.Model (HL2Path.SOLDIER_LIMITS, war:Enlistment (body).soldier:Bot ())
+		local model = HL2Path.WalkerModel (HL2Path.SOLDIER_LIMITS, war:Enlistment (body).soldier:Bot ())
 		local walked = spec.pricer.model
 		for key, value in pairs (model) do T.eq (walked [key], value, "walker." .. key) end
 		for key in pairs (walked) do T.eq (model [key] ~= nil, true, "walker." .. key .. " is the model's") end

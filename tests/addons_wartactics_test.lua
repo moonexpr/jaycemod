@@ -59,6 +59,16 @@ T.test ("the addon reaches nothing of the war's feature", function ()
 end)
 
 -- Every module of tree, read with the other tree's global refusing any read.
+-- A path strategy is the soldier's (nextsoldier.locomotion.path_<name>), which the tactics engine
+-- may not read: the mode hands it the one it plans by (wartactics.lanes' PenalizedStrategy).
+T.test ("the addon names no path strategy: the mode hands it one", function ()
+	local NAMED = { "path_hl2", "path_tfbot", "path_ground", "path_scatter", "path_walker", "wetsands%.path" }
+	for _, path in ipairs (Lines ("find " .. ADDON .. "lua -name '*.lua'")) do
+		local source = assert (io.open (path)):read ("*a")
+		for _, name in ipairs (NAMED) do T.eq (source:find (name), nil, path .. " names " .. name) end
+	end
+end)
+
 local function LoadsApart (tree, other, except)
 	local kept = _G [other]
 	_G [other] = setmetatable ({}, { __index = function (_, key) error ("read " .. other .. "." .. key, 2) end })

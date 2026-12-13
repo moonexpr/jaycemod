@@ -3,7 +3,7 @@
 local T = dofile ("tests/harness.lua")
 
 local PROBE = "addons/sandcastle_dev/lua/sandcastle_dev/probes/aiwar_route_parity.lua"
-local HL2Path = T.require ("foundation.wetsands.path.hl2")
+local HL2Path = nextsoldier.locomotion.path_hl2
 local RED, BLUE = 2, 3
 
 local function Area (id)

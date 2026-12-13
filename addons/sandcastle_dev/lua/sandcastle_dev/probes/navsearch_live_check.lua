@@ -10,7 +10,7 @@
 -- Builds both meshes in one call (a hitch of up to a second): a dev server's
 -- tool, never a live game's.
 local Pathfinder = graph.pathfinder
-local HL2 = WS.require ("foundation.wetsands.path.hl2")
+local HL2 = nextsoldier.locomotion.path_hl2
 
 WSNavSearchCheck = WSNavSearchCheck or {}
 local Check = WSNavSearchCheck

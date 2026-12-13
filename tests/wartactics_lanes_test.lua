@@ -2,7 +2,7 @@
 -- handing them to squads, and walking them.
 local T = dofile ("tests/harness.lua")
 local Lanes = wartactics.lanes
-local Path = wetsands.path
+local Path = wetsands.navsearch
 
 local function P (x, y) return { x = x, y = y, z = 0 } end
 local function Lane (ids, length) return { ids = ids, points = {}, length = length } end
@@ -238,16 +238,46 @@ T.test ("a walker makes for the next waypoint it has not reached, and leaves the
 	T.eq (Lanes.Target (lane, P (590, 0), 4),  nil, "walked")
 end)
 
+-- The mode hands lanes the strategy its soldiers are priced by; lanes name none.
+local HANDED =
+{
+	StepCost = function (step)
+		if not step.traversable then return Path.IMPASSABLE end
+		return step.fromCostSoFar + step.length
+	end,
+	WalkerModel = function (limits, bot) return { stepHeight = limits.stepHeight, team = bot.team } end
+}
+
 T.test ("planning a lane costs more through areas an earlier lane took", function ()
 	local step = { hasFrom = true, traversable = true, length = 100, centerDistance = 100, heightChange = 0, fromCostSoFar = 50,
 		areaId = 7, spawnRoomTeam = 0, attributes = 0 }
 	local limits = { stepHeight = 18, jumpHeight = 18, deathDropHeight = 18 }
 	local bot = { team = 2, route = 1, entIndex = 1, now = 0 }
-	local plain = Lanes.Strategy.Cost (step, limits, bot)
+	local strategy = Lanes.PenalizedStrategy (HANDED)
+	local plain = strategy.StepCost (step, limits, bot)
+	T.eq (plain, HANDED.StepCost (step, limits, bot), "the handed strategy's own cost off every lane")
 	bot.penalized = { [7] = true }
-	T.eq (Lanes.Strategy.Cost (step, limits, bot), 50 + (plain - 50) * Lanes.LANE_PENALTY, "LANE_PENALTY times the step")
+	T.eq (strategy.StepCost (step, limits, bot), 50 + (plain - 50) * Lanes.LANE_PENALTY, "LANE_PENALTY times the step")
 	step.traversable = false
-	T.eq (Lanes.Strategy.Cost (step, limits, bot), Path.IMPASSABLE, "impassable stays so")
+	T.eq (strategy.StepCost (step, limits, bot), Path.IMPASSABLE, "impassable stays so")
+end)
+
+T.test ("a lane's walker is the handed strategy's, with the penalty and the areas it falls on", function ()
+	local bot = { team = 2, penalized = { [7] = true } }
+	local model = Lanes.PenalizedStrategy (HANDED).WalkerModel ({ stepHeight = 18 }, bot)
+	T.eq (model.stepHeight,  18,                 "the handed strategy's model")
+	T.eq (model.team,        2,                  "for the bot")
+	T.eq (model.lanePenalty, Lanes.LANE_PENALTY, "the penalty")
+	T.eq (model.penalized,   bot.penalized,      "the areas it falls on")
+end)
+
+T.test ("lanes name no strategy, and price nothing until the mode hands them one", function ()
+	T.eq (Lanes.Strategy, nil, "none of their own")
+	for what, handed in pairs ({ nothing = false, ["a table"] = {}, ["half a strategy"] = { StepCost = HANDED.StepCost } }) do
+		local ok, why = pcall (Lanes.PenalizedStrategy, handed or nil)
+		T.eq (ok,                                               false, what .. " is refused")
+		T.eq (tostring (why):find ("strategy", 1, true) ~= nil, true,  what .. ": says a strategy is wanted")
+	end
 end)
 
 -- Staleness: a team's lanes are planned again when an area they watch (their

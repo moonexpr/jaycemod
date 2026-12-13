@@ -18,7 +18,7 @@
 -- each team's soldier and count, and for each difference the goal, both routes as area ids and
 -- the first index where they part. 80 unbounded searches in one call, half of them a Lua call a
 -- link: a hitch, a dev server's tool.
-local HL2Path = WS.require ("foundation.wetsands.path.hl2")
+local HL2Path = nextsoldier.locomotion.path_hl2
 local NavSearch = wetsands.navsearch
 local Locomotion = include ("entities/base_nextbot2/locomotion/sv_model.lua")
 

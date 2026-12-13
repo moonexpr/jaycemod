@@ -14,7 +14,7 @@ local Payload = T.require ("features.aiwar.scenario.payload")
 local Freeform = T.require ("features.aiwar.scenario.freeform")
 local Posts = wartactics.posts
 local Lanes = wartactics.lanes
-local HL2Path = T.require ("foundation.wetsands.path.hl2")
+local HL2Path = nextsoldier.locomotion.path_hl2
 local Gamemode = system.gamemode
 local Rounds = gameplay.rounds
 local PayloadMode = T.require ("features.payload.round")
@@ -1308,10 +1308,12 @@ T.test ("lanes lead to the scenario's front", function ()
 			}
 		}
 	):Survey (NOW)
-	T.eq (#w.routes,             1,              "one lane search")
-	T.eq (w.routes [1].strategy, Lanes.Strategy, "a lane")
-	T.eq (w.routes [1].bot.team, RED,            "RED's")
-	T.eq (w.routes [1].to.x,     1000,           "to RED's front")
+	T.eq (#w.routes, 1, "one lane search")
+	local laneModel = w.routes [1].strategy.WalkerModel (w.routes [1].limits, w.routes [1].bot)
+	T.eq (laneModel.lanePenalty,   Lanes.LANE_PENALTY, "a lane: the lanes' penalty")
+	T.eq (laneModel.attributeRule, true,               "on the strategy the war hands them, its soldiers'")
+	T.eq (w.routes [1].bot.team,   RED,                "RED's")
+	T.eq (w.routes [1].to.x,       1000,               "to RED's front")
 end)
 
 -- The direct lane's search runs while the round goes on: a spawn point the
@@ -1427,7 +1429,7 @@ end)
 -- An area outside the room that the field reaches only by a climb too high
 -- for a soldier (a ledge) is no threshold either.
 T.test ("a lane stop's threshold is not a ledge the soldiers cannot climb", function ()
-	local HL2Path = T.require ("foundation.wetsands.path.hl2")
+	local HL2Path = nextsoldier.locomotion.path_hl2
 	local w = World ()
 	w.spawns [RED] = { Ent (Vector (0, 0, 0)) }
 	w.spawns [BLUE] = { Ent (Vector (2400, 0, 0)) }

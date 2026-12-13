@@ -54,7 +54,6 @@ local function World ()
 			},
 			wetsands =
 			{
-				path = wetsands.path,
 				navsearch =
 				{
 					Told = function (mesh, told)

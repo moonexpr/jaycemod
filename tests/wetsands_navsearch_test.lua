@@ -4,8 +4,8 @@
 -- through each, and the two must also agree with each other.
 local T = dofile ("tests/harness.lua")
 local Pathfinder = graph.pathfinder
-local HL2 = T.require ("foundation.wetsands.path.hl2")
-local TFBot = T.require ("foundation.wetsands.path.tfbot")
+local HL2 = nextsoldier.locomotion.path_hl2
+local TFBot = nextsoldier.locomotion.path_tfbot
 local Lanes = wartactics.lanes
 
 local IMPLEMENTATIONS =
@@ -33,7 +33,7 @@ local function Mesh (NavSearch, attributes)
 	local mesh = NavSearch.Mesh ()
 	for _, a in ipairs (AREAS) do mesh:Area (a [1], a [2], a [3], 0, (attributes or {}) [a [1]] or 0) end
 	for _, a in ipairs (AREAS) do
-		for _, link in ipairs (a [4]) do mesh:Link (a [1], link [1], link [2], 0) end
+		for _, link in ipairs (a [4]) do mesh:Link (a [1], link [1], link [2], 0, 0) end
 	end
 	mesh:Seal ()
 	return mesh
@@ -46,9 +46,9 @@ local function LadderMesh (NavSearch)
 	local mesh = NavSearch.Mesh ()
 	for _, a in ipairs (AREAS) do mesh:Area (a [1], a [2], a [3], 0, 0) end
 	for _, a in ipairs (AREAS) do
-		for _, link in ipairs (a [4]) do mesh:Link (a [1], link [1], link [2], 0) end
+		for _, link in ipairs (a [4]) do mesh:Link (a [1], link [1], link [2], 0, 0) end
 	end
-	mesh:Ladder (1, 4, LADDER)
+	mesh:Ladder (1, 4, LADDER, 4)
 	mesh:Seal ()
 	return mesh
 end
@@ -168,7 +168,7 @@ local CASES =
 	{ "the lanes' penalty pushes a plan off an earlier lane", function (N)
 		local bot = Bot ()
 		bot.penalized = { [2] = true }
-		local s = Run (Search (N, { strategy = Lanes.Strategy, bot = bot, goal = 3, goalPos = { x = 2 * CELL, y = 0, z = 0 } }))
+		local s = Run (Search (N, { strategy = Lanes.PenalizedStrategy (HL2), bot = bot, goal = 3, goalPos = { x = 2 * CELL, y = 0, z = 0 } }))
 		return { s.status, Joined (s:Route ()) }
 	end },
 	{ "a search past its limit gives up with the closest route", function (N)
@@ -268,9 +268,9 @@ local CASES =
 		local limits = HL2.SOLDIER_LIMITS
 		local mesh = N.Mesh ()
 		for id = 1, 4 do mesh:Area (id, id * CELL, 0, 0, 0) end
-		mesh:Link (1, 2, CELL, limits.stepHeight + 1) -- a jump
-		mesh:Link (2, 3, CELL, limits.jumpHeight) -- too high
-		mesh:Link (1, 4, CELL, -limits.deathDropHeight - 1) -- too deep
+		mesh:Link (1, 2, CELL, limits.stepHeight + 1,       0) -- a jump
+		mesh:Link (2, 3, CELL, limits.jumpHeight,           0) -- too high
+		mesh:Link (1, 4, CELL, -limits.deathDropHeight - 1, 0) -- too deep
 		mesh:Seal ()
 		local cost = Calculator (N, { mesh = mesh })
 		return { cost (EngineArea (2), EngineArea (1)), cost (EngineArea (3), EngineArea (2)), cost (EngineArea (4), EngineArea (1)) }
@@ -303,10 +303,10 @@ local CASES =
 		local limits = HL2.SOLDIER_LIMITS
 		local mesh = N.Mesh ()
 		for id = 1, 4 do mesh:Area (id, id * CELL, 0, 0, 0) end
-		mesh:Link (1, 2, CELL, limits.jumpHeight - 1) -- a climb it makes
-		mesh:Link (2, 3, CELL, limits.jumpHeight) -- one too high
-		mesh:Link (2, 4, CELL, -limits.deathDropHeight) -- the deepest drop it takes
-		mesh:Link (4, 3, CELL, -limits.deathDropHeight - 1) -- one too deep
+		mesh:Link (1, 2, CELL, limits.jumpHeight - 1,       0) -- a climb it makes
+		mesh:Link (2, 3, CELL, limits.jumpHeight,           0) -- one too high
+		mesh:Link (2, 4, CELL, -limits.deathDropHeight,     0) -- the deepest drop it takes
+		mesh:Link (4, 3, CELL, -limits.deathDropHeight - 1, 0) -- one too deep
 		mesh:Seal ()
 		return { Walks (N.Distances (mesh, { 1 }, math.huge, limits)) }
 	end },
@@ -324,7 +324,7 @@ local CASES =
 			for _, d in ipairs ({ 1, -1, size, -size }) do
 				local to = id + d
 				if to >= 1 and to <= size * size and not (math.abs (d) == 1 and math.floor ((to - 1) / size) ~= math.floor ((id - 1) / size)) then
-					mesh:Link (id, to, CELL + Next (37) / 7, Next (90) - 45)
+					mesh:Link (id, to, CELL + Next (37) / 7, Next (90) - 45, 0)
 					if Next (23) == 0 then told.uncrossable [id] = told.uncrossable [id] or {} told.uncrossable [id] [to] = true end
 				end
 			end
@@ -358,7 +358,7 @@ local CASES =
 		local mesh = N.Mesh ()
 		mesh:Area (1, 0, 0, 0, 0)
 		local noFrom = pcall (mesh.Ladder, mesh, 7, 1, LADDER)
-		mesh:Ladder (1, 9, LADDER)
+		mesh:Ladder (1, 9, LADDER, 4)
 		local noTo = pcall (mesh.Seal, mesh)
 		local sealed = Mesh (N)
 		return { noFrom, noTo, (pcall (sealed.Ladder, sealed, 1, 4, LADDER)) }
@@ -419,7 +419,7 @@ T.test ("the Lua implementation's answers are the expected ones", function ()
 	T.eq (seen ["a calculator prices a climb, a jump and a fall by the mesh's rise"].lua, "200 | -1 | -1", "rise")
 	T.eq (seen ["a ladder move is priced by its length, whatever the engine's height change"].lua, "260 | 260", "ladder")
 	T.eq (seen ["a walker that climbs no ladders is refused a ladder move"].lua, "-1", "no ladders")
-	local impassable = tostring (wetsands.path.IMPASSABLE)
+	local impassable = tostring (wetsands.navsearch.IMPASSABLE)
 	T.eq (seen ["a move the mesh lacks is impassable (the engine's mesh runs ahead of it while links are laid); a Told refuses what it names amiss"].lua,
 		impassable .. " | " .. impassable .. " | " .. impassable .. " | false | false | false | false", "impassable moves, refused Tolds")
 	T.eq (seen ["distances walk from the nearest start, up to the limit"].lua,
@@ -437,8 +437,8 @@ end)
 -- strategy.Cost answers for the step the npc controller's FillStep builds
 -- from the same move, for every strategy, link and told state.
 T.test ("a calculator's price is the strategy's Cost of the engine's step", function ()
-	local Ground = T.require ("foundation.wetsands.path.ground")
-	local Scatter = T.require ("foundation.wetsands.path.scatter")
+	local Ground = nextsoldier.locomotion.path_ground
+	local Scatter = nextsoldier.locomotion.path_scatter
 	local strategies = { { "ground", Ground }, { "hl2", HL2 }, { "tfbot", TFBot }, { "scatter", Scatter } }
 	local tolds = { {}, { closed = { [3] = true }, rooms = { [2] = BLUE, [5] = RED }, uncrossable = { [1] = { [5] = true } } } }
 	local limits = HL2.SOLDIER_LIMITS
@@ -447,7 +447,7 @@ T.test ("a calculator's price is the strategy's Cost of the engine's step", func
 		local mesh = N.Mesh ()
 		for _, a in ipairs (AREAS) do mesh:Area (a [1], a [2], a [3], 0, a [1] == 4 and HL2.NAV_MESH_CROUCH or 0) end
 		for _, a in ipairs (AREAS) do
-			for i, link in ipairs (a [4]) do mesh:Link (a [1], link [1], link [2], (i * 23) % 60 - 30) end
+			for i, link in ipairs (a [4]) do mesh:Link (a [1], link [1], link [2], (i * 23) % 60 - 30, 0) end
 		end
 		mesh:Seal ()
 		for _, entry in ipairs (strategies) do
@@ -461,7 +461,7 @@ T.test ("a calculator's price is the strategy's Cost of the engine's step", func
 						local step = { hasFrom = true, traversable = not (told.closed and told.closed [to]), length = -1,
 							centerDistance = link [2], heightChange = rise, fromCostSoFar = 40, areaId = to,
 							spawnRoomTeam = told.rooms and told.rooms [to] or 0, attributes = to == 4 and HL2.NAV_MESH_CROUCH or 0 }
-						local want = refused and wetsands.path.IMPASSABLE or entry [2].Cost (step, limits, bot)
+						local want = refused and wetsands.navsearch.IMPASSABLE or entry [2].StepCost (step, limits, bot)
 						local got = cost (EngineArea (to), EngineArea (from, 40), nil, nil, -1)
 						T.eq (got, want, implementation [1] .. " " .. entry [1] .. " " .. from .. "->" .. to)
 					end
