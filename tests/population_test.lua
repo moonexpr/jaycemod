@@ -4,7 +4,7 @@
 local T = dofile ("tests/harness.lua")
 local S = "addons/sandcastle/gamemodes/sandcastle/gamemode/includes/"
 local Popfile = dofile (S .. "popfile.lua")
-local KeyValues = dofile (S .. "keyvalues.lua")
+local KeyValues = keyvalues
 local Population = dofile (S .. "population.lua")
 
 local function NoBase (name) error ("no base file expected: " .. name) end

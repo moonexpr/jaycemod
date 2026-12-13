@@ -106,7 +106,7 @@ the block and key at fault (`IsRefusal`). `tests/popfile_test.lua`, group
 `rounds`.
 
 It reads KeyValues through a tree reader it is handed (`readTree`), which is
-`S/includes/keyvalues.lua`'s `Tree`: foundation's `encoding.keyvalues` embedded
+`S/includes/modules/keyvalues.lua`'s `Tree` (the global `keyvalues`): foundation's `encoding.keyvalues` embedded
 in Sandcastle (its tokenizer and `Read`, held pair for pair to foundation's by
 `tests/sandcastle_keyvalues_test.lua`), with `Tree(text)` beside it. `Read`'s
 contract cannot carry a popfile: it visits pairs by path, so an empty block

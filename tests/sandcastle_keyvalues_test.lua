@@ -1,7 +1,29 @@
--- Sandcastle's includes/keyvalues.lua: foundation's KeyValues reader embedded, and the tree of a
+-- Sandcastle's keyvalues: foundation's KeyValues reader embedded, and the tree of a
 -- text beside it.
 local T = dofile ("tests/harness.lua")
-local KeyValues = dofile ("addons/sandcastle/gamemodes/sandcastle/gamemode/includes/keyvalues.lua")
+local PATH = "addons/sandcastle/gamemodes/sandcastle/gamemode/includes/modules/keyvalues.lua"
+
+-- The file run as the gamemode includes it, with foundation loaded or (hidden) not: the global
+-- keyvalues it leaves, the harness's put back after.
+local function Load (withFoundation)
+	local global, loaded = keyvalues, package.loaded.keyvalues
+	keyvalues, package.loaded.keyvalues = nil, nil
+	local env = setmetatable ({},
+		{
+			__index = function (_, key)
+				if key ~= "encoding" or withFoundation then return _G [key] end
+			end,
+			__newindex = _G
+		}
+	)
+	setfenv (assert (loadfile (PATH)), env) ()
+	local left = keyvalues
+	keyvalues, package.loaded.keyvalues = global, loaded
+	return left
+end
+
+-- Sandcastle's own copy, as a server with no foundation has it.
+local KeyValues = Load (false)
 local Foundation = encoding.keyvalues
 
 -- Every pair a reader visits, a line each: "a/b: key = value".
@@ -136,6 +158,14 @@ T.test ("Tree answers as foundation's does, trees and refusals alike", function 
 		T.eq (ours and Shape (ours), theirs and Shape (theirs), "the tree of: " .. text)
 		T.eq (why,                   theirWhy,                  "why not: " .. text)
 	end
+end)
+
+T.test ("the global keyvalues is foundation's where foundation has loaded, Sandcastle's copy where not", function ()
+	T.eq (Load (true),             Foundation, "one KeyValues for both")
+	T.eq (KeyValues ~= Foundation, true,       "the embedded copy without it")
+	T.eq (type (KeyValues.Read), "function")
+	T.eq (type (KeyValues.Tree), "function")
+	T.eq (keyvalues, Foundation, "and so in the harness, as on a server with foundation")
 end)
 
 T.finish ()
