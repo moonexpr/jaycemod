@@ -1,8 +1,8 @@
 # The AI war's soldiers as entities: plan
 
 Status: approved 2026-12-09 (PR #38). Slice 1 is built, tested over fakes
-(§3.3) and checked live (§3.2.6, 2026-12-12). Slice 2 is planned (§4.1),
-for the operator's review; the later slices are sketched.
+(§3.3) and checked live (§3.2.6, 2026-12-12). Slice 2 is built and checked
+live (§4.1, 2026-12-13); the later slices are sketched.
 
 The goal, in the operator's words: "begin the delicate process of migrating wet
 sands out of the feature-controller architecture into more standard gmod
@@ -570,7 +570,7 @@ Run `.workbench/bin/check/check_lua.sh --changed`, or the same groups by name:
      job, speech) now make a call per soldier. Record the tick numbers in the
      commit.
 
-   Built 2026-12-13 in two commits, the live check still to run. First every
+   Built 2026-12-13 in two commits, then checked live. First every
    reader went through `Controller:Enlistment` (in `sv_enlist.lua`; nil for
    anyone off the roster), the roster still holding the entry; then the
    roster became `true`. `Enlist` now hands the soldier its entry before its
@@ -580,6 +580,13 @@ Run `.workbench/bin/check/check_lua.sh --changed`, or the same groups by name:
    (`cl_aiwar_slots.lua`'s one row, `sv_state.lua`'s saved soldier). Of the
    test fakes, only `aiwar_controller_test` built roster entries; the others
    the step named keep their own `battle.soldiers` lists and did not change.
+
+   Live, 2026-12-13, ctf_2fort 8v8. 16 NPCs over 150 s: 66.7 ticks a second,
+   the war 24.7 ± 0.9 ms/s (p99 a tick 4.42 ms), against step 6's 27.1 ± 0.9;
+   the roster's 16 values all `true`, each soldier's entry read through
+   `Enlistment`, every stack whole; an NPC killed by hand left the roster
+   with no `lua_errors`. 16 bot players over 150 s: 66.9 ticks a second, 16
+   deaths and 18 spawns, the roster all `true`, no `lua_errors`.
 
 **Done when:**
 
