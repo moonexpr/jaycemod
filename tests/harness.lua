@@ -35,7 +35,8 @@ T.MODULE_DIRS =
 	"addons/teamtint/lua/includes/modules/",
 	"addons/model_viewer/lua/includes/modules/",
 	"addons/sandcastle_dev/lua/includes/modules/",
-	"addons/ulx_luadev/lua/includes/modules/"
+	"addons/ulx_luadev/lua/includes/modules/",
+	"addons/vfs/lua/includes/modules/"
 }
 
 -- Lua's own require finds them too, as GMod's finds lua/includes/modules/ (NextSoldier's
@@ -68,7 +69,21 @@ T.GAMEMODE = { CreateTeamplayEntity = function (_, ENT, default) T.TEAMPLAY.Appl
 -- The gamemodes' folders, which GMod's LUA path reaches too (sandcastle/gamemode/...).
 local GAMEMODES = { sandcastle = true, wetsands = true }
 
-function T.File (path)
+-- A real path under a path ID, as vfs resolves a virtual one, as a repo path: the LUA path's by
+-- T.File, GAME's gamemodes/ from Sandcastle's addon, MOD's as it is (the repo's root stands for
+-- garrysmod/).
+local REPO_GAMEMODES = "addons/sandcastle/gamemodes/"
+local function RepoPath (real, pathId)
+	if pathId == "LUA" then return T.File (real) end
+	if pathId == "GAME" then return (real:gsub ("^gamemodes/", REPO_GAMEMODES)) end
+	if pathId == "MOD" then return real end
+	error ("the harness has no files under the path ID " .. tostring (pathId), 2)
+end
+
+-- A LUA path, or a virtual path (A/sv_lanes.lua: vfs's, under pathId or its mount's first), as a
+-- repo path.
+function T.File (path, pathId)
+	if vfs and vfs.IsVirtualPath (path) then return RepoPath (vfs.ResolvePath (path, pathId)) end
 	if GAMEMODES [path:match ("^([%w_]+)/gamemode/")] then return "addons/sandcastle/gamemodes/" .. path end
 	if GAMEMODES [path:match ("^([%w_]+)/entities/")] then return "addons/sandcastle/gamemodes/" .. path end
 	for _, root in ipairs (NEXTSOLDIER_ROOTS) do
@@ -366,22 +381,89 @@ do
 	end
 end
 
+-- A repo folder's files and folders by name, each sorted, as file.Find lists one; nothing for a
+-- folder that is not there.
+local function ListFolder (dir)
+	local files, folders = {}, {}
+	local list = io.popen ("ls -1p '" .. dir .. "' 2>/dev/null")
+	for name in list:lines () do
+		if name:sub (-1) == "/" then folders [#folders + 1] = name:sub (1, -2) else files [#files + 1] = name end
+	end
+	list:close ()
+	table.sort (files)
+	table.sort (folders)
+	return files, folders
+end
+
+-- The repo as vfs's file port (vfs.FILE_PORT), each real path read where the game would find it
+-- (RepoPath): Find lists a pattern's folder, its last segment's * matching any run; Include runs a
+-- file; AddCSLuaFile sends nothing.
+function T.CreateFilePort ()
+	local port = {}
+	local function Matching (names, matcher)
+		local matched = {}
+		for _, name in ipairs (names) do
+			if name:match (matcher) then matched [#matched + 1] = name end
+		end
+		return matched
+	end
+	function port:Find (pattern, pathId)
+		local dir, name = pattern:match ("^(.-)([^/]*)$")
+		local matcher = "^" .. name:gsub ("[%-%.%+%[%]%(%)%$%^%%%?]", "%%%0"):gsub ("%*", ".*") .. "$"
+		local files, folders = ListFolder (RepoPath (dir, pathId))
+		return Matching (files, matcher), Matching (folders, matcher)
+	end
+	function port:Read (path, pathId)
+		local file = io.open (RepoPath (path, pathId), "rb")
+		if not file then return nil end
+		local text = file:read ("*a")
+		file:close ()
+		return text
+	end
+	function port:Exists (path, pathId) return Exists (RepoPath (path, pathId)) end
+	function port:IsDir (path, pathId) return Exists ((RepoPath (path, pathId):gsub ("/$", "")) .. "/.") end
+	function port:Time (path, pathId)
+		local repo = RepoPath (path, pathId)
+		local stat = io.popen ("stat -f %m '" .. repo .. "' 2>/dev/null || stat -c %Y '" .. repo .. "' 2>/dev/null")
+		local time = tonumber (stat:read ("*l"))
+		stat:close ()
+		return time or 0
+	end
+	function port:Include (path, pathId) return dofile (RepoPath (path, pathId)) end
+	function port:AddCSLuaFile () end
+	return port
+end
+
+-- vfs as the game has it: its default mount table over the repo, and Wetsands' standard mounts
+-- (sh_mounts.lua), so a test resolves a virtual path as the game does.
+local MOUNTS_CLOCK = { Now = function () return os.clock () end }
+T.require ("vfs")
+vfs.DefaultMounts = vfs.New (T.CreateFilePort (), MOUNTS_CLOCK)
+dofile (T.ROOT .. "sh_mounts.lua")
+
+-- vfs's default table put over a test's fake of GMod's file library (file: Find, Read, Exists,
+-- IsDir and Time as the test fakes them, each asked only when used), under Wetsands' mounts: what
+-- code reading vfs finds on a server whose disk is the fake. The table.
+function T.MountFakeFiles (file)
+	local port = {}
+	function port:Find (...) return file.Find (...) end
+	function port:Read (...) return file.Read (...) end
+	function port:Exists (...) return file.Exists (...) end
+	function port:IsDir (...) return file.IsDir (...) end
+	function port:Time (...) return file.Time (...) end
+	function port:Include (path) return T.Include (path) end
+	function port:AddCSLuaFile () end
+	vfs.DefaultMounts = vfs.New (port, MOUNTS_CLOCK)
+	dofile (T.ROOT .. "sh_mounts.lua")
+	return vfs.DefaultMounts
+end
+
 -- The bot player classes' folders read as the game reads them (nextbot2.player.LOADER) from the
 -- repo: Find lists a LUA folder (T.File) as file.Find does, its files then its folders, sorted;
 -- Include runs a file under env (a file's includes beside it first, as GMod's).
 function T.NextBotLoader (env)
 	local loader = {}
-	function loader.Find (dir)
-		local files, folders = {}, {}
-		local list = io.popen ("ls -1p '" .. T.File (dir) .. "' 2>/dev/null")
-		for name in list:lines () do
-			if name:sub (-1) == "/" then folders [#folders + 1] = name:sub (1, -2) else files [#files + 1] = name end
-		end
-		list:close ()
-		table.sort (files)
-		table.sort (folders)
-		return files, folders
-	end
+	function loader.Find (dir) return ListFolder (T.File (dir)) end
 	function loader.Include (path) return RunOnServer (T.File (path), env or setmetatable ({}, { __index = _G })) end
 	return loader
 end

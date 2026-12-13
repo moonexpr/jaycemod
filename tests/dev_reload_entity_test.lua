@@ -6,6 +6,7 @@
 local T = dofile ("tests/harness.lua")
 
 local RELOAD = "addons/sandcastle_dev/lua/sandcastle_dev/sv_reload.lua"
+local MOUNTS = "addons/sandcastle_dev/lua/sandcastle_dev/sv_mounts.lua"
 local WETSANDS = "addons/sandcastle/gamemodes/wetsands/entities/entities/"
 local SANDCASTLE = "addons/sandcastle/gamemodes/sandcastle/entities/entities/"
 local NEXTSOLDIER = "addons/nextsoldier/lua/entities/"
@@ -78,6 +79,9 @@ local function Workbench (registered, broken)
 				Register = function (ENT, class) did.registered [class] = ENT end
 			}
 		}, { __index = _G })
+	-- vfs over the same fake files, and the workbench's own mounts, which its loader runs first
+	T.MountFakeFiles (env.file)
+	setfenv (assert (loadfile (MOUNTS)), env) ()
 	setfenv (assert (loadfile (RELOAD)), env) ()
 	did.globals = env
 	return dev, did

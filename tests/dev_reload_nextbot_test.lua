@@ -6,6 +6,7 @@
 local T = dofile ("tests/harness.lua")
 
 local RELOAD = "addons/sandcastle_dev/lua/sandcastle_dev/sv_reload.lua"
+local MOUNTS = "addons/sandcastle_dev/lua/sandcastle_dev/sv_mounts.lua"
 local WETSANDS = "addons/sandcastle/gamemodes/wetsands/entities/nextbots/"
 local NEXTBOT2 = "addons/nextsoldier/lua/nextbots/"
 
@@ -65,6 +66,9 @@ local function Workbench (tree)
 			include = function () end,
 			AddCSLuaFile = function () end
 		}, { __index = _G })
+	-- vfs over the same fake files, and the workbench's own mounts, which its loader runs first
+	T.MountFakeFiles (env.file)
+	setfenv (assert (loadfile (MOUNTS)), env) ()
 	setfenv (assert (loadfile (RELOAD)), env) ()
 	return dev, did
 end

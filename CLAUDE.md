@@ -20,6 +20,7 @@ NextSoldier, the AI-war's NextBot soldiers. Below, `gamemode/` is
 | `gamemode/includes/*.lua` | Gamemode glue models, required by their stable module names |
 | `addons/nextsoldier/` | NextBot2, the NextBot base, and NextSoldier, the soldier itself on it, their own addon: NextBot2's collections in `lua/nextbot2/` (`world`, `body`, `locomotion`, `senses`, `behavior`, `components`, `player`, `debug`), reading nothing of NextSoldier; NextSoldier's in `lua/nextsoldier/` (`body`, `behavior`, `squad`), on foundation and sharing nothing with the gamemode but what its `host` port hands it (index below); its base entity `base_nextsoldier` in `lua/entities/` (the gamemode's `base_nextsoldier_npc` and `_combat` extend it in the gamemode's `entities/`); the response rules it speaks by, their GMod modules, autorun and `scripts/responserules/` (`docs/ns-response-rules.md`); its binary modules in `native/` (a workspace: `gmsv_nextbot2`, the engine binding running behaviours as the engine's own `Action<CLuaNextBot>`s, and `player.CreateNextBot2`; `nextbot2_api`, the C interface it publishes; `gmsv_nextsoldier` in `native/nextsoldier`, the soldier's kinds registered through it: `docs/nextsoldier-engine-behaviors.md`, `addons/nextsoldier/docs/nextbot2-split-plan.md`), on foundation's crate (`addons/foundation/native`) by path, which `check_lua.sh` builds, `server_root.py` links and `tests/harness.lua`'s `T.native` loads; its crates laid out by category, so a module's place says what it is about: `nb_intention` (IIntention > Behavior > Action: the stacks, named `main_X` for a behaviour stack and `monitor_X_Y` for the high-level controller Y within stack X: `main_nextbotplayer`, the intention `player.CreateNextBot2` gives a bot player in place of its default one, `main_nextbot`, a CLuaNextBot's intention with legs, `root`, the root a NextBot adopts, `kinds`, the registry of native kinds; NextSoldier's `main_nextlegs`, NextLegs, `monitor_nextsoldier_tactical` and `monitor_nextsoldier_scenario` in `native/nextsoldier/src/nb_intention/`), `nb_body` (`look`, `reach`, `attention`, a CLuaNextBot's body), `nb_locomotion` (path cost and compute, a group's spacing), `nb_vision` (a CLuaNextBot's vision, what it knows, its relations), `nb_player` (a bot player's input, keys, components from Lua), `memory` (layouts, the PE/RTTI reader, x86, the hook kit), `engine` (the binding to server.dll and Lua, `actor_bind`: `actor.body`, `actor.vision`, `actor.intention`, the engine's `CLuaBody`, `CLuaVision`, `CLuaIntention`, set by `engine.Components`; the interface and the lift in `nextbot2_api`), `utils` and `debug` (the probe) |
 | `addons/navgenplus/` | NavGen+, its own addon: GMod's nav mesh generation, improved, for any gamemode, on foundation alone (rank 4 beside nextbot2, neither reading the other), server only, its modules in `lua/navgenplus/` (index below). WetSands' host for it is `gamemode/sv_nav.lua`, which keeps the `WS.Nav*` names and `mp_nav_generate`/`mp_nav_ladders` |
+| `addons/vfs/` | vfs, its own addon: named mounts over GMod's file system, for any gamemode, on foundation alone (its `core` and `cache` namespaces), both realms. A virtual path is `<mount>/<rest>` (`A/sv_lanes.lua`, `NB/lua/nextbot2/player.lua`), a mount's name upper case, which no real path is. The global library `vfs` (`lua/includes/modules/vfs.lua`, `module ("vfs")`), its default mount table set by its autorun (index below). Wetsands' mounts are `gamemode/sh_mounts.lua`; the workbench's (`W`) its own. For tools and for naming a file one way: no loader finds its modules by it (`docs/vfs-plan.md`) |
 | `addons/wartactics/` | The tactics engine, its own addon: the strategy soldiers are organised by (fire teams, squads, lanes, posts, scenarios, the tactical, squad and scenario monitors), apart from NextSoldier but for one bridge module, its modules in `lua/wartactics/`, published as `wartactics.<module>` (index below) |
 | `addons/foundation/lua/foundation/` | Nothing but its namespaces and three plain globals at its root (`transaction`, `configstore`, `nodegraph`): foundation is copied to the globals, so it stays small and generic. A feature's or mode's model is the feature's `model.lua` and its parts (`docs/foundation-game-split-plan.md`) |
 | `gamemodes/sandcastle/gamemode/` | Sandbox's own files, changed where the gameplay mode needs it, plus `rounds.lua` (rounds, match) and `includes/modules/game_manager.lua`. Traits an entity of either gamemode mixes in are `includes/trait_<name>.lua`, plain files returning their table (no `module`, no global), taken with `include ("sandcastle/gamemode/includes/trait_<name>.lua").Apply (ENT)`: `trait_teamplay` (its team on `Entity:Team`, `InitTeam`, `AllowsTeam`, `Admits`). No foundation and no feature loader. Sandcastle is a base other gamemodes derive from (Wetsands, Club Random), so nothing in its tree reaches Wetsands: no `WS`, no `gameplay`/`npc`/`system` namespace, no `games.*` module named for `WS.require` (`tests/ws_sandcastle_stands_alone_test.lua`). A map entity that needs them lives in Wetsands' `entities/` |
@@ -56,7 +57,7 @@ as possible; `game_` for every other.
 Check the systems a change touches, never all of them:
 `.workbench/bin/check/check_lua.sh --changed` runs the groups of the suites your
 changes touch, `check_lua.sh GROUP...` named ones (`--list` shows the
-groups: foundation, games, nextsoldier, war, rounds, features, ws, addons,
+groups: foundation, games, nextsoldier, navgenplus, vfs, war, rounds, features, ws, addons,
 tooling). Each compiles its group's files and runs its tests in both passes
 (Lua, then native twins). `tests/suites.lua` assigns every test to exactly
 one group and every source file to one (`tests/suites_test.lua`); a new
@@ -469,6 +470,40 @@ on as `NavLinked`). Tests are `tests/navgenplus_<module>_test.lua`.
 | `navgenplus.mesh.smooth` | `Smooth(done[, again])` (once a nav file: corners, notches, holes, merge, saved and marked in `data/navgenplus/<map>.txt`), `Smoothed()` |
 | `navgenplus.mesh.generate` | `Run(ply, idle, say, done)`: seeds, doors opened (bridges laid), GMod's generator, the ladders built, the map reset, then `done`; `UnderWay()`; `OPENING`, `GENERATING`, `DONE`, `POLL` |
 | `navgenplus.commands` | The console commands, `mp_nav_*`: `sh_commands.lua` their `CATALOG` (`{ name, help }`s) and `ALL`, both realms'; `commands.lua` what each does on the server, through `navgenplus.mesh` alone, and the `FORWARD` net message running a client's as that player (held `FORWARD_SPACING` apart); `cl_commands.lua` a client's copy of each, so its console autocompletes them, sent over `FORWARD` when typed |
+
+## vfs index
+
+`addons/vfs/lua/includes/modules/vfs.lua`: the global `vfs`, loaded by its autorun after
+foundation, on both realms. `vfs.New (port, clock[, policy])` makes a mount table over a file port
+(`vfs.FILE_PORT`: `Find`, `Read`, `Exists`, `IsDir`, `Time`, `Include`, `AddCSLuaFile`, each a
+real path and its path ID) and a clock port (`vfs.CLOCK_PORT`: `Now`); `vfs.CreateGModPort ()` and
+`vfs.CreateGModClock ()` are GMod's own. The library's functions (`vfs.Read (p)`) are
+`vfs.DefaultMounts`' methods: the autorun's table in the game, the harness's in the tests
+(`T.CreateFilePort`, over the repo). The functions named as GMod's `file` library's and globals
+(`Read`, `Find`, `Exists`, `IsDir`, `Time`, `Include`, `AddCSLuaFile`) are those operations on a
+virtual path. Tests are `tests/vfs_test.lua`, group `vfs`.
+
+| Method | API |
+|---|---|
+| `AddMount (name, target)` | `target`: `{ PATH_ID = root }` (each root `""` or ending in `/`), or a virtual folder (`"G/features/aiwar/"`), an alias flattened as it is mounted. The same target again does nothing; another is refused |
+| `RemoveMount (name)` | Refused while an alias was made from it |
+| `ListMounts ()` | `for name, roots in`, by name |
+| `ResolvePath (vpath[, pathId])` | → real path, path ID: the longest mounted prefix's root, under `pathId` or the first it has in `PATH_ORDER` (`LUA`, `GAME`, `MOD`). Refused, naming the path and why: no mount, a `.` or `..` segment, a leading `/`, a `\`, a mount with no root for the path ID |
+| `FindVirtualPath (realPath, pathId)` | → the shortest virtual path naming it, or nil |
+| `IsVirtualPath (path)` | Whether it begins upper case, as a mount's name does |
+| `Read`, `Exists`, `IsDir`, `Time (vpath[, pathId])`, `Find (vpattern[, pathId])` | `ResolvePath`, then the port; `Find` → files, folders, fresh lists |
+| `WalkFiles (vdir[, pathId])` | `for vpath in`: every file below, a folder's files sorted, then its folders sorted |
+| `Include (vpath)`, `AddCSLuaFile (vpath)` | On the `LUA` path |
+| `ClearCache ()` | Every cache dropped (the dev workbench's reload calls it) |
+| `CountLookups ()` | → `{ resolve, virtual, lookup }`, each `{ hits, misses, size }` |
+
+Its caches are foundation's, by a policy (`vfs.DEFAULT_POLICY`: `resolveCapacity`,
+`lookupCapacity`, `lookupTerm`, `missingTerm`). The table has a version, raised by every change of
+its mounts. Resolutions and virtual paths found are each a `cache.memo` stamped with it (a refusal
+kept as one). `Exists`, `IsDir` and `Find`'s listings are kept in a `cache.expiring` for
+`lookupTerm` seconds, and what was not there in a second one for `missingTerm`, never longer
+(`New` refuses a policy where it is); both are dropped with the version. `Read` and `Time` always
+ask the port.
 
 ## wartactics index
 
