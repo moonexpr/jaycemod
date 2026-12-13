@@ -405,7 +405,7 @@ T.test ("enlisted, the soldier makes its own port, the war's shared half beneath
 	local war = FakeWar ()
 	local body = SoldierBody ()
 	war:Enlist (body, 3, false)
-	local port = war.soldiers [body].soldier
+	local port = war:Enlistment (body).soldier
 	T.eq (getmetatable (port).__index,            Soldier.warPort, "the entity's half")
 	T.eq (getmetatable (Soldier.warPort).__index, war.Soldier,     "reading through to the war's")
 	T.eq (port.ent,  body)
@@ -421,7 +421,7 @@ T.test ("reloaded, the port's class is kept and refilled: a live port takes the 
 	local war = FakeWar ()
 	local body = SoldierBody ()
 	war:Enlist (body, 3, false)
-	local port = war.soldiers [body].soldier
+	local port = war:Enlistment (body).soldier
 	local before = port.Scope
 	local reloaded = LoadSoldier ()
 	T.eq (reloaded.warPort, Soldier.warPort, "the same class table")
@@ -441,13 +441,14 @@ local function Orders ()
 	return orders
 end
 
-T.test ("enlisted, the soldier holds the roster's entry, and no Brain is written", function ()
+T.test ("enlisted, the soldier holds its entry, the roster only its name, and no Brain is written", function ()
 	calls = {}
 	local war = FakeWar ()
 	local body = SoldierBody ()
 	war:Enlist (body, 3, false)
-	T.eq (body:Enlistment (),      war.soldiers [body], "the roster's entry")
-	T.eq (calls ["Brain written"], nil,                 "ent.Brain never written")
+	T.eq (type (body:Enlistment ()), "table", "its entry")
+	T.eq (war.soldiers [body],       true,    "the roster lists it, and holds nothing of it")
+	T.eq (calls ["Brain written"],   nil,     "ent.Brain never written")
 	war:Discharge (body)
 	T.eq (body:Enlistment (), nil, "discharged, none")
 	T.eq (calls ["Brain written"], nil)
@@ -473,6 +474,16 @@ end)
 
 -- The roster's entries read through the soldier alone: no source indexes the roster and reads a
 -- field of what it holds.
+T.test ("the roster is set only to true or nil, bots and NPCs alike", function ()
+	local enlist = ReadFile (AIWAR .. "sv_enlist.lua")
+	local set = 0
+	for value in enlist:gmatch ("soldiers%s*%[[^%]]+%]%s*=%s*([^\n]+)") do
+		set = set + 1
+		T.eq (value == "true" or value == "nil", true, "soldiers [x] = " .. value)
+	end
+	T.eq (set, 3, "set for a bot, for an NPC, and cleared")
+end)
+
 T.test ("no source reads a soldier's state out of the roster", function ()
 	local paths = Lines ("find " .. WETSANDS .. "gamemode " .. WETSANDS .. "entities addons/sandcastle_dev -name '*.lua'")
 	T.eq (#paths > 100, true, "the sources found")
@@ -546,7 +557,7 @@ T.test ("killed, every OnNPCKilled hook finds its entry, and then the war hears 
 	T.eq (hooks.OnNPCKilled and hooks.OnNPCKilled.ws_aiwar, nil, "no hook of the war's discharges it")
 	hooks.OnNPCKilled = hooks.OnNPCKilled or {}
 	local found
-	hooks.OnNPCKilled.test = function (ent) found = war.soldiers [ent] end
+	hooks.OnNPCKilled.test = function (ent) found = war:Enlistment (ent) end
 	Killed (body, hooks)
 	T.eq (found ~= nil,              true,               "a hook found its entry")
 	T.eq (table.concat (heard, " "), "Fallen Discharge", "then the war heard it fell, and discharged it")

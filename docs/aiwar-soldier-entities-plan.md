@@ -570,6 +570,17 @@ Run `.workbench/bin/check/check_lua.sh --changed`, or the same groups by name:
      job, speech) now make a call per soldier. Record the tick numbers in the
      commit.
 
+   Built 2026-12-13 in two commits, the live check still to run. First every
+   reader went through `Controller:Enlistment` (in `sv_enlist.lua`; nil for
+   anyone off the roster), the roster still holding the entry; then the
+   roster became `true`. `Enlist` now hands the soldier its entry before its
+   orders `Start`, so a read through either path during the start finds it.
+   The ratchet also covers `entities/` (the port read the roster too), and
+   two lists that are not the roster but match its pattern were renamed
+   (`cl_aiwar_slots.lua`'s one row, `sv_state.lua`'s saved soldier). Of the
+   test fakes, only `aiwar_controller_test` built roster entries; the others
+   the step named keep their own `battle.soldiers` lists and did not change.
+
 **Done when:**
 
 - `npc_nextsoldier` is the folder above, holding what `WS.WarSoldier` did and

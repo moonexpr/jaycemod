@@ -569,7 +569,7 @@ T.test ("a soldier held up by a door in its way finds the door", function ()
 	soldier.SetFactionRelationship = function () end
 	controller:Enlist (soldier, BLUE, false)
 	w.trace = function () return { Hit = true, HitWorld = false, Entity = door } end
-	T.eq (controller.soldiers [soldier].soldier:DoorAhead ({ x = 100, y = 0, z = 0 }), door, "the door")
+	T.eq (controller:Enlistment (soldier).soldier:DoorAhead ({ x = 100, y = 0, z = 0 }), door, "the door")
 end)
 
 -- A door that holds a soldier stands right before it: the sweep for one reaches 96 u toward its
@@ -588,7 +588,7 @@ T.test ("a held soldier sweeps for a door only within reach of it", function ()
 		swept = swept or t
 		return { Hit = false }
 	end
-	T.eq (controller.soldiers [soldier].soldier:DoorAhead ({ x = 3000, y = 0, z = 0 }), nil, "none")
+	T.eq (controller:Enlistment (soldier).soldier:DoorAhead ({ x = 3000, y = 0, z = 0 }), nil, "none")
 	T.near (swept.endpos.x, 96, 1e-6, "swept 96 u toward it")
 end)
 
@@ -606,7 +606,7 @@ T.test ("a soldier's tree is a job of its own on the calendar, while the war act
 	local before = controller.calendar:Report ().trees.jobs
 	controller:Enlist (soldier, BLUE, false)
 	T.eq (controller.calendar:Report ().trees.jobs, before + 1, "its job, in the trees system")
-	local entry = controller.soldiers [soldier]
+	local entry = controller:Enlistment (soldier)
 	local told = {}
 	entry.npc = { Update = function (_, interval) told [#told + 1] = interval end }
 	controller.Acting = function () return true end
@@ -632,7 +632,7 @@ local function Squadded (n)
 	for i = 1, n do
 		ents [i] = FakeSoldier (i)
 		controller.war:Enlist (ents [i], BLUE, false)
-		controller.soldiers [ents [i]] = {}
+		controller.soldiers [ents [i]] = true
 	end
 	return controller, ents, w
 end
@@ -965,7 +965,7 @@ T.test ("the countdown waits for every quota bot to spawn and enlist", function 
 			Alive = function (self) return self.alive end
 		}
 		bots [bot] = true
-		controller.soldiers [bot] = {}
+		controller.soldiers [bot] = true
 	end
 	controller.bots = bots
 	T.eq (controller:BotsSpawned (), true, "full quota, spawned and enlisted")
@@ -975,7 +975,7 @@ T.test ("the countdown waits for every quota bot to spawn and enlist", function 
 	first.alive = true
 	controller.soldiers [first] = nil
 	T.eq (controller:BotsSpawned (), false, "unenlisted bot is not ready")
-	controller.soldiers [first] = {}
+	controller.soldiers [first] = true
 	bots [first] = nil
 	T.eq (controller:BotsSpawned (), false, "short quota is not ready")
 end)
