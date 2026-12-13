@@ -2,7 +2,8 @@
 -- wave spawns, spawners and missions the populator runs (tf_population_manager.cpp,
 -- tf_populators.cpp, tf_populator_spawners.cpp).
 local T = dofile ("tests/harness.lua")
-local Popfile = dofile ("addons/sandcastle/gamemodes/sandcastle/gamemode/includes/popfile.lua")
+dofile ("addons/sandcastle/gamemodes/sandcastle/gamemode/includes/modules/popfile.lua")
+local Popfile = popfile
 local KeyValues = keyvalues
 
 local function NoBase (name) error ("no base file expected: " .. name) end

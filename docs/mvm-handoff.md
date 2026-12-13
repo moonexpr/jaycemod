@@ -26,9 +26,10 @@ only what comes next and what the last session knows that the plan does not say.
   round, and the wave restarts. Killed, its wave ends. The waves run only while
   a round is played. It drives itself, on the world's ground: GMod's NextBot
   locomotion stopped at the spawn's forcefield.
-- The PROMPTER's rule from this work: an entity's rules and data live in the
-  entity; `includes/` is for libraries only (`popfile`, `population` and
-  `populator` predate it).
+- The PROMPTER's rules from this work: an entity's rules and data live in the
+  entity; `includes/` is for libraries only, `includes/modules/` for global
+  ones. So the waves are `game_mvm`'s (its model and director, TF2's
+  CPopulationManager), `popfile` a global library, `tf_populator` the map's side.
 
 Left of §4: the last wave and the defenders' win, a flag capture, humans under
 the caps, the team menu.
@@ -43,11 +44,10 @@ Below, `S` is `addons/sandcastle/gamemodes/sandcastle`, `W` is
 
 | Layer | File | Job |
 |---|---|---|
-| Reader | `S/gamemode/includes/popfile.lua` | A popfile's text into waves, wave spawns, spawners, missions; `pop.warnings` |
-| Model | `S/gamemode/includes/population.lua` | The waves run over a clock passed in; invader slots |
-| Director | `S/gamemode/includes/populator.lua` | Between model and game, over the `WORLD` port |
-| World | `S/entities/entities/tf_populator.lua` | The port in the game: places, spawns, outputs, sounds |
-| Game | `S/gamemode/gamerules/game_mvm.lua` | Applies where a map has `tf_logic_mann_vs_machine`; caps, fill, respawn, population team |
+| Reader | `S/gamemode/includes/modules/popfile.lua` | `popfile`, a global library beside `keyvalues`: a popfile's text into waves, wave spawns, spawners, missions; `pop.warnings` |
+| Game | `S/gamemode/gamerules/game_mvm.lua` | TF2's CPopulationManager: the waves' model (`GAME.Population`) run on the invaders' slots, the orders they hold, begun and reset with the round, run only in a played round; caps, fill, bots, the put-down and held-dead rules |
+| World | `S/entities/entities/tf_populator.lua` | The map's side, the game's `WORLD`: reads the popfile, spawn points, invaders spawned (TF2 class or the game's `InvaderClass`), a Tank made, events fired |
+| Tank | `S/entities/entities/tank_boss.lua` | TF2's CTFTankBoss, its rules in the entity; its death is GMod's `OnNPCKilled` |
 
 Sandcastle is a base and reaches nothing of Wetsands
 (`tests/ws_sandcastle_stands_alone_test.lua`). That rule decides where two of

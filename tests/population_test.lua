@@ -1,11 +1,28 @@
--- Sandcastle's population model: a popfile's waves run over a clock the caller passes in, as
+-- game_mvm's waves' model: a popfile's waves run over a clock the caller passes in, as
 -- TF2's CWave and CWaveSpawnPopulator run them (tf_populators.cpp), with the invader slots
 -- (players, human or bot) its spawns are issued to.
 local T = dofile ("tests/harness.lua")
-local S = "addons/sandcastle/gamemodes/sandcastle/gamemode/includes/"
-local Popfile = dofile (S .. "popfile.lua")
+local S = "addons/sandcastle/gamemodes/sandcastle/gamemode/"
+dofile (S .. "includes/modules/popfile.lua")
+local Popfile = popfile
 local KeyValues = keyvalues
-local Population = dofile (S .. "population.lua")
+
+-- The model is game_mvm's own (GAME.Population), taken from the game as the server loads it.
+local function GameOf (path)
+	local game
+	local env = setmetatable (
+		{
+			SERVER = true,
+			FCVAR_REPLICATED = 0,
+			FCVAR_NOTIFY = 0,
+			CreateConVar = function () return {} end,
+			hook = { Add = function () end },
+			game_manager = { RegisterClass = function (_, tab) game = tab end }
+		}, { __index = _G })
+	setfenv (assert (loadfile (path)), env) ()
+	return game
+end
+local Population = GameOf (S .. "gamerules/game_mvm.lua").Population
 
 local function NoBase (name) error ("no base file expected: " .. name) end
 

@@ -35,21 +35,13 @@ local function Prop ()
 	return prop
 end
 
--- The populator a tank reports to.
-local function Populator ()
-	local populator = { outputs = {}, sounds = {}, died = {} }
-	function populator:FireOutput (output) self.outputs [#self.outputs + 1] = output and output.target end
-	function populator:BroadcastSound (name) self.sounds [#self.sounds + 1] = name end
-	function populator:ObjectDied (id) self.died [#self.died + 1] = id end
-	function populator:GetInvaderTeam () return 3 end
-	return populator
-end
-
 -- tank_boss as the server loads it, over w.tracks, at w.now.
 local function Load (w)
 	w.tracks = w.tracks or Tracks ()
 	w.now = w.now or 0
 	w.world = w.world or { IsWorld = function () return true end }
+	w.outputs, w.sounds, w.killed = {}, {}, {}
+	w.world.EmitSound = function (_, name) w.sounds [#w.sounds + 1] = name end
 	local env = setmetatable (
 		{
 			ENT = {},
@@ -62,9 +54,11 @@ local function Load (w)
 					if class == "path_track" then return w.tracks end
 					return w.tanks or {}
 				end,
+				-- a path_track by its name, or a *_relay, whose firing is recorded in w.outputs
 				FindByName = function (name)
 					for _, track in ipairs (w.tracks) do if track.name == name then return { track } end end
-					return {}
+					if not name:find ("_relay$") then return {} end
+					return { { Fire = function (_, action) w.outputs [#w.outputs + 1] = name .. " " .. action end } }
 				end,
 				Create = function () return Prop () end
 			},
@@ -80,6 +74,13 @@ local function Load (w)
 				end
 			},
 			Vector = function (x, y, z) return P (x, y, z) end,
+			game = { GetWorld = function () return w.world end },
+			hook =
+			{
+				Run = function (event, npc, attacker)
+					if event == "OnNPCKilled" then w.killed [#w.killed + 1] = { npc = npc, attacker = attacker } end
+				end
+			},
 			Angle = function (p, y, r) return { p = p, y = y, r = r } end,
 			EffectData = function () return Prop () end,
 			SafeRemoveEntityDelayed = function () end
@@ -113,10 +114,9 @@ local function Tank (ENT, w, spawner)
 	)
 	tank.loco = setmetatable ({ GetVelocity = function () return { Length2D = function () return 0 end } end },
 		{ __index = function () return function () end end })
-	tank.populator = Populator ()
 	spawner = spawner or { startingPathTrackNode = "a" }
 	spawner.speed = spawner.speed or 75
-	local ok = tank:SetPopulation (tank.populator, { id = 7, spawner = spawner })
+	local ok = tank:SetPopulation ({ id = 7, spawner = spawner }, 3)
 	tank.lastDrive = w.now
 	tank.leftTrack, tank.rightTrack, tank.bomb, tank.nextRumble, tank.stage = Prop (), Prop (), Prop (), 0, 0
 	return tank, ok
@@ -195,13 +195,13 @@ T.test ("an alert sounds as it is due, but not within a few seconds of any tank'
 	local tank = Tank (Load (w), w)
 	tank.goal = 4
 	tank:TankThink ()
-	T.eq (tank.populator.sounds [1], "Announcer.MVM_Tank_Alert_Halfway")
+	T.eq (w.sounds [1], "Announcer.MVM_Tank_Alert_Halfway")
 	w.at = P (800, 0)
 	tank:TankThink ()
-	T.eq (#tank.populator.sounds, 1, "the near alert waits")
+	T.eq (#w.sounds, 1, "the near alert waits")
 	w.now = 106
 	tank:TankThink ()
-	T.eq (tank.populator.sounds [2], "Announcer.MVM_Tank_Alert_Near_Hatch")
+	T.eq (w.sounds [2], "Announcer.MVM_Tank_Alert_Near_Hatch")
 end)
 
 T.test ("its damage shows in four stages, a quarter of its health each", function ()
@@ -217,21 +217,21 @@ end)
 
 T.test ("each node passed is fired its OnPass, and past the last the bomb deploys, then drops", function ()
 	local w = { at = P (1000, 0) }
-	local tank = Tank (Load (w), w, { startingPathTrackNode = "a", onBombDroppedOutput = { target = "boss_deploy_relay" } })
+	local tank = Tank (Load (w), w, { startingPathTrackNode = "a", onBombDroppedOutput = { target = "boss_deploy_relay", action = "Trigger" } })
 	tank.goal = 4
 	tank:TankThink ()
 	local d = w.tracks [3]
 	T.eq (d.fired [1] [1], "InPass", "the last node passed")
 	T.eq (d.fired [1] [2], tank,     "by the tank")
 	T.eq (tank:HasArrived (), true)
-	T.eq (tank.sequence,           "deploy", "deploying its bomb")
-	T.eq (#tank.populator.outputs, 0,        "not dropped while it deploys")
+	T.eq (tank.sequence, "deploy", "deploying its bomb")
+	T.eq (#w.outputs,    0,        "not dropped while it deploys")
 	tank.finished = true
 	tank:TankThink ()
-	T.eq (tank.populator.outputs [1], "boss_deploy_relay", "its OnBombDroppedOutput")
-	T.eq (tank.populator.sounds [#tank.populator.sounds], "Announcer.MVM_Tank_Planted")
+	T.eq (w.outputs [1], "boss_deploy_relay Trigger", "its OnBombDroppedOutput")
+	T.eq (w.sounds [#w.sounds], "Announcer.MVM_Tank_Planted")
 	tank:TankThink ()
-	T.eq (#tank.populator.outputs, 1, "once")
+	T.eq (#w.outputs, 1, "once")
 end)
 
 T.test ("it drives toward its goal at its speed, on the world's ground, turning no faster than TF2's boss", function ()
@@ -249,13 +249,15 @@ T.test ("it drives toward its goal at its speed, on the world's ground, turning 
 	T.eq (w.at.x > 75 and w.at.x <= 100, true,                     "and no farther than its goal: " .. w.at.x)
 end)
 
-T.test ("killed, it fires its OnKilledOutput, tells its populator and goes", function ()
+T.test ("killed, its death is GMod's OnNPCKilled, it fires its OnKilledOutput and goes", function ()
 	local w = { at = P (0, 0) }
-	local tank = Tank (Load (w), w, { startingPathTrackNode = "a", onKilledOutput = { target = "boss_dead_relay" } })
-	tank:OnKilled ()
-	T.eq (tank.populator.outputs [1], "boss_dead_relay")
-	T.eq (tank.populator.died [1], 7, "its order's id")
-	T.eq (tank.removed, true)
+	local tank = Tank (Load (w), w, { startingPathTrackNode = "a", onKilledOutput = { target = "boss_dead_relay", action = "Trigger" } })
+	local killer = {}
+	tank:OnKilled ({ GetAttacker = function () return killer end, GetInflictor = function () return killer end })
+	T.eq (w.killed [1].npc,      tank,   "told as an NPC killed")
+	T.eq (w.killed [1].attacker, killer, "by its killer")
+	T.eq (w.outputs [1], "boss_dead_relay Trigger")
+	T.eq (tank.removed,  true)
 end)
 
 T.test ("DestroyIfAtCapturePoint destroys it only once its route is driven", function ()

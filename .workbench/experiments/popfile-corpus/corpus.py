@@ -9,11 +9,15 @@ Lua chunk through `dt gmod/lua`, and prints the count parsed, warned and refused
 import subprocess
 import sys
 
-READER = "gamemodes/sandcastle/gamemode/includes/popfile.lua"
+# the reader's place: a global library (module "popfile") since sandcastle moved it into modules/
+READER = "gamemodes/sandcastle/gamemode/includes/modules/popfile.lua"
+OLD_# the reader, a global library (module "popfile"): a commit before it moved has it at includes/popfile.lua
+READER = "gamemodes/sandcastle/gamemode/includes/modules/popfile.lua"
 SANDCASTLE = "addons/sandcastle"
 
 CHECK = r'''
-local Popfile = CompileString (SRC, "popfile_corpus") ()
+CompileString (SRC, "popfile_corpus") ()
+local Popfile = popfile or popfile
 local function ReadBase (name) return file.Read ("scripts/population/" .. name, "GAME") end
 local files = file.Find ("scripts/population/*.pop", "GAME")
 local ok, refused, broke, warned, why = 0, 0, 0, 0, {}
@@ -41,9 +45,12 @@ for i = 1, math.min (#lines, 14) do print (lines [i]) end
 def main(argv: list[str]) -> int:
     commit = argv[1]
     instance = argv[2] if len(argv) > 2 else "1"
-    source = subprocess.run(
-        ["git", "-C", SANDCASTLE, "show", f"{commit}:{READER}"], check=True, capture_output=True, text=True
-    ).stdout
+    shown = subprocess.run(["git", "-C", SANDCASTLE, "show", f"{commit}:{READER}"], capture_output=True, text=True)
+    if shown.returncode != 0:
+        shown = subprocess.run(
+            ["git", "-C", SANDCASTLE, "show", f"{commit}:{OLD_READER}"], check=True, capture_output=True, text=True
+        )
+    source = shown.stdout
     if "]==]" in source:
         raise SystemExit("the reader's source holds ]==], which the chunk's long string cannot")
     chunk = "local SRC = [==[\n" + source + "]==]\n" + CHECK
