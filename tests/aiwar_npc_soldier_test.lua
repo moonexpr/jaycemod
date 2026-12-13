@@ -148,9 +148,34 @@ local Soldier = Register ("npc_nextsoldier", LoadSoldier ())
 local CTFBot = Register ("npc_ctfbot", (T.LoadEntity (ENTITIES .. "npc_ctfbot.lua", Environment ())))
 local Civilian = Register ("npc_civilian", (T.LoadEntity (ENTITIES .. "npc_civilian.lua", Environment ())))
 
--- A body of a class, as the engine makes one.
+-- GMod's table.Copy: a deep copy keeping each table's metatable, a table met again its one copy.
+local function Copy (t, lookup)
+	local copy = setmetatable ({}, getmetatable (t))
+	lookup = lookup or {}
+	lookup [t] = copy
+	for key, value in pairs (t) do
+		if type (value) ~= "table" then
+			copy [key] = value
+		else
+			copy [key] = lookup [value] or Copy (value, lookup)
+		end
+	end
+	return copy
+end
+
+-- A body of a class, as the engine makes one: GMod's scripted_ents.Get gives each entity its
+-- class's fields, nearest class first, every table among them a copy of its own.
 local function Body (class)
-	local body = setmetatable ({}, { __index = classes [class] })
+	local fields, seen = {}, {}
+	local ENT = classes [class]
+	while ENT and not seen [ENT] do
+		seen [ENT] = true
+		for key, value in pairs (ENT) do
+			if fields [key] == nil then fields [key] = type (value) == "table" and Copy (value) or value end
+		end
+		ENT = classes [rawget (ENT, "Base")]
+	end
+	local body = setmetatable ({}, { __index = fields })
 	function body:GetClass () return class end
 	function body:SetLagCompensated (on) Count ("SetLagCompensated") end
 	function body:GetModel () return "models/combine_soldier.mdl" end
@@ -372,6 +397,9 @@ T.test ("enlisted, the soldier makes its own port, the war's shared half beneath
 	T.eq (getmetatable (Soldier.warPort).__index, war.Soldier,     "reading through to the war's")
 	T.eq (port.ent,  body)
 	T.eq (port.team, 3)
+	for _, name in ipairs ({ "Now", "IsSeated", "Stand" }) do
+		T.eq (port [name], war.Soldier [name], name .. ": the shared half's, read through the body's own copy")
+	end
 	T.eq (nextsoldier.behavior.PORT:Check (port),                            port, "a soldier port")
 	T.eq (ReadFile (AIWAR .. "sv_enlist.lua"):find ("Soldier.New", 1, true), nil,  "the war makes no NPC's port")
 end)
