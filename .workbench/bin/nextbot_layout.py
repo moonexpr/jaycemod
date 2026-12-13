@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """NextSoldier's engine layout, read and checked offline: the vtable slots and field offsets
-its binding uses (addons/nextsoldier/native/src/memory/layout.rs), for linux64 and win64.
+its binding uses (addons/nextsoldier/native/layout.toml and src/memory/layout.rs), for linux64
+and win64.
 
 GMod's linux64 server.so is stripped of its C++ symbols but keeps its RTTI, so each class's
 tables are found by their typeinfo (elf_vtables.rtti_vtable). Its slots are named from TF2's
@@ -33,6 +34,7 @@ import os
 import re
 import struct
 import sys
+import tomllib
 
 import capstone
 
@@ -43,6 +45,7 @@ import pe_rtti  # noqa: E402
 
 REPO = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 LAYOUT_RS = os.path.join(REPO, "addons", "nextsoldier", "native", "src", "memory", "layout.rs")
+LAYOUT_TOML = os.path.join(REPO, "addons", "nextsoldier", "native", "layout.toml")
 
 # Each class: GMod's Itanium name, MSVC's RTTI name, TF2's class whose table names its
 # slots (its actor CTFBot read as CLuaNextBot), and its primary base (None at a root).
@@ -191,10 +194,35 @@ SUBOBJECTS = {
 }
 
 
-def layout_constants(path=LAYOUT_RS):
-    text = open(path).read()
-    pattern = r"pub const (\w+): (?:usize|i32|u32) = (0x[0-9A-Fa-f_]+|-?\d+);"
-    return {name: int(value.replace("_", ""), 0) for name, value in re.findall(pattern, text)}
+# The engines a row of layout.toml has a value for.
+ENGINES = ("win64", "linux64")
+
+
+def rows_in(text, table, platform):
+    """The numbers of layout.toml's [table] for platform: a plain row's value, or its engine's."""
+    if platform not in ENGINES:
+        raise KeyError(platform)
+    found = {}
+    for name, value in tomllib.loads(text)[table].items():
+        if isinstance(value, dict):
+            value = value[platform]
+        if isinstance(value, int):
+            found[name] = value
+    return found
+
+
+def constants_in(text):
+    """layout.rs's own numbers: each plain `pub const`, the same on every engine."""
+    number = r"(0x[0-9A-Fa-f_]+|-?\d[\d_]*)"
+    found = re.findall(rf"pub const (\w+): (?:usize|i32|u32) = {number};", text)
+    return {name: int(value.replace("_", ""), 0) for name, value in found}
+
+
+def layout_constants(path=LAYOUT_RS, platform="win64", toml=LAYOUT_TOML):
+    """The binding's numbers for platform: layout.rs's own, and layout.toml's [layout]."""
+    constants = constants_in(open(path).read())
+    constants.update(rows_in(open(toml).read(), "layout", platform))
+    return constants
 
 
 def identity(path):
