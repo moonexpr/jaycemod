@@ -3,10 +3,11 @@
 -- tf_populators.cpp, tf_populator_spawners.cpp).
 local T = dofile ("tests/harness.lua")
 local Popfile = dofile ("addons/sandcastle/gamemodes/sandcastle/gamemode/includes/popfile.lua")
+local KeyValues = dofile ("addons/sandcastle/gamemodes/sandcastle/gamemode/includes/keyvalues.lua")
 
 local function NoBase (name) error ("no base file expected: " .. name) end
 
-local function Parse (text, read) return Popfile.Parse (text, read or NoBase) end
+local function Parse (text, read) return Popfile.Parse (text, read or NoBase, KeyValues.Tree) end
 
 local function ErrorOf (text, read)
 	local ok, err = pcall (Parse, text, read)
@@ -478,7 +479,8 @@ T.test ("a popfile that is not a schedule in braces is refused, saying where", f
 	Has (ErrorOf ("WaveSchedule {\n Wave {\n"),         "never closed")
 	Has (ErrorOf ("WaveSchedule { } }"),                "}")
 	Has (ErrorOf ("WaveSchedule { StartingCurrency }"), "StartingCurrency")
-	Has (ErrorOf ("WaveSchedule { Name \"unclosed }"),  "quote")
+	-- a quote never closed runs to the file's end, as foundation's reader has it
+	Has (ErrorOf ("WaveSchedule { Name \"unclosed }"), "never closed")
 end)
 
 T.test ("a key the populator does not know is refused, naming it and where it is", function ()

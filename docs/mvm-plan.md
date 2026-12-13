@@ -98,16 +98,21 @@ marks either deprecated.
 ### Slice 1: the popfile reader (built)
 
 `S/includes/popfile.lua`, a plain file returning its table, pure Lua, no GMod
-globals. `Parse(text, readBase)` gives the population as plain data: the
+globals. `Parse(text, readBase, readTree)` gives the population as plain data: the
 schedule's settings, `waves` of `spawns` (wave spawns), each with its `spawner`
 (`TFBot`, `Tank`, `SentryGun`, `Squad`, `Mob`, `RandomChoice`), and `missions`.
 Templates and `#base` files are applied as it reads. A bad file is refused with
 the block and key at fault (`IsRefusal`). `tests/popfile_test.lua`, group
 `rounds`.
 
-Its own KeyValues tokenizer, about 60 lines: Sandcastle may not read
-foundation's `encoding.keyvalues`, and GMod's `util.KeyValuesToTablePreserveOrder`
-does not exist under LuaJIT, where the tests run.
+It reads KeyValues through a tree reader it is handed (`readTree`), which is
+`S/includes/keyvalues.lua`'s `Tree`: foundation's `encoding.keyvalues` embedded
+in Sandcastle (its tokenizer and `Read`, held pair for pair to foundation's by
+`tests/sandcastle_keyvalues_test.lua`), with `Tree(text)` beside it. `Read`'s
+contract cannot carry a popfile: it visits pairs by path, so an empty block
+(`Tank { }`) is never seen and two `Wave` blocks in a row are one path. Until
+foundation's module has a `Tree` of its own, in its Lua twin and its native one,
+Wetsands has nothing to hand in place of Sandcastle's.
 
 ### Slice 2: the population model
 
