@@ -40,15 +40,15 @@ local TEXTS =
 {
 	["wetsands/gamemode/init.lua"] = 'include ("sandcastle/gamemode/includes/trait_teamplay.lua")',
 	["wetsands/gamemode/features/aiwar/sv.lua"] = "-- " .. INCLUDE .. "\nlocal Controller = {}\nreturn Controller",
-	["wetsands/gamemode/features/aiwar/sv_bot_soldier.lua"] = "local BotSoldier = " .. INCLUDE .. ".Port ({})",
+	["wetsands/gamemode/features/aiwar/sv_bot_soldier.lua"] = "local BotSoldier = " .. INCLUDE .. ".CreatePort ({})",
 	["wetsands/gamemode/features/aiwar/sv_map.lua"] = "local Map = {}",
 	["wetsands/gamemode/features/flag/sv.lua"] = "local Controller = {}",
 	["wetsands/entities/entities/func_croc.lua"] = "ENT.Base = \"base_brush\"",
-	["wetsands/entities/entities/npc_nextsoldier/init.lua"] = INCLUDE .. ".Apply (ENT)",
+	["wetsands/entities/entities/npc_nextsoldier/init.lua"] = INCLUDE .. ".CreateEntity (ENT)",
 	["wetsands/entities/entities/npc_nextsoldier/shared.lua"] = "ENT.Base = \"base_nextsoldier\"",
-	["wetsands/entities/entities/npc_nextsoldier/sv_port.lua"] = INCLUDE .. ".Port (Port)",
+	["wetsands/entities/entities/npc_nextsoldier/sv_port.lua"] = INCLUDE .. ".CreatePort (Port)",
 	["nextbots/base_nextbot_player.lua"] = "BOT.Base = nil",
-	["wetsands/entities/nextbots/ws_bot_soldier/init.lua"] = INCLUDE .. ".ApplyBrain (BOT)"
+	["wetsands/entities/nextbots/ws_bot_soldier/init.lua"] = INCLUDE .. ".CreateInputController (BOT)"
 }
 
 -- sv_reload.lua under fakes: the workbench's dev table, and what it did (ran: each reload's run,

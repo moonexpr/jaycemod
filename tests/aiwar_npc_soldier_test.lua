@@ -439,7 +439,7 @@ local function SoldierBody ()
 	local body = Body ("npc_nextsoldier")
 	body.state = {}
 	getmetatable (body).__newindex = function (t, key, value)
-		if key == "Brain" then Count ("Brain written") end
+		if key == "InputController" then Count ("InputController written") end
 		rawset (t, key, value)
 	end
 	function body:IsPlayer () return false end
@@ -462,7 +462,7 @@ T.test ("enlisted, the soldier makes its own port, the shared half the trait's, 
 	T.eq (war.Soldier,                    nil,             "the war has no Soldier")
 	T.eq (port.ent,  body)
 	T.eq (port.team, 3)
-	for _, name in ipairs ({ "Now", "IsSeated", "Stand", "HealthKits" }) do
+	for _, name in ipairs ({ "Now", "IsSeated", "Stand", "FindHealthKits" }) do
 		T.eq (Source (port [name]):match ("trait_soldier%.lua$") ~= nil, true, name .. ": the trait's, read through the body's own copy")
 	end
 	T.eq (nextsoldier.behavior.PORT:Check (port),                            port, "a soldier port")
@@ -474,7 +474,7 @@ T.test ("reloaded, the port's class is kept and refilled: a live port takes the 
 	local body = SoldierBody ()
 	war:Enlist (body, 3, false)
 	local port = war:Enlistment (body).soldier
-	local before, kits = port.Scope, port.HealthKits
+	local before, kits = port.Scope, port.FindHealthKits
 	local reloaded = LoadSoldier ()
 	T.eq (reloaded.warPort, Soldier.warPort, "the same class table")
 	-- GMod registers a class again by merging the new table into the stored one (table.Merge)
@@ -483,9 +483,9 @@ T.test ("reloaded, the port's class is kept and refilled: a live port takes the 
 	T.eq (getmetatable (port).__index, reloaded.warPort, "the live port reads the class")
 	T.eq (port.Scope ~= before,        true,             "the live port's method is the new one")
 	T.eq (rawget (reloaded.warPort, "Scope"), port.Scope)
-	T.eq (port.HealthKits ~= kits,                                       true, "the trait's shared half anew")
-	T.eq (Source (port.HealthKits):match ("trait_soldier%.lua$") ~= nil, true, "from the trait")
-	T.eq (war:Enlistment (body).soldier,                                 port, "the same port")
+	T.eq (port.FindHealthKits ~= kits,                                       true, "the trait's shared half anew")
+	T.eq (Source (port.FindHealthKits):match ("trait_soldier%.lua$") ~= nil, true, "from the trait")
+	T.eq (war:Enlistment (body).soldier,                                     port, "the same port")
 end)
 
 -- base_nextbot2's own spec of its path's cost (its locomotion's PathCostSpec, not loaded here), as
@@ -655,20 +655,20 @@ local function Orders ()
 	return orders
 end
 
-T.test ("enlisted, the soldier holds its entry, the roster only its name, and no Brain is written", function ()
+T.test ("enlisted, the soldier holds its entry, the roster only its name; no InputController written", function ()
 	calls = {}
 	local war = FakeWar ()
 	local body = SoldierBody ()
 	war:Enlist (body, 3, false)
-	T.eq (type (body:Enlistment ()), "table", "its entry")
-	T.eq (war.soldiers [body],       true,    "the roster lists it, and holds nothing of it")
-	T.eq (calls ["Brain written"],   nil,     "ent.Brain never written")
+	T.eq (type (body:Enlistment ()),         "table", "its entry")
+	T.eq (war.soldiers [body],               true,    "the roster lists it, and holds nothing of it")
+	T.eq (calls ["InputController written"], nil,     "ent.InputController never written")
 	war:Discharge (body)
 	T.eq (body:Enlistment (), nil, "discharged, none")
-	T.eq (calls ["Brain written"], nil)
+	T.eq (calls ["InputController written"], nil)
 end)
 
-T.test ("the war reads a soldier's entry from the soldier: an NPC's own, a bot's brain's", function ()
+T.test ("the war reads a soldier's entry from the soldier: an NPC's own, a bot's input controller's", function ()
 	local war = FakeWar ()
 	local body = SoldierBody ()
 	war:Enlist (body, 3, false)
@@ -676,14 +676,14 @@ T.test ("the war reads a soldier's entry from the soldier: an NPC's own, a bot's
 	T.eq (war:Enlistment (body),           body:Enlistment (), "the NPC's own")
 	T.eq (war:Enlistment (SoldierBody ()), nil,                "no soldier, none")
 	local bot, entry = { IsPlayer = function () return true end }, { soldier = {}, npc = {} }
-	local brain = { Enlistment = function (_, ply) return ply == bot and entry or nil end }
-	local Brain = nextbot2.player.Brain
-	nextbot2.player.Brain = function (ply) return ply == bot and brain or nil end
+	local inputController = { Enlistment = function (_, ply) return ply == bot and entry or nil end }
+	local InputController = nextbot2.player.InputController
+	nextbot2.player.InputController = function (ply) return ply == bot and inputController or nil end
 	war.soldiers [bot] = true
 	local ok, found = pcall (war.Enlistment, war, bot)
-	nextbot2.player.Brain = Brain
+	nextbot2.player.InputController = InputController
 	T.eq (ok,    true,  "read: " .. tostring (found))
-	T.eq (found, entry, "the bot's brain's")
+	T.eq (found, entry, "the bot's input controller's")
 end)
 
 -- The roster's entries read through the soldier alone: no source indexes the roster and reads a
