@@ -63,7 +63,9 @@ local Map =
 	WALK_MAX_RISE = 18
 }
 local SOURCES = T.ROOT .. "features/aiwar/"
-local BotSoldier = setfenv (assert (loadfile (SOURCES .. "sv_bot_soldier.lua")), environment) (Map, {})
+-- GMod's include of a file by its LUA path, among the same globals (the soldier trait)
+environment.include = function (path) return setfenv (assert (loadfile (T.File (path))), environment) () end
+local BotSoldier = setfenv (assert (loadfile (SOURCES .. "sv_bot_soldier.lua")), environment) (Map)
 setfenv (assert (loadfile (SOURCES .. "sv_bot_walk.lua")), environment) (Map, BotSoldier)
 setfenv (assert (loadfile (SOURCES .. "nextsoldier/legs.lua")), environment) ("features.aiwar.nextsoldier.legs")
 package.loaded ["features.aiwar.nextsoldier.legs"].Extend (Map, BotSoldier)

@@ -328,9 +328,8 @@ local function FakeMap ()
 	return Map
 end
 
--- The war as an NPC soldier meets it: the real enlisting (sv_enlist.lua) and the real shared half
--- of the port (the soldier trait, as sv.lua builds the war's Soldier from it) on a controller whose
--- other parts are fakes; what its hooks add, kept by event and name.
+-- The war as an NPC soldier meets it: the real enlisting (sv_enlist.lua) on a controller whose other
+-- parts are fakes; what its hooks add, kept by event and name.
 local function FakeWar ()
 	local Map = FakeMap ()
 	local hooks = {}
@@ -379,9 +378,6 @@ local function FakeWar ()
 			CurTime = function () return 0 end
 		}, { __index = _G })
 	local function Part (name, ...) return setfenv (assert (loadfile (AIWAR .. name .. ".lua")), env) (...) end
-	env.include = function (path) return setfenv (assert (loadfile (T.File (path))), env) () end
-	controller.Soldier = env.include ("wetsands/gamemode/includes/trait_soldier.lua").Port ({})
-	controller.Soldier.__index = controller.Soldier
 	Part ("sv_enlist", controller, Map)
 	controller.behaviors = nextbot2.behavior.action.Registered ()
 	return controller, hooks
@@ -403,17 +399,20 @@ local function SoldierBody ()
 	return body
 end
 
-T.test ("enlisted, the soldier makes its own port, the war's shared half beneath it", function ()
+local function Source (fn) return debug.getinfo (fn, "S").short_src end
+
+T.test ("enlisted, the soldier makes its own port, the shared half the trait's, copied in", function ()
 	local war = FakeWar ()
 	local body = SoldierBody ()
 	war:Enlist (body, 3, false)
 	local port = war:Enlistment (body).soldier
-	T.eq (getmetatable (port).__index,            Soldier.warPort, "the entity's half")
-	T.eq (getmetatable (Soldier.warPort).__index, war.Soldier,     "reading through to the war's")
+	T.eq (getmetatable (port).__index,    Soldier.warPort, "the entity's half")
+	T.eq (getmetatable (Soldier.warPort), nil,             "reading through to nothing of the war's")
+	T.eq (war.Soldier,                    nil,             "the war has no Soldier")
 	T.eq (port.ent,  body)
 	T.eq (port.team, 3)
-	for _, name in ipairs ({ "Now", "IsSeated", "Stand" }) do
-		T.eq (port [name], war.Soldier [name], name .. ": the shared half's, read through the body's own copy")
+	for _, name in ipairs ({ "Now", "IsSeated", "Stand", "HealthKits" }) do
+		T.eq (Source (port [name]):match ("trait_soldier%.lua$") ~= nil, true, name .. ": the trait's, read through the body's own copy")
 	end
 	T.eq (nextsoldier.behavior.PORT:Check (port),                            port, "a soldier port")
 	T.eq (ReadFile (AIWAR .. "sv_enlist.lua"):find ("Soldier.New", 1, true), nil,  "the war makes no NPC's port")
@@ -424,7 +423,7 @@ T.test ("reloaded, the port's class is kept and refilled: a live port takes the 
 	local body = SoldierBody ()
 	war:Enlist (body, 3, false)
 	local port = war:Enlistment (body).soldier
-	local before = port.Scope
+	local before, kits = port.Scope, port.HealthKits
 	local reloaded = LoadSoldier ()
 	T.eq (reloaded.warPort, Soldier.warPort, "the same class table")
 	-- GMod registers a class again by merging the new table into the stored one (table.Merge)
@@ -433,6 +432,9 @@ T.test ("reloaded, the port's class is kept and refilled: a live port takes the 
 	T.eq (getmetatable (port).__index, reloaded.warPort, "the live port reads the class")
 	T.eq (port.Scope ~= before,        true,             "the live port's method is the new one")
 	T.eq (rawget (reloaded.warPort, "Scope"), port.Scope)
+	T.eq (port.HealthKits ~= kits,                                       true, "the trait's shared half anew")
+	T.eq (Source (port.HealthKits):match ("trait_soldier%.lua$") ~= nil, true, "from the trait")
+	T.eq (war:Enlistment (body).soldier,                                 port, "the same port")
 end)
 
 -- Orders that record what they are told.

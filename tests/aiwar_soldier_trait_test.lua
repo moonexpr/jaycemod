@@ -210,4 +210,17 @@ T.test ("with no kit, it uses no gadget", function ()
 	T.eq (port:UseGadget ({ x = 0, y = 0, z = 0 }), nil, "disarmed")
 end)
 
+T.test ("no source reads the war's Soldier: the port classes take the shared half from the trait", function ()
+	local list, paths = io.popen ("find " .. WETSANDS .. "gamemode " .. WETSANDS .. "entities addons/sandcastle_dev -name '*.lua'"), {}
+	for path in list:lines () do paths [#paths + 1] = path end
+	list:close ()
+	T.eq (#paths > 100, true, "the sources found")
+	for _, path in ipairs (paths) do
+		local file = assert (io.open (path))
+		local text = file:read ("*a")
+		file:close ()
+		T.eq (text:match ("[Cc]ontroller%.Soldier%f[^%w_]"), nil, path)
+	end
+end)
+
 T.finish ()

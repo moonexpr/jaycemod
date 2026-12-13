@@ -58,7 +58,9 @@ local Map =
 	WALK_LIFT = { x = 0, y = 0, z = 0 },
 	WALK_MAX_RISE = 18
 }
-local BotSoldier = setfenv (assert (loadfile (SOURCE)), environment) (Map, {})
+-- GMod's include of a file by its LUA path, among the same globals (the soldier trait)
+environment.include = function (path) return setfenv (assert (loadfile (T.File (path))), environment) () end
+local BotSoldier = setfenv (assert (loadfile (SOURCE)), environment) (Map)
 -- its walks and hops, a part of their own
 setfenv (assert (loadfile (T.ROOT .. "features/aiwar/sv_bot_walk.lua")), environment) (Map, BotSoldier)
 -- and its legs' port, over its walks
@@ -74,6 +76,13 @@ local AT_ONCE =
 	Spawn = function (_, plan) plan () end,
 	CheckYield = function () return false end
 }
+
+T.test ("its port class takes the shared half from the soldier trait, reading through to nothing", function ()
+	T.eq (getmetatable (BotSoldier), nil, "no metatable: nothing of the war's beneath it")
+	local port = setmetatable ({}, BotSoldier)
+	T.eq (nextsoldier.behavior.PORT:Check (port),                                              port, "a soldier port")
+	T.eq (debug.getinfo (port.HealthKits, "S").short_src:match ("trait_soldier%.lua$") ~= nil, true, "the trait's HealthKits")
+end)
 
 local function NewSoldier (route, found, plans)
 	local navigator =
