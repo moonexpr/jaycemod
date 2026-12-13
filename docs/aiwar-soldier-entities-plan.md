@@ -592,17 +592,17 @@ Run `.workbench/bin/check/check_lua.sh --changed`, or the same groups by name:
 - **The class's name.** `ws_bot_soldier` in `entities/nextbots/`, as built
   (§3); rename before anything else names it, if at all.
 
-- **Slice 2's NPC baseline** (§4.1.2, step 0). If the NPC war does not play on
-  ctf_2fort before anything moves, slice 2 can do one of two things. It can
-  first fix the NPC war and then move it, which keeps "behaviour preserved"
-  meaningful but adds work that is not this slice's. Or it can move the code
-  as it is and preserve the broken behaviour. Recommended: stop and fix first,
-  as a separate commit.
-- **Slice 2's step 7, the roster cut.** It can be inside slice 2, as §3.3
-  planned, or a slice of its own. It touches the bots as well as the NPCs,
-  about 110 reads in 18 files, four dev workbench probes and six test files.
-  Recommended: keep it as slice 2's last step, its own commit after step 6's
-  live check, so it can be held back without undoing steps 1 to 6.
+- **Decided 2026-12-12: slice 2 fixes the NPC war first.** Step 0 ran on
+  ctf_2fort, 8v8 NPCs (`ns_soldiers_actor npc`), 170 s: 66.7 ticks a second,
+  the war 22.9 ± 1.0 ms/s, war per tick p99 3.75 ms, every NPC's stack whole
+  (`NextSoldier > WarSoldier > ... > ScenarioMonitor > ...`), no new
+  `lua_errors`, and no deaths: the soldiers kept to their own halves and were
+  put back by the stuck recovery (`ns_hazards_print`: the stair areas near
+  (-200, 2200) and (200, -2200) hundreds of times each). The operator chose
+  to make the NPC war play first, in commits of their own, and retake the
+  baseline before step 1.
+- **Decided 2026-12-12: the roster cut stays in slice 2**, as its last step,
+  its own commit after step 6's live check.
 - **Slice 2 decides neither of the questions above.** The behaviours stay in
   `A/nextsoldier/`. `behavior/` holds only the entity's bridge, and the port
   sits at the folder's root. The orchestrator gains no new seam: the entity
