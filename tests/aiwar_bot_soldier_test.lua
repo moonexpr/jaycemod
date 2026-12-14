@@ -79,7 +79,14 @@ local Map =
 	WALK_MAX_RISE = 18
 }
 -- GMod's include of a file by its LUA path, among the same globals (the soldier trait)
-environment.include = function (path) return setfenv (assert (loadfile (T.File (path))), environment) () end
+-- The trait's facts about the map are this fixture's (Map), for the port's parts that read them.
+environment.include = function (path)
+	local returned = setfenv (assert (loadfile (T.File (path))), environment) ()
+	if path == "wetsands/gamemode/includes/trait_soldier.lua" then
+		for name, fake in pairs (Map) do returned [name] = fake end
+	end
+	return returned
+end
 local BotSoldier = setfenv (assert (loadfile (SOURCE)), environment) (Map)
 -- its walks and hops, a part of their own
 setfenv (assert (loadfile (T.ROOT .. "features/aiwar/sv_bot_walk.lua")), environment) (Map, BotSoldier)

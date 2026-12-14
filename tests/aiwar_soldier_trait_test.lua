@@ -101,7 +101,6 @@ T.test ("loaded, it requires no feature; the first door mark reads its model, a 
 	-- a punt with no one in reach
 	port.ent = { EyePos = function () return Vector () end }
 	port.kit = { gadgets = { "punt" } }
-	port.director.Map = { ToVector = function (p) return p end }
 	loaded.env.ents = { FindInSphere = function () return {} end }
 	loaded.env.WS.TeamNumber = function () return 2 end
 	loaded.env.WS.TeamRules = { EnemyOf = function () return 3 end }

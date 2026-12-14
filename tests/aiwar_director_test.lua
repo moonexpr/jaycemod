@@ -210,4 +210,86 @@ T.test ("the server includes the library by a line of its own, and no file sends
 	T.eq (table.concat (suites:Changed ({ LIBRARY }), " "), "war", "the suites' group for it")
 end)
 
+-------------------------------------------------------------------------------
+-- The soldier's side: the trait, both bodies and the behaviours' folder
+
+local TRAIT = "wetsands/gamemode/includes/trait_soldier.lua"
+local AIWAR = WETSANDS .. "gamemode/features/aiwar/"
+-- A body's facts about the map, the trait's: a point as a table and back, doors, the pair that no
+-- longer collides, a point dropped onto the floor, and the walk sweep's box.
+local MAP_HELPERS =
+{
+	"Point", "ToVector", "IsDoor", "DoorOpenable", "PassThrough", "OnFloor", "WALK_MINS", "WALK_MAXS", "WALK_LIFT",
+	"WALK_MAX_RISE"
+}
+-- The bot player's port, the director's parts still: they read the director through the port as
+-- the NPC's does, and of the map's reading handed them only the teams.
+local BOT_PORT_PARTS = { AIWAR .. "sv_bot_soldier.lua", AIWAR .. "sv_bot_walk.lua" }
+
+local function SoldierFiles ()
+	local entities = WETSANDS .. "entities/"
+	local files = LuaFiles ({ entities .. "entities/npc_nextsoldier", entities .. "nextbots/ws_bot_soldier", entities .. "soldier" })
+	files [#files + 1] = WETSANDS .. "gamemode/includes/trait_soldier.lua"
+	return files
+end
+
+-- A file's code, its comments left out.
+local function Code (path)
+	return (Read (path):gsub ("%-%-[^\n]*", ""))
+end
+
+T.test ("the map's helpers are the trait's, and the war's reading of the map hands on the same ones", function ()
+	local traits = {}
+	local env = setmetatable (
+		{
+			WS = { require = T.require, TEAM_RED = 2, TEAM_BLUE = 3 },
+			Vector = function (x, y, z) return { x = x, y = y, z = z } end
+		}, { __index = _G })
+	env.include = function (path)
+		local returned = setfenv (assert (loadfile (T.File (path))), env) ()
+		if path == TRAIT then traits [#traits + 1] = returned end
+		return returned
+	end
+	local Map = setfenv (assert (loadfile (AIWAR .. "sv_map.lua")), env) ({})
+	T.eq (#traits, 1, "sv_map.lua includes the trait")
+	for _, name in ipairs (MAP_HELPERS) do
+		T.eq (traits [1] [name] ~= nil,                 true, "the trait exports " .. name)
+		T.eq (rawequal (Map [name], traits [1] [name]), true, "Map." .. name .. " is the trait's")
+	end
+	local point = traits [1].Point ({ x = 1, y = 2, z = 3 })
+	T.eq (point.x + point.y + point.z,   6, "a point as a table")
+	T.eq (traits [1].ToVector (point).z, 3, "and back")
+end)
+
+T.test ("the soldier's side reads none of the war's reading of the map", function ()
+	local readers = {}
+	for _, path in ipairs (SoldierFiles ()) do
+		local hit = Code (path):match ("[%w_%)]%s*%.%s*Map%f[%W]")
+		if hit then readers [#readers + 1] = path end
+	end
+	T.eq (table.concat (readers, "\n"), "", "a Map read off the director")
+	for _, path in ipairs (BOT_PORT_PARTS) do
+		for name in Code (path):gmatch ("%f[%w_]Map%s*%.%s*([%w_]+)") do
+			T.eq (name == "RED" or name == "BLUE", true, path .. " reads Map." .. name)
+		end
+	end
+end)
+
+T.test ("the port is closed: the soldier's side reads the director by the port's names alone", function ()
+	local library = T.WarDirector ()
+	local known = {}
+	for _, name in ipairs (library.METHODS) do known [name] = true end
+	for _, name in ipairs (library.FIELDS) do known [name] = true end
+	local files = SoldierFiles ()
+	for _, path in ipairs (BOT_PORT_PARTS) do files [#files + 1] = path end
+	local count = 0
+	for _, path in ipairs (files) do
+		for name in Code (path):gmatch ("%f[%w_]director%s*[.:]%s*([%w_]+)") do
+			count = count + 1
+			T.eq (known [name], true, path .. " reads director." .. name)
+		end
+	end
+	T.eq (count > 20, true, "the reads were found")
+end)
+
 T.finish ()
