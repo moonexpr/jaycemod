@@ -5,8 +5,11 @@ Status: approved 2026-12-09 (PR #38). Slice 1 is built, tested over fakes
 live (§4.1 to §4.3, 2026-12-13; slice 4's live run is in `docs/indev-review.md`). Slice 3 is built and checked live (§4.2,
 2026-12-13). Slice 4 is built and tested over fakes (§4.3, §4.3.3, 2026-12-13),
 its four decisions taken as recommended (§5, E to H) and its modules making no
-global (§4.3.3); its live check (§4.3.2, step 8) is still to run. Slice 5 is
-sketched, its open questions decided (§5).
+global (§4.3.3); its live check passed (2026-12-13, `docs/indev-review.md`). Slice 5 is
+planned (§4.4, 2026-12-13) in two halves, 5a (the director: the vocabulary,
+the `war_director` library, the port) and 5b (the bodies enlist themselves:
+the bot's port in its class's folder); nothing of it is built. Its decisions
+I to R (§5) are open, each with a recommendation.
 
 The goal, in the operator's words: "begin the delicate process of migrating wet
 sands out of the feature-controller architecture into more standard gmod
@@ -230,6 +233,59 @@ with `tests/`, `docs/` or `addons/`. `A/` is `gamemode/features/aiwar/`.
     `features.aiwar.model` and `.slots`); a test holds that the client list
     has none of the folder.
 
+24. **A new global, on purpose.** Slice 4 was held to "no new global"; slice 5's
+    `war_director` is the operator's own decision (§5). It is the first
+    library in Wetsands' `includes/modules/`, and the server's alone. What a
+    Workshop addon on the server sets cannot be listed offline: §4.4.2's step 0
+    checks the name is free on the running server. `sh_aiwar.lua` is sent to
+    clients, where the name is nil: its reads stay inside its server block.
+25. **The old names are other things' names too.** `.npc` is also
+    `features/npc`'s field, `Orders` and `Directive` the squad layer's,
+    `Fallen` and `Discharge` the model `War`'s own methods beside the
+    director's, `Gesture` the soldier port's own beside the director's. A
+    pattern run over the tree would rename all of them, and the tests of a
+    renamed model would still pass against renamed fakes. Each is renamed by
+    hand at the places §4.4 counts, and the vocabulary's test names what it
+    leaves out and why.
+26. **Two ways to the director, and one of them loads 10,000 lines.**
+    `LoadDirector` loads the feature; `FindDirector` and `IsRunning` do not.
+    A body that called the first would load the war on a map that fights
+    none, which is what both bodies do today by `WS.Feature ("aiwar")`. A test
+    holds the soldier's side to the two that load nothing (§4.4.1).
+27. **A second director.** If a reload ran `A/sv.lua` without adopting the
+    live table, there would be two: the library's and the feature loader's.
+    `RegisterDirector` refuses a second table, and `sv_reload.lua` already
+    refuses a root that returns another.
+28. **The fixtures change in 29 test files.** A fake controller that had a
+    `Map`, a `soldiers` table or an `npc` loses or renames them. The rule for
+    the slice: a fixture's names may change, an assertion may not; a commit
+    that changes one says why.
+29. **The bot's port would load the war's models on every map (5b).** Its
+    file requires three feature models at its top, and the class's folder is
+    loaded on every map (risk 14 again, now for 659 more lines). They become
+    reads on first use, the only lines of the move that are not word for
+    word, and the existing test of the class's top level covers the new
+    files.
+30. **A live bot's port on the old class (5b).** `nextbot2.player.Refresh`
+    points a live input controller at the reloaded class; the port is another
+    object, with a metatable of its own. Unless the port class's table is
+    kept and filled again in place, a reload reaches a bot's keys and not its
+    port: half a reload, with no error. A test loads the class twice (§4.4.1).
+31. **The order of an enlistment's effects (5b).** `Enlist` hands over the
+    entry, starts the tree, gives the legs, then joins the squad and schedules
+    the tree; `Discharge` stands the soldier, drops it from the roster, tells
+    the others, then destroys the tree and ends the legs. Cut across the
+    director and two bodies, a step moved is a soldier started before its
+    entry is kept, or legs ended before their tree. The tests record the
+    order with fakes before the cut.
+32. **D3 edits the files 5b moves.** `sv_bot_soldier.lua` and
+    `sv_bot_walk.lua` are where the routes plan's D3 removes the Lua
+    follower. The two are done one after the other, 5b first (§4.4, §5 O).
+33. **`init.lua` is a root file.** The library's include line reaches a
+    running server only by a map change, and 5b's new files of the class
+    likewise. Both live checks say so. After that the library reloads by its
+    own kind.
+
 ## 3. Slice 1: the war's bot player as a class
 
 A NextBot2 player class, `ws_bot_soldier` (the name is provisional), in
@@ -359,10 +415,7 @@ from the class, each bot holds its own state, and §3.1 and §3.2.6 pass.
 2. **`npc_nextsoldier` as a folder entity**: planned in §4.1.
 3. **A soldier trait**: planned in §4.2.
 4. **The behaviours in a soldier folder**: planned in §4.3.
-5. **The orchestrator stands on its own.** `A/` loses its per-soldier parts
-   (`sv_bots.lua`'s per-bot half, `sv_bot_soldier.lua`, `sv_bot_walk.lua`,
-   `sv_soldier.lua`, and possibly `sv_gestures.lua` and `sv_responserules.lua`)
-   and answers soldiers through a port in place of the 15 controller calls of §1.
+5. **The orchestrator stands on its own**, as the war director: planned in §4.4.
 
 ### 4.1 Slice 2: `npc_nextsoldier` as a folder entity
 
@@ -1608,8 +1661,662 @@ against the registered 15.
 - `docs/aiwar-command.md` and NextSoldier's `ARCHITECTURE.md` name no file of
   the old folder, so neither changed.
 
+### 4.4 Slice 5: the director
+
+The war's orchestrator gets a name and a door of its own. It is the **war
+director**: one object a map (the table `A/sv.lua` declares today as
+`Controller`), reached through a global library, `war_director`, Wetsands'
+`gamemode/includes/modules/war_director.lua`, as rounds are reached through
+`round_manager`. Soldiers ask and tell it through a port the library defines,
+in place of the controller reads of §1. `A/` then loses its per-soldier files:
+the bot's port goes into the bot class's folder, and each body makes its own
+enlistment.
+
+The slice is cut in two, each a day and each shippable alone:
+
+- **5a, the director**: the vocabulary, the library, the port. It leaves the
+  bot's port in `A/` (two parts of the director still, reading the director
+  through the port like the NPC's), `Controller.BotSoldier`, the
+  `Extend (Map, BotSoldier)` seam and `Enlist`'s two branches.
+- **5b, the bodies enlist themselves**: the bot's port and its legs and
+  threats in `entities/nextbots/ws_bot_soldier/`, `sv_bots.lua`'s per-bot half
+  in the class, each body making and ending its own enlistment. It leaves
+  `A/` with no per-soldier file, and what §4.4.6 lists.
+
+Today (measured 2026-12-13, `indev`):
+
+- `A/` is 10,581 lines in 45 files and `scenario/`. `A/sv.lua` (230 lines)
+  declares the controller's state and loads 27 parts onto it, then extends the
+  bot's port twice (`:181-182`). §4's sketch still lists `sv_soldier.lua`: it
+  became `trait_soldier.lua` in slice 3.
+- The soldier's side is 22 files, 5,404 lines: the trait (513), the NPC's
+  folder (1,038), the bot class (387), `entities/soldier/` (2,805), and the
+  bot's port still in `A/` (`sv_bot_soldier.lua` 565, `sv_bot_walk.lua` 94).
+- That side reads the controller at 68 places, by 24 names (and the same map
+  helpers 15 times more through the bot port's `Map` argument):
+
+  | Read | Places | Where |
+  |---|---|---|
+  | `.Map` (`Point`, `ToVector`, `IsDoor`, `DoorOpenable`, `PassThrough`; the bot port also the `WALK_*` three, `RED`, `BLUE`) | 19 | the trait, the NPC port |
+  | `.seats` | 6 | trait `:107`, NPC port `:96-98` (it keeps its seats on the controller, a field the root does not declare) |
+  | `.soldiers [ent]` | 3 | NPC port `:102`, `:198`, `sv_bot_walk.lua:68` |
+  | `:Enlistment` | 3 | trait `:111`, NPC port `:102`, `:183` |
+  | `.doors` (`OpenFor`, `NoteShut`, `ForgetOpened`) | 3 | trait `:190`, `:194`, bot port `:276` |
+  | `:AddGadget` 3, `:GadgetsOf` 2 | 5 | the trait's gadgets |
+  | `:TeamOf` | 2 | both ports |
+  | `:Gesture` | 2 | trait `:88`, `:358` |
+  | `.carts:Under` | 2 | the trait's cover |
+  | `.plans` | 2 | bot port `:310`, `:391` |
+  | `.cartEntities [team]` | 2, one line | NPC port `:82` |
+  | `:SetupZone`, `:KitReachable`, `:EjectFromCart`, `:CallMedicLine`, `:AnnounceLine`, `:AnnounceStance` | 1 each | trait, NPC port |
+  | `.war` | 1 | `bot_legs.lua:105` (`war:Member`) |
+  | through `WS.Feature ("aiwar")`: `.war` 4, `:Fallen` 2, `:Discharge` 2, `:EnlistBot`, `:ReadyDistance`, `.Map`, `.paused` | 12 | the bot class `:59-314`, `npc_nextsoldier/init.lua:57-60` |
+
+  The behaviours read none of it. They ask the model `War` handed them as
+  `state.war` three things: `Field` (22 places), `FireTeamMembers` (2),
+  `Member` (2).
+- Both bodies reach the controller by `WS.Feature ("aiwar")`, which loads the
+  feature when it is not loaded: an `npc_nextsoldier` that dies on a map
+  fighting no war loads all of `A/` to learn there is none
+  (`npc_nextsoldier/init.lua:57`).
+- Outside `A/`, 28 places in 16 files reach it the same way: `sh_aiwar.lua`
+  (6: the commands `mp_aiwar_start`, `mp_aiwar_end`, `mp_aiwar_slots_*`, the
+  autostart, the spawn bases), `sv_handicap.lua` (2), `sv_voices.lua`,
+  `sh_toggles.lua`, `features/builder/sv.lua`, the two bodies (3), the
+  workbench's `sv_state.lua` (5: the `aiwar` section's capture and restore, the
+  roster of `dev.state`) and eight probes (9).
+- `dev.reload` of any `A/sv*.lua` runs `A/sv.lua` again with its
+  `local Controller = {` replaced by the live table (`sv_reload.lua:357-382`),
+  so the state is kept and every part defines its methods again. It refuses a
+  root that returns another table.
+- Wetsands has no `includes/modules/` yet. Its one global library fronting a
+  feature is `sv_round_manager.lua`, whose functions the rounds feature carries
+  out (`local function Rounds () return WS.Feature ("rounds") end`).
+- The vocabulary to change: `entry.npc` is read at about 66 places in the
+  gamemode, the entities and the workbench, and 227 in 29 tests;
+  `ENT.warOrders` at 5 and one test; a port's `controller` field at 56.
+
+History searched for this slice:
+
+- "Why is the AI war a feature controller, and who may reach it with
+  `WS.Feature`?" `docs/multi-file-controllers-plan.md` M4 (`42272dd`,
+  `9bbbab1`: `A/sv.lua` split into parts on one `Controller`),
+  `docs/wartactics-engine-plan.md` §6a (a part with state of its own is an
+  object the root keeps and re-points at each load; "the controller is reached
+  live with `WS.Feature ("aiwar")`"), `7e204b36` (slice 1). They constrain the
+  slice: the root's `local Controller = {`, `Adopt` and `Recurring` are what a
+  reload stands on, and stay.
+- "What may be a global library in `includes/modules/`, and how is a manager's
+  work given to it?" `19db1500`, `ac57eedc` and the worktree's `CLAUDE.md`
+  ("libraries and managers only, and as few as can be", a named `module`,
+  loaded by `include`). Wetsands' `sv_round_manager.lua` is the form followed.
+  Nothing found forbids a module of Wetsands' own.
+
+**The library**, `war_director`: `module ("war_director", package.seeall)`, as
+`round_manager` is written. It is Wetsands', not Sandcastle's: it names the
+feature loader (`WS.Feature`), foundation (`core.port`) and the soldier, none
+of which Sandcastle may (`tests/ws_sandcastle_stands_alone_test.lua`), and a
+war needs NextSoldier, which Sandcastle is Wetsands without. It is the
+server's alone: one line written by hand in Wetsands' `init.lua`
+(`Include ("includes/modules/war_director.lua")`, as `:150` loads
+`sv_round_manager.lua`, before `sv_next_soldiers.lua`), no `AddCSLuaFile`. About 80 lines. It holds no rule of the war:
+
+| Name | What |
+|---|---|
+| `war_director.PORT` | `core.port.New ("WarDirector", METHODS)`: what a soldier asks and tells the director |
+| `war_director.METHODS`, `FIELDS` | The port's method names, and the names of the objects a soldier reads on the director (below), each a sorted list |
+| `war_director.RegisterDirector (director)` | The director's root gives its object, each time it runs (`A/sv.lua`'s last line before `return Controller`). Held to `PORT` whole (`PORT:Check`), an error naming what it lacks. The same table again is nothing; another table while one is registered is refused: a reload that did not adopt the live director is our bug |
+| `war_director.LoadDirector ()` | The director, its parts loaded on this map when first asked: the one place that names `WS.Feature ("aiwar")`. For what starts a war or edits its slots: the commands, the autostart, a restore |
+| `war_director.FindDirector ()` | The director if this map has loaded it, else nil. It loads nothing: what a soldier's body, a probe or a capture asks |
+| `war_director.IsRunning ()` | Whether a war is being fought: a director registered and its `war` not nil. It loads nothing |
+
+The registered director is kept in the library's own table (as
+`nextbot2.host` keeps `current`), and a file-level `director = director or nil`
+is not enough: the file's locals are new at each run. So a reload of the
+library's file keeps it.
+
+**The port.** The director's object is itself the port: no facade, no
+forwarding function, so no call a soldier makes costs a hop more than today. A
+port (the soldier's, `entry.soldier`) holds it as `self.director`, given as it
+is made. A body's own code (a death, a spawn, a look) asks the library.
+Each name is by the rule (`glua-style`): a method the director has under a
+name the rule refuses is renamed on the director, at every caller; one whose
+name already has its verb and its object keeps it.
+
+| Port | Today | Asked or told by |
+|---|---|---|
+| `IsSoldier (ent)` | `.soldiers [ent]`, a table read | both ports' trace filters, the NPC's seats |
+| `Enlistment (ent)` | the same (72 callers; the trait's holders answer by the same name) | the trait's `Stand`, the NPC port |
+| `TeamOf (ent)` | the same | both ports' `BlockerKind` |
+| `IsKitReachable (kit)` | `KitReachable` | the trait's `FindHealthKits` |
+| `FindSetupZone (team)` | `SetupZone` | the trait's cover |
+| `CountGadgets (soldier, kind)` | `GadgetsOf` | the trait's gadgets |
+| `AddGadget (gadget, soldier, kind, expires)` | the same | the trait's gadgets |
+| `FindSeats (train)` | `.seats [train]`, made by the NPC port | the NPC's `Sit`, the trait's `Stand`: the cart's seat list, made when first asked, kept by the director in a field its root declares |
+| `FindCart (team)` | `.cartEntities [team]` | the NPC's `Sit` |
+| `EjectFromCart (ent, entry, train, quiet)` | the same | the trait's `Stand` |
+| `MeasureReadyDistance (area)` | `ReadyDistance` | the bot class's `ArmFor` |
+| `IsPaused ()` | `.paused` | the bot class's `StartCommand` |
+| `PlayGesture (ent, occasion, now)` | `Gesture` | the trait's `Gesture`, `ThrowGrenade` |
+| `CallMedicLine (ent)`, `AnnounceLine (ent, concept)`, `AnnounceStance (ent)` | the same | the trait, the NPC port |
+| `EnlistBot (ply)` | the same | the bot class's `OnSpawn` |
+| `ReportFallen (ent, attacker)` | `Fallen` | each body, dying |
+| `DischargeSoldier (ent)` | `Discharge` | each body, dying |
+
+Nineteen methods. And four objects of the director's a soldier reads by name
+(`FIELDS`), each with methods of its own, read as they are today rather than
+wrapped, because a wrapper would be a Lua call added to a cover search's
+every area: `war` (the model `War`, nil when none is fought: `Member`),
+`doors` (`OpenFor`, `NoteShut`, `ForgetOpened`), `carts` (`Under`) and `plans`
+(the routes being planned, a `list.schedule`, until the routes plan's D3
+retires them). 5b adds `behaviors` (the compiled registry a soldier's tree is
+made from). `Map` leaves the port: see "the map's helpers" below.
+
+The model `War` stays what a soldier's intention is handed as `state.war`,
+and `Field`, `FireTeamMembers` and `Member` stay its own. §4.3 called these
+"the port slice 5 gives the director". They are the director's answer already:
+it makes the `War` and hands it in. Routing 22 `Field` calls a think through
+the director would add a call to each and rewrite the fake `war` of 2,098
+lines of tests, to change no owner. `aiwar_soldier_folder_test` keeps holding
+the three names.
+
+**What stays a feature, and what the library is.** The feature loader keeps
+what it does well and the war needs: loading `A/`'s 10,581 lines only on a map
+that fights a war, sending clients the war's shared models, `WS.FeatureParts`,
+`dev.reload`'s adoption, `feature_parts_test`. So `A/sv.lua` stays the
+director's composition root and its parts stay its parts; the library is how
+it is reached and what it must answer. No loader is written for the director
+(`gmod-reuse`). The convars (`mp_aiwar_*`, `ns_*`, `ws_aiwar_*`) and the
+commands stay where they are, under their names; `sh_aiwar.lua`'s commands
+call `war_director.LoadDirector ()` where they called `WS.Feature ("aiwar")`.
+Inside `A/` the director's table keeps the local name `Controller`: the
+reload adopts by that line of text and `feature_parts_test` reads it, and
+8,000 lines of `function Controller:` renamed is a slice of its own that
+changes no owner (§5, K).
+
+`A/sv_gestures.lua` and `A/sv_responserules.lua` stay the director's. Each is
+mostly what spans soldiers (the nearest witness of a death, greetings between
+two soldiers, a team's audience for a cart's line, celebrations on a capture,
+six hooks and three thinks between them), and what a soldier asks of them is
+four port methods.
+
+**The map's helpers.** The largest read of the controller is not the war at
+all: `Point` and `ToVector` (a point as a table and back), `IsDoor`,
+`DoorOpenable`, `PassThrough`, and the walk sweep's `WALK_MAXS`, `WALK_LIFT`,
+`WALK_MAX_RISE`. They are a body's facts about the map, in `A/sv_map.lua`
+because the ports were once parts. They move, word for word, into
+`includes/trait_soldier.lua` as exports of its table (`Trait.Point`, ...),
+with the locals they read (`DOOR_CLASSES`, `nextbot2.world.doors`).
+`A/sv_map.lua` takes them from the trait and goes on returning them, so the
+war's parts read `Map.Point` as before. `RED` and `BLUE` the bot port reads
+from where `sv_map.lua` reads them. The trait's top level still loads no
+feature (§2.14); the helpers need none.
+
+**The vocabulary**, as decided (§5): the director issues *directives*; each
+soldier runs its *directed intention*.
+
+| From | To | Where |
+|---|---|---|
+| `entry.npc` | `entry.intention` | the entry's field, at every reader: `A/` (9 files), `features/nbdebug`, the trait, both bodies, `entities/soldier/`, the workbench, 29 tests. `features/npc`'s own `.npc` fields are another thing and stay |
+| `ENT.warOrders` | `ENT.directedIntention` | `npc_nextsoldier`'s bridge (`behavior/sv_orders.lua:61` and its three readers). The file becomes `behavior/sv_intention.lua` |
+| a port's `controller` field, and the `controller` argument of `Port.New`, `BotSoldier.New`, `ENT:SoldierPort` | `director` | the trait, both ports, `bot_legs` |
+| `KIND = "aiwar"` (`intention.lua:78`), the chart a soldier's tree is made under | `KIND = "WarDirectives"` | and whatever reads the kind by its value (searched for at the step: the debug layer, `npc.nextbot`'s charts by kind) |
+| "orders" in comments and in `docs/aiwar-command.md`, where it means what the war gives a soldier | "directives", "directed intention" | prose only |
+
+Not renamed: `Situation.OrdersRun` and the squad layer's `Order`, `Directive`
+and `orders` (`nextsoldier.squad`), which are another layer's words;
+`ENT.warPort` and `WarSoldier` (a registered action's name: §2.17);
+`Controller` inside `A/`; hook ids and console names.
+
+**The state's home, and reload, capture and restore.**
+
+- The director's state is the director's: the table `A/sv.lua` declares, its
+  shared fields and its parts' objects, as today. The library holds only which
+  table that is.
+- Each soldier holds its own entry (slices 1 to 3); the director's roster
+  holds `true`.
+- `dev.reload` of `A/sv*.lua`: unchanged. The root runs again over the live
+  table and registers it again, the same table.
+- `dev.reload` of `includes/modules/war_director.lua`: today `Classify` reads
+  the path as a `games.modules.war_director` module and skips it as not
+  loaded. It learns one rule, test first: the gamemode's
+  `includes/modules/<name>.lua` is kind `library`, its file compiled and run
+  again in place (`module` keeps the table, the table keeps the director).
+- The workbench's `aiwar` section, its roster and the probes reach the
+  director by `war_director.FindDirector ()` (a capture, a probe: never
+  loading) or `LoadDirector ()` (a restore that must start a war), and read
+  the same object's same fields. Their two reads of `.npc` follow the
+  vocabulary.
+- A map change is a new Lua state: nothing carries over, as today.
+
+**Where the bot's port goes (5b).** Into its class's folder,
+`entities/nextbots/ws_bot_soldier/`, as the NPC's is in its entity's
+(`npc_nextsoldier/sv_port.lua`). Only a bot player has this port; the
+shared half is already the trait; `entities/soldier/` is the behaviours',
+which neither body owns.
+
+| From | To |
+|---|---|
+| `A/sv_bot_soldier.lua` | `ws_bot_soldier/sv_port.lua` |
+| `A/sv_bot_walk.lua` | `ws_bot_soldier/sv_walk.lua` |
+| `entities/soldier/bot_legs.lua` | `ws_bot_soldier/sv_legs.lua` |
+| `entities/soldier/bot_threats.lua` | `ws_bot_soldier/sv_threats.lua` |
+
+`init.lua` includes the four by lines written by hand, in that order. They are
+plain files, no `module (...)`: `sv_port.lua` publishes the port class as
+`BOT.warPort` (as the NPC's is `ENT.warPort`) and the three after it read it
+there. The class table is kept across a reload of the class and filled again
+in place, as `npc_nextsoldier/sv_port.lua:14-16` keeps its, found on the
+class registered before this load, so a live bot's port takes the new methods
+at once. That ends §5's decision D (a live bot took them at its next life).
+The legs' and threats' bodies stay inside their `Extend` function, now a
+local called once at the file's end with `BOT.warPort`, so their lines move
+unchanged.
+
+The class's folder is loaded on every map (§2.14), and `sv_port.lua` requires
+`features.npc.bot_steering`, `features.aiwar.marksmanship` and
+`features.aiwar.sniper` at its top (`A/sv_bot_soldier.lua:24-27`), and builds
+`SNIPER_SIGHT` from the last. Those three become reads on first use through
+the class's `Models ()` (`init.lua:48`), and `SNIPER_SIGHT` is built when a
+sniper's port is first made. These are the only lines of the four files that
+change besides `Map.X` becoming the trait's and `controller` the director.
+
+`sv_bots.lua`'s per-bot half goes to the class with it:
+
+| `A/sv_bots.lua` | Becomes |
+|---|---|
+| `Controller:NewBotSoldier (ply, team, sniper)` | `BOT:CreateSoldierPort (me, director, team, sniper)`: its personality, its marksmanship, its port. `ENT:SoldierPort` is renamed `ENT:CreateSoldierPort` to match |
+| `Controller:BotBehavior (ply, soldier)` | inside `BOT:CreateEnlistment` (below) |
+| `Controller:ReadyBot (ply, entry)` | its legs, `soldier.sense` and `soldier.driven` inside `BOT:CreateEnlistment`; the look's job stays the director's, one line in `Enlist` (§2.4: no bot gets a think of its own) |
+| `Controller:KitBot (ply)` | `BOT:EquipKit (me)` |
+| `DebugSubject` | the class's, `BOT:DebugSubject (me)`; the `NextBot2DebugBots` hook stays the director's (it walks the roster) |
+
+Kept by the director, because they span the bots or are a bench's commands:
+`EnlistBot`, `PinBot`, `UnpinBots`, `ReadyDistance` and the sight lines it
+measures, `LookJob`, `ForgetFighter`, the `Think` that runs the quota, the
+calendar and the plans, and the four hooks on a death or a removal.
+
+**Each body makes its enlistment (5b).** §4.3 left one call in `Enlist` for
+this slice. `Controller:Enlist` keeps the war's side: the member
+(`war:Enlist`), the slot, the sniper's mission, the squad, the tree's
+schedule, the losers disarmed, the relations hurried. What is the body's
+moves into the body, in the order `Enlist` has it today:
+
+- `ENT:CreateEnlistment (director, team, member)` (`npc_nextsoldier`, so
+  `npc_ctfbot` and `npc_civilian` inherit it): its port, the engine behaviour
+  (`EngineBehaviorFor (self, port, nextbot2.engine, false)`), its intention
+  (`npc.nextbot.Npc.New (Intention, { war = director.war, member = member,
+  behaviors = director.behaviors }, port, engineBehavior)`), the entry
+  `{ soldier, intention }` kept (`Enlisted`) and started. The entry.
+  The lines after it in `Enlist`'s NPC branch that ask the director
+  (`SoldierPathSpec`, `RelateToFactions`, `PassTeammates`, the pause, the
+  solid mask, `WS.SetTeamMember`) stay in `Enlist`.
+- `BOT:CreateEnlistment (me, director, team, member)`: the same with its own
+  port and `EngineBehaviorFor (me, port, nextbot2.engine, true)`, then its
+  legs given afresh, its `sense` and `driven`. The entry.
+- `ENT:EndEnlistment (entry)` and `BOT:EndEnlistment (me, entry)`: the
+  intention destroyed; a bot's legs ended after it (`engine.EndGroup`).
+  `DischargeSoldier` calls it where it destroys the tree today.
+
+`entities.soldier.intention` is required by each body when it first enlists
+(§2.14), no longer by `A/sv_enlist.lua` for the tree. These are methods of
+Wetsands' own classes; none is added to `base_nextsoldier` or `base_nextbot2`.
+
+**Lua configures, Rust decides.** The slice adds no Lua to a tick or a link:
+the port is the same object called the same way, and a rename costs nothing.
+Where the director's own per-tick work could later go to Rust (not planned
+here):
+
+- `Tick`'s `ws_aiwar_move` (`A/sv_enlist.lua:476`): every soldier, every tick.
+  An NPC's `Move (dt)` is the routes plan's follow-on (NextBot2's native ground
+  locomotion); the seat's carry is a parent the engine would move; the heal
+  is a rate the binary could apply, Lua setting the target.
+- `Think`'s `calendar:Run` (5 ms a tick): the looks (2.4 ms at 16v16). The
+  vision is the binary's already; the look could be paced from the bot's own
+  native upkeep under one war-wide budget, Lua setting the interval and
+  hearing `OnLooked`.
+- `Think`'s `plans:Run` (2 ms a tick): retired by D3, which computes and
+  follows a bot's path natively.
+- `ForgetFighter`, a loop over every bot at each death: one call on the
+  binary's vision world.
+
+**Slice 5 and D3** (`docs/aiwar-routes-plan.md`: bots on the engine's
+`PathFollower`). 5a touches none of the walking code and goes first. 5b goes
+before D3. D3 would delete perhaps 200 of the 659 lines 5b moves
+(`StandOnRoute`, `RoundCorners`, `Steer`, the plans), so D3 first would move
+less; but D3 is gated on an experiment that may answer no, is Rust and several
+days, and edits the same two files, while 5b is a day and certain. After 5b
+the port reloads in place with its class, which is what D3's A/B runs want.
+D3 does not start while 5b is open.
+
+**Existing facilities** (`gmod-reuse`):
+
+| Need | Covered by | Use |
+|---|---|---|
+| A global library, a singleton manager | `module ("<name>")` in `includes/modules/`, as `round_manager`, `game_manager` | Followed. Wetsands' first |
+| A library whose work a feature carries out | Wetsands' `sv_round_manager.lua` over `WS.Feature ("rounds")` | Followed: `LoadDirector` |
+| An interface a value is held to | foundation's `core.port` (`New`, `Check`), as `nextbot2.host`'s `NEXTBOT` | Used: `PORT` |
+| Loading the war's code only on a map that fights one | the feature loader (`includes/system/features.lua`), `WS.FeatureParts` | Used unchanged |
+| The director's state kept across a reload | `sv_reload.lua`'s `ReloadFeature` (the adoption) | Used unchanged |
+| Reloading a library's file | `sv_reload.lua`'s `Classify` | Extended: kind `library` (5a, step 2) |
+| A port class kept across a reload | `npc_nextsoldier/sv_port.lua:14-16` | Followed for the bot's (5b, step 1) |
+| A class reaching its live bots | `nextbot2.player.Refresh`, `LoadClass` | Used unchanged |
+| Lazy feature models in a class loaded on every map | `ws_bot_soldier/init.lua`'s `Models ()` | Extended with three more |
+| Recurring work spread over ticks | `list.calendar`, the director's | Used unchanged |
+
+No new mechanism: no event bus between soldier and director, no facade, no
+loader, no base class.
+
+#### 4.4.1 Tests first (each seen failing)
+
+Each case names its step and is written at that step's start.
+
+- `tests/aiwar_director_test.lua`, new, in the war group (`aiwar_*`). It runs
+  `includes/modules/war_director.lua` by `dofile`, as `round_manager_test`
+  runs its library.
+  - (5a.1) The vocabulary: no file of the gamemode, the entities, the
+    workbench or `tests/` reads `entry.npc`, `%.npc:Event`, `%.npc:Query`,
+    `%.npc:Stack`, `warOrders`, or a port's `%.controller`. `features/npc/`
+    is left out by name, with the reason. `Intention.KIND == "WarDirectives"`.
+  - (5a.2) `war_director` is a table with exactly `PORT`, `METHODS`,
+    `FIELDS`, `RegisterDirector`, `LoadDirector`, `FindDirector`,
+    `IsRunning` as its public names. `FindDirector ()` is nil and
+    `IsRunning ()` false before anything registers, and neither calls
+    `WS.Feature` (a fake that errors).
+  - (5a.2) `RegisterDirector` refuses a table lacking a port method, naming
+    the method; takes the same table twice; refuses a second table.
+    `IsRunning ()` follows the registered table's `war`.
+  - (5a.2) Run again by `dofile`, the library still finds the director it
+    was given.
+  - (5a.2) Wetsands' `init.lua` includes the library by a line of its own and
+    no file `AddCSLuaFile`s it; `tests/suites.lua` gives it to the war group.
+  - (5a.5) `LoadDirector ()` returns what `WS.Feature ("aiwar")` returns (a
+    fake loader counting its calls: one). The real `A/sv.lua`, loaded as
+    `aiwar_controller_test` loads it, registers its controller; reloaded as
+    `dev.reload` does (`Reload`), it registers the same table and nothing
+    errors.
+  - (5a.5) No file but the library and `A/` names `Feature ("aiwar")`: read
+    from the text of the gamemode, the entities and the workbench.
+  - (5a.5) No file of the soldier's side (the trait, `npc_nextsoldier/`,
+    `ws_bot_soldier/`, `entities/soldier/`) names `LoadDirector`.
+  - (5a.4) The trait exports `Point`, `ToVector`, `IsDoor`, `DoorOpenable`,
+    `PassThrough`, `WALK_MAXS`, `WALK_LIFT`, `WALK_MAX_RISE`, and
+    `A/sv_map.lua`'s are the same values (`rawequal`). No file of the
+    soldier's side reads `%.Map`.
+  - (5a.4) The port is closed: every `director[.:]Name` the soldier's side
+    reads (from its text, a pattern with `%s*`) is in `METHODS` or `FIELDS`,
+    and every name of `METHODS` is read by at least one of them.
+  - (5a.3) The real controller passes `PORT:Check`. `IsSoldier`, `FindSeats`,
+    `FindCart`, `IsPaused` over it: a soldier enlisted is one and a stranger is not; a cart's
+    seats are one table asked twice and another cart's are another; the
+    cart is the field's for the team; paused follows `SetPaused`.
+- `tests/dev_reload_library_test.lua`, new, in the tooling group, beside
+  `dev_reload_trait_test`: (5a.2) `Classify` of
+  `wetsands/gamemode/includes/modules/war_director.lua` is kind `library`;
+  a reload runs the file once and reports it; a library this map has not
+  loaded is skipped with the reason.
+- `tests/aiwar_npc_soldier_test.lua`, `aiwar_bot_class_test.lua`: (5a.5) a
+  soldier of each body dying with no director registered calls nothing and
+  loads nothing (the fake `WS.Feature` errors if called). With one
+  registered and running, `ReportFallen` then `DischargeSoldier`, in that
+  order.
+- (5b.1) `tests/aiwar_bot_class_test.lua`: the class's folder, loaded as
+  NextBot2 loads it, requires no `features.*` module at its top level (the
+  existing case, now over five files). `BOT.warPort` is the port class. The
+  class loaded twice, a port made before the second load runs a method the
+  second load changed, and `BOT.warPort` is the same table.
+  `tests/aiwar_soldier_folder_test.lua`: the folder's modules are the eight
+  without `bot_legs` and `bot_threats`. `dev_reload_soldier_test`: the same
+  eight.
+- (5b.2) `aiwar_bot_class_test`: `CreateSoldierPort` gives a port whose
+  marksmanship follows the difficulty and the name's profile, as
+  `NewBotSoldier`'s case holds today (the case moves); `EquipKit` clears the
+  port's `thresholds`.
+- (5b.3) `aiwar_npc_soldier_test`, `aiwar_bot_class_test`: `CreateEnlistment`
+  returns an entry the body also answers by `Enlistment`, its intention
+  started, its `state.war`, `state.member` and `state.behaviors` those handed
+  in; a bot's has its legs given and `driven` set as `ReadyBot`'s case holds
+  today. `EndEnlistment` destroys the intention, and ends a bot's legs after
+  it (the calls' order recorded by fakes of `engine.EndGroup` and `Destroy`).
+  `aiwar_controller_test`: `Enlist` then `DischargeSoldier` of each body
+  leaves the roster, the war's members and the slots as before the move
+  (the existing cases, unchanged).
+- Green with only their fixtures' names changed, no assertion touched:
+  `aiwar_soldier_trait_test`, `aiwar_soldier_contract_test`,
+  `aiwar_soldier_behaviors_test`, `aiwar_bot_soldier_test`,
+  `aiwar_bot_legs_test`, `aiwar_bot_threats_test`, `nbdebug_contract_test`,
+  `dev_reload_trait_test`, `features_aiwar_bench_test`,
+  `aiwar_drive_orders_test`, `feature_parts_test`, `client_shipping_test`,
+  `ws_root_modules_test`, `ws_sandcastle_stands_alone_test`. A fixture that
+  gave a fake controller a `Map` or a `soldiers` table gives it the trait's
+  helpers and `IsSoldier`. If an assertion has to change, the commit says why.
+
+#### 4.4.2 Steps, 5a (each one commit, behaviour preserved)
+
+Each step: its tests first and seen failing, `lua_format.py` on what changed,
+then `check_lua.sh war tooling ws nextsoldier features`, both passes, with
+only the failures `docs/indev-review.md` records (`cfg_defaults`,
+`hook_names`). Commits on `indev`, the submodule's before the superproject's
+pointer. No Rust changes; nothing in `addons/wartactics` or
+`addons/foundation`.
+
+0. **Before anything moves.** On instance 1: `war_director` is nil
+   (`lua_run`, `return war_director == nil`), and no addon on the server sets
+   it. The tick baseline is not retaken: it is `docs/indev-review.md`'s
+   (16 NPCs 66.3 to 66.7 ticks a second, the war 24.7 to 30.9 ms/s; 16 bots
+   66.7 ticks, the war 181 to 261 ms/s).
+1. **The vocabulary**, first and alone. The table above, by hand at each
+   place and not by a pattern over the tree: `.npc` is also
+   `features/npc`'s word, and `Orders` the squad layer's (§2.25). First
+   because it is pure renaming, checked by the tests passing with no
+   assertion changed, and because every later step then writes its new code
+   and tests in the final words once. Last, it would rename what 5a and 5b
+   had just written, across the same 29 tests. `docs/aiwar-command.md`
+   follows in the same commit.
+2. **The library.** `includes/modules/war_director.lua`, its line in
+   `init.lua`, its claim in `tests/suites.lua`, `Classify`'s `library` kind.
+   Nothing calls it yet. `METHODS` lists the port as the table above has it,
+   `FIELDS` the four objects.
+3. **The port's names on the director.** `KitReachable`, `SetupZone`,
+   `GadgetsOf`, `ReadyDistance`, `Gesture`, `Fallen` and `Discharge` renamed
+   at every caller (the model `War`'s own `Fallen` and `Discharge`, and the
+   soldier port's own `Gesture`, keep their names: by hand); `IsSoldier`,
+   `FindSeats`, `FindCart` and `IsPaused` added, `seats` declared in the
+   root. The soldier's side calls them. The controller now passes
+   `PORT:Check`; nothing registers it yet.
+4. **The map's helpers to the trait.** The eight names move; `A/sv_map.lua`
+   returns the trait's. The soldier's side reads `Trait.X` (a local at each
+   file's top) in place of `self.director.Map.X` and the `Map` upvalue. The
+   bot port's parts still take `Map` as their argument for `RED` and `BLUE`
+   until 5b. With this the soldier's side reads nothing of the director
+   outside the port.
+5. **The director registers, and everyone reaches it through the library.**
+   `A/sv.lua` calls `war_director.RegisterDirector (Controller)` before it
+   returns. The 28 places outside `A/` change:
+   `WS.FeatureLoaded ("aiwar") and WS.Feature ("aiwar")` and every read that
+   only looks become `war_director.FindDirector ()`; what starts or edits a
+   war becomes `LoadDirector ()`. The two bodies ask `IsRunning ()` and
+   `FindDirector ()`, so a soldier dying on a map with no war loads nothing
+   (§5, P). `sh_aiwar.lua` is sent to clients, who have no `war_director`:
+   its six reads are all inside its `if SERVER` block (`:100-229`) and stay
+   there.
+6. **The docs.** The worktree's `CLAUDE.md` (the layout's
+   `includes/modules/` row names `war_director`; the `gamemode/features/`
+   row), NextSoldier's `ARCHITECTURE.md` §1.1 if it names the reach,
+   `.claude/skills/dedicated-server/SKILL.md` and the `dev-workbench` skill
+   where they say `WS.Feature ("aiwar")`, this plan's status and §4.4.4.
+7. **Live check**, instance 1, ctf_2fort, 8v8, never more; loaded by a map
+   change (`init.lua` is a root file), with
+   `after="mp_timelimit 0; mp_winlimit 0; mp_maxrounds 0"`. Pass means all of:
+   - before any war on the map: `war_director.FindDirector ()` is nil,
+     `WS.FeatureLoaded ("aiwar")` false, and still false after an
+     `npc_nextsoldier` is spawned and killed. The dev server's `server.cfg`
+     starts a war on every map (`mp_aiwar_autostart 1`), which hides this
+     case: it is checked on one map change with `mp_aiwar_autostart 0`, the
+     convar put back after, and the run says so;
+   - `mp_aiwar_start`: `war_director.IsRunning ()` true, and
+     `FindDirector () == WS.Feature ("aiwar")`;
+   - 16 NPCs (`ns_soldiers_actor npc`), 150 s: 66 ticks a second or more, the
+     war within 24.7 to 30.9 ms/s (`aiwar_tick_probe`), all 16 enlisted,
+     every stack whole from `WarSoldier` down, deaths and respawns,
+     `aiwar_route_parity` 40 of 40, no new `lua_errors`;
+   - 16 bots, 170 s: 66 ticks or more, the war within 181 to 261 ms/s, all
+     enlisted, deaths and respawns, `RetreatToCover` or `OpenDoor` among the
+     actions run, no new `lua_errors`;
+   - a forced round end (`mp_forcewin 2`): `Humiliated` and
+     `SeekAndDestroy` run;
+   - `dev.reload ({ files = { "A/sv_enlist.lua" } })`: the war goes on, the
+     director is the same table, the roster's count unchanged;
+     `dev.reload` of the library's file: the same;
+   - `dev_quicksave`, then `dev_quickload`: the `aiwar` section restores its
+     soldiers with no note of a failure;
+   - `ns_soldiers_paused 1` stops every soldier and `0` frees them;
+     `mp_aiwar_slots_print` prints; `mp_aiwar_end` ends it and
+     `IsRunning ()` is false;
+   - every soldier's `entry.intention` answers `Stack ()`, and the kind it
+     was made under is `WarDirectives`.
+
+**5a is done when** no file outside the library and `A/` names
+`WS.Feature ("aiwar")`, the soldier's side reads the director only by the
+port's 19 methods and 4 objects, §4.4.1's 5a cases pass and step 7 passes.
+
+#### 4.4.3 Steps, 5b (each one commit, behaviour preserved)
+
+The same checks at each step.
+
+1. **The bot's port into its class's folder.** The four files move as the
+   table above has them. `A/sv.lua` loses its two `Part` lines and its two
+   `Extend` lines, and `Controller.BotSoldier`; `sv_bots.lua` reads the port
+   class through the class (`nextbot2.player.Get`), as does
+   `aiwar_tick_probe`. `Classify` already reloads a class by any file of its
+   folder (kind `nextbot`); `dev_reload_soldier_test` and the `SO` folder
+   lose two modules. Neither moved file registers an action, so §2.17 does
+   not bite, but the class's folder gains files a server has not loaded:
+   reach the dev server by a map change.
+2. **`sv_bots.lua`'s per-bot half into the class**, as the table above has
+   it. `Enlist` and `Equip` call the class's methods through
+   `nextbot2.player.InputController (ply)`.
+3. **Each body makes and ends its enlistment.** `CreateEnlistment` and
+   `EndEnlistment` on each body, `ENT:SoldierPort` renamed. `Enlist`'s two
+   branches become one call each and what the director does after;
+   `DischargeSoldier` calls `EndEnlistment`. The order of effects in `Enlist`
+   and `DischargeSoldier` is what it is today, and the tests record it.
+   `director.behaviors` joins `FIELDS`.
+4. **The docs**: the worktree's `CLAUDE.md`, `ARCHITECTURE.md` §1.1,
+   `docs/aiwar-bots.md`, `docs/aiwar-routes-plan.md` (the files D3 will
+   edit are now the class's), this plan's status and §4.4.4.
+5. **Live check**, as 5a's step 7 for the bots and the NPCs both (the same
+   numbers), and besides:
+   - `dev.reload ({ files = { "E/nextbots/ws_bot_soldier/sv_walk.lua" } })`
+     with a changed `Hop`: a live bot's port runs the new one without dying
+     first (`debug.getinfo` of its `Hop`), and its enlistment is kept;
+   - a bot's stack and its legs' are both whole after its second life;
+   - before any war on the map, `WS.FeatureLoaded ("aiwar")` is false and
+     `package.loaded` has none of `features.aiwar.marksmanship`,
+     `features.aiwar.sniper` and `features.npc.bot_steering` that 5a's build
+     did not have there (the same `lua_run` on each);
+   - `ns_bots_goto` and `ns_bots_release` still pin and free a bot;
+   - an `npc_ctfbot` (MvM or CTF's carrier) enlists and dies with no
+     `lua_errors`: it inherits `CreateEnlistment`.
+
+**5b is done when** `A/` has no `sv_bot_soldier.lua`, `sv_bot_walk.lua` or
+`BotSoldier`, `entities/soldier/` holds behaviours alone, `Enlist` makes no
+port and no tree, and §4.4.1's 5b cases and step 5 pass.
+
+#### 4.4.4 What was built
+
+(To be written as each half lands: the commits, and where the build departs
+from the plan.)
+
+#### 4.4.5 Judgment calls (made here; the operator may revisit, §5)
+
+1. The director's object is the port, checked once as it registers; no
+   facade. A facade would enforce the port at each call and cost a call at
+   each; the test that reads the soldier's side enforces it for nothing.
+2. Four objects stay read by name (`war`, `doors`, `carts`, `plans`) rather
+   than each of their methods becoming a director method.
+3. `state.war` stays the model `War`.
+4. The map's helpers are the trait's, and the war reads the soldier for
+   them, as it reads it for the doctrine (§5, H).
+5. The vocabulary is the first commit, and takes a port's `controller`
+   field with it.
+6. `KIND` becomes `"WarDirectives"`: the reading taken of "`WarDirectives`
+   for the `Orders` chart". If the operator meant another name, it is one
+   line and its readers.
+7. `Enlistment`, `TeamOf`, `EnlistBot`, `AddGadget`, `EjectFromCart` and the
+   three speech methods keep their names: each has its verb or is an
+   established idiom (`WS.TeamOf`, the host's `TeamOf`), and `Enlistment`
+   has 72 callers and the trait's holders answer by it.
+8. `RegisterDirector`, not `Install`: the rule calls `Install` suspect, and
+   `game_manager` registers.
+9. 5b puts the legs and threats in the class's folder as plain files, their
+   `Extend` kept as a local so their lines do not move.
+10. The look's job stays one line of the director's `Enlist`, not the
+    class's: the calendar is war-wide (§2.4).
+
+#### 4.4.6 What slice 5 leaves
+
+- The director's parts are still files of `features/aiwar/`, loaded by the
+  feature loader, the table named `Controller` inside them (§5, K).
+- `sv_gestures.lua` and `sv_responserules.lua` are the director's. Their
+  per-soldier ends (a soldier's `speaker`, its gesture memory) could become
+  the trait's, the director keeping who witnesses and who greets.
+- The NPC's seats are the director's (`FindSeats`); they could be the
+  cart's own.
+- `sh_aiwar.lua` and `cl_aiwar_slots.lua` are root files of the gamemode.
+- D3, and the per-tick work listed above.
+
 ## 5. Open questions
 
+- **Open, for slice 5 (§4.4), 2026-12-13.** The operator is away; each will be
+  taken as recommended unless it is marked a product call, which waits for the
+  operator's word but does not hold the build (the recommended way is built,
+  and each is one rename or one later slice to change):
+  - **I. The library's name** (product: the operator's vocabulary).
+    Recommended: `war_director`. `director` alone is a broad role word, which
+    the naming rule gives a narrowing noun; `war` is what it directs, and
+    matches `WarDirectives` and `WarSoldier`. The others: `aiwar_director`
+    (the mode's name, which the console already says with `mp_aiwar_*`),
+    `combat_director`.
+  - **J. Whose the library is** (technical). Wetsands'
+    (`wetsands/gamemode/includes/modules/`, its first). It names the feature
+    loader, foundation's `core.port` and the soldier; Sandcastle names none,
+    and has no NextSoldier to direct.
+  - **K. Whether the director's parts leave `features/aiwar/`** (product: it
+    is the end state of "out of the feature-controller architecture").
+    Recommended: not in slice 5. After it the feature is the director's
+    per-map loader and nothing else reaches it but through the library, so
+    the move is a rename of 45 files and of `Controller` in 8,000 lines, with
+    `dev.reload`'s adoption, `feature_parts_test`, the `A` mount, the suite's
+    claim and 71 tests' `features.aiwar.*` requires to follow. It changes no
+    owner (§2.3). If wanted, it is a slice 6 of its own, and it should first
+    say what replaces the feature loader's per-map loading.
+  - **L. The port is the director's own object**, held to `PORT` once as it
+    registers, no facade (technical). A soldier's call costs what it costs
+    today. A test reads the soldier's side and holds it to the port's names.
+  - **M. A soldier's intention keeps the model `War` as `state.war`**
+    (technical), not the director: `Field`, `FireTeamMembers` and `Member`
+    stay the model's.
+  - **N. The vocabulary is the first commit of 5a** (technical), and it takes
+    `entry.npc`, `ENT.warOrders`, a port's `controller` field and `KIND`. It
+    leaves `Controller` inside `A/` (K), `ENT.warPort`, `WarSoldier` and the
+    squad layer's words. `KIND = "WarDirectives"` is the reading taken of
+    "`WarDirectives` for the `Orders` chart": the operator may mean another
+    name (product, one line).
+  - **O. The order: 5a, then 5b, then the routes plan's D3** (technical; which
+    of 5b and D3 matters sooner is the operator's priority). 5b is a day and
+    certain; D3 is gated on an experiment and edits the files 5b moves.
+  - **P. A soldier dying on a map with no war no longer loads the war**
+    (technical; the one behaviour 5a changes). Today `npc_nextsoldier`'s
+    `OnDeath` loads all of `A/` to learn none is fought.
+  - **Q. `sv_gestures.lua` and `sv_responserules.lua` stay the director's**
+    (technical). §4's sketch had them as "possibly" per-soldier; most of each
+    spans soldiers.
+  - **R. Each body makes and ends its own enlistment, in 5b** (technical):
+    `CreateEnlistment`, `EndEnlistment`, `CreateSoldierPort` on
+    `npc_nextsoldier` and `ws_bot_soldier`, none on NextSoldier's bases. If
+    5b runs long, this step is the one to leave for a day of its own: 5b's
+    steps 1 and 2 stand without it.
 - **Decided 2026-12-13: the orchestrator's home (slice 5)** is a director: a
   singleton that is also a global library in `includes/modules/`, a
   `module ("...")` manager in the manner of `round_manager`, after L4D2's
