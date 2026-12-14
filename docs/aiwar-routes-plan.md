@@ -389,6 +389,15 @@ each spec with a `pricer` and no `cost`; 66.5 ticks a second, the war 26.6 ± 1.
 tick 5.09 ms); `aiwar_route_parity` 40 of 40; then 16 bots for 120 s, 12 deaths, no
 `lua_errors`; a map change after, no crash.
 
+**Live after the walker left foundation, 2026-12-13** (foundation e63a747, nextsoldier 4988b1e,
+sandcastle 0f45582, wartactics 176eeb4), ctf_2fort 8v8, both binaries rebuilt: no
+`wetsands.path`; `CreatePathWalker` and `CreateSearchWalker` functions; navsearch native. 16
+NPCs, 150 s: 66.3 ticks a second, the war 29.5 ± 1.5 ms/s (p99 a tick 5.52 ms), 3 deaths, 6
+recoveries, parity 40 of 40, lanes planned for both teams (five each), no `lua_errors`; one
+tick of 449 ms in the window, unexplained. 16 bots, 120 s: 22 deaths, worst tick 185 ms, two
+over 100 ms, no `lua_errors`. A map change after, no crash. Not checked: a boss's paths, the
+setup gates' routes.
+
 ### After the two checkpoints: bot players on the engine's `PathFollower` (D3)
 
 This is gated, and starts with an experiment. `.workbench/experiments/bot-player-pathfollower/`
