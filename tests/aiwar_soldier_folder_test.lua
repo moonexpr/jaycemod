@@ -279,12 +279,13 @@ T.test ("the war reads the folder for its doctrine and its intention alone", fun
 			"inspect.lua: doctrine", "scenario/control_points.lua: doctrine", "scenario/ctf.lua: doctrine",
 			"scenario/defuse.lua: doctrine", "scenario/freeform.lua: doctrine", "scenario/hostage.lua: doctrine",
 			"scenario/mvm.lua: doctrine", "scenario/payload.lua: doctrine",
-			"sv_commands.lua: doctrine", "sv_enlist.lua: doctrine intention", "sv_missions.lua: doctrine",
+			"sv_commands.lua: doctrine", "sv_enlist.lua: doctrine", "sv_missions.lua: doctrine",
 			"sv_report.lua: doctrine intention"
 		}, "; "), "the war's readers")
 end)
 
-T.test ("neither body names an action's file: the NPC none of the folder, the bot class its doctrine", function ()
+-- Each body makes its own directed intention as it enlists, so each names the tree's root.
+T.test ("neither body names an action's file: the NPC the intention alone, the bot class its doctrine too", function ()
 	local function Named (folder)
 		local named = {}
 		for _, path in ipairs (Lines ("find " .. WETSANDS .. folder .. " -name '*.lua'")) do
@@ -292,8 +293,8 @@ T.test ("neither body names an action's file: the NPC none of the folder, the bo
 		end
 		return table.concat (Sorted (named), " ")
 	end
-	T.eq (Named ("entities/entities/npc_nextsoldier/"), "",         "npc_nextsoldier")
-	T.eq (Named ("entities/nextbots/ws_bot_soldier/"),  "doctrine", "ws_bot_soldier")
+	T.eq (Named ("entities/entities/npc_nextsoldier/"), "intention",          "npc_nextsoldier")
+	T.eq (Named ("entities/nextbots/ws_bot_soldier/"),  "doctrine intention", "ws_bot_soldier")
 end)
 
 -- The actions reach the war through their state's war alone, and name neither body, no hook, no

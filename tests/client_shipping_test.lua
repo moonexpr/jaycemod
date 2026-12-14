@@ -158,11 +158,13 @@ T.test ("every module a shipped file or an entity uses is shipped", function ()
 	-- them (sv_report.lua; sv_war.lua and sv_field.lua, the scenarios), so no client reaches the
 	-- require. Any other shipped file naming the folder fails here.
 	local SOLDIER_FOLDER = "^entities/soldier/"
-	-- The folder's own files and the bot players' classes (entities/nextbots/) are sent to no one.
+	-- The folder's own files and the bot players' classes (entities/nextbots/) are sent to no one,
+	-- nor is the file npc_nextsoldier makes its intention in (its init.lua sends shared.lua and
+	-- cl_init.lua alone).
 	local SERVER_READERS =
 	{
 		"^features/aiwar/inspect%.lua$", "^features/aiwar/scenario/[%w_]+%.lua$", "^%.%./entities/soldier/",
-		"^%.%./entities/nextbots/"
+		"^%.%./entities/nextbots/", "^%.%./entities/entities/npc_nextsoldier/behavior/sv_intention%.lua$"
 	}
 	local function IsServerReader (path)
 		for _, pattern in ipairs (SERVER_READERS) do

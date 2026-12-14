@@ -5,8 +5,9 @@
 -- module on a server) is left out: the harness has none.
 local T = dofile ("tests/harness.lua")
 
--- the gamemode's code, and the soldier's folder beside its entities
-local ROOTS = "addons/sandcastle/gamemodes/wetsands/gamemode addons/sandcastle/gamemodes/wetsands/entities/soldier"
+-- the gamemode's code, and beside its entities the soldier's folder and the bot players' classes
+local WETSANDS = "addons/sandcastle/gamemodes/wetsands/"
+local ROOTS = WETSANDS .. "gamemode " .. WETSANDS .. "entities/soldier " .. WETSANDS .. "entities/nextbots"
 local BINARY = { engine = true }
 
 -- name -> the first file reading it, of every collection's member named in Wetsands' code
@@ -44,7 +45,7 @@ end)
 T.test ("it finds what it is to check", function ()
 	T.eq (Reads () ["nextbot2.locomotion.path_delegate"] ~= nil,   true, "the path delegate the bot players walk by")
 	T.eq (Reads () ["nextsoldier.behavior.group_identity"] ~= nil, true, "the legs the war's soldiers stand by")
-	T.eq (Reads () ["nextsoldier.behavior.gib_behaviors"] ~= nil,  true, "the legs' port, read from the soldier's folder")
+	T.eq (Reads () ["nextsoldier.behavior.gib_behaviors"] ~= nil,  true, "the legs' port, read from the bot class's folder")
 end)
 
 T.finish ()

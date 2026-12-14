@@ -660,6 +660,99 @@ T.test ("the director says who is a soldier, which cart is a team's, a cart's se
 	T.eq (controller:IsPaused (), false, "freed")
 end)
 
+-- A bot player as the war enlists one: a player on a team, its input controller a fake that makes
+-- and ends its enlistment as the war's bot class does (entities/nextbots/ws_bot_soldier/), noting
+-- in order what it is asked and what the war's roster and model say at that moment.
+local function BotPlayer (index, team, controller, order)
+	local port = {}
+	function port:Stand () order [#order + 1] = "Stood" end
+	function port:Unpose () end
+	function port:RemoveScript () end
+	local inputController = {}
+	function inputController:CreateEnlistment (me, director, onTeam, member)
+		local listed = director:IsSoldier (me) and "listed" or "unlisted"
+		local known = director == controller and onTeam == team and member == controller.war:Member (me)
+		order [#order + 1] = "CreateEnlistment " .. listed .. (known and "" or " with another's")
+		self.member = member
+		self.entry = { soldier = port, intention = {} }
+		port.team = onTeam
+		return self.entry
+	end
+	function inputController:Enlistment () return self.entry end
+	function inputController:Discharged () order [#order + 1] = "Discharged" end
+	function inputController:EndEnlistment (me, entry)
+		local member = controller.war:Member (me) and "a member still" or "its member gone"
+		order [#order + 1] = "EndEnlistment " .. (entry == self.entry and member or "of another's")
+		self.entry = nil
+	end
+	return
+	{
+		team = team,
+		inputController = inputController,
+		EntIndex = function () return index end,
+		IsPlayer = function () return true end,
+		Alive = function () return true end,
+		Health = function () return 100 end,
+		Nick = function () return "Bot " .. index end,
+		GetPos = function () return Vector (0, 0, 0) end
+	}
+end
+
+-- run, with a bot player's input controller the one it carries and its player class the one named.
+local function AmongBots (playerClass, run)
+	local InputController = nextbot2.player.InputController
+	nextbot2.player.InputController = function (ply) return ply.inputController end
+	rawset (_G, "player_manager", { GetPlayerClass = function () return playerClass end })
+	local ok, why = pcall (run)
+	nextbot2.player.InputController = InputController
+	rawset (_G, "player_manager", nil)
+	assert (ok, why)
+end
+
+-- The war's side of an enlistment and the body's, in order: the war lists the bot and hands its
+-- class the member (a sniper's mission already on it), the class makes the rest, and only then is
+-- its look a job of the calendar and its tree scheduled; discharged, its class ends what it made
+-- last, once the war has let its member go.
+T.test ("a bot's class makes its enlistment once the war lists it, and ends it once the war let it go", function ()
+	local w = World ()
+	local controller = Started (w, PayloadMode.Mode)
+	local order = {}
+	local bot = BotPlayer (1, BLUE, controller, order)
+	AmongBots ("player_combatant_soldier", function ()
+		local jobs = controller.calendar:Report ()
+		local looks, trees = jobs.looks.jobs, jobs.trees.jobs
+		local scheduleTree = controller.ScheduleTree
+		function controller:ScheduleTree (ent, entry)
+			order [#order + 1] = entry == bot.inputController.entry and "Scheduled" or "Scheduled another's"
+			return scheduleTree (self, ent, entry)
+		end
+		controller:Enlist (bot, BLUE, false)
+		T.eq (table.concat (order, ", "), "CreateEnlistment listed, Scheduled", "listed, made by its class, then scheduled")
+		T.eq (controller:Enlistment (bot), bot.inputController.entry, "the war reads the entry its class made")
+		T.eq (bot.inputController.member.snipe, nil, "no sniper: no mission")
+		T.eq (controller.calendar:Report ().looks.jobs, looks + 1, "its look a job of the calendar")
+		T.eq (controller.calendar:Report ().trees.jobs, trees + 1, "its tree's too")
+		for i = #order, 1, -1 do order [i] = nil end
+		controller:DischargeSoldier (bot)
+		T.eq (table.concat (order, ", "), "Stood, Discharged, EndEnlistment its member gone", "its class ends it last")
+		T.eq (controller:IsSoldier (bot), false,                                              "off the roster")
+	end)
+end)
+
+T.test ("a sniper-class bot is handed its mission on its member, before its class makes its enlistment", function ()
+	local w = World ()
+	local controller = Started (w, PayloadMode.Mode)
+	local order = {}
+	local bot = BotPlayer (1, BLUE, controller, order)
+	AmongBots ("player_combatant_sniper", function ()
+		controller:Enlist (bot, BLUE, false)
+		local member = bot.inputController.member
+		T.eq (member.role,         AiWar.SNIPER,                      "it snipes")
+		T.eq (type (member.snipe), "table",                           "its mission, as its class made its enlistment")
+		T.eq (member.snipe,        controller.war:Member (bot).snipe, "the member's own")
+	end)
+end)
+
 -- Each soldier's tree is its own job of the calendar's "trees" system, not run inside the field's
 -- think: told the time since it last ran (held to a second), while the war acts; it leaves once the
 -- soldier is discharged.

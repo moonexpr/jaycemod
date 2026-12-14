@@ -102,7 +102,7 @@ local METHODS =
 	"EjectFromCart", "EnlistBot", "Enlistment", "FindCart", "FindSeats", "FindSetupZone", "IsKitReachable",
 	"IsPaused", "IsSoldier", "MeasureReadyDistance", "PlayGesture", "ReportFallen", "TeamOf"
 }
-local FIELDS = { "carts", "doors", "plans", "war" }
+local FIELDS = { "behaviors", "carts", "doors", "plans", "war" }
 
 -- A table with every method of the port, each doing nothing.
 local function FakeDirector ()

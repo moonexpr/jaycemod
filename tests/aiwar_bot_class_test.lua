@@ -28,7 +28,10 @@ local function FakePlayer (name)
 end
 
 local function FakeEngine ()
-	local engine = { inserted = {}, puppeted = {} }
+	local engine = { inserted = {}, puppeted = {}, did = {} }
+	-- its legs' tree ended, and its keys made natively: noted in did, in order
+	function engine.EndGroup (bot) engine.did [#engine.did + 1] = "EndGroup" end
+	function engine.Drive () end
 	function engine.Insert (bot, action, me) engine.inserted [#engine.inserted + 1] = action end
 	function engine.End () end
 	function engine.Stack () return {} end
@@ -64,6 +67,7 @@ local war = FakeWar ()
 local registered = war
 local loads = 0
 local timers = {}
+local FakeNpc, GiveLegs, EngineDid
 -- The features' models required through WS.require, by name: a class loaded on every map requires
 -- none as it loads, nor on a map that fights no war.
 local required = {}
@@ -103,6 +107,16 @@ local environment = setmetatable (
 				senses = { sight = { Vision = function (_, host) return { host = host, SetUrgency = function () end } end } },
 				body = setmetatable ({ player_body = { New = function () return {} end } }, { __index = nextbot2.body })
 			}, { __index = nextbot2 }),
+		-- the soldier's tree as the class makes one: what Npc.New was handed, its Start and Destroy
+		-- noted in the engine's order
+		npc = setmetatable ({ nextbot = setmetatable ({ Npc = { New = function (...) return FakeNpc (...) end } },
+			{ __index = npc.nextbot }) }, { __index = npc }),
+		-- its legs given, noted with what they were given
+		nextsoldier = setmetatable (
+			{
+				behavior = setmetatable (
+					{ group_identity = { Give = function (...) return GiveLegs (...) end } }, { __index = nextsoldier.behavior })
+			}, { __index = nextsoldier }),
 		-- its player class, which dresses and arms it
 		player_manager = { RunClass = function (ply, method) classRuns [#classRuns + 1] = method end },
 		timer = { Simple = function (delay, fn) timers [#timers + 1] = { delay = delay, fn = fn } end },
@@ -110,6 +124,15 @@ local environment = setmetatable (
 		Vector = function (x, y, z) return { x = x, y = y, z = z } end,
 		IsValid = function (ent) return ent ~= nil and ent.gone ~= true end
 	}, { __index = _G })
+
+-- A soldier's tree in place of npc.nextbot's Npc: what it was made of, and its Start and Destroy
+-- noted in the engine's order (the engine made below).
+function FakeNpc (variant, config, actor, behavior)
+	local intention = { variant = variant, config = config, actor = actor, behavior = behavior }
+	function intention:Start () EngineDid ("Start") end
+	function intention:Destroy () EngineDid ("Destroy") end
+	return intention
+end
 
 -- The class loaded as the game loads it, its file run under the fakes.
 local function Load () return Player.LoadClass (T.NextBotLoader (environment), ROOT, NAME) end
@@ -121,6 +144,13 @@ T.test ("its folder, loaded as NextBot2 loads it on every map, requires none of 
 end)
 
 local engine = FakeEngine ()
+function EngineDid (what) engine.did [#engine.did + 1] = what end
+-- Its legs as they were last given (nextsoldier.behavior.group_identity.Give).
+local legs
+function GiveLegs (ply, lowEngine, soldierEngine, soldier, action)
+	legs = { ply = ply, engine = lowEngine, soldier = soldier, action = action }
+	EngineDid ("Give")
+end
 Player.Install (
 	{
 		CreateBot = function (name) return FakePlayer (name) end,
@@ -453,6 +483,79 @@ T.test ("the debug layer's subject for it is its own: its intention's stack, its
 	T.eq (idleController:DebugSubject (idle), nil, "not enlisted: none")
 end)
 
+-- The war director as CreateEnlistment reads it: its model, its registry of behaviours.
+local function Directing ()
+	local director = FakeWar ()
+	director.behaviors = {}
+	return director
+end
+
+T.test ("it makes its own enlistment: its port, its intention, the entry kept and started, then its legs", function ()
+	local ply, inputController = Made ()
+	local director, member = Directing (), { team = 2 }
+	local enlisted = inputController.Enlisted
+	function inputController:Enlisted (me, entry)
+		EngineDid ("Enlisted")
+		return enlisted (self, me, entry)
+	end
+	engine.did, legs = {}, nil
+	local entry = inputController:CreateEnlistment (ply, director, 2, member)
+	local soldier, intention = entry.soldier, entry.intention
+	T.eq (table.concat (engine.did, ", "), "Enlisted, Start, EndGroup, Give", "kept, started, then its legs afresh")
+	T.eq (inputController:Enlistment (ply), entry, "the entry it answers by")
+	T.eq (getmetatable (soldier), rawget (Player.Get (NAME), "warPort"), "its port, of its class's")
+	T.eq (soldier.director, director, "over the director")
+	T.eq (soldier.team, 2, "on its team")
+	T.eq (soldier.sniper, false, "no mission to snipe: no sniper")
+	T.eq (soldier.legsOrder, nil, "and no order on its legs")
+	T.eq (intention.variant, T.require ("entities.soldier.intention"), "the soldier's intention")
+	T.eq (intention.config.war, director.war, "on the director's model")
+	T.eq (intention.config.member, member, "its member the one handed in")
+	T.eq (intention.config.behaviors, director.behaviors, "its behaviours the director's registry")
+	T.eq (intention.actor, soldier, "over its port")
+	T.eq (type (intention.behavior), "function", "run by the engine")
+	T.eq (legs.ply == ply and legs.soldier == soldier and legs.engine == engine, true, "its legs' port its soldier's")
+	T.eq (legs.action ~= nil, true, "at ease")
+	T.eq (type (soldier.sense.eye), "table", "its body's senses made")
+	T.eq (soldier.driven, true, "its keys the engine's")
+end)
+
+T.test ("a sniper's mission, on its member, makes it a sniper with the mission its legs' order", function ()
+	local ply, inputController = Made ()
+	local mission = {}
+	local entry = inputController:CreateEnlistment (ply, Directing (), 2, { team = 2, snipe = mission })
+	T.eq (entry.soldier.sniper,    true,    "a sniper")
+	T.eq (entry.soldier.legsOrder, mission, "its legs' order")
+end)
+
+T.test ("with no binary, its tree is the chart's, it has no legs, and its keys are its body's", function ()
+	local ply, inputController = Made ()
+	inputController.state.unbound = "nextbot2.engine is not bound"
+	engine.did, legs = {}, nil
+	local entry = inputController:CreateEnlistment (ply, Directing (), 2, { team = 2 })
+	T.eq (table.concat (engine.did, ", "), "Start", "started, nothing of the engine's")
+	T.eq (entry.intention.behavior,        nil,     "no engine behaviour")
+	T.eq (legs,                            nil,     "no legs")
+	T.eq (entry.soldier.driven,            false,   "its keys pressed in Lua")
+	engine.did = {}
+	inputController:EndEnlistment (ply, entry)
+	T.eq (table.concat (engine.did, ", "), "Destroy", "ended: its tree alone")
+end)
+
+T.test ("its enlistment ended, its tree is destroyed and its legs end after it", function ()
+	local ply, inputController = Made ()
+	local entry = inputController:CreateEnlistment (ply, Directing (), 2, { team = 2 })
+	engine.did = {}
+	inputController:EndEnlistment (ply, entry)
+	T.eq (table.concat (engine.did, ", "), "Destroy, EndGroup", "its tree, then its legs")
+	local gone, goneController = Made ()
+	local last = goneController:CreateEnlistment (gone, Directing (), 2, { team = 2 })
+	gone.gone = true
+	engine.did = {}
+	goneController:EndEnlistment (gone, last)
+	T.eq (table.concat (engine.did, ", "), "Destroy", "a player gone has no legs to end")
+end)
+
 T.test ("discharged, it has no orders until enlisted again", function ()
 	local ply, entry, inputController = Enlisted (false)
 	T.eq (inputController:Enlistment (ply), entry, "its entry")
@@ -462,12 +565,14 @@ end)
 
 T.test ("the war reaches a bot's input controller, handing it the player, never a method on the player", function ()
 	local bots, enlist = ReadFile (BOTS), ReadFile (T.ROOT .. "features/aiwar/sv_enlist.lua")
-	T.eq (bots:find ("InputController (ply):LookAround (ply, now)", 1, true) ~= nil, true, "its look")
-	T.eq (bots:find ("InputController (ply):TellSight (ply,", 1, true) ~= nil,       true, "what it saw")
-	T.eq (enlist:find ("InputController (ent):Enlisted (ent,", 1, true) ~= nil,      true, "enlisted")
-	-- the bot's branch of Enlist (an NPC's entity, not a player, holds its entry itself)
+	T.eq (bots:find ("InputController (ply):LookAround (ply, now)", 1, true) ~= nil,    true, "its look")
+	T.eq (bots:find ("InputController (ply):TellSight (ply,", 1, true) ~= nil,          true, "what it saw")
+	T.eq (enlist:find ("InputController (ent):CreateEnlistment (ent,", 1, true) ~= nil, true, "its enlistment made")
+	T.eq (enlist:find ("inputController:EndEnlistment (ent,", 1, true) ~= nil,          true, "and ended")
+	-- the bot's branch of Enlist (an NPC's entity, not a player, makes its enlistment itself)
 	local botBranch = assert (enlist:match ("\n\tif bot then\n.-\n\telse\n"), "Enlist's bot branch")
-	T.eq (bots:find ("ply:LookAround", 1, true) or botBranch:find ("ent:Enlisted", 1, true), nil, "none on the player")
+	local onPlayer = bots:find ("ply:LookAround", 1, true) or botBranch:find ("ent:CreateEnlistment", 1, true)
+	T.eq (onPlayer, nil, "none on the player")
 end)
 
 T.finish ()

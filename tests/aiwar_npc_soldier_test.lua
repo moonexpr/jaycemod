@@ -699,6 +699,110 @@ T.test ("the war reads a soldier's entry from the soldier: an NPC's own, a bot's
 	T.eq (found, entry, "the bot's input controller's")
 end)
 
+-- What run does to a soldier's tree, in order: the real Npc's Start and Destroy noted in the list
+-- run is handed, which it may add to.
+local function Recorded (run)
+	local Npc, order = npc.nextbot.Npc, {}
+	local start, destroy = Npc.Start, Npc.Destroy
+	Npc.Start = function (self)
+		order [#order + 1] = "Start"
+		return start (self)
+	end
+	Npc.Destroy = function (self)
+		order [#order + 1] = "Destroy"
+		return destroy (self)
+	end
+	local ok, why = pcall (run, order)
+	Npc.Start, Npc.Destroy = start, destroy
+	assert (ok, why)
+	return table.concat (order, ", ")
+end
+
+-- The order of an enlistment's effects, across the war and the body: a step moved is a soldier
+-- started before its entry is kept, or a tree destroyed before the war has let its member go.
+T.test ("enlisted: listed, its entry kept, its tree started, then the war's own; discharged: its tree last", function ()
+	local war = FakeWar ()
+	local body = SoldierBody ()
+	local order = Recorded (function (order)
+		local function Note (what) order [#order + 1] = what end
+		local enlisted, discharged = body.Enlisted, body.Discharged
+		function body:Enlisted (entry)
+			Note (war:IsSoldier (self) and "Enlisted" or "Enlisted off the roster")
+			return enlisted (self, entry)
+		end
+		function body:Discharged ()
+			Note (war:IsSoldier (self) and "Discharged on the roster" or "Discharged")
+			return discharged (self)
+		end
+		function war:RelateToFactions () Note ("Related") end
+		function war:ScheduleTree (ent, entry) Note (entry == ent:Enlistment () and "Scheduled" or "Scheduled another's") end
+		war.war.Discharge = function () Note ("Member gone") end
+		war:Enlist (body, 3, false)
+		local port = body:Enlistment ().soldier
+		local stand = port.Stand
+		port.Stand = function (self)
+			Note ("Stood")
+			return stand (self)
+		end
+		Note ("|")
+		war:DischargeSoldier (body)
+	end)
+	T.eq (order, "Enlisted, Start, Related, Scheduled, |, Stood, Discharged, Member gone, Destroy")
+end)
+
+T.test ("the soldier makes its own enlistment: its port, its intention started, the entry it keeps", function ()
+	local war = FakeWar ()
+	local body = SoldierBody ()
+	local member = { team = 3 }
+	local entry
+	local order = Recorded (function (order)
+		local enlisted = body.Enlisted
+		function body:Enlisted (kept)
+			order [#order + 1] = "Enlisted"
+			return enlisted (self, kept)
+		end
+		entry = body:CreateEnlistment (war, 3, member)
+	end)
+	T.eq (order,                                "Enlisted, Start", "kept, then started")
+	T.eq (type (entry),                         "table",           "the entry, given back")
+	T.eq (body:Enlistment (),                   entry,             "which the body answers by")
+	T.eq (getmetatable (entry.soldier).__index, Soldier.warPort,   "its own half of the port")
+	T.eq (entry.soldier.director,               war,               "over the director")
+	T.eq (entry.soldier.team,                   3,                 "on its team")
+	local state = entry.intention:State ()
+	T.eq (state.war, war.war, "its intention's war the director's model")
+	T.eq (state.member, member, "its member the one handed in")
+	T.eq (state.behaviors, war.behaviors, "its behaviours the director's registry")
+	T.eq (war.soldiers [body], nil, "the roster is the director's to keep")
+	T.eq (Recorded (function () body:EndEnlistment (entry) end), "Destroy", "ended: its tree destroyed")
+end)
+
+T.test ("npc_ctfbot and npc_civilian enlist as the soldier they are a kind of", function ()
+	for _, class in ipairs ({ "npc_ctfbot", "npc_civilian" }) do
+		local body = Body (class)
+		for _, method in ipairs ({ "CreateEnlistment", "EndEnlistment", "CreateSoldierPort" }) do
+			T.eq (type (body [method]), "function",       class .. " has " .. method)
+			T.eq (body [method],        Soldier [method], class .. " inherits it")
+		end
+	end
+end)
+
+-- What a body makes and ends for itself, which the war once did for it.
+local BODY_MADE =
+{
+	"Npc.New", "EngineBehaviorFor", "CreateSoldierPort", "group_identity", "EndGroup", "BotBehavior", "ReadyBot"
+}
+
+T.test ("the war makes no soldier's port and no soldier's tree: each body its own", function ()
+	for _, path in ipairs (Lines ("find " .. AIWAR .. " -name '*.lua' | sort")) do
+		local code = ReadFile (path):gsub ("%-%-[^\n]*", "")
+		for _, name in ipairs (BODY_MADE) do T.eq (code:find (name, 1, true), nil, path .. ": " .. name) end
+	end
+	local enlist = ReadFile (AIWAR .. "sv_enlist.lua")
+	T.eq (enlist:find ("entities.soldier.intention", 1, true), nil, "sv_enlist.lua requires no intention")
+	T.eq (enlist:find (":Destroy ()", 1, true),                nil, "and destroys none")
+end)
+
 -- The roster's entries read through the soldier alone: no source indexes the roster and reads a
 -- field of what it holds.
 T.test ("the roster is set only to true or nil, bots and NPCs alike", function ()
@@ -753,7 +857,12 @@ T.test ("the entity's own names are none of its bases'", function ()
 			bases = bases .. "\n" .. ReadFile (path)
 		end
 	end
-	for _, name in ipairs ({ "CreateSoldierPort", "Enlisted", "Discharged", "Enlistment", "directedIntention", "warPort" }) do
+	local own =
+	{
+		"CreateSoldierPort", "CreateEnlistment", "EndEnlistment", "Enlisted", "Discharged", "Enlistment", "directedIntention",
+		"warPort"
+	}
+	for _, name in ipairs (own) do
 		T.eq (rawget (Soldier, name) ~= nil,              true, name .. " is the soldier's")
 		T.eq (bases:find ("ENT[:.]" .. name .. "[^%w_]"), nil,  name .. " is no base's")
 	end
