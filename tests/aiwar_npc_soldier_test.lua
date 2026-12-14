@@ -753,7 +753,7 @@ T.test ("the entity's own names are none of its bases'", function ()
 			bases = bases .. "\n" .. ReadFile (path)
 		end
 	end
-	for _, name in ipairs ({ "SoldierPort", "Enlisted", "Discharged", "Enlistment", "directedIntention", "warPort" }) do
+	for _, name in ipairs ({ "CreateSoldierPort", "Enlisted", "Discharged", "Enlistment", "directedIntention", "warPort" }) do
 		T.eq (rawget (Soldier, name) ~= nil,              true, name .. " is the soldier's")
 		T.eq (bases:find ("ENT[:.]" .. name .. "[^%w_]"), nil,  name .. " is no base's")
 	end

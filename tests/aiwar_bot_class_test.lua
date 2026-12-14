@@ -56,6 +56,9 @@ local function FakeCmd ()
 end
 
 local mimic = false
+-- tf_bot_difficulty, and what its player class was run for (player_manager.RunClass), in order
+local difficulty = 1
+local classRuns = {}
 local war = FakeWar ()
 -- The director this map has registered: the war, or none (a map that fights no war).
 local registered = war
@@ -90,10 +93,20 @@ local environment = setmetatable (
 			IsRunning = function () return registered ~= nil and registered.war ~= nil end
 		},
 		GetConVar = function (name)
+			if name == "tf_bot_difficulty" then return { GetInt = function () return difficulty end } end
 			assert (name == "bot_mimic", "a convar the class does not read: " .. name)
 			return { GetBool = function () return mimic end }
 		end,
+		-- its vision and its body, as the engine and NextBot2 would make them
+		nextbot2 = setmetatable (
+			{
+				senses = { sight = { Vision = function (_, host) return { host = host, SetUrgency = function () end } end } },
+				body = setmetatable ({ player_body = { New = function () return {} end } }, { __index = nextbot2.body })
+			}, { __index = nextbot2 }),
+		-- its player class, which dresses and arms it
+		player_manager = { RunClass = function (ply, method) classRuns [#classRuns + 1] = method end },
 		timer = { Simple = function (delay, fn) timers [#timers + 1] = { delay = delay, fn = fn } end },
+		CurTime = function () return 1 end,
 		Vector = function (x, y, z) return { x = x, y = y, z = z } end,
 		IsValid = function (ent) return ent ~= nil and ent.gone ~= true end
 	}, { __index = _G })
@@ -191,6 +204,9 @@ T.test ("the war's feature holds nothing of a bot's port, nor the behaviours' fo
 	for path in list:lines () do
 		local code = ReadFile (path):gsub ("%-%-[^\n]*", "")
 		T.eq (code:match ("%f[%w_]BotSoldier%f[^%w_]"), nil, path .. " names the bot's port class")
+		for _, name in ipairs ({ "NewBotSoldier", "KitBot", "RunClass" }) do
+			T.eq (code:find (name, 1, true), nil, path .. ": " .. name .. " is the bot class's")
+		end
 	end
 	list:close ()
 end)
@@ -376,6 +392,65 @@ T.test ("its files loaded again reach a live bot's port: the port class is one t
 	T.eq (port.Hop == rawget (reloaded, "warPort").Hop,    true, "read off the class's")
 	before.Stale = function () end
 	T.eq (rawget (rawget (Load (), "warPort"), "Stale"), nil, "what a load no longer defines is gone")
+end)
+
+T.test ("it makes its own port: its marksmanship the difficulty's, shifted by its name's personality", function ()
+	local Marksmanship, Personalities = T.require ("features.aiwar.marksmanship"), system.personalities
+	local name = Personalities.CharacterNames () [1]
+	local ply = Player.Create (NAME, name)
+	local inputController = Player.InputController (ply)
+	difficulty = 3
+	local soldier = inputController:CreateSoldierPort (ply, war, 2, false)
+	local profile = Personalities.ProfileFor (name)
+	local skill = Marksmanship.MarksmanshipFor (3, profile.skills)
+	T.eq (getmetatable (soldier),           rawget (Player.Get (NAME), "warPort"), "a port of its class's")
+	T.eq (soldier.ent,                      ply,                                   "over the player")
+	T.eq (soldier.director,                 war,                                   "the director it asks")
+	T.eq (soldier.team,                     2,                                     "its team")
+	T.eq (soldier.profile,                  profile,                               "its name's personality")
+	T.eq (soldier.skill.reaction,           skill.reaction,                        "its reaction")
+	T.eq (soldier.reaction,                 skill.reaction,                        "which its pace reads")
+	T.eq (soldier.sniper,                   false,                                 "no sniper")
+	T.eq (type (soldier.vision.host.range), "number",                              "its sight made")
+	difficulty = 0
+	local easy = inputController:CreateSoldierPort (ply, war, 2, true)
+	difficulty = 1
+	local easySkill = Marksmanship.MarksmanshipFor (0, profile.skills)
+	T.eq (easy.skill.reaction,                                easySkill.reaction, "read afresh: a vote reaches it")
+	T.eq (easy.skill.reaction ~= soldier.skill.reaction,      true,               "the difficulty's own")
+	T.eq (easy.sniper,                                        true,               "a sniper")
+	T.eq (easy.vision.host.range > soldier.vision.host.range, true,               "which sees farther")
+end)
+
+T.test ("armed anew, its player class dresses and arms it, and its next look picks its weapon afresh", function ()
+	local ply, entry, inputController = Enlisted (false)
+	entry.soldier.thresholds = { 100 }
+	classRuns = {}
+	inputController:EquipKit (ply)
+	T.eq (table.concat (classRuns, " "), "SetModel Loadout", "its player class dresses and arms it")
+	T.eq (entry.soldier.thresholds,      nil,                "whatever band it was in")
+	local idle, idleController = Made ()
+	classRuns = {}
+	T.eq (pcall (idleController.EquipKit, idleController, idle), true, "not enlisted: dressed and armed all the same")
+	T.eq (#classRuns,                                            2,    "by its player class")
+end)
+
+T.test ("the debug layer's subject for it is its own: its intention's stack, its port's vision and sight", function ()
+	local ply, entry, inputController = Enlisted (false)
+	entry.intention.Stack = function () return { "WarSoldier" } end
+	local watched
+	entry.intention.Watch = function (_, log) watched = log end
+	local subject = inputController:DebugSubject (ply)
+	T.eq (subject:Stack () [1], "WarSoldier",                                "its intention's stack")
+	T.eq (subject:Vision (),    entry.soldier.vision,                        "its port's vision")
+	T.eq (subject:Sight (),     rawget (Player.Get (NAME), "warPort").SIGHT, "its port's sight")
+	T.eq (subject:Look (),      nil,                                         "its head turns where its keys aim")
+	T.eq (subject:PathWatch (), nil,                                         "its searches the mode's debugger's")
+	subject:Watch ("log")
+	T.eq (watched,                            "log",   "its intention watched")
+	T.eq (inputController:DebugSubject (ply), subject, "one subject an enlistment")
+	local idle, idleController = Made ()
+	T.eq (idleController:DebugSubject (idle), nil, "not enlisted: none")
 end)
 
 T.test ("discharged, it has no orders until enlisted again", function ()
