@@ -46,8 +46,7 @@ return
 		sources =
 		{
 			"addons/nextsoldier/", G .. "sh_nextsoldier_host.lua", "tests/fake_soldier.lua", "tests/fake_room.lua", "tests/fake_legs.lua",
-			E .. "entities/base_nextsoldier", E .. "entities/npc_ctfbot",
-			E .. "entities/ws_bot_navigator"
+			E .. "entities/base_nextsoldier", E .. "entities/npc_ctfbot"
 		}
 	},
 	{

@@ -37,8 +37,7 @@ role, weapon, target, speed and contact.
 | `nextbot2.senses.sight` | `nextbot2/senses/sight.lua`, the binary's `nextbot/vision.rs` | The engine's CLuaNextBotVision, which `base_nextbot2`'s NextBots see by too (`engine.NextBotVision`, given a bot player): TF2's IVision, an enemy seen at once, recognized after the difficulty's reaction time, remembered for `MEMORY`; the most dangerous recognized one is the contact. The war says its range, field of view and notice (`BotSoldier.New`), and answers who is an enemy and which is the worse (`BotOpinion`, `sv_bots.lua`). Its events are the orders' (`OnSight`, `OnLostSight`, `OnContact`, `OnContactLost`) |
 | `nextbot2.body.player_body` | `nextbot2/body/player_body.lua` | TF2's PlayerBody and PlayerLocomotion: from target, gait, look, aim and weapon to a command (move yaw, eye angles turned at `TURN_RATE`, walk, duck, jump, use, attack, reload); crouch jumps when stuck, jumps a low obstacle, ducks under a high one, uses a door ahead (GLambda Players' checks); sent nowhere, closes on or backs off its enemy to its weapon's chase and avoid ranges (DrGBase's own fighting) |
 | `nextbot2.locomotion.route_walk` | `nextbot2/locomotion/route_walk.lua` | A route walked waypoint by waypoint, as the orders walk theirs: a waypoint passed within `RADIUS` when the next is in a clear line, one round a corner only within `ON`, and the farthest of the next `LOOKAHEAD` in a clear line made for |
-| `BotSoldier` | `features/aiwar/sv_bot_soldier.lua` | The soldier port over a bot player, a subclass of the DrGBase one. It plans its own way, as DrGBase does (`PlansRoutes` true: the orders give it the goal): its route is asked of the war's own asynchronous search and cleaned up for its body off the look (below), priced as TF2's bots are (blocked and shut areas, enemy spawn rooms, a player's step, crouch jump, safe drop and ladders, its body's fit), planned again on a timer and when the orders ask (`Repath`). Hops only where a crouch jump clears, no seats or poses |
-| `ws_bot_navigator` | `entities/entities/ws_bot_navigator.lua` | A hidden NextBot per bot, standing where its bot stands, so `Path:Compute` (which needs a NextBot) can plan for a player, as GLambda Players' `glace_navigator` does. Made only under `ns_bots_routes_engine 1` |
+| `BotSoldier` | `features/aiwar/sv_bot_soldier.lua` | The soldier port over a bot player, a subclass of the DrGBase one. It plans its own way, as DrGBase does (`PlansRoutes` true: the orders give it the goal): its route is asked of the engine's own search on the bot itself (NextBot2's, below) and cleaned up for its body off the look, priced as TF2's bots are (blocked and shut areas, enemy spawn rooms, a player's step, crouch jump, safe drop and ladders, its body's fit), planned again on a timer and when the orders ask (`Repath`). Hops only where a crouch jump clears, no seats or poses |
 | Controller part | `features/aiwar/sv_bots.lua` | Keeps the quota, enlists bots as they spawn and discharges them as they die, kits them (`KitBot`: model, loadout, ammunition, health), looks every 0.2 s, the bots' looks spread over the ticks (field of view, line of sight, attackers and anyone within earshot), asks the orders `ShouldAttack` and `SelectMoreDangerousThreat`, and writes each bot's keys in `StartCommand` |
 
 The rest of the controller treats a bot as a player: the engine and
@@ -52,20 +51,29 @@ its head and stayed there.
 Freeform squads explore their lanes and waypoints without waiting for or
 following any player.
 
-How the bots plan (since 2026-11-11, `docs/wartactics-engine-plan.md`): a bot
-asks the war's own asynchronous search (`BotSoldier:MeshSearch`, the npc
-controller's `RequestRoute`), priced as TF2's bots are at its body's limits,
-told the doors shut to its team and its body's fit; the answer's points are
-cleaned up for its body in the war's planning time (`Controller.plans`), not in
-the look that asked. `ns_bots_routes_engine 1` plans with the engine's
-`Path:Compute` through a `ws_bot_navigator` instead, as every bot did before.
+How the bots plan (since 2026-12-13, `docs/aiwar-routes-plan.md`): a bot's route
+is the engine's own search on the bot player itself (`nextbot2.engine.ComputePath`,
+through its base's `ComputePath`), priced natively by a spec that is all data
+(`BotSoldier:RouteSpec`: TF2's bots' cost as a walker at its body's limits, the
+spawn rooms, the links no body crosses, its body's clearance; the blockers and
+the doors shut to its team bind it as annotations). The search runs in the war's
+planning time (`Controller.plans`), not in the look that asked, under the budget
+every bot's searches share in a tick (`nextbot2_path_budget_ms`): refused, it
+waits a tick. The path's own segments are its points, cleaned up for its body and
+walked by `path_delegate`. No Lua runs a link, no navigator NextBot stands in for
+it, and it needs the binary's search: there is no Lua search behind it.
+
+Before that (2026-11-11, `docs/wartactics-engine-plan.md`) a bot asked the war's
+own asynchronous search (`MeshSearch`, the npc controller's `RequestRoute`), and
+before that the engine's `Path:Compute` through a hidden `ws_bot_navigator`
+NextBot; both are gone, with `ns_bots_routes_engine`.
 
 Why they planned with the engine until then: the orders' own route walking
 (`PlansRoutes` false, `Travel:FollowRoute`) asked the war's Lua route search
 of the time, whose queue the lane planning kept 20 to 30 deep on `pl_upward`;
 a trip the orders restart (a fire team's contact ends it) asked afresh and
 dropped the search in flight, so bots stood for minutes. The searches are
-native now, and a bot gives up one that has not answered in 5 s and asks again.
+native now, and a bot gives up one that has not had its turn in 5 s and asks again.
 
 ## What a bot player can be made to do
 

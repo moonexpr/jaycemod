@@ -151,6 +151,31 @@ function T.native (crate)
 	error (folder .. " is not built: cargo build --release --workspace in " .. folder, 2)
 end
 
+-- NextSoldier's binary opened as GMod opens it (gmod13_open), after NextBot2's, whose path
+-- pricers it registers with: what it publishes at nextsoldier.engine (CreatePathWalker; its
+-- kinds refused, with no engine bound outside a server). The globals are left as they were.
+local nextSoldierEngine
+function T.NextSoldierEngine ()
+	if nextSoldierEngine then return nextSoldierEngine end
+	T.native ("nextbot2")
+	local base = CRATES.nextbot2 .. "/target/release/libnextsoldier"
+	for _, extension in ipairs ({ ".dylib", ".so" }) do
+		local file = io.open (base .. extension)
+		if file then
+			file:close ()
+			local saved = nextsoldier
+			nextsoldier = nil
+			local ok, err = pcall (assert (package.loadlib (base .. extension, "gmod13_open")))
+			local opened = nextsoldier
+			nextsoldier = saved
+			assert (ok, err)
+			nextSoldierEngine = opened.engine
+			return nextSoldierEngine
+		end
+	end
+	error (CRATES.nextbot2 .. " is not built: cargo build --release --workspace in it", 2)
+end
+
 local function ReadFile (path)
 	local file = assert (io.open (path))
 	local text = file:read ("*a")
@@ -308,6 +333,7 @@ end
 --                   T.Commands [name]
 --   ents            a world with no entities yet
 --   Vector          a point { x, y, z }, for the constants it makes as it loads
+--   CreateConVar    a convar at its default (Path's budget)
 --   include         a file by its LUA path, as sh_init.lua's own include reads one
 T.MetaTables, T.Navmesh, T.Hooks, T.Receivers, T.Commands = {}, {}, {}, {}, {}
 local LOADING_GMOD =
@@ -334,6 +360,8 @@ local LOADING_GMOD =
 		GetAll = function () return {} end
 	},
 	Vector = function (x, y, z) return { x = x or 0, y = y or 0, z = z or 0 } end,
+	CreateConVar = function (_, default) return { GetFloat = function () return tonumber (default) end } end,
+	FCVAR_ARCHIVE = 128,
 	-- what its files include from the LUA root (a bot player's locomotion model)
 	include = T.Include
 }

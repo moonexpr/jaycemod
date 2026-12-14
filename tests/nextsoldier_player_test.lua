@@ -537,4 +537,104 @@ T.test ("its default hooks are base_nextbot2's", function ()
 		end
 end)
 
+-- A bot player's path search: the engine's own, on the player itself, under the budget every
+-- bot shares, bound by the annotations that bind it.
+local function WithPathWorld (run)
+	local world = { computed = {}, answer = true, reports = {}, told = nil }
+	local saved = { Path = Path, hook = hook, Annotator = nextbot2.world.Annotator, host = nextbot2.host.current,
+		SysTime = SysTime, CurTime = CurTime, IsValid = IsValid }
+	Path =
+	{
+		ComputeBudgeted = function (path, bot, goal, spec)
+			world.computed [#world.computed + 1] = { path = path, bot = bot, goal = goal, spec = spec, annotations = spec.annotations }
+			return world.answer
+		end
+	}
+	hook = { Run = function (name, ent, report) world.reports [#world.reports + 1] = { name = name, ent = ent, report = report } end }
+	SysTime, CurTime = function () return 0 end, function () return 5 end
+	IsValid = function (value) return value ~= nil end
+	nextbot2.world.Annotator = function ()
+		return { BriefPathCost = function (_, bot)
+			world.briefed = bot
+			return world.told
+		end }
+	end
+	nextbot2.host.current =
+	{
+		PathDebug = function ()
+			return
+			{
+				SOURCE_ENGINE = "engine",
+				MoveOfSegment = function (kind) return "move" .. kind end,
+				NewPathReport = function (report) return report end
+			}
+		end
+	}
+	local ok, why = pcall (run, world)
+	Path, hook, SysTime, CurTime, IsValid = saved.Path, saved.hook, saved.SysTime, saved.CurTime, saved.IsValid
+	nextbot2.world.Annotator, nextbot2.host.current = saved.Annotator, saved.host
+	if not ok then error (why, 0) end
+end
+
+local function FakePath (points)
+	local segments = {}
+	for i, pos in ipairs (points) do segments [i] = { pos = pos, type = 0 } end
+	return { GetAllSegments = function () return segments end }
+end
+
+T.test ("its path is searched for by the engine on the player itself, under the shared budget", function ()
+	WithPathWorld (function (world)
+		local ply, _, _, inputController = Made ("test_player")
+		local path, goal, spec = FakePath ({}), Vec (1, 2, 3), { pricer = {} }
+		T.eq (inputController:ComputePath (ply, path, goal, spec), true, "found")
+		local asked = world.computed [1]
+		T.eq (asked.path,        path, "its path")
+		T.eq (asked.bot,         ply,  "the player: no other body searches for it")
+		T.eq (asked.goal,        goal, "its goal")
+		T.eq (asked.spec,        spec, "the spec it gave")
+		T.eq (asked.annotations, nil,  "no annotation binds it")
+		world.answer = nil
+		T.eq (inputController:ComputePath (ply, path, goal, spec), nil, "refused by the tick's budget: it asks again")
+		world.answer = false
+		T.eq (inputController:ComputePath (ply, path, goal, spec), false, "no way found")
+	end)
+end)
+
+T.test ("the annotations binding it close and price its search", function ()
+	WithPathWorld (function (world)
+		local ply, _, _, inputController = Made ("test_player")
+		world.told = { closed = { [7] = true }, factors = {} }
+		inputController:ComputePath (ply, FakePath ({}), Vec (1, 2, 3), {})
+		T.eq (world.briefed,                           ply,        "briefed as itself: its class, its team, a player")
+		T.eq (world.computed [1].annotations,          world.told, "handed the search")
+		T.eq (inputController:PricedAnnotations (ply), world.told, "and its to read")
+	end)
+end)
+
+T.test ("a watched search is reported as the bot's own, and one refused or unwatched is not", function ()
+	WithPathWorld (function (world)
+		local ply, _, _, inputController = Made ("test_player")
+		local path = FakePath ({ Vec (0, 0, 0), Vec (9, 0, 0) })
+		inputController:ComputePath (ply, path, Vec (9, 0, 0), {})
+		T.eq (#world.reports, 0, "unwatched")
+		inputController.DebugPathWatch = {}
+		world.answer = nil
+		inputController:ComputePath (ply, path, Vec (9, 0, 0), {})
+		T.eq (#world.reports, 0, "refused: nothing was searched")
+		world.answer = true
+		inputController:ComputePath (ply, path, Vec (9, 0, 0), {})
+		local told = world.reports [1]
+		T.eq (told.name,                   "OnPathComputed",                 "the report NextBot2's debugger hears")
+		T.eq (told.ent,                    ply,                              "of the player")
+		T.eq (told.report.strategy,        "test_player:engine.ComputePath", "its class's, by the engine's search")
+		T.eq (told.report.found,           true,                             "found")
+		T.eq (#told.report.points,         2,                                "the path's points")
+		T.eq (told.report.points [2].move, "move0",                          "each with its move")
+		inputController.DebugPathWatch = nil
+		ply.DebugPathWatch = {}
+		inputController:ComputePath (ply, path, Vec (9, 0, 0), {})
+		T.eq (#world.reports, 2, "a watch on the player counts too (the mode's debugger sets it there)")
+	end)
+end)
+
 T.finish ()

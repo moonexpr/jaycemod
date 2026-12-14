@@ -65,6 +65,12 @@ In Sandcastle, layout is notcake's (gcompute, glib), written by `.workbench/bin/
 - Globals: PascalCase for mutable values — namespace tables, config tables, counters (`GlobalVariable`). Most addons need at least one namespace global — embed the org name in it (`ValvePrinters`, `RubatSkillsSystem`), preferably one global per addon (soft cap of 5), and keep addon data inside the namespace table. Global constants are SCREAMING_SNAKE per the constants rule.
 - Object methods and library functions: PascalCase (`function classTable:SetHealth(amount)`, `function someLib.ResolveFilter(filter)`). camelCase dot-functions (e.g. `math.floor`) are bad style.
 - Two words, not one: a new function, method, local, field or constant names its object as well as its action or quality (`LowersWeapon`, `EnterArea`, `PruneHidden`, `StepPosture`, `NEAR_RANGE`, `areaExposure`), never a bare verb or noun (`Lowers`, `Enter`, `Prune`, `NEAR`, `exposure`): in a codebase this size a lone word could belong to anything. A yes-or-no question reads as one, `Is`/`Has`/`Can` first (`IsFriendly`, `IsEnemy`, `CanLower`, not `Friendly`, `Enemy`). Words with an operational meaning of their own stand alone (`New`, `Next`, `Previous`, `Size`, `Get`, `Set`). An existing single-word name is renamed when its file is touched for it, with every caller and test.
+- The verb says the one thing the function does, and a method has one: a noun alone is not a method name (`FindHealthKits` or `GatherHealthKits`, not `HealthKits`; `ThrowGrenade`, not `grenade`; `IsBurning`, not `Burning`). Pick the specific verb over the general one, by what happens:
+  - `Create`: makes something, or gives a class the interface that makes it one. A function that adds methods to an entity class, a port class or a bot player's class reshapes an interface, which is not configuration: `CreateEntity (ENT)`, `CreatePort (class)`, `CreateInputController (BOT)`, never `Apply (ENT)` or a bare noun (`Port (class)`).
+  - `Apply`: puts preferences or parameters into effect, where values are weighed or juggled into a result: settings, convars, a kit's numbers, a cost spec, blockers and annotations onto the mesh (`ApplyNavAnnotations`, `ApplySettings`). Never for adding methods or building a thing.
+  - `Find`, `Gather`, `Pick`: look up, collect, choose among. `Set`/`Get` for one stored value. `Setup` only for a named, bounded preparation (`SetupBehaviors`).
+  - Generic verbs (`Apply`, `Do`, `Handle`, `Process`, `Run`, `Install`) are suspect: if a more specific verb is true of the function, use it.
+- Nouns are technical and specific too. No metaphor for a mechanism (`Brain`): name what it is in the engine's or the library's terms (the object a bot player's commands and events go to is its `InputController`). A broad role word takes the noun that narrows it (`InputController`, not `Controller`; `RouteSearch`, not `Search`).
 - Table keys accessed via dot notation: only `a-z A-Z 0-9`, `.` and `_`; must not start with a digit. Keys used only via brackets (`t["my-value"]`) and integer array indices are unrestricted.
 - Use `_` for throwaway values: `for _, ply in ipairs(...)`.
 - Hook identifiers: `orgName/productName/eventPurpose` — namespaced paths with slashes and hyphens (e.g. `gmod.one/true-printers/cleanup-props`). Do not include the event name in the identifier (`orgName/productName/on-disconnect` is wrong; `orgName/productName/cleanup-props` is right).
@@ -141,6 +147,7 @@ myFunc(
 - [ ] Net messages registered server-side at init; no `if SERVER then return end` at file top
 - [ ] Locals camelCase, constants SCREAMING_SNAKE (immutable values), globals PascalCase
 - [ ] New names two words (object and action), yes-or-no questions `Is`/`Has`/`Can` first; no bare verb or noun
+- [ ] Every method has a specific verb: `Create` for making or giving an interface, `Apply` only for putting parameters into effect; nouns technical, no metaphors (`InputController`, not `Brain`)
 - [ ] Throwaway values use `_`
 - [ ] Hook identifiers `orgName/productName/eventPurpose`, no event name inside
 - [ ] No redundant parentheses, no semicolons, no magic numbers in logic (config data is fine)

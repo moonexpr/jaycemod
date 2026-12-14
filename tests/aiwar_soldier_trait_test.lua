@@ -16,13 +16,14 @@ local function Exists (path)
 end
 
 -- The shared half of the port, read from features/aiwar/sv_soldier.lua and sv_gadgets.lua before
--- the trait took them in: every method a bot player's port inherited.
+-- the trait took them in: every method a bot player's port inherited, but the route search no
+-- soldier's orders ask for (RequestRoute, RouteResult, RouteStale: each body plans its own way).
 local SHARED =
 {
 	"Announce", "Bot", "CallMedic", "CallingMedic", "CoverSpot", "Detour", "DoorAhead", "FindHealthKits", "FollowCart",
 	"Gesture", "Heal", "Health", "HeldByDoor", "Hold", "HurtSince", "IsBurning", "IsDisarmed", "IsSeated", "Mark",
-	"MaxHealth", "Move", "Now", "PassBlocker", "PatrolSpot", "Position", "RangeTo", "RemoveScript", "RequestRoute",
-	"RouteResult", "RouteStale", "RunState", "Stand", "Unfollow", "UseGadget", "WanderSpot"
+	"MaxHealth", "Move", "Now", "PassBlocker", "PatrolSpot", "Position", "RangeTo", "RemoveScript", "RunState",
+	"Stand", "Unfollow", "UseGadget", "WanderSpot"
 }
 
 local VectorMeta = {}

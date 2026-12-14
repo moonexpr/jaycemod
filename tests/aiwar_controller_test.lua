@@ -14,7 +14,7 @@ local Payload = T.require ("features.aiwar.scenario.payload")
 local Freeform = T.require ("features.aiwar.scenario.freeform")
 local Posts = wartactics.posts
 local Lanes = wartactics.lanes
-local HL2Path = T.require ("foundation.wetsands.path.hl2")
+local HL2Path = nextsoldier.locomotion.path_hl2
 local Gamemode = system.gamemode
 local Rounds = gameplay.rounds
 local PayloadMode = T.require ("features.payload.round")
@@ -1282,11 +1282,11 @@ T.test ("in setup, gates are looked for toward the scenario's setup attacks, onc
 	controller:Survey (NOW)
 	local gates = {}
 	for _, r in ipairs (w.routes) do
-		if r.strategy == HL2Path then gates [#gates + 1] = r end
+		if r.ignoreBlockers then gates [#gates + 1] = r end
 	end
-	T.eq (#gates,             2,    "a route from each far spawn")
-	T.eq (gates [1].to.x,     1000, "toward the attack")
-	T.eq (gates [1].bot.team, BLUE, "BLU's")
+	T.eq (#gates,         2,    "a route from each far spawn")
+	T.eq (gates [1].to.x, 1000, "toward the attack")
+	T.eq (gates [1].team, BLUE, "BLU's")
 	controller:Survey (NOW)
 	T.eq (#w.routes, 2, "not again this round")
 end)
@@ -1308,10 +1308,15 @@ T.test ("lanes lead to the scenario's front", function ()
 			}
 		}
 	):Survey (NOW)
-	T.eq (#w.routes,             1,              "one lane search")
-	T.eq (w.routes [1].strategy, Lanes.Strategy, "a lane")
-	T.eq (w.routes [1].bot.team, RED,            "RED's")
-	T.eq (w.routes [1].to.x,     1000,           "to RED's front")
+	T.eq (#w.routes, 1, "one lane search")
+	local lane = w.routes [1]
+	local step = { traversable = true, mark = 0, attributes = HL2Path.NAV_MESH_CROUCH, distance = 100, rise = 0, soFar = 0, areaId = 1, ladder = false }
+	T.eq (lane.pricer (step), 100, "a lane, priced by the walker the war hands the search: its soldiers', who crouch")
+	step.mark = BLUE
+	T.eq (lane.pricer (step), nextsoldier.locomotion.path_walker.IMPASSABLE, "the enemy's spawn room closed to it")
+	T.eq (lane.avoid ~= nil,  true,                                          "round what a lane keeps clear of")
+	T.eq (lane.team,          RED,                                           "RED's")
+	T.eq (lane.to.x,          1000,                                          "to RED's front")
 end)
 
 -- The direct lane's search runs while the round goes on: a spawn point the
@@ -1326,7 +1331,7 @@ T.test ("an enemy spawn removed while the direct lane is searched leaves the tou
 	controller:Survey (NOW)
 	local direct
 	for _, route in ipairs (w.routes) do
-		if route.bot.team == RED then direct = route end
+		if route.team == RED then direct = route end
 	end
 	T.eq (direct ~= nil, true, "RED's direct lane asked for")
 	blueSpawn.GetPos = function () error ("Tried to use a NULL entity!") end
@@ -1427,7 +1432,7 @@ end)
 -- An area outside the room that the field reaches only by a climb too high
 -- for a soldier (a ledge) is no threshold either.
 T.test ("a lane stop's threshold is not a ledge the soldiers cannot climb", function ()
-	local HL2Path = T.require ("foundation.wetsands.path.hl2")
+	local HL2Path = nextsoldier.locomotion.path_hl2
 	local w = World ()
 	w.spawns [RED] = { Ent (Vector (0, 0, 0)) }
 	w.spawns [BLUE] = { Ent (Vector (2400, 0, 0)) }

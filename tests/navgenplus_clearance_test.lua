@@ -188,7 +188,7 @@ T.test ("nav clearance preserves each entity's overhead clearance", function ()
 	T.eq (crouching:Link (from, to), true,  "the crouching hull fits")
 end)
 
-local NAV_MESH_CROUCH = T.require ("foundation.wetsands.path.hl2").NAV_MESH_CROUCH
+local NAV_MESH_CROUCH = nextsoldier.locomotion.path_hl2.NAV_MESH_CROUCH
 local CROUCH_HEIGHT = 36
 
 local function Crouching (mins, maxs)
@@ -398,8 +398,8 @@ do
 	-- The slope against the deck's side, where the mesh links up to a deck too
 	-- high to climb, and the one further along that meets it within a jump.
 	local BESIDE_THE_DECK, DECK_ONRAMP = 15838, 15839
-	local Walkable = wetsands.path.Walkable
-	local LIMITS = T.require ("foundation.wetsands.path.hl2").SOLDIER_LIMITS
+	local Walkable = wetsands.navsearch.IsWalkable
+	local LIMITS = nextsoldier.locomotion.path_hl2.SOLDIER_LIMITS
 
 	local function SectionAreas ()
 		local areas = {}

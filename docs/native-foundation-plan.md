@@ -21,7 +21,7 @@ runs every index in the native `core.namespace`'s Environment; each
 index line is a `Twin`, which keeps the native module only whole (every
 key of the Lua twin's, or it is refused naming what it lacks). For the
 tests, `luaopen_<crate>` returns the tables laid out as the globals
-(`.tree.heap`, `.wetsands.path`), installing nothing: `T.native` reads
+(`.tree.heap`, `.wetsands.navsearch`), installing nothing: `T.native` reads
 them beside the Lua twins, and the second pass of `run_lua_tests.sh`
 (`WS_NATIVE=1`) places them at their globals first, as the server does,
 so every test runs against both.
@@ -53,10 +53,40 @@ native scheduler resumes tasks with `coroutine.resume`, its `Yield` and
 (a task's end handed to its transaction, a task parked on one) rather
 than Lua glue.
 
-`foundation.wetsands` (the Lua namespace, global `wetsands`) is the one part
-of foundation that names game things: TF2's nav mesh rules, the bots' cost
-strategies. It is there because the operator put the accelerated systems
-there; the rest of foundation stays free of game nouns.
+`foundation.wetsands` (the Lua namespace, global `wetsands`) was the one part
+of foundation that named game things: TF2's nav mesh rules, the bots' cost
+strategies. They left it on 2026-12-13, by the operator's rule ("if its not
+pure arithmetic or general modelling, move it out"):
+
+- The path strategies (`wetsands.path` and its parts `ground`, `scatter`,
+  `tfbot`, `hl2`) are NextSoldier's Lua, `nextsoldier.locomotion.path_<name>`
+  (`StepCost`, the oracle, and `WalkerModel`), and the walker that prices a
+  model natively is NextSoldier's binary's (`native/nextsoldier`,
+  `nb_locomotion::walker`).
+- `wetsands.navsearch` stays: the search (A\* and Dijkstra over a mesh
+  snapshot, the told sets, parts) is general. It takes a **pricer** through a
+  seam of foundation's own (`src/wetsands/pricer.rs`): a `Step` (`so_far`,
+  `distance`, `rise`, `mark`, `attributes`, `area_id`, `traversable`,
+  `ladder`) and `Price`, a trait in the crate; across binaries a `Pricer`
+  (a function, its state, its destructor) registered through the `Pricers`
+  table in Lua's registry (`FoundationNavPricers001`, versioned), which hands
+  back a handle. The search calls a handle's pricer link by link, native to
+  native, and refuses a Lua function; the Lua twin's pricer is a function of
+  the same step, and a handle is callable the same way. Foundation's own
+  pricer is `LengthPricer(limits)`. A spawn room reaches a walker as the
+  area's `mark`; the lanes' penalised areas are the walker's own.
+- NextSoldier's binary, which depends on both, lifts its walker into each
+  seam: `CreatePathWalker` (NextBot2's path pricers) and `CreateSearchWalker`
+  (foundation's). A registered pricer is released once: with its last holder,
+  or as either binary closes.
+- Whoever may not read NextSoldier is handed what it needs by the mode: the
+  AI war gives `wartactics.lanes` its strategy and the npc feature's route
+  requests and bosses their pricers.
+
+Nothing game-specific is left under `foundation.wetsands`
+(`tests/foundation_layers_test.lua` holds it), so its name is now a leftover:
+the search belongs under `graph.*`. The rename (the namespace, the crate's
+module, every caller) is a follow-up of its own.
 
 ## What crossing costs
 

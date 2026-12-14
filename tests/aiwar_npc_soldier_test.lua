@@ -2,13 +2,16 @@
 -- the war's hooks once installed on it is its own, and npc_ctfbot and npc_civilian derive from it.
 -- Over T.LoadEntity of its init.lua, as GMod registers it, with fakes for what it reads at load.
 local T = dofile ("tests/harness.lua")
+-- The walker's seam (nextsoldier.locomotion.path_walker), recording the model each spec's
+-- pricer and twin were made of in place of the binary's handle.
+nextsoldier.locomotion.path_walker.New = function (model) return { model = model }, { model = model } end
 
 local WETSANDS = "addons/sandcastle/gamemodes/wetsands/"
 local ENTITIES = WETSANDS .. "entities/entities/"
 local FOLDER = ENTITIES .. "npc_nextsoldier/"
 local NEXTBOT2 = "addons/nextsoldier/lua/entities/base_nextbot2/"
 local AIWAR = WETSANDS .. "gamemode/features/aiwar/"
-local HL2Path = T.require ("foundation.wetsands.path.hl2")
+local HL2Path = nextsoldier.locomotion.path_hl2
 
 local function ReadFile (path)
 	local f = assert (io.open (path, "r"))
@@ -79,6 +82,10 @@ local function Environment ()
 					For = function () return { "models/player/soldier.mdl" } end
 				},
 				SetTeamMember = function () end,
+				-- the round, as its port's Bot reads it: running, won by nobody
+				State = function () return 1 end,
+				STATE = { TEAM_WIN = 4 },
+				TEAM_UNASSIGNED = 0,
 				Feature = function (name)
 					Count ("Feature")
 					assert (name == "aiwar", "the soldier reaches the war alone, not " .. tostring (name))
@@ -91,6 +98,7 @@ local function Environment ()
 			baseclass = { Get = function (name) return classes [name] end },
 			ents = { FindByClass = function () return {} end },
 			CurTime = function () return 0 end,
+			GetGlobal2Int = function (_, default) return default end,
 			-- its port's convar, ws_aiwar_sitting_enabled
 			CreateConVar = function () return { GetBool = function () return true end } end,
 			Vector = Vector,
@@ -298,7 +306,7 @@ T.test ("the port splits: the NPC's half holds only what the bot port has its ow
 		T.eq (BOT [name],    true, name .. " in sv_port.lua is one the bot port defines")
 		T.eq (SHARED [name], nil,  name .. " is not left in the shared half too")
 	end
-	T.eq (count, 24, "the NPC's own half")
+	T.eq (count, 23, "the NPC's own half")
 	for _, name in ipairs (nextsoldier.behavior.METHODS) do
 		T.eq (SHARED [name] or BOT [name], true, name .. ": the shared half and the bot's own cover the port")
 		T.eq (SHARED [name] or NPC [name], true, name .. ": the shared half and the NPC's own cover the port")
@@ -328,8 +336,41 @@ local function FakeMap ()
 	return Map
 end
 
+-- The npc feature as the war's path spec reads it: its mesh snapshot ready, the spawn rooms, the
+-- links a soldier cannot cross, and its blockers, asked to be fresh (refreshed: at what times);
+-- boxAreas, what navmesh.FindInBox finds under a door. It has no ClosedFor: the war's spec merges
+-- no closure.
+local function FakeNpcs ()
+	local npcs =
+	{
+		ready = true,
+		rooms = { [40] = 2, [41] = 3 },
+		navUncrossable = { [7] = { [8] = true } },
+		refreshed = {},
+		boxAreas = {}
+	}
+	function npcs:NavMeshReady () return self.ready end
+	function npcs:SpawnRooms () return self.rooms end
+	function npcs:RefreshBlockers (now) self.refreshed [#self.refreshed + 1] = now end
+	return npcs
+end
+
+-- An info_annotator as the war meets it: the real annotations (nextbot2.world.annotations), its
+-- areas always given.
+local function FakeAnnotator ()
+	local set = nextbot2.world.annotations.New ({ areasNear = function () error ("a door's areas are given") end })
+	local annotator = { set = set }
+	function annotator:Drop (spec) return set:Drop (spec, 0) end
+	function annotator:BriefBot (who) return set:BriefBot (who) end
+	return annotator
+end
+
+-- A nav area as navmesh.FindInBox gives one.
+local function FakeArea (id) return { GetID = function () return id end } end
+
 -- The war as an NPC soldier meets it: the real enlisting (sv_enlist.lua) on a controller whose other
--- parts are fakes; what its hooks add, kept by event and name.
+-- parts are fakes; what its hooks add, kept by event and name; and its world: the map's annotator
+-- and the time (world.now).
 local function FakeWar ()
 	local Map = FakeMap ()
 	local hooks = {}
@@ -347,7 +388,6 @@ local function FakeWar ()
 		slotList = { Plan = function () return { Fill = function () return {} end, Vacate = function () end } end }
 	}
 	controller.war.self = controller
-	function controller:SoldierPathCost () return function () end end
 	function controller:RelateToFactions () end
 	function controller:PassTeammates () end
 	function controller:ScheduleTree () end
@@ -355,6 +395,8 @@ local function FakeWar ()
 	function controller:TeamOf () return nil end
 	function controller:SweepGadgets () end
 	function controller:Rearm () end
+	local npcs = FakeNpcs ()
+	local world = { annotator = FakeAnnotator (), now = 0 }
 	local env = setmetatable (
 		{
 			WS =
@@ -362,8 +404,13 @@ local function FakeWar ()
 				require = T.require,
 				PlayerModels = { For = function () return {} end },
 				SetTeamMember = function () end,
-				SoldierKind = function (ent) return ent:GetClass () end
+				SoldierKind = function (ent) return ent:GetClass () end,
+				Feature = function (name)
+					assert (name == "npc", "the war's soldiers price their paths over the npc feature, not " .. tostring (name))
+					return npcs
+				end
 			},
+			navmesh = { FindInBox = function () return npcs.boxAreas end },
 			CreateConVar = function () return { GetBool = function () return true end } end,
 			cvars = { AddChangeCallback = function () end },
 			hook =
@@ -375,12 +422,19 @@ local function FakeWar ()
 			},
 			Vector = Vector,
 			IsValid = function (value) return value ~= nil end,
-			CurTime = function () return 0 end
+			CurTime = function () return world.now end,
+			nextbot2 = setmetatable (
+				{
+					world = setmetatable (
+						{ Annotator = function () return world.annotator end }, { __index = nextbot2.world })
+				}, { __index = nextbot2 })
 		}, { __index = _G })
 	local function Part (name, ...) return setfenv (assert (loadfile (AIWAR .. name .. ".lua")), env) (...) end
 	Part ("sv_enlist", controller, Map)
+	local _, Doors = Part ("sv_obstacles", controller, Map)
+	controller.doors = Doors.New ()
 	controller.behaviors = nextbot2.behavior.action.Registered ()
-	return controller, hooks
+	return controller, hooks, npcs, world
 end
 
 -- An npc_nextsoldier as the engine makes one, with what the war asks of its body.
@@ -435,6 +489,168 @@ T.test ("reloaded, the port's class is kept and refilled: a live port takes the 
 	T.eq (port.FindHealthKits ~= kits,                                       true, "the trait's shared half anew")
 	T.eq (Source (port.FindHealthKits):match ("trait_soldier%.lua$") ~= nil, true, "from the trait")
 	T.eq (war:Enlistment (body).soldier,                                     port, "the same port")
+end)
+
+-- base_nextbot2's own spec of its path's cost (its locomotion's PathCostSpec, not loaded here), as
+-- the war's spec is laid over it, its annotations what bind the body where no cost prices its own:
+-- run with it on the base class, then without.
+local function OverBaseSpec (run)
+	rawset (classes.base_nextbot2, "PathCostSpec", function (self, cost, bound, links)
+		return
+		{
+			bound = bound,
+			links = links,
+			cost = cost,
+			clearance = "the hull's",
+			jumpHeight = 64,
+			deathDropHeight = 200,
+			extra = function () return 0 end,
+			annotations = not cost and self:PricedAnnotations () or nil
+		}
+	end)
+	local ok, why = pcall (run)
+	rawset (classes.base_nextbot2, "PathCostSpec", nil)
+	assert (ok, why)
+end
+
+-- A soldier enlisted in war on team, told what the world's annotator briefs it, as base_nextbot2's
+-- PricedAnnotations tells one (nil where nothing binds it).
+local function Enlisted (war, world, team)
+	local body = SoldierBody ()
+	function body:PricedAnnotations ()
+		local told = world.annotator:BriefBot ({ class = self:GetClass (), ent = self, player = false, team = team })
+		if next (told.closed) == nil and next (told.factors) == nil then return nil end
+		return told
+	end
+	war:Enlist (body, team, false)
+	return body
+end
+
+-- An enlisted soldier of team, its war, the npc feature and the world.
+local function EnlistedSoldier (team)
+	local war, _, npcs, world = FakeWar ()
+	return Enlisted (war, world, team), war, npcs, world
+end
+
+T.test ("enlisted, its native path spec is its war's walker: HL2 at the soldier's limits, and no cost", function ()
+	OverBaseSpec (function ()
+		local body, war, npcs = EnlistedSoldier (3)
+		local spec = body:NativePathSpec (500, 64)
+		T.eq (spec ~= nil, true, "a spec")
+		local model = HL2Path.WalkerModel (HL2Path.SOLDIER_LIMITS, war:Enlistment (body).soldier:Bot ())
+		local walked = spec.pricer.model
+		for key, value in pairs (model) do T.eq (walked [key], value, "walker." .. key) end
+		for key in pairs (walked) do T.eq (model [key] ~= nil, true, "walker." .. key .. " is the model's") end
+		T.eq (spec.pricerTwin.model, walked,              "the same walker's twin, for a price in Lua")
+		T.eq (spec.walker,           nil,                 "no model in the spec: NextBot2 reads none")
+		T.eq (spec.cost,             nil,                 "no cost")
+		T.eq (spec.extra,            nil,                 "its link rule is the walker's to price")
+		T.eq (spec.bound,            500,                 "the base's bound")
+		T.eq (spec.links,            64,                  "the base's links")
+		T.eq (spec.clearance,        "the hull's",        "the base's clearance")
+		T.eq (spec.rooms,            npcs.rooms,          "the spawn rooms")
+		T.eq (spec.uncrossable,      npcs.navUncrossable, "the links it cannot cross")
+		T.eq (spec.annotations,      nil,                 "no annotation binds it")
+	end)
+end)
+
+T.test ("enlisted while the mesh snapshot is built, it has no path: no native spec, every move refused", function ()
+	OverBaseSpec (function ()
+		local body, _, npcs = EnlistedSoldier (3)
+		npcs.ready = false
+		T.eq (body:NativePathSpec (500, 64), nil, "no spec")
+		local cost = body:GetPathGenerator (nil, 500, 64)
+		T.eq (cost ({}, nil), 0,  "the first area")
+		T.eq (cost ({}, {}),  -1, "a move")
+	end)
+end)
+
+T.test ("its spec's closures are the annotations binding it, the base's to hand over: the war merges none", function ()
+	OverBaseSpec (function ()
+		local body, _, npcs, world = EnlistedSoldier (3)
+		world.now = 7
+		local origin = Vector (0, 0, 0)
+		world.annotator:Drop ({ kind = "no_pass", pos = origin, radius = 1, areas = { 50 }, filter = { teams = { 3 } } })
+		world.annotator:Drop ({ kind = "avoid_pass", pos = origin, radius = 1, areas = { 51 }, factor = 8 })
+		local spec = body:NativePathSpec ()
+		T.eq (spec.annotations, body:PricedAnnotations (), "the told itself, no copy")
+		T.eq (spec.annotations.closed [50],  true)
+		T.eq (spec.annotations.factors [51], 8)
+		T.eq (npcs.refreshed [#npcs.refreshed], 7, "the blockers asked to be fresh before it is briefed")
+	end)
+end)
+
+-- A func_door a soldier was held up by, over areas 30 and 31.
+local TS_AT_TOP = 0
+
+local function ShutDoor (npcs)
+	npcs.boxAreas = { FakeArea (30), FakeArea (31) }
+	local door = {}
+	function door:WorldSpaceAABB () return Vector (0, 0, 0), Vector (64, 8, 128) end
+	function door:WorldSpaceCenter () return Vector (32, 4, 64) end
+	function door:BoundingRadius () return 72 end
+	function door:EntIndex () return 44 end
+	function door:GetInternalVariable (name) return name == "m_toggle_state" and self.toggle or nil end
+	return door
+end
+
+T.test ("a door noted shut to a team drops a note binding that team, which a spec built after is told", function ()
+	OverBaseSpec (function ()
+		local war, _, npcs, world = FakeWar ()
+		local body, other = Enlisted (war, world, 3), Enlisted (war, world, 2)
+		local door = ShutDoor (npcs)
+		T.eq (body:NativePathSpec ().annotations, nil, "before")
+		war.doors:NoteShut (door, 3)
+		local notes = world.annotator.set:Notes ()
+		T.eq (#notes, 1)
+		T.eq (notes [1].name, "ws_shut:44", "named for the door")
+		T.eq (notes [1].kind, "no_pass")
+		local closed = body:NativePathSpec ().annotations.closed
+		T.eq (closed [30], true, "the door's areas")
+		T.eq (closed [31], true)
+		T.eq (other:NativePathSpec ().annotations, nil, "not the other team's")
+		local version = world.annotator.set:Version ()
+		war.doors:NoteShut (door, 3)
+		T.eq (world.annotator.set:Version (), version, "noted again: nothing dropped")
+		war.doors:NoteShut (door, 2)
+		T.eq (#world.annotator.set:Notes (),                   1,    "shut to the other team too: still one note")
+		T.eq (other:NativePathSpec ().annotations.closed [30], true, "binding both")
+		T.eq (body:NativePathSpec ().annotations.closed [30], true)
+	end)
+end)
+
+T.test ("a door noted shut and seen open since is forgotten at the next look, and its note removed", function ()
+	OverBaseSpec (function ()
+		local war, _, npcs, world = FakeWar ()
+		local body = Enlisted (war, world, 3)
+		local door = ShutDoor (npcs)
+		war.doors:NoteShut (door, 3)
+		T.eq (body:NativePathSpec ().annotations.closed [30], true, "looked at, still shut")
+		door.toggle = TS_AT_TOP
+		T.eq (body:NativePathSpec ().annotations.closed [30], true, "not looked at again every compute")
+		world.now = world.now + 1
+		T.eq (body:NativePathSpec ().annotations,  nil,   "seen open")
+		T.eq (#world.annotator.set:Notes (),       0,     "its note removed")
+		T.eq (war.doors:Noted (door),              nil,   "forgotten")
+		T.eq (war.doors:ShutIn (FakeArea (30), 3), false, "for the bot players' routes too")
+	end)
+end)
+
+T.test ("a new round forgets the doors noted shut, and removes their notes", function ()
+	OverBaseSpec (function ()
+		local war, _, npcs, world = FakeWar ()
+		local door = ShutDoor (npcs)
+		war.doors:NoteShut (door, 3)
+		T.eq (#world.annotator.set:Notes (), 1, "noted")
+		war.doors:Forget ()
+		T.eq (#world.annotator.set:Notes (), 0)
+		T.eq (war.doors:Noted (door),        nil)
+	end)
+end)
+
+T.test ("no source of the soldier or the war prices a path through a Lua cost (PathCost)", function ()
+	local found = Lines ('grep -rnE "PathCost[[:space:]]*\\(" "' .. FOLDER .. '" "' .. AIWAR .. '"')
+	T.eq (table.concat (found, "\n"), "")
 end)
 
 -- Orders that record what they are told.

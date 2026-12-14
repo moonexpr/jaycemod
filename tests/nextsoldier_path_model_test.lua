@@ -1,15 +1,18 @@
--- foundation.wetsands.path's strategies as models: each strategy's
--- Model(limits, bot), priced by the native foundation's walker, gives the very
--- double its Lua Cost gives, step for step, over steps chosen to sit on
--- every boundary the costs test (a rise of exactly a step, a jump, a drop;
--- each room; each attribute; penalised or not; a closed area).
+-- nextsoldier.locomotion's strategies as wetsands.navsearch's pricers: each strategy's
+-- WalkerModel(limits, bot), registered by NextSoldier's binary with foundation's pricers
+-- (nextsoldier.engine.CreateSearchWalker) and called as the native search calls it, gives the
+-- very double its Lua StepCost gives, step for step, over steps chosen to sit on every
+-- boundary the costs test (a rise of exactly a step, a jump, a drop; each room; each
+-- attribute; penalised or not; a closed area). The room reaches the walker as the area's mark.
 local T = dofile ("tests/harness.lua")
-local Native = T.native ("foundation").wetsands.navsearch
-local Path = wetsands.path
-local Ground = T.require ("foundation.wetsands.path.ground")
-local Scatter = T.require ("foundation.wetsands.path.scatter")
-local TFBot = T.require ("foundation.wetsands.path.tfbot")
-local HL2 = T.require ("foundation.wetsands.path.hl2")
+-- foundation's binary first: its pricers are in the registry when NextSoldier's opens
+T.native ("foundation")
+local Engine = T.NextSoldierEngine ()
+local Path = nextsoldier.locomotion.path_walker
+local Ground = nextsoldier.locomotion.path_ground
+local Scatter = nextsoldier.locomotion.path_scatter
+local TFBot = nextsoldier.locomotion.path_tfbot
+local HL2 = nextsoldier.locomotion.path_hl2
 local Lanes = wartactics.lanes
 
 local STEPS = 4000
@@ -68,10 +71,19 @@ local function Step (next, limits)
 	}
 end
 
-local function NativePrice (walker, step, bot)
-	local penalized = bot.penalized [step.areaId] == true
-	return walker:Price (step.traversable, step.spawnRoomTeam, step.attributes, step.centerDistance,
-		step.heightChange, step.fromCostSoFar, step.areaId, penalized)
+local function NativePrice (pricer, step)
+	return pricer (
+		{
+			traversable = step.traversable,
+			mark = step.spawnRoomTeam,
+			attributes = step.attributes,
+			distance = step.centerDistance,
+			rise = step.heightChange,
+			soFar = step.fromCostSoFar,
+			areaId = step.areaId,
+			ladder = false
+		}
+	)
 end
 
 local STRATEGIES =
@@ -80,7 +92,7 @@ local STRATEGIES =
 	{ "scatter", Scatter },
 	{ "tfbot", TFBot },
 	{ "hl2", HL2 },
-	{ "lanes", Lanes.Strategy }
+	{ "lanes", Lanes.PenalizedStrategy (HL2) }
 }
 
 for i, entry in ipairs (STRATEGIES) do
@@ -91,8 +103,8 @@ for i, entry in ipairs (STRATEGIES) do
 		for _ = 1, STEPS do
 			local limits, bot = Pick (next, LIMITS), Bot (next)
 			local step = Step (next, limits)
-			local lua = strategy.Cost (step, limits, bot)
-			local native = NativePrice (Native.Walker (strategy.Model (limits, bot)), step, bot)
+			local lua = strategy.StepCost (step, limits, bot)
+			local native = NativePrice (Engine.CreateSearchWalker (strategy.WalkerModel (limits, bot)), step)
 			if lua == Path.IMPASSABLE then impassable = impassable + 1 end
 			if lua ~= native then
 				mismatches = mismatches + 1
@@ -105,13 +117,27 @@ for i, entry in ipairs (STRATEGIES) do
 	end)
 end
 
+T.test ("the binary found foundation's pricers, and its walker is a handle called as a pricer", function ()
+	T.eq (Engine.CreateSearchWalkerRefused, nil,        "foundation's pricers were found")
+	T.eq (type (Engine.CreateSearchWalker), "function", "nextsoldier.engine.CreateSearchWalker")
+	local pricer = Engine.CreateSearchWalker (HL2.WalkerModel (HL2.SOLDIER_LIMITS, { entIndex = 1, now = 0, team = 2, route = 1 }))
+	T.eq (type (pricer), "userdata", "a handle")
+	local step = { traversable = true, mark = 0, attributes = 0, distance = 100, rise = 0, soFar = 50, areaId = 7, ladder = false }
+	T.eq (pricer (step), 150, "a flat step")
+	step.mark = 3
+	T.eq (pricer (step), Path.IMPASSABLE, "an area marked the enemy's room")
+	step.mark, step.ladder = 0, true
+	T.eq (pricer (step), 150, "a soldier climbs a ladder")
+end)
+
 T.test ("a model without its jump rule, or without a limit, is refused", function ()
-	local ok, why = pcall (Native.Walker, { stepHeight = 18, jumpHeight = 56, deathDropHeight = 100 })
+	local ok, why = pcall (Engine.CreateSearchWalker, { stepHeight = 18, jumpHeight = 56, deathDropHeight = 100 })
 	T.eq (ok,                                     false, "no jump rule")
 	T.eq (why:find ("jumpAdded", 1, true) ~= nil, true,  "names the rule")
-	ok, why = pcall (Native.Walker, { jumpHeight = 56, deathDropHeight = 100, jumpScaled = 2 })
-	T.eq (ok,                                      false, "no step height")
-	T.eq (why:find ("stepHeight", 1, true) ~= nil, true,  "names the limit")
+	ok, why = pcall (Engine.CreateSearchWalker, { jumpHeight = 56, deathDropHeight = 100, jumpScaled = 2 })
+	T.eq (ok,                                              false, "no step height")
+	T.eq (why:find ("stepHeight", 1, true) ~= nil,         true,  "names the limit")
+	T.eq (why:find ("CreateSearchWalker", 1, true) ~= nil, true,  "names the constructor")
 end)
 
 T.finish ()
