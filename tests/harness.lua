@@ -92,6 +92,7 @@ function T.File (path, pathId)
 	return (T.ADDON_TREES [path:match ("^([%w_]+)/")] or T.ROOT) .. path
 end
 
+local ENTITY_MODULE = "^entities%."
 local function Path (name)
 	if not name:find (".", 1, true) then
 		for _, dir in ipairs (T.MODULE_DIRS) do
@@ -104,6 +105,8 @@ local function Path (name)
 		end
 	end
 	local path = name
+	-- a module of Wetsands' entities/ (the soldier's folder), as shared_loader.lua's ModuleFile
+	if name:find (ENTITY_MODULE) then return T.File ("wetsands/" .. name:gsub ("%.", "/") .. ".lua") end
 	local namespace = name:match ("^games%.([%w_]+)%.")
 	if namespace then
 		path = name:gsub ("^games%.", "includes.")
@@ -121,8 +124,10 @@ function T.Include (file) return dofile (T.File (file)) end
 
 function T.require (name)
 	if package.loaded [name] == nil then
-		local chunk = assert (loadfile (Path (name)))
-		setfenv (chunk, CHUNK_ENV) (name)
+		local chunk = setfenv (assert (loadfile (Path (name))), CHUNK_ENV)
+		-- as WS.require: a module of entities/ is handed its table, so module (...) makes no global
+		if name:find (ENTITY_MODULE) then package.loaded [name] = {} end
+		chunk (name)
 	end
 	return package.loaded [name]
 end

@@ -36,6 +36,12 @@
 --     the gamemode's entities, NextBotPlayer classes and features, each
 --     reloaded once by its own kind; one nothing there includes is refused as
 --     a root file
+--   a file of the soldier's folder (the gamemode's entities/soldier/, modules named
+--     entities.soldier.<file>): every module of the folder this map has loaded runs again in
+--     place, once however many of its files changed, in name order. Its actions name one another
+--     through action_registry, which refills each registered class in place, and its caches are
+--     keyed by one another's tables, so none is left stale. A changed file this map has not
+--     loaded is skipped
 -- Refused, with the reason: the gamemode's root files (GMod's own
 -- refresh runs the whole gamemode again), cl_ and sh_ files (clients keep
 -- what they were sent), files of features or modules this map has not loaded
@@ -60,7 +66,7 @@ end
 -- are their own addons: their modules are under the LUA path's foundation/,
 -- nextsoldier/ and wartactics/ (WS.LoaderFile reads them there),
 -- NextBot2's and NextSoldier's base entities under entities/, beside every other addon's.
-local ROOT, CHUNK_ENV, ENTITIES
+local ROOT, CHUNK_ENV, ENTITIES, SOLDIER
 local FOUNDATION, NEXTSOLDIER, WARTACTICS = "foundation/", "nextsoldier/", "wartactics/"
 local ADDON_ENTITIES, ADDON_ENTITY_CLASSES = "entities/", "^base_next"
 -- Where an entity's files are in the LUA path: a gamemode's, then an addon's.
@@ -74,6 +80,7 @@ local function Paths ()
 	ROOT = WS.LoaderFile ("") -- "sandcastle/gamemode/"
 	CHUNK_ENV = Upvalue (WS.require, "CHUNK_ENV")
 	ENTITIES = string.gsub (ROOT, "gamemode/$", "entities/entities/")
+	SOLDIER = string.gsub (ROOT, "gamemode/$", "entities/soldier/")
 end
 
 local SOURCE_PREFIX = "gamemodes/" -- how CompileFile names a gamemode file
@@ -111,6 +118,7 @@ local function Stamps ()
 	local stamps = {}
 	for _, path in ipairs (Files (ROOT)) do stamps [path] = file.Time (path, "LUA") end
 	for _, path in ipairs (Files (ENTITIES)) do stamps [path] = file.Time (path, "LUA") end
+	for _, path in ipairs (Files (SOLDIER)) do stamps [path] = file.Time (path, "LUA") end
 	for _, path in ipairs (Files (FOUNDATION)) do stamps [path] = file.Time (path, "LUA") end
 	for _, path in ipairs (Files (NEXTSOLDIER)) do stamps [path] = file.Time (path, "LUA") end
 	for _, path in ipairs (Files (WARTACTICS)) do stamps [path] = file.Time (path, "LUA") end
@@ -173,11 +181,18 @@ end
 local ROOT_FILE = "the gamemode's root files (init.lua and realm modules) run again only with the whole gamemode; changelevel, or dev.run"
 -- A gamemode's trait, either gamemode's: a plain file in its includes/ that others include.
 local TRAIT = "^[%w_]+/gamemode/includes/(trait_[%w_]+)%.lua$"
+-- A file of the soldier's folder, a gamemode's entities/soldier/, and the name its modules begin
+-- with. entities/ is as long as gamemode/, so cut by the gamemode's root it would read as a root
+-- file of the gamemode's.
+local SOLDIER_FILE = "^[%w_]+/entities/soldier/([%w_]+)%.lua$"
+local SOLDIER_MODULES = "entities.soldier."
 -- The order a reload runs its work in: modules first, so a feature run again builds on the new
--- models; a bot class after the entities and modules its actions read
+-- models; the soldier's folder with them; a bot class after the entities and modules its actions
+-- read
 local ORDER =
 {
 	module = 1,
+	soldier = 1,
 	entity = 2,
 	nextbot = 3,
 	feature = 4
@@ -189,10 +204,10 @@ local function Before (a, b)
 end
 
 -- What a reload of c runs once, however many of its files changed: a feature's root, a folder
--- entity's init.lua, a bot class; nil for what runs once a file.
+-- entity's init.lua, a bot class, the soldier's folder; nil for what runs once a file.
 local function Once (c)
 	return c.kind == "feature" and "feature " .. c.feature or c.kind == "entity" and "entity " .. c.class
-		or c.kind == "nextbot" and "nextbot " .. c.root .. c.class or nil
+		or c.kind == "nextbot" and "nextbot " .. c.root .. c.class or c.kind == "soldier" and "soldier" or nil
 end
 
 local Classify
@@ -240,6 +255,8 @@ function Classify (path)
 		if #includers == 0 then return { kind = "refused", why = ROOT_FILE } end
 		return { kind = "trait", trait = trait, includers = includers }
 	end
+	local soldierFile = string.match (path, SOLDIER_FILE)
+	if soldierFile then return { kind = "soldier", name = SOLDIER_MODULES .. soldierFile } end
 	local tree = string.match (path, "^[%w_]+/")
 	if tree == FOUNDATION or tree == NEXTSOLDIER or tree == WARTACTICS then
 		if string.match (path, "_init%.lua$") or string.match (path, "_index%.lua$") then
@@ -321,6 +338,20 @@ local function ReloadModule (name)
 	end
 	table.sort (patched)
 	return { module = name, classes = patched }
+end
+
+-- Every module of the soldier's folder this map has loaded, in name order.
+local function ReloadSoldier ()
+	local names = {}
+	for name in pairs (package.loaded) do
+		if string.sub (name, 1, #SOLDIER_MODULES) == SOLDIER_MODULES then names [#names + 1] = name end
+	end
+	table.sort (names)
+	local classes = {}
+	for _, name in ipairs (names) do
+		for _, class in ipairs (ReloadModule (name).classes) do classes [#classes + 1] = class end
+	end
+	return { soldier = names, classes = classes }
 end
 
 local function ReloadFeature (feature)
@@ -418,6 +449,7 @@ local RELOAD =
 {
 	module = function (c) return ReloadModule (c.name) end,
 	feature = function (c) return ReloadFeature (c.feature) end,
+	soldier = ReloadSoldier,
 	entity = ReloadEntity,
 	nextbot = ReloadNextBot
 }
@@ -483,6 +515,9 @@ function dev.reload (opts)
 		if c.kind == "trait" then
 			result.traits [#result.traits + 1] = { trait = c.trait, includers = Names (c.includers) }
 			for _, includer in ipairs (c.includers) do Queue (includer) end
+		elseif c.kind == "soldier" and package.loaded [c.name] == nil then
+			-- nothing loaded has changed for it; a loaded file of the folder changed with it reloads them
+			result.skipped [#result.skipped + 1] = c.name .. " is not loaded on this map"
 		else
 			Queue (c)
 		end
