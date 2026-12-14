@@ -3,8 +3,10 @@
 Status: approved 2026-12-09 (PR #38). Slice 1 is built, tested over fakes
 (§3.3) and checked live (§3.2.6, 2026-12-12). Slice 2 is built and checked
 live (§4.1, 2026-12-13). Slice 3 is built and checked live (§4.2,
-2026-12-13). Slice 4 is planned (§4.3), with four decisions for the operator
-(§5, E to H). Slice 5 is sketched, its open questions decided (§5).
+2026-12-13). Slice 4 is built and tested over fakes (§4.3, §4.3.3, 2026-12-13),
+its four decisions taken as recommended (§5, E to H) and its modules making no
+global (§4.3.3); its live check (§4.3.2, step 8) is still to run. Slice 5 is
+sketched, its open questions decided (§5).
 
 The goal, in the operator's words: "begin the delicate process of migrating wet
 sands out of the feature-controller architecture into more standard gmod
@@ -203,7 +205,10 @@ with `tests/`, `docs/` or `addons/`. `A/` is `gamemode/features/aiwar/`.
     is as long as `gamemode/`, so `wetsands/entities/soldier/travel.lua` reads
     today as the gamemode's `soldier/travel.lua` and is refused as a root
     file. Each is taught the folder, test first (§4.3.2, step 1 and 2).
-21. **`module ("entities.soldier.x")` makes a global `entities`.** Lua's
+21. ~~**`module ("entities.soldier.x")` makes a global `entities`.**~~ Answered
+    as built (§4.3.3): the operator ruled out any new global, and the loader
+    hands each module of `entities/` its table in `package.loaded` before its
+    chunk runs, so `module (...)` builds no global. As first written: Lua's
     `module` builds its dotted name in the globals, as `features` and
     `includes` are built today. No Lua of the repo's addons reads or sets a
     global of that name (searched 2026-12-13), and GMod's own are `ents` and
@@ -1093,7 +1098,7 @@ History searched for this slice:
 **The folder**, `addons/sandcastle/gamemodes/wetsands/entities/soldier/`. It
 is the server's alone, as `entities/nextbots/` is: nothing of it is sent to
 clients. GMod's own loader reads only `entities/entities/`, `weapons/` and
-`effects/` and ignores it. Each file is a `module (...)` named
+`effects/` and ignores it. (As built, the modules make no global: §4.3.3.) Each file is a `module (...)` named
 `entities.soldier.<file>`, loaded once by `WS.require`, as a feature's models
 are. The files, in the order they may require one another (a file requires
 only files above it):
@@ -1375,7 +1380,7 @@ superproject (`indev`) that pins it and carries the tests and the workbench.
    message). On dev server instance 1, ctf_2fort, `mp_timelimit 0;
    mp_winlimit 0; mp_maxrounds 0`:
    - before anything of this slice is loaded, `lua_run` `return type (entities)`
-     is `"nil"` (risk 21);
+     is `"nil"` (risk 21); as built it stays `"nil"` after (§4.3.3);
    - 16 NPCs (`ns_soldiers_actor npc`, `mp_aiwar_team_size 8`), then 16 bots,
      150 s each from the war's start: ticks a second, `aiwar_tick_probe`
      (the war's ms/s, its spread, a tick's p99), deaths and spawns, new
@@ -1450,15 +1455,17 @@ superproject (`indev`) that pins it and carries the tests and the workbench.
      (`mp_allow_sniper_ai_on_ctf 1` on ctf_2fort), and one bot hurt below
      `RETREAT_HEALTH` shows `RetreatToCover` within the run;
    - the tuner: the war's tuning command sets `REGROUP_RANGE`, and
-     `entities.soldier.doctrine.REGROUP_RANGE` reads the value; set it back;
+     `package.loaded ["entities.soldier.doctrine"].REGROUP_RANGE` reads the
+     value; set it back;
    - `dev.reload ({ files = { "SO/travel.lua" } })` returns a `soldier`
      reload naming the loaded modules, and refuses nothing. A live soldier's
      running `Travel` has a new `Update` and the same class table. No
      `lua_errors` in the 60 s after;
    - with bots, `dev.reload ({ files = { "SO/bot_legs.lua", "A/sv.lua" } })`:
      a bot enlisted afterwards has the new `LegsPace`; no `lua_errors`;
-   - `lua_run` `return entities.soldier ~= nil and table.Count (entities) == 1`:
-     the global `module` made holds the folder alone.
+   - `lua_run` `return type (entities)` is `"nil"`, and `package.loaded` has
+     the folder's ten `entities.soldier.*`: the modules made no global
+     (§4.3.3; as first planned this read the global `module` made).
 
    Afterwards set `ns_soldiers_actor` and `mp_aiwar_team_size` back. Record
    the numbers in this section.
@@ -1500,6 +1507,107 @@ superproject (`indev`) that pins it and carries the tests and the workbench.
    rewrite its fixtures in the slice that most needs it unchanged.
 8. The mount is `SO`. `NS` would read as NextSoldier's, whose mount is `NB`.
 
+#### 4.3.3 What was built (2026-12-13)
+
+Steps 1 to 7, on `indev`. Step 8 (live) is the operator's.
+
+| Step | sandcastle | superproject |
+|---|---|---|
+| 1 the loader, the harness, the reload | `6900332` | `3d2c9d42` |
+| 2 the four files move, whole | `1722d50` | `12052713` |
+| 3 `doctrine.lua` | `d7b1cd8` | `66cb0adc` |
+| 4 `situation.lua`, `travel.lua` | `700b223` | `fef2586a` |
+| 5 `objective.lua` | `b51d711` | `0d4dc916` |
+| 6 `retreat.lua`, `carnage.lua` | `c504d45` | `6518b272` |
+| 7 the docs | none | this commit |
+
+No commit in `addons/wartactics`, `addons/nextsoldier` or `addons/foundation`;
+no Rust changed; no registered name changed.
+
+**The modules make no global** (the operator's change to the plan,
+2026-12-13: "no new global"). The files are still `module (...)` files named
+`entities.soldier.<file>`, the name being the path under the gamemode's
+folder as every other module's is. What changed is the loader: Lua's `module`
+builds a new module's dotted name in the globals only when `package.loaded`
+has no table for the name; given one, it takes it as the module and builds
+nothing. `WS.require` and `T.require` hand a module named `entities.<...>`
+its table first (one line each), so there is no global `entities` at all, not
+even a key under an existing root. The other ways, and why not:
+
+- a name under a root that exists (`features.soldier.x`, `games.soldier.x`,
+  `includes.soldier.x`): no new global, but the name would say the file is in
+  `gamemode/features/`, `includes/<namespace>/` or `includes/`, where it is
+  not; `games.` is ranked by `foundation_layers_test` and may not read
+  features, which the folder does; and `module` would still write a new key
+  (`features.soldier`) into a global table;
+- plain files returning their table: every function of the 2,322 lines reads
+  its siblings and its constants as module globals, which is what lets the
+  tuner's value be read at the next call and the cut be word for word.
+  Plain tables would rewrite every reference.
+
+Code reads the modules by `require`, never by a global:
+`package.loaded ["entities.soldier.doctrine"]` from a console. A chunk run
+outside the two requires (a test loading `bot_legs.lua` under its own
+environment) hands the module its table the same way.
+`aiwar_soldier_folder_test` holds it: loading the folder adds no key to `_G`.
+
+**Step 0.** The tick baseline is not retaken: it is today's recorded runs on
+`indev` (`docs/indev-review.md`, `docs/aiwar-routes-plan.md`): 16 NPCs 66.3 to
+66.7 ticks a second, the war 26.6 to 30.9 ms/s; 16 bots 66.7 ticks. The lists
+are from the harness at the base commit: the old module's 128 names with
+their types (recorded in `aiwar_soldier_folder_test`), and the 15 registered
+actions, each deriving from `Action` but `WeakTravel`, from `Travel`. The set
+of action names seen live in the stacks was not sampled: step 8 compares
+against the registered 15.
+
+**Where the build departs from the plan above:**
+
+- **The mount and the suite's claim came with the files** (step 2, not 1):
+  `ws_mounts_test` and `suites_test` hold each to a folder that exists, and
+  step 1 has none.
+- **`client_shipping_test` changed**, which the plan listed as unchanged. The
+  war's `inspect.lua` and `scenario/*.lua` are sent to clients (any file under
+  `features/` not named `sv*`) and require the doctrine, which clients are no
+  longer sent. Only the war's server files require those two, so no client
+  reaches the require; the test lets them, the folder's own files and
+  `entities/nextbots/` name the folder, and no other shipped file. Risk 23's
+  "no client file requires them" holds for what clients run, not for what
+  they are sent. To look at: whether `inspect.lua` and `scenario/` should be
+  sent at all.
+- **`Hunting` is `situation.lua`'s**, not `carnage.lua`'s: `retreat.lua`,
+  `carnage.lua` and the monitors' host all ask it, and `retreat.lua` is above
+  `carnage.lua`, which reads its `RETREAT_DISTANCE`. The rule (a function two
+  files read is `situation.lua`'s) decides it against the table.
+- **Two locals became the doctrine's exports**, `OwnCart` and `GOLDEN_ANGLE`:
+  the job and the stuck remedies read them too, and the doctrine can require
+  nothing, so they could not be `situation.lua`'s.
+- **Constants by the rule**: `STATION`, `RETRY_WAIT` and the muster's,
+  ambush's and assault's numbers are `objective.lua`'s; the stuck remedies',
+  `WANDER_*`, `PATROL_*` (with `PATROL_SHIFT`, which shares their comment) and
+  `CHASE_*` are `travel.lua`'s; `GLANCE_TIME`, `GLANCES` and `HEARD_MEMORY`
+  are `intention.lua`'s; `MEDIC_TREATING` is `retreat.lua`'s.
+  `ZONE_SHUFFLE` stays in the doctrine with `ROAM_REST`, whose comment it
+  shares, though only the job reads it.
+- **A module's local is `TravelModule`, `ObjectiveModule`, `RetreatModule`,
+  `CarnageModule`** where the class of the same name is a local too
+  (`Travel`, taken with `action_registry.Get`); `Doctrine`, `Situation` and
+  `Intention` otherwise.
+- **`dev.reload` reloads the folder when a loaded file of it changed.** A
+  changed file this map has not loaded is reported as skipped and reloads
+  nothing by itself.
+- **Eight lines were wrapped** that the qualifiers pushed past 120
+  characters (one with a new local, `across`, in `Objective:Attack`). Every
+  other line of the 2,322 is in the folder as it was, but for its qualifiers
+  and the fourteen former locals now exported (the eight helpers of `situation.lua`, `OwnCart`, `GOLDEN_ANGLE`, `WANDER`, `PATROL`, `ObjectiveFor`, `Treated`) (checked by script: the files'
+  lines, qualifiers undone, are the old file's).
+- **`ws_nextsoldier_reads_test`'s new line was never seen failing**: the
+  gamemode reads `gib_behaviors` outside `bot_legs.lua` too. Its root is
+  widened all the same.
+- **The bot port tests seed `package.loaded`** before running `bot_legs.lua`
+  and `bot_threats.lua` under their own environment, as the requires do.
+- `docs/aiwar-command.md` and NextSoldier's `ARCHITECTURE.md` name no file of
+  the old folder, so neither changed.
+
 ## 5. Open questions
 
 - **Decided 2026-12-13: the orchestrator's home (slice 5)** is a director: a
@@ -1515,8 +1623,13 @@ superproject (`indev`) that pins it and carries the tests and the workbench.
   holds no behaviour, and `A/nextsoldier/legs.lua` and `threats.lua` stay where
   they are. Slice 4 moves them into that folder, and their
   `Extend (Map, BotSoldier)` seam moves with them.
-- **For the operator, slice 4 (§4.3).** Each with a recommendation; the plan
-  is written to the recommended answer, and says what the other costs.
+- **Taken 2026-12-13, for slice 4 (§4.3), each as recommended:** E, the folder
+  is `entities/soldier/`; F, only `intention.lua`, `doctrine.lua` and the
+  readers' locals take the new vocabulary now; G, `legs` and `threats` move as
+  `bot_legs` and `bot_threats`; H, the doctrine is the soldier's. These are
+  technical calls made while the operator was away, who may revisit any of
+  them. The questions as they were put, each with its recommendation and what
+  the other costs:
   - **E. Where the soldier folder is.** `entities/soldier/`, a sibling of
     `entities/entities/` and `entities/nextbots/`, or `gamemode/soldier/`,
     a sibling of `player_class/` and `gamerules/` (classes registered by

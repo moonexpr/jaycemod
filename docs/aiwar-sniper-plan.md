@@ -86,7 +86,7 @@ their team and `StartDisabled`, and answer `IsFor(team)`. Owned through a
 within 500; otherwise a hot hint (an enemy has a line to it), else a free one,
 else double up.
 
-### SniperLurk and SniperAttack (`features/aiwar/nextsoldier/sniper.lua`, new)
+### SniperLurk and SniperAttack (`entities/soldier/sniper.lua`; first `features/aiwar/nextsoldier/sniper.lua`)
 
 Actions registered through `nextbot2.behavior.action`, on the soldier port:
 
@@ -147,7 +147,7 @@ flag's home; 0 sends CTF snipers after the flag, as TF2 does.
   (calendar system `snipers`), on the walks the room classes now keep (`Classes ().walks`).
 - `AiWar.SNIPER`, in no fire team (`AiWar.LONE`); a `player_combatant_sniper` bot takes it at
   enlistment unless the doctrine says `SNIPES = false` (CTF).
-- `SniperLurk`, `SniperAttack`, `SniperRetreat` (`features/aiwar/nextsoldier/sniper.lua`); the goal
+- `SniperLurk`, `SniperAttack`, `SniperRetreat` (`entities/soldier/sniper.lua`); the goal
   and home picking in `features/aiwar/sniper.lua`.
 - The port's `Scope(level)`: a bot player steps its CS:S gun's zoom as the key does; an NPC has none.
 - Vision 6000 for a sniper bot; an explicit `ShouldAttack` yes lets a bot fire on an enemy its

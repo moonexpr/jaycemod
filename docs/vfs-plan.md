@@ -179,6 +179,7 @@ Tests (written first, over the fake port, which counts what it is asked):
 | `G` | `{ LUA = "wetsands/gamemode/", GAME = "gamemodes/wetsands/gamemode/" }` |
 | `E` | `{ LUA = "wetsands/entities/", GAME = "gamemodes/wetsands/entities/" }` |
 | `A` | `"G/features/aiwar/"` |
+| `SO` | `"E/soldier/"` (the soldier's folder, added 2026-12-13 with `docs/aiwar-soldier-entities-plan.md` §4.3) |
 | `F`, `NB` | `{ MOD = "addons/foundation/" }`, `{ MOD = "addons/nextsoldier/" }` |
 | `F/lua`, `NB/lua` | `{ LUA = "" }` |
 

@@ -1,7 +1,7 @@
 -- An in-memory nextsoldier.behavior for model tests: a fake clock, a
 -- position the test moves by hand, a scripted enemy, and a log of the moves
 -- and releases the model asked for. It implements every name in
--- foundation.aiwar.soldier.METHODS (features_aiwar_nextsoldier_behaviors_test checks that).
+-- foundation.aiwar.soldier.METHODS (aiwar_soldier_behaviors_test checks that).
 local Fake = {}
 
 function Fake.Point (x, y, z)

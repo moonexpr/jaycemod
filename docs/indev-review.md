@@ -4,6 +4,49 @@
 pins each at its `indev` commit. Each entry says what landed, where, and what was checked. Newest
 first. Checked live means dev instance 1, ctf_2fort, 8v8 (16 soldiers), never more.
 
+## 2026-12-13: the war's behaviours in the soldier's own folder, `entities/soldier/`
+
+Slice 4 of `docs/aiwar-soldier-entities-plan.md` (§4.3; what was built and where it departs
+from the plan, §4.3.3), steps 1 to 7.
+
+- **What:** `features/aiwar/nextsoldier/` is gone. Its 2,322-line `behaviors.lua` is eight
+  files of Wetsands' `entities/soldier/` (`doctrine`, `situation`, `travel`, `objective`,
+  `retreat`, `carnage`, `sniper`, `intention`), with `bot_legs` and `bot_threats` beside them,
+  cut word for word; the largest is `objective.lua`, 885 lines. The 15 registered action names
+  are unchanged. The loader resolves a module named `entities.<...>` under the gamemode's
+  `entities/`; `dev.reload` reloads the folder (kind `soldier`); the mount is `SO`.
+- **No new global.** The modules are named `entities.soldier.<file>` in `package.loaded`
+  alone: `WS.require` hands each its table before its chunk runs, and `module (...)` then
+  builds no global. There is no global `entities`.
+- **Where:** sandcastle `6900332`, `1722d50`, `d7b1cd8`, `700b223`, `b51d711`, `c504d45`;
+  superproject `3d2c9d42`, `12052713`, `66cb0adc`, `fef2586a`, `0d4dc916`, `6518b272` and the
+  docs commit after them. Nothing in wartactics, nextsoldier or foundation; no Rust.
+- **Checks:** `check_lua.sh war tooling ws nextsoldier` at each step (`foundation war tooling`
+  at the first), both passes: only `cfg_defaults` and `hook_names` fail (and `foundation_index`
+  over `features/wheel/cl.lua` in the foundation group), as before. New tests:
+  `aiwar_soldier_folder_test` (17 cases) and `dev_reload_soldier_test` (6).
+- **Live:** not run. Step 8 of §4.3.2 is to do, against today's baseline (NPCs 66.3 to 66.7
+  ticks a second, the war 26.6 to 30.9 ms/s; bots 66.7 ticks). Load by a map change, never
+  `dev.reload`: the registry refuses a name registered from another file than the one a
+  running server has it from. Then check `type (entities) == "nil"`, the 15 actions' files,
+  a forced round end (`Humiliated`, `SeekAndDestroy`: `carnage.lua` runs on no other path),
+  a sniper's `SniperLurk`, a retreat, the tuner on `REGROUP_RANGE`, and
+  `dev.reload ({ files = { "SO/travel.lua" } })`.
+- **To look at in review:**
+  - the module naming: a table seeded in `package.loaded` rather than a name under an existing
+    root (`features.`, `games.`) or plain files; the reasoning is §4.3.3's;
+  - decisions E to H of the plan's §5 were taken as recommended, the operator away;
+  - `client_shipping_test` now lets the war's `inspect.lua` and `scenario/*.lua` (sent to
+    clients, run by none) name the folder clients are not sent: should those be sent at all?
+  - `Hunting` is `situation.lua`'s, not `carnage.lua`'s, and `OwnCart` and `GOLDEN_ANGLE` are
+    the doctrine's exports: the plan's own rules against its table;
+  - the modules' locals `TravelModule`, `ObjectiveModule`, `RetreatModule`, `CarnageModule`;
+  - a soldier reload runs the modules in name order, so `intention` before `retreat`: its host
+    reads the others through their modules at each call, so nothing is stale;
+  - the SO mount and the suite's claim landed with the files (step 2), not step 1;
+  - eight lines wrapped past 120 characters, the only edits to the moved code besides the
+    qualifiers and fourteen locals exported.
+
 ## 2026-12-13: `graph.meshsearch`, and Source's constants out of foundation
 
 - **What:** `foundation.wetsands.navsearch` is `graph.meshsearch`, beside `graph.pathfinder` and

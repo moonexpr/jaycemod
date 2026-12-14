@@ -1,5 +1,9 @@
 # NextSoldier's behaviours: the agent apart from the strategy (issue #8 S3)
 
+**Superseded 2026-12-08 by `docs/aiwar-soldier-entities-plan.md` §0** ("Behaviours move into the
+soldier"): the war's behaviours are the soldier's own since 2026-12-13, in Wetsands'
+`entities/soldier/`, still registered by name. What follows is the record of the earlier decision.
+
 **Status: decided otherwise (2026-10-27).** The operator: "lets have war
 provide these behaviors to nextsoldier via the registry", "so war uses
 nextsoldier and owns the behaviors", "as well as the squad monitor". The

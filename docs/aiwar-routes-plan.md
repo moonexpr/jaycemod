@@ -124,7 +124,7 @@ is `sv_blockers`' own closures.
 
 ### 1.4 Who reaches `Soldier:RequestRoute`
 
-`Travel` (`A/nextsoldier/behaviors.lua:972`) gives a soldier whose `PlansRoutes ()` is true the
+`Travel` (`SO/travel.lua`, then `A/nextsoldier/behaviors.lua:972`) gives a soldier whose `PlansRoutes ()` is true the
 goal itself. Both bodies answer true (`E/npc_nextsoldier/sv_port.lua:148`,
 `A/sv_bot_soldier.lua:211`). So `Travel:FollowRoute`, `Travel:Plan` and the shared
 `RequestRoute`/`RouteResult`/`RouteStale` run only under `tests/fake_soldier.lua`, whose
