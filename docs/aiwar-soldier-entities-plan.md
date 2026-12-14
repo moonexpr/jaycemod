@@ -1,8 +1,8 @@
 # The AI war's soldiers as entities: plan
 
 Status: approved 2026-12-09 (PR #38). Slice 1 is built, tested over fakes
-(§3.3) and checked live (§3.2.6, 2026-12-12). Slice 2 is built and checked
-live (§4.1, 2026-12-13). Slice 3 is built and checked live (§4.2,
+(§3.3) and checked live (§3.2.6, 2026-12-12). Slices 2 to 4 are built and checked
+live (§4.1 to §4.3, 2026-12-13; slice 4's live run is in `docs/indev-review.md`). Slice 3 is built and checked live (§4.2,
 2026-12-13). Slice 4 is built and tested over fakes (§4.3, §4.3.3, 2026-12-13),
 its four decisions taken as recommended (§5, E to H) and its modules making no
 global (§4.3.3); its live check (§4.3.2, step 8) is still to run. Slice 5 is

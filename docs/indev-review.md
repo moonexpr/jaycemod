@@ -25,13 +25,20 @@ from the plan, §4.3.3), steps 1 to 7.
   at the first), both passes: only `cfg_defaults` and `hook_names` fail (and `foundation_index`
   over `features/wheel/cl.lua` in the foundation group), as before. New tests:
   `aiwar_soldier_folder_test` (17 cases) and `dev_reload_soldier_test` (6).
-- **Live:** not run. Step 8 of §4.3.2 is to do, against today's baseline (NPCs 66.3 to 66.7
-  ticks a second, the war 26.6 to 30.9 ms/s; bots 66.7 ticks). Load by a map change, never
-  `dev.reload`: the registry refuses a name registered from another file than the one a
-  running server has it from. Then check `type (entities) == "nil"`, the 15 actions' files,
-  a forced round end (`Humiliated`, `SeekAndDestroy`: `carnage.lua` runs on no other path),
-  a sniper's `SniperLurk`, a retreat, the tuner on `REGROUP_RANGE`, and
-  `dev.reload ({ files = { "SO/travel.lua" } })`.
+- **Live, 2026-12-13, passed** (loaded by a map change): no global `entities`; the actions'
+  functions come from `travel.lua`, `objective.lua`, `retreat.lua`, `carnage.lua` and
+  `sniper.lua`; `SO/travel.lua` resolves.
+  - 16 NPCs, 150 s: 66.5 ticks a second, the war 28.2 ± 0.8 ms/s (p99 a tick 5.79 ms), 3
+    deaths, all enlisted, every stack whole, `aiwar_route_parity` 40 of 40, no `lua_errors`.
+  - `dev.reload ({ files = { "SO/travel.lua" } })` reloaded the folder's ten modules and
+    `Travel` took new functions.
+  - A forced round end (`mp_forcewin 2`): `Humiliated` and `SeekAndDestroy` ran, no
+    `lua_errors`.
+  - 16 bots, about 170 s: 19 deaths, all enlisted, `RetreatToCover`, `OpenDoor` and
+    `FindHealth` among the actions run, no `lua_errors`;
+    `dev.reload ({ files = { "SO/bot_legs.lua", "A/sv.lua" } })` reloaded both, nothing after.
+  - Not checked live: a sniper's `SniperLurk` (none was drafted) and the tuner on
+    `REGROUP_RANGE`.
 - **To look at in review:**
   - the module naming: a table seeded in `package.loaded` rather than a name under an existing
     root (`features.`, `games.`) or plain files; the reasoning is §4.3.3's;
