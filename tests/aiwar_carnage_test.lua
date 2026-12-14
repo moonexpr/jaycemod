@@ -105,6 +105,8 @@ local N = npc.nextbot
 local AiWar = T.require ("features.aiwar.model")
 local Doctrine = T.require ("entities.soldier.doctrine")
 local Situation = T.require ("entities.soldier.situation")
+local RetreatModule = T.require ("entities.soldier.retreat")
+local CarnageModule = T.require ("entities.soldier.carnage")
 local Intention = T.require ("entities.soldier.intention")
 local Track = math.polyline
 local STATE = T.require ("games.gameplay.rounds.state")
@@ -202,7 +204,7 @@ T.test ("a hunter runs at a loser it sees and reports it; another hunter goes wh
 	local seen = war.hunt:Sightings (BLUE, me:Now ())
 	T.eq (#seen,            1,      "reported")
 	T.eq (seen [1].subject, "red1", "the loser seen")
-	me.pos = P (900 - Intention.HUNT_CLOSE + 10, 0)
+	me.pos = P (900 - CarnageModule.HUNT_CLOSE + 10, 0)
 	Tick (me, npc)
 	T.eq (me.holding, true, "close enough: it holds and fires")
 	local other, otherNpc = Enlist (war, { handle = "second", slot = 1, walkable = function () return true end })
@@ -272,7 +274,7 @@ T.test ("a loser flees a winner it sees, to cover away from it, else straight aw
 	Tick (bare, bareNpc)
 	bare.enemy, bare.enemyPos = true, P (500, 0)
 	Tick (bare, bareNpc, 2)
-	Near (bare.moving, P (-Intention.RETREAT_DISTANCE, 0), "no cover: straight away from it")
+	Near (bare.moving, P (-RetreatModule.RETREAT_DISTANCE, 0), "no cover: straight away from it")
 end)
 
 T.test ("a loser picks new cover once its threat has moved FLEE_REPICK", function ()

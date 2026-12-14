@@ -7,7 +7,12 @@ local T = dofile ("tests/harness.lua")
 local WETSANDS = "addons/sandcastle/gamemodes/wetsands/"
 local FOLDER = WETSANDS .. "entities/soldier/"
 -- The folder's files, each the module entities.soldier.<file>.
-local PARTS = { "doctrine", "situation", "travel", "objective", "sniper", "intention", "bot_legs", "bot_threats" }
+-- In the order they may require one another: a file requires only files before it.
+local PARTS =
+{
+	"doctrine", "situation", "travel", "objective", "retreat", "carnage", "sniper", "intention", "bot_legs",
+	"bot_threats"
+}
 -- The war's models the folder reads, which are features' and make the global features as they load.
 local FEATURES = { "features.aiwar.model", "features.aiwar.health", "features.aiwar.sniper", "features.nbdebug.model" }
 
@@ -202,13 +207,111 @@ local ACTIONS =
 	SniperLurk = "Action", SniperAttack = "Action"
 }
 
+-- The file of the folder that extends each.
+local ACTION_FILES =
+{
+	Travel = "travel", Chase = "travel", OpenDoor = "travel", Objective = "objective", Idle = "objective",
+	RetreatToCover = "retreat", FindHealth = "retreat", CallMedic = "retreat", Humiliated = "carnage",
+	SeekAndDestroy = "carnage", WeakTravel = "carnage", SniperLurk = "sniper", SniperAttack = "sniper",
+	StrategyMonitor = "intention", WarSoldier = "intention"
+}
+
 T.test ("the folder registers the war's fifteen actions by the names and bases they had", function ()
 	T.require ("entities.soldier.intention")
 	for name, base in pairs (ACTIONS) do
 		T.eq (action_registry.Exists (name), true, name .. " is registered")
 		T.eq (action_registry.BaseOf (name), base, name .. "'s base")
+		local class = action_registry.Get (name)
+		local defined = debug.getinfo (rawget (class, "Update") or rawget (class, "Init"), "S").short_src
+		T.eq (defined:match ("entities/soldier/([%w_]+)%.lua$"), ACTION_FILES [name], name .. "'s file")
 	end
 	action_registry.Check ()
+end)
+
+T.test ("the folder is exactly its ten files", function ()
+	local found = Lines ("find " .. FOLDER .. " -mindepth 1 | sort")
+	local expected = {}
+	for _, part in ipairs (PARTS) do expected [#expected + 1] = FOLDER .. part .. ".lua" end
+	table.sort (expected)
+	T.eq (table.concat (found, " "), table.concat (expected, " "), "the folder's files")
+end)
+
+-- A file's code: its text less its comments.
+local function Code (path)
+	local lines = {}
+	for line in io.lines (path) do lines [#lines + 1] = (line:gsub ("%-%-.*$", "")) end
+	return table.concat (lines, "\n")
+end
+
+-- The folder's modules a file's code names (entities.soldier.<part>), sorted, each once.
+local function PartsNamed (path)
+	local named = {}
+	for part in Code (path):gmatch ("entities%.soldier%.([%w_]+)") do named [part] = true end
+	return table.concat (Sorted (named), " ")
+end
+
+T.test ("a file of the folder requires only files before it, and the doctrine none", function ()
+	local place = {}
+	for index, part in ipairs (PARTS) do place [part] = index end
+	for index, part in ipairs (PARTS) do
+		for named in PartsNamed (FOLDER .. part .. ".lua"):gmatch ("[%w_]+") do
+			T.eq (place [named] ~= nil and place [named] < index, true, part .. ".lua names " .. named)
+		end
+	end
+	local doctrine = Code (FOLDER .. "doctrine.lua")
+	T.eq (PartsNamed (FOLDER .. "doctrine.lua"),      "",  "doctrine.lua names no file of the folder")
+	T.eq (doctrine:find ("action_registry", 1, true), nil, "doctrine.lua names no registry")
+	T.eq (doctrine:find ("%f[%w_]Extend%f[^%w_]"),    nil, "doctrine.lua extends no action")
+	T.eq (PartsNamed (FOLDER .. "intention.lua"), "carnage doctrine objective retreat situation sniper travel",
+		"intention.lua requires the folder's seven other parts, so requiring it registers every action")
+end)
+
+local AIWAR = WETSANDS .. "gamemode/features/aiwar/"
+
+T.test ("the war reads the folder for its doctrine, its intention and the bot's port alone", function ()
+	local readers = {}
+	for _, path in ipairs (Lines ("find " .. AIWAR .. " -name '*.lua' | sort")) do
+		local named = PartsNamed (path)
+		if named ~= "" then readers [#readers + 1] = path:sub (#AIWAR + 1) .. ": " .. named end
+		if path:find ("/scenario/", 1, true) and named ~= "" then T.eq (named, "doctrine", path) end
+	end
+	T.eq (table.concat (readers, "; "), table.concat (
+		{
+			"inspect.lua: doctrine", "scenario/control_points.lua: doctrine", "scenario/ctf.lua: doctrine",
+			"scenario/defuse.lua: doctrine", "scenario/freeform.lua: doctrine", "scenario/hostage.lua: doctrine",
+			"scenario/mvm.lua: doctrine", "scenario/payload.lua: doctrine", "sv.lua: bot_legs bot_threats",
+			"sv_commands.lua: doctrine", "sv_enlist.lua: doctrine intention", "sv_missions.lua: doctrine",
+			"sv_report.lua: doctrine intention"
+		}, "; "), "the war's readers")
+end)
+
+T.test ("neither body names an action's file: the NPC none of the folder, the bot class its doctrine", function ()
+	local function Named (folder)
+		local named = {}
+		for _, path in ipairs (Lines ("find " .. WETSANDS .. folder .. " -name '*.lua'")) do
+			for part in PartsNamed (path):gmatch ("[%w_]+") do named [part] = true end
+		end
+		return table.concat (Sorted (named), " ")
+	end
+	T.eq (Named ("entities/entities/npc_nextsoldier/"), "",         "npc_nextsoldier")
+	T.eq (Named ("entities/nextbots/ws_bot_soldier/"),  "doctrine", "ws_bot_soldier")
+end)
+
+-- The actions reach the war through their state's war alone, and name neither body, no hook, no
+-- convar and nothing of the gamemode's WS: what they ask of the war is the port its director gives.
+T.test ("the folder names no body and no gamemode glue, and asks the war three things", function ()
+	local features, asked = {}, {}
+	for _, part in ipairs (PARTS) do
+		local code = Code (FOLDER .. part .. ".lua")
+		for _, pattern in ipairs ({ "npc_nextsoldier", "ws_bot_soldier", "%f[%w_]WS%.", "%f[%w_]hook%.", "%f[%w_]Controller%f[^%w_]", "GetConVar" }) do
+			T.eq (code:match (pattern), nil, part .. ".lua names " .. pattern)
+		end
+		for name in code:gmatch ("features%.[%w_]+%.[%w_]+") do features [name] = true end
+		for name in code:gmatch ("%f[%w_]war:([%w_]+)") do asked [name] = true end
+	end
+	T.eq (table.concat (Sorted (features), " "),
+		"features.aiwar.health features.aiwar.model features.aiwar.sniper features.nbdebug.model", "the war's models read")
+	T.eq (table.concat (Sorted (asked), " "), "Field FireTeamMembers Member", "asked of the war")
 end)
 
 T.test ("clients are sent none of the folder", function ()

@@ -1,4 +1,4 @@
--- entities.soldier.intention: the Actions a Combine or Resistance soldier
+-- The soldier's folder (entities/soldier/): the Actions a Combine or Resistance soldier
 -- follows in the AI war, driven as scenarios against tests/fake_soldier.lua.
 local T = dofile ("tests/harness.lua")
 local FS = dofile ("tests/fake_soldier.lua")
@@ -8,6 +8,7 @@ local AiWar = T.require ("features.aiwar.model")
 local Doctrine = T.require ("entities.soldier.doctrine")
 local TravelModule = T.require ("entities.soldier.travel")
 local ObjectiveModule = T.require ("entities.soldier.objective")
+local RetreatModule = T.require ("entities.soldier.retreat")
 local Intention = T.require ("entities.soldier.intention")
 -- what the war registered, compiled as the controller compiles it
 local BEHAVIORS = nextbot2.behavior.action.Registered ()
@@ -2036,7 +2037,7 @@ T.test ("a hurt soldier calls for a medic, then gets on with its job", function 
 	T.eq (Intention.JobOf (npc:Describe ()) ~= nil, true, "back to its job")
 	Tick (me, npc, 4)
 	T.eq (#me.medicCalls, 1, "not again before the cooldown")
-	me:Advance (Intention.CALL_MEDIC_COOLDOWN)
+	me:Advance (RetreatModule.CALL_MEDIC_COOLDOWN)
 	Tick (me, npc)
 	T.eq (#me.medicCalls, 2, "again")
 end)
@@ -2070,6 +2071,13 @@ T.test ("the orders plan no route: the port has no route search, and no source o
 	local GAMEMODE = "addons/sandcastle/gamemodes/wetsands/"
 	local sources =
 	{
+		GAMEMODE .. "entities/soldier/doctrine.lua",
+		GAMEMODE .. "entities/soldier/situation.lua",
+		GAMEMODE .. "entities/soldier/travel.lua",
+		GAMEMODE .. "entities/soldier/objective.lua",
+		GAMEMODE .. "entities/soldier/retreat.lua",
+		GAMEMODE .. "entities/soldier/carnage.lua",
+		GAMEMODE .. "entities/soldier/sniper.lua",
 		GAMEMODE .. "entities/soldier/intention.lua",
 		GAMEMODE .. "gamemode/includes/trait_soldier.lua",
 		GAMEMODE .. "gamemode/features/aiwar/sv_bot_soldier.lua",
