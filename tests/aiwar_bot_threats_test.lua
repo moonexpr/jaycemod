@@ -1,4 +1,4 @@
--- features/aiwar/nextsoldier/threats.lua: how much of a threat a bot soldier's contact is to it and its
+-- entities/soldier/bot_threats.lua: how much of a threat a bot soldier's contact is to it and its
 -- teammates (nextsoldier.behavior.danger over what the server knows of the bodies): the enemy's pack
 -- among those it knows of, whether the enemy is roused (running, or looking at any of the squad),
 -- and the worst tier over the soldier and each teammate, which the controller's Look gates its fire by.
@@ -67,10 +67,14 @@ local SOURCES = T.ROOT .. "features/aiwar/"
 environment.include = function (path) return setfenv (assert (loadfile (T.File (path))), environment) () end
 local BotSoldier = setfenv (assert (loadfile (SOURCES .. "sv_bot_soldier.lua")), environment) (Map)
 setfenv (assert (loadfile (SOURCES .. "sv_bot_walk.lua")), environment) (Map, BotSoldier)
-setfenv (assert (loadfile (SOURCES .. "nextsoldier/legs.lua")), environment) ("features.aiwar.nextsoldier.legs")
-package.loaded ["features.aiwar.nextsoldier.legs"].Extend (Map, BotSoldier)
-setfenv (assert (loadfile (SOURCES .. "nextsoldier/threats.lua")), environment) ("features.aiwar.nextsoldier.threats")
-package.loaded ["features.aiwar.nextsoldier.threats"].Extend (Map, BotSoldier)
+-- handed its table first, as the game's require hands it one, so module (...) makes no global
+package.loaded ["entities.soldier.bot_legs"] = {}
+setfenv (assert (loadfile (T.Path ("entities.soldier.bot_legs"))), environment) ("entities.soldier.bot_legs")
+package.loaded ["entities.soldier.bot_legs"].Extend (Map, BotSoldier)
+-- handed its table first, as the game's require hands it one, so module (...) makes no global
+package.loaded ["entities.soldier.bot_threats"] = {}
+setfenv (assert (loadfile (T.Path ("entities.soldier.bot_threats"))), environment) ("entities.soldier.bot_threats")
+package.loaded ["entities.soldier.bot_threats"].Extend (Map, BotSoldier)
 
 -- A body standing at pos, looking along forward (a unit vector), moving at velocity.
 local function Body (pos, forward, velocity)

@@ -86,8 +86,8 @@ end
 
 local LOADED = { "entities.soldier.travel", "entities.soldier.doctrine" }
 
-T.test ("a file of the soldier's folder is a soldier reload, by its LUA path and its repo path", function ()
-	for _, path in ipairs ({ FOLDER .. "travel.lua", REPO_FOLDER .. "travel.lua" }) do
+T.test ("a file of the soldier's folder is a soldier reload, by its LUA, repo or virtual path", function ()
+	for _, path in ipairs ({ FOLDER .. "travel.lua", REPO_FOLDER .. "travel.lua", "SO/travel.lua" }) do
 		local dev, did = Workbench (LOADED)
 		local result = dev.reload ({ files = { path } })
 		did.Unload ()

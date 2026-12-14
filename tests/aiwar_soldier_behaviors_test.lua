@@ -1,11 +1,11 @@
--- features.aiwar.nextsoldier.behaviors: the Actions a Combine or Resistance soldier
+-- entities.soldier.intention: the Actions a Combine or Resistance soldier
 -- follows in the AI war, driven as scenarios against tests/fake_soldier.lua.
 local T = dofile ("tests/harness.lua")
 local FS = dofile ("tests/fake_soldier.lua")
 local N = npc.nextbot
 local Debug = T.require ("features.nbdebug.model")
 local AiWar = T.require ("features.aiwar.model")
-local Orders = T.require ("features.aiwar.nextsoldier.behaviors")
+local Orders = T.require ("entities.soldier.intention")
 -- what the war registered, compiled as the controller compiles it
 local BEHAVIORS = nextbot2.behavior.action.Registered ()
 
@@ -2067,7 +2067,7 @@ T.test ("the orders plan no route: the port has no route search, and no source o
 	local GAMEMODE = "addons/sandcastle/gamemodes/wetsands/"
 	local sources =
 	{
-		GAMEMODE .. "gamemode/features/aiwar/nextsoldier/behaviors.lua",
+		GAMEMODE .. "entities/soldier/intention.lua",
 		GAMEMODE .. "gamemode/includes/trait_soldier.lua",
 		GAMEMODE .. "gamemode/features/aiwar/sv_bot_soldier.lua",
 		GAMEMODE .. "entities/entities/npc_nextsoldier/sv_port.lua",

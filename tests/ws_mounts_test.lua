@@ -15,10 +15,10 @@ local function IsRepoFolder (path)
 	return folder ~= nil
 end
 
-T.test ("the standard mounts are the gamemodes, the war, foundation and NextSoldier", function ()
+T.test ("the standard mounts are the gamemodes, the war, the soldier's folder, foundation and NextSoldier", function ()
 	local names = {}
 	for name in vfs.ListMounts () do names [#names + 1] = name end
-	T.eq (table.concat (names, " "), "A E F F/lua G NB NB/lua S", "names")
+	T.eq (table.concat (names, " "), "A E F F/lua G NB NB/lua S SO", "names")
 end)
 
 T.test ("every standard mount names a folder of the repo, under each path ID it has", function ()
@@ -49,6 +49,7 @@ T.test ("a mount resolves as the game's paths are written", function ()
 	T.eq (vfs.ResolvePath ("A/sv_lanes.lua", "GAME"), "gamemodes/wetsands/gamemode/features/aiwar/sv_lanes.lua", "GAME")
 	T.eq (vfs.ResolvePath ("S/shared.lua"),           "sandcastle/gamemode/shared.lua", "Sandcastle")
 	T.eq (vfs.ResolvePath ("NB/native/"),             "addons/nextsoldier/native/", "a repo folder")
+	T.eq (vfs.ResolvePath ("SO/sniper.lua", "LUA"),   "wetsands/entities/soldier/sniper.lua", "the soldier's folder")
 end)
 
 T.test ("the same file is read under LUA and under GAME", function ()

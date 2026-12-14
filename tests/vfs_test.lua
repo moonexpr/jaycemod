@@ -25,8 +25,8 @@ local DISK =
 		["wetsands/gamemode/sh_core.lua"] = "core",
 		["wetsands/gamemode/features/aiwar/sv_lanes.lua"] = "lanes",
 		["wetsands/gamemode/features/aiwar/sv.lua"] = "war",
-		["wetsands/gamemode/features/aiwar/nextsoldier/behaviors.lua"] = "behaviors",
-		["wetsands/gamemode/features/aiwar/nextsoldier/actions/b.lua"] = "b",
+		["wetsands/gamemode/features/aiwar/scenario/behaviors.lua"] = "behaviors",
+		["wetsands/gamemode/features/aiwar/scenario/actions/b.lua"] = "b",
 		["wetsands/gamemode/features/aiwar/ambush/a.lua"] = "a",
 		["nextbot2/player.lua"] = "player"
 	},
@@ -153,9 +153,9 @@ T.test ("an alias is flattened into the roots of the mount it names", function (
 	local fs = Mounted ()
 	T.eq (fs:ResolvePath ("A/sv_lanes.lua", "LUA"),  "wetsands/gamemode/features/aiwar/sv_lanes.lua",           "LUA")
 	T.eq (fs:ResolvePath ("A/sv_lanes.lua", "GAME"), "gamemodes/wetsands/gamemode/features/aiwar/sv_lanes.lua", "GAME")
-	fs:AddMount ("AN", "A/nextsoldier/")
-	local behaviors = "wetsands/gamemode/features/aiwar/nextsoldier/behaviors.lua"
-	T.eq (fs:ResolvePath ("AN/behaviors.lua"), behaviors, "an alias of an alias")
+	fs:AddMount ("AS", "A/scenario/")
+	local behaviors = "wetsands/gamemode/features/aiwar/scenario/behaviors.lua"
+	T.eq (fs:ResolvePath ("AS/behaviors.lua"), behaviors, "an alias of an alias")
 end)
 
 T.test ("an alias of an unknown mount is refused", function ()
@@ -234,7 +234,7 @@ T.test ("reads go to the port with the real path and path ID", function ()
 	T.eq (fs:Read ("G/nope.lua"),                    nil,     "a missing file")
 	T.eq (fs:Exists ("A/sv_lanes.lua"),              true,    "exists")
 	T.eq (fs:Exists ("A/nope.lua"),                  false,   "does not")
-	T.eq (fs:IsDir ("A/nextsoldier"),                true,    "a folder")
+	T.eq (fs:IsDir ("A/scenario"),                   true,    "a folder")
 	T.eq (fs:IsDir ("A/sv_lanes.lua"),               false,   "a file is none")
 	T.eq (fs:Time ("A/sv_lanes.lua"),                7,       "its time")
 	T.eq (fs:Exists ("NB/native/src/lib.rs", "MOD"), true,    "under MOD")
@@ -246,7 +246,7 @@ T.test ("Find lists a pattern's files and folders by name", function ()
 	table.sort (files)
 	table.sort (folders)
 	T.eq (Joined (files),   "sv.lua sv_lanes.lua", "files")
-	T.eq (Joined (folders), "ambush nextsoldier",  "folders")
+	T.eq (Joined (folders), "ambush scenario",     "folders")
 	files = fs:Find ("A/sv_*.lua")
 	T.eq (Joined (files), "sv_lanes.lua", "a pattern")
 	files, folders = fs:Find ("A/nope/*")
@@ -258,7 +258,7 @@ T.test ("WalkFiles yields virtual paths: a folder's files sorted, then its folde
 	local walked = {}
 	for vpath in fs:WalkFiles ("A/") do walked [#walked + 1] = vpath end
 	T.eq (Joined (walked),
-		"A/sv.lua A/sv_lanes.lua A/ambush/a.lua A/nextsoldier/behaviors.lua A/nextsoldier/actions/b.lua", "the walk")
+		"A/sv.lua A/sv_lanes.lua A/ambush/a.lua A/scenario/behaviors.lua A/scenario/actions/b.lua", "the walk")
 	walked = {}
 	for vpath in fs:WalkFiles ("NB/", "MOD") do walked [#walked + 1] = vpath end
 	T.eq (Joined (walked), "NB/lua/nextbot2/player.lua NB/native/src/lib.rs", "by path ID, without the folder's slash")
@@ -288,7 +288,7 @@ T.test ("FindVirtualPath gives the shortest virtual path naming a real one", fun
 		{ "A/sv.lua", "LUA" },
 		{ "G/sh_core.lua", "GAME" },
 		{ "NB/native/src/lib.rs", "MOD" },
-		{ "A/nextsoldier/", "LUA" }
+		{ "A/scenario/", "LUA" }
 	}
 	for _, case in ipairs (cases) do
 		local real, pathId = fs:ResolvePath (case [1], case [2])
@@ -325,7 +325,7 @@ T.test ("a repeated lookup asks the port once", function ()
 	for _ = 1, 3 do
 		T.eq (fs:Exists ("A/sv_lanes.lua"), true,  "exists")
 		T.eq (fs:Exists ("A/nope.lua"),     false, "missing")
-		T.eq (fs:IsDir ("A/nextsoldier"),   true,  "a folder")
+		T.eq (fs:IsDir ("A/scenario"),      true,  "a folder")
 		T.eq (fs:IsDir ("A/sv_lanes.lua"),  false, "no folder")
 		local files, folders = fs:Find ("A/*")
 		T.eq (#files,   2, "files")
@@ -413,11 +413,11 @@ end)
 T.test ("ClearCache makes every lookup ask again", function ()
 	local fs, port = Mounted ()
 	fs:Exists ("A/sv_lanes.lua")
-	fs:IsDir ("A/nextsoldier")
+	fs:IsDir ("A/scenario")
 	fs:Find ("A/*")
 	fs:ClearCache ()
 	fs:Exists ("A/sv_lanes.lua")
-	fs:IsDir ("A/nextsoldier")
+	fs:IsDir ("A/scenario")
 	fs:Find ("A/*")
 	T.eq (port:Asked ("Exists"),          2, "Exists")
 	T.eq (port:Asked ("IsDir"),           2, "IsDir")

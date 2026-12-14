@@ -153,6 +153,23 @@ T.test ("every module a shipped file or an entity uses is shipped", function ()
 	end
 	-- a binary module a server requires by name (foundation/sh_init.lua's), no Lua file
 	local BINARIES = { foundation = true }
+	-- The soldier's folder (entities/soldier/) is the server's alone. The war's models that read it
+	-- are sent as every file under features/ not named sv* is, and only its server files require
+	-- them (sv_report.lua; sv_war.lua and sv_field.lua, the scenarios), so no client reaches the
+	-- require. Any other shipped file naming the folder fails here.
+	local SOLDIER_FOLDER = "^entities/soldier/"
+	-- The folder's own files and the bot players' classes (entities/nextbots/) are sent to no one.
+	local SERVER_READERS =
+	{
+		"^features/aiwar/inspect%.lua$", "^features/aiwar/scenario/[%w_]+%.lua$", "^%.%./entities/soldier/",
+		"^%.%./entities/nextbots/"
+	}
+	local function IsServerReader (path)
+		for _, pattern in ipairs (SERVER_READERS) do
+			if path:match (pattern) then return true end
+		end
+		return false
+	end
 	local unshipped = {}
 	for _, source in ipairs (sources) do
 		for _, name in ipairs (T.Uses (Read (source [2]))) do
@@ -163,6 +180,7 @@ T.test ("every module a shipped file or an entity uses is shipped", function ()
 			else
 				target = name:gsub ("%.", "/") .. ".lua"
 			end
+			if target:match (SOLDIER_FOLDER) and IsServerReader (source [1]) then goto continue end
 			if not ships [target] then unshipped [#unshipped + 1] = source [1] .. " -> " .. target end
 			::continue::
 		end

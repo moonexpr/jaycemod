@@ -1,4 +1,4 @@
--- The AI war's snipers' main tree (features.aiwar.nextsoldier.sniper; TF2's CTFBotSniperLurk and
+-- The AI war's snipers' main tree (entities.soldier.sniper; TF2's CTFBotSniperLurk and
 -- CTFBotSniperAttack): its legs walk it on its mission (nextsoldier.squad.behaviors.snipe); where they
 -- stand it to snipe it scopes in and looks over the theater, it fights what it sees from afar, and a
 -- dominating sniper keeps to a trespasser in its zone. Driven as scenarios against tests/fake_soldier.lua.
@@ -7,7 +7,7 @@ local FS = dofile ("tests/fake_soldier.lua")
 local N = npc.nextbot
 local AiWar = T.require ("features.aiwar.model")
 local Sniper = T.require ("features.aiwar.sniper")
-local Orders = T.require ("features.aiwar.nextsoldier.behaviors")
+local Orders = T.require ("entities.soldier.intention")
 local Snipe = nextsoldier.squad.behaviors.snipe
 local Track = math.polyline
 local Teams = gameplay.teams

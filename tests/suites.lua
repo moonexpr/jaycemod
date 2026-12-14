@@ -63,11 +63,12 @@ return
 	},
 	{
 		name = "war",
-		about = "the AI war: the tactics engine (its addon) and features/aiwar",
+		about = "the AI war: the tactics engine (its addon), features/aiwar and the soldier's folder",
 		tests = { "wartactics_*", "addons_wartactics", "aiwar_*", "features_aiwar_*" },
 		sources =
 		{
 			"addons/wartactics/", G .. "features/aiwar/", E .. "nextbots/ws_bot_soldier/", E .. "entities/npc_nextsoldier/",
+			E .. "soldier/",
 			G .. "sh_aiwar.lua", G .. "cl_aiwar_slots.lua", G .. "includes/trait_soldier.lua"
 		}
 	},

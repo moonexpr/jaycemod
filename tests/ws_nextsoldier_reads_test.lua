@@ -5,13 +5,14 @@
 -- module on a server) is left out: the harness has none.
 local T = dofile ("tests/harness.lua")
 
-local ROOT = "addons/sandcastle/gamemodes/wetsands/gamemode"
+-- the gamemode's code, and the soldier's folder beside its entities
+local ROOTS = "addons/sandcastle/gamemodes/wetsands/gamemode addons/sandcastle/gamemodes/wetsands/entities/soldier"
 local BINARY = { engine = true }
 
 -- name -> the first file reading it, of every collection's member named in Wetsands' code
 local function Reads ()
 	local reads = {}
-	local files = io.popen ("find " .. ROOT .. " -name '*.lua' | sort")
+	local files = io.popen ("find " .. ROOTS .. " -name '*.lua' | sort")
 	for path in files:lines () do
 		for line in io.lines (path) do
 			local code = line:gsub ("%-%-.*$", "")
@@ -43,6 +44,7 @@ end)
 T.test ("it finds what it is to check", function ()
 	T.eq (Reads () ["nextbot2.locomotion.path_delegate"] ~= nil,   true, "the path delegate the bot players walk by")
 	T.eq (Reads () ["nextsoldier.behavior.group_identity"] ~= nil, true, "the legs the war's soldiers stand by")
+	T.eq (Reads () ["nextsoldier.behavior.gib_behaviors"] ~= nil,  true, "the legs' port, read from the soldier's folder")
 end)
 
 T.finish ()

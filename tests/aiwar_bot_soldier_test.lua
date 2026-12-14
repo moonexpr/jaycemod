@@ -84,8 +84,10 @@ local BotSoldier = setfenv (assert (loadfile (SOURCE)), environment) (Map)
 -- its walks and hops, a part of their own
 setfenv (assert (loadfile (T.ROOT .. "features/aiwar/sv_bot_walk.lua")), environment) (Map, BotSoldier)
 -- and its legs' port, over its walks
-setfenv (assert (loadfile (T.ROOT .. "features/aiwar/nextsoldier/legs.lua")), environment) ("features.aiwar.nextsoldier.legs")
-package.loaded ["features.aiwar.nextsoldier.legs"].Extend (Map, BotSoldier)
+-- handed its table first, as the game's require hands it one, so module (...) makes no global
+package.loaded ["entities.soldier.bot_legs"] = {}
+setfenv (assert (loadfile (T.Path ("entities.soldier.bot_legs"))), environment) ("entities.soldier.bot_legs")
+package.loaded ["entities.soldier.bot_legs"].Extend (Map, BotSoldier)
 -- The realm its locomotion steers and cleans its routes up in (nextbot2.player.actors' traces
 -- are the server's own): the same world as the soldier's.
 util, Vector, MASK_PLAYERSOLID = environment.util, Vec, 1

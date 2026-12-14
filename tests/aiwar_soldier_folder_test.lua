@@ -4,7 +4,37 @@
 -- harness's find under entities/ and load without making a global of that name.
 local T = dofile ("tests/harness.lua")
 
-local FOLDER = "addons/sandcastle/gamemodes/wetsands/entities/soldier/"
+local WETSANDS = "addons/sandcastle/gamemodes/wetsands/"
+local FOLDER = WETSANDS .. "entities/soldier/"
+-- The folder's files, each the module entities.soldier.<file>.
+local PARTS = { "intention", "sniper", "bot_legs", "bot_threats" }
+-- The war's models the folder reads, which are features' and make the global features as they load.
+local FEATURES = { "features.aiwar.model", "features.aiwar.health", "features.aiwar.sniper", "features.nbdebug.model" }
+
+-- The lines a shell command prints.
+local function Lines (command)
+	local pipe = assert (io.popen (command))
+	local lines = {}
+	for line in pipe:lines () do lines [#lines + 1] = line end
+	pipe:close ()
+	return lines
+end
+
+local function Sorted (set)
+	local list = {}
+	for item in pairs (set) do list [#list + 1] = item end
+	table.sort (list)
+	return list
+end
+
+-- The folder's modules package.loaded has, sorted.
+local function LoadedParts ()
+	local loaded = {}
+	for name in pairs (package.loaded) do
+		if name:find ("^entities%.soldier%.") then loaded [name] = true end
+	end
+	return Sorted (loaded)
+end
 
 -- shared_loader.lua run over fakes of what the game gives it, as Wetsands: its WS, and the LUA
 -- paths it compiled. compile (path) gives a path's chunk, or nil for an empty one.
@@ -52,6 +82,147 @@ T.test ("the game's require loads a module of entities/ without making a global 
 	T.eq (module._NAME,            NAME, "named as module names one")
 	T.eq (rawget (_G, "entities"), nil,  "no global entities")
 	for key in pairs (_G) do T.eq (before [key], true, "the global " .. tostring (key) .. " was there before") end
+end)
+
+-- Neither body requires an action's file as it registers: a map with no war loads none of the folder.
+-- Run before anything here requires the folder.
+T.test ("the soldier's bodies load none of the folder as they register", function ()
+	local env = setmetatable (
+		{
+			WS =
+			{
+				require = T.require,
+				PlayerModels = { For = function () return { "models/player/soldier.mdl" } end }
+			},
+			util = setmetatable ({ PrecacheModel = function () end }, { __index = util }),
+			FindMetaTable = function () return {} end,
+			scripted_ents = { GetStored = function () end },
+			CreateConVar = function () return {} end,
+			GetConVar = function () return { GetBool = function () return false end } end,
+			Vector = function (x, y, z) return { x = x or 0, y = y or 0, z = z or 0 } end
+		}, { __index = _G })
+	T.LoadEntity (WETSANDS .. "entities/entities/npc_nextsoldier/init.lua", env)
+	T.eq (table.concat (LoadedParts (), " "), "", "after npc_nextsoldier")
+	nextbot2.player.LoadClass (T.NextBotLoader (env), "wetsands/entities/nextbots/", "ws_bot_soldier")
+	T.eq (table.concat (LoadedParts (), " "), "", "after ws_bot_soldier")
+end)
+
+T.test ("loading the soldier's folder adds no key to the globals", function ()
+	for _, name in ipairs (FEATURES) do T.require (name) end
+	local before = {}
+	for key in pairs (_G) do before [key] = true end
+	for _, part in ipairs (PARTS) do T.require ("entities.soldier." .. part) end
+	local added = {}
+	for key in pairs (_G) do
+		if not before [key] then added [tostring (key)] = true end
+	end
+	T.eq (table.concat (Sorted (added), " "), "",     "globals added")
+	T.eq (rawget (_G, "entities"),            nil,    "no global entities")
+	T.eq (#LoadedParts (),                    #PARTS, "each part is in package.loaded")
+end)
+
+T.test ("the war's old folder of behaviours is gone, and nothing names it", function ()
+	local old = WETSANDS .. "gamemode/features/aiwar/" .. "nextsoldier/"
+	local folder = io.open (old .. ".")
+	if folder then folder:close () end
+	T.eq (folder, nil, old .. " exists")
+	local roots = "addons/sandcastle addons/sandcastle_dev addons/wartactics tests .workbench/bin"
+	local names = "-e 'features.aiwar." .. "nextsoldier' -e 'features/aiwar/" .. "nextsoldier'"
+	T.eq (table.concat (Lines ("grep -rIlF " .. names .. " " .. roots), " "), "", "files naming it")
+end)
+
+-- Every name the war's one module of behaviours had before it became this folder, and its type.
+-- Values are not compared: the move is word for word, and a tuning is no contract.
+local RECORDED =
+{
+	AMBUSH_LOOKOUT = "number", AMBUSH_PATIENCE = "number", AMBUSH_RADIUS = "number", Across = "function",
+	BLOCK_COLUMNS = "number", BLOCK_DEPTH = "number", BLOCK_LEAD = "number", BLOCK_SPREAD = "number",
+	BOUND_RADIUS = "number", BREACH_LEAD = "number", Behind = "function", CALL_MEDIC_COOLDOWN = "number",
+	CHASES = "table", CHASE_COOLDOWN = "number", CHASE_LEASH = "number", CHASE_LOST = "number",
+	COVER_CLAIM = "number", COVER_RADIUS = "number", ChaseWanted = "function", DEFEND_ARRIVE = "number",
+	DEFEND_DEPTH = "number", DEFEND_LEAD = "number", DEFEND_LEASH = "number", DEFEND_ROWS = "number",
+	DETOUR_TIME = "number", DoctrineOf = "function", ESCORT_ARRIVE = "number", ESCORT_LEAD = "number",
+	ESCORT_LEASH = "number", ESCORT_SPHERE_LEAD = "number", EXPLORE_ROLE = "table", EnemyLine = "function",
+	EntryPoint = "function", FIND_HEALTH_TIME = "number", FLANK_ARRIVE = "number", FLANK_TIME = "number",
+	FOLLOW_SLACK = "number", FOLLOW_SPACING = "number", Focus = "function", GADGET_INTERVAL = "number",
+	GADGET_RANGE = "number", GATE_ROW = "number", GATE_SPACING = "number", GATE_STANDOFF = "number",
+	GLANCES = "table", GLANCE_TIME = "number", GateSpot = "function", Goal = "function", HEALED = "number",
+	HEAL_RANGE = "number", HEARD_MEMORY = "number", HOP_DISTANCE = "number", HUNT_CLOSE = "number",
+	Hunting = "function", InSphere = "function", InitialAction = "function", JobOf = "function", KIND = "string",
+	LATERAL = "number", LATERAL_STEPS = "number", LYING_IN_WAIT = "string", Lateral = "function",
+	MAX_REPATHS = "number", MEDIC_LOSE = "number", MEDIC_STANDOFF = "number", MEDIC_TREATING = "number",
+	MUSTER_ARRIVE = "number", MUSTER_PATIENCE = "number", MUSTER_WALK_LIMIT = "number", NewState = "function",
+	PANIC = "string", PATIENT_HURT = "number", PATROL_GIVE_UP = "number", PATROL_RADIUS = "number",
+	PATROL_REST = "number", PATROL_SHIFT = "number", PAYLOAD = "table", PUSH_ARRIVE = "number",
+	PUSH_LEASH = "number", PUSH_RING = "number", PickPatient = "function", RAID_ARRIVE = "number",
+	RAID_LEASH = "number", RAID_ROAM = "number", RAID_SHIFT = "number", REGROUP_RANGE = "number",
+	REPATH_AGAIN = "number", RETREAT_COOLDOWN = "number", RETREAT_COVER = "number", RETREAT_DISTANCE = "number",
+	RETREAT_RECOVER = "number", RETREAT_TIME = "number", RETRY_WAIT = "number", ROAM_REST = "number",
+	ROLES = "table", RUN = "string", RUSH = "string", Ring = "function", SCAN_PERIOD = "number",
+	SIDESTEP_DISTANCE = "number", SIDESTEP_TIME = "number", SPECIAL_KINDS = "table", SPHERE_ENTER = "number",
+	SPHERE_HEIGHT = "number", SPOT_ARRIVE = "number", SPRING_GRACE = "number", SPRING_RANGE = "number",
+	SQUAD_SPACING = "number", STACK_BACK = "number", STACK_GATHER = "number", STACK_PATIENCE = "number",
+	STATION = "number", STUCK_PROGRESS = "number", STUCK_TIME = "number", SUPPORT_ARRIVE = "number",
+	SUPPORT_BEHIND = "number", SUPPORT_LEASH = "number", SUPPORT_SPHERE = "number", Snipes = "function",
+	SupportSphere = "function", TeamContact = "function", WALK = "string", WANDER_ARRIVE = "number",
+	WANDER_GIVE_UP = "number", WANDER_REST = "number", WAYPOINT_RADIUS = "number", WatchPoint = "function",
+	ZONE_SHUFFLE = "number"
+}
+
+T.test ("every name the old module had is a name, of its type, of exactly one module of the folder", function ()
+	local problems = {}
+	for name, kind in pairs (RECORDED) do
+		local holders = {}
+		for _, part in ipairs (PARTS) do
+			local value = rawget (T.require ("entities.soldier." .. part), name)
+			if value ~= nil then holders [#holders + 1] = part .. " (" .. type (value) .. ")" end
+		end
+		local held = table.concat (holders, ", ")
+		if #holders ~= 1 or not held:find ("(" .. kind .. ")", 1, true) then
+			problems [#problems + 1] = name .. ", a " .. kind .. ": " .. (held == "" and "nowhere" or held)
+		end
+	end
+	table.sort (problems)
+	T.eq (table.concat (problems, "; "), "", "names lost, doubled or changed")
+end)
+
+-- The actions the folder registers, each with what it derives from.
+local ACTIONS =
+{
+	Travel = "Action", Chase = "Action", Objective = "Action", Idle = "Action", WeakTravel = "Travel",
+	Humiliated = "Action", SeekAndDestroy = "Action", RetreatToCover = "Action", FindHealth = "Action",
+	CallMedic = "Action", OpenDoor = "Action", StrategyMonitor = "Action", WarSoldier = "Action",
+	SniperLurk = "Action", SniperAttack = "Action"
+}
+
+T.test ("the folder registers the war's fifteen actions by the names and bases they had", function ()
+	T.require ("entities.soldier.intention")
+	for name, base in pairs (ACTIONS) do
+		T.eq (action_registry.Exists (name), true, name .. " is registered")
+		T.eq (action_registry.BaseOf (name), base, name .. "'s base")
+	end
+	action_registry.Check ()
+end)
+
+T.test ("clients are sent none of the folder", function ()
+	local Features = system.features
+	local port = {}
+	function port:Find (dir)
+		local function Names (kind)
+			local names = {}
+			for _, path in ipairs (Lines ("find " .. T.File (dir) .. " -mindepth 1 -maxdepth 1 -type " .. kind)) do
+				names [#names + 1] = path:match ("([^/]+)$")
+			end
+			return names
+		end
+		return Names ("f"), Names ("d")
+	end
+	local sent = {}
+	for _, path in ipairs (Features.ClientFiles (port, Features.CLIENT_DIRS)) do
+		if path:find ("soldier/", 1, true) and not path:find ("nextsoldier/", 1, true) then sent [#sent + 1] = path end
+		if path:find ("^entities/") then sent [#sent + 1] = path end
+	end
+	T.eq (table.concat (sent, " "), "", "files of the folder sent")
 end)
 
 T.finish ()
