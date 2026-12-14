@@ -82,9 +82,8 @@ local CATEGORY =
 	["timer/cooldowns"] = "structures",
 	["timer/interval"] = "structures",
 
-	-- foundation.wetsands: the route search on a nav mesh snapshot, on native
-	-- backing (docs/native-foundation-plan.md), priced by what its caller gives.
-	["wetsands/navsearch"] = "formalisms"
+	-- The route search on a mesh snapshot, priced by what its caller gives.
+	["graph/meshsearch"] = "formalisms"
 }
 
 -- games/'s modules, by the same categories (docs/foundation-game-split-plan.md).
@@ -468,7 +467,7 @@ end)
 -- (nextsoldier.locomotion), and the search here is priced through a seam that names none of them.
 T.test ("foundation names no path strategy, walker rule or spawn room", function ()
 	local EVERYWHERE = { "path[%._]tfbot", "ctfbotpathcost", "czombiepathcost", "spawn_?room", "spawn room", "no_room",
-		"lane_?penalty", "path[%._]hl2", "hl2path", "path_walker", "attribute_?rule", "wetsands%.path" }
+		"lane_?penalty", "path[%._]hl2", "hl2path", "path_walker", "attribute_?rule" }
 	-- the search's own tree names no engine's body or mesh flags either
 	local SEARCH = { "hl2", "nav_mesh_", "nextsoldier" }
 	local pipe = assert (io.popen ("find addons/foundation/lua addons/foundation/native/src -name '*.lua' -o -name '*.rs'"))
@@ -479,7 +478,7 @@ T.test ("foundation names no path strategy, walker rule or spawn room", function
 		local source = file:read ("*a"):lower ()
 		file:close ()
 		for _, name in ipairs (EVERYWHERE) do T.eq (source:find (name), nil, path .. " names " .. name) end
-		if path:find ("/wetsands/", 1, true) then
+		if path:find ("meshsearch", 1, true) then
 			for _, name in ipairs (SEARCH) do T.eq (source:find (name), nil, path .. " names " .. name) end
 		end
 	end

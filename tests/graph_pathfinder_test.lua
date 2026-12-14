@@ -4,7 +4,7 @@
 -- (run_lua_tests.sh, WS_NATIVE=1) holds the native foundation's to every case.
 local T = dofile ("tests/harness.lua")
 local Pathfinder = graph.pathfinder
-local Path = wetsands.navsearch
+local Path = graph.meshsearch
 
 -- A graph of named nodes at 2D positions, with the given edges both ways.
 -- Cost is the running total plus the edge length, or IMPASSABLE for a

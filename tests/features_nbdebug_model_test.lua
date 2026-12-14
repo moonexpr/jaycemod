@@ -3,7 +3,7 @@
 local T = dofile ("tests/harness.lua")
 local Debug = T.require ("features.nbdebug.model")
 local N = npc.nextbot
-local Path = wetsands.navsearch
+local Path = graph.meshsearch
 
 local function V (x, y, z)
 	return

@@ -39,7 +39,7 @@ def test_groups_and_single_tests_pass():
         ".workbench/bin/check/check_lua.sh --changed",
         ".workbench/bin/check/check_lua.sh --list",
         ".workbench/bin/check/run_lua_tests.sh tests/math_box_test.lua",
-        "luajit tests/wetsands_navsearch_test.lua",
+        "luajit tests/graph_meshsearch_test.lua",
         "git log --oneline -3",
     ]:
         assert decide(command) is None, command

@@ -23,11 +23,11 @@ local BOT =
 -- Whether a walker can make a move that changes its height by deltaZ: up
 -- less than its jump, down no further than its death drop.
 T.test ("a walker climbs less than its jump and drops no further than its death drop", function ()
-	T.eq (wetsands.navsearch.IsWalkable (0, LIMITS),                           true,  "flat")
-	T.eq (wetsands.navsearch.IsWalkable (LIMITS.jumpHeight - 1, LIMITS),       true,  "just under the jump")
-	T.eq (wetsands.navsearch.IsWalkable (LIMITS.jumpHeight, LIMITS),           false, "the jump itself")
-	T.eq (wetsands.navsearch.IsWalkable (-LIMITS.deathDropHeight, LIMITS),     true,  "the death drop itself")
-	T.eq (wetsands.navsearch.IsWalkable (-LIMITS.deathDropHeight - 1, LIMITS), false, "past the death drop")
+	T.eq (graph.meshsearch.IsWalkable (0, LIMITS),                           true,  "flat")
+	T.eq (graph.meshsearch.IsWalkable (LIMITS.jumpHeight - 1, LIMITS),       true,  "just under the jump")
+	T.eq (graph.meshsearch.IsWalkable (LIMITS.jumpHeight, LIMITS),           false, "the jump itself")
+	T.eq (graph.meshsearch.IsWalkable (-LIMITS.deathDropHeight, LIMITS),     true,  "the death drop itself")
+	T.eq (graph.meshsearch.IsWalkable (-LIMITS.deathDropHeight - 1, LIMITS), false, "past the death drop")
 end)
 
 -- A step from one area to the next, 100 units apart on flat ground.

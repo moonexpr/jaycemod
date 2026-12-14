@@ -13,7 +13,7 @@
 --   dt lua 'return WSRouteToldCheck.Run(40)'         40 pairs a team: a report
 local Pathfinder = graph.pathfinder
 local Doors = nextsoldier.world.doors
-local HL2 = WS.require ("foundation.wetsands.path.hl2")
+local HL2 = nextsoldier.locomotion.path_hl2
 
 WSRouteToldCheck = WSRouteToldCheck or {}
 local Check = WSRouteToldCheck
@@ -26,7 +26,7 @@ local function Search (c, team, start, goal, told, rules)
 	local bot = { entIndex = 1, now = CurTime (), team = team }
 	local max = navmesh.GetNavAreaCount ()
 	local began = SysTime ()
-	local search = wetsands.navsearch.New (c.navMesh, HL2, HL2.SOLDIER_LIMITS, bot, start, goal, Area (goal):GetCenter (), max, told, rules)
+	local search = graph.meshsearch.New (c.navMesh, HL2, HL2.SOLDIER_LIMITS, bot, start, goal, Area (goal):GetCenter (), max, told, rules)
 	while search:Step (max + 1) == Pathfinder.RUNNING do end
 	return { status = search.status, expanded = search.expanded, route = table.concat (search:Route (), " "), seconds = SysTime () - began }
 end

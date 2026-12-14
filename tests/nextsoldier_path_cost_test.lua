@@ -182,10 +182,10 @@ end)
 
 -- A registered pricer in the spec (spec.pricer, and its Lua twin in spec.pricerTwin): a
 -- strategy's model as NextSoldier's path walker, the handle its binary registers and the twin its
--- Lua gives, held to the war's calculator over a snapshot of the same mesh (wetsands.navsearch's
+-- Lua gives, held to the war's calculator over a snapshot of the same mesh (graph.meshsearch's
 -- Calculator of the strategy): the same closed areas, spawn rooms and uncrossable links, move by
 -- move.
-local NavSearch = wetsands.navsearch
+local NavSearch = graph.meshsearch
 local HL2 = nextsoldier.locomotion.path_hl2
 local TFBot = nextsoldier.locomotion.path_tfbot
 local PathWalker = nextsoldier.locomotion.path_walker

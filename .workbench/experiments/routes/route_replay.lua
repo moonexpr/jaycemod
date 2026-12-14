@@ -22,7 +22,7 @@ local ReachMemo = nextsoldier.locomotion.reach_memo
 
 local STRATEGIES =
 {
-	hl2 = T.require ("foundation.wetsands.path.hl2"),
+	hl2 = nextsoldier.locomotion.path_hl2,
 	lanes = wartactics.lanes.Strategy
 }
 
@@ -149,8 +149,8 @@ end
 local function Main (argv)
 	local args = Args (argv)
 	local record = Load (args.path)
-	local NavSearch = args.native and T.native ("foundation").wetsands.navsearch or nil
-	Record.Mesh (record, NavSearch or wetsands.navsearch)
+	local NavSearch = args.native and T.native ("foundation").graph.meshsearch or nil
+	Record.Mesh (record, NavSearch or graph.meshsearch)
 	local areas, links = 0, 0
 	for _, area in pairs (record.areas) do
 		areas = areas + 1

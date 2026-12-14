@@ -230,7 +230,7 @@ T.test ("a binary that could not find NextBot2's path pricers refuses New with i
 	T.eq (tostring (why):find ("no NextBot2 path pricers", 1, true) ~= nil, true, tostring (why))
 end)
 
--- A search's step, as wetsands.navsearch hands it to a pricer: the area's mark where a walker
+-- A search's step, as graph.meshsearch hands it to a pricer: the area's mark where a walker
 -- reads its spawn room.
 local SEARCH_STEP = { traversable = true, mark = 0, attributes = 0, distance = 100, rise = 0, soFar = 50, areaId = 7, ladder = false }
 

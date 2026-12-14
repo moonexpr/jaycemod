@@ -20,7 +20,7 @@ first.
 | `navgenplus.cells` (`New`, `Flood`, `Largest`, `Plane`, `Rectangles`) | a box sampled at each cell's centre, flooded from starts, its cells cut into the largest rectangles, each on its floor's plane; `holes` cuts its fills from one | cells of `step` |
 | `navgenplus.mesh.smooth` | areas made, removed, re-cornered and linked from Lua, then `navmesh.Save ()` | area |
 | `navgenplus.clearance` | whether a hull fits an area and crosses a link, traced and kept | area, link |
-| `wetsands.navsearch` | `told.closed` (id → true) and `told.uncrossable` (from → to → true), checked against the mesh's links (`navsearch.lua:134`, `:216`, `:243`) | area, link |
+| `graph.meshsearch` | `told.closed` (id → true) and `told.uncrossable` (from → to → true), checked against the mesh's links (`navsearch.lua:134`, `:216`, `:243`) | area, link |
 | `nextbot2.world.annotations` | `no_pass`, `avoid_pass` on given `areas`; one told, `{ version, closed, factors, must }` (`annotations.lua:195`): **no link seam** | area |
 | NextBot2's native path cost | `closed [to]` and `factors [to]`, read in `path_cost_bind.rs:590` and `path_compute_bind.rs:358`; its `IPathCost` is given `area` and `fromArea`, so a link verdict is expressible but not read | area |
 | `CNavArea:IsBlocked` | read by base_nextbot2's route record (`sv_locomotion.lua:206`) and Wetsands' `ClosedFor` (`features/npc/sv_blockers.lua:307`). **Written by four, none owning it**: the engine's own hull test (an area under a solid brush entity, set again each time the entity is made), the map's `func_nav_blocker`s (on GMod they block no route, the engine's own search included, and *clear* the flag on their areas each time they spawn, §3), Wetsands' `RefreshBlockers` (`MarkAsUnblocked` on every area under a `func_door`, each refresh, `:200`), and NavGen+ if it writes it | area, per team |
@@ -122,7 +122,7 @@ crosses into a native twin.
 
 Where the rule is applied:
 
-- **navsearch** (`wetsands.navsearch`, `graph.pathfinder`'s A*, the project's own, Lua and
+- **navsearch** (`graph.meshsearch`, `graph.pathfinder`'s A*, the project's own, Lua and
   native): exact. Each face, said:
   - `New` (a search) runs on (area, component) states where `told.parts` names an area and on
     areas elsewhere; a judged area's state is reached by a link of that component and leaves by
@@ -289,7 +289,7 @@ to 4; 6 needs 5.
   → `At` nil, `Nearest` the component nearest it; a wholly covered area → `Nearest` nil; a link
   whose side touches two components → both; two links between the same two areas (an edge and
   a ladder) → each its own components; `Parts` → plain data (no function in it).
-- `wetsands_navsearch_test.lua`, both passes: a route across a severed corridor refused; one
+- `graph_meshsearch_test.lua`, both passes: a route across a severed corridor refused; one
   starting in its west half to the west found, to the east refused; a goal behind the plugged
   doorway refused, one on its open side found; across a parted area, the passage its entry is
   on taken; a start with no component (`ANY`) leaves by any link; two links between the same

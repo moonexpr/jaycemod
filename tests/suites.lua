@@ -16,11 +16,11 @@ return
 {
 	{
 		name = "foundation",
-		about = "foundation's structures, formalisms and wetsands, Lua and native twins",
+		about = "foundation's structures and formalisms, Lua and native twins",
 		tests =
 		{
 			"core_*", "list_*", "tree_*", "world_*", "cache_*", "graph_*", "math_*", "file_*", "encoding_*",
-			"generator_*", "timer_*", "analysis_*", "transaction*", "configstore", "nodegraph", "wetsands_*", "foundation_*"
+			"generator_*", "timer_*", "analysis_*", "transaction*", "configstore", "nodegraph", "foundation_*"
 		},
 		sources = { "addons/foundation/", "addons/sandcastle/gamemodes/wetsands/gamemode/shared_loader.lua", "native/" }
 	},

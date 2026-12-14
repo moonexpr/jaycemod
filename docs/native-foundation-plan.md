@@ -14,14 +14,14 @@ Two crates, two DLLs, one binding:
 
 Each is a drop-in, accelerated foundation for a server that loads it: GMod
 opening a DLL installs each native module over the global its Lua twin
-publishes (`wetsands.navsearch`), with no namespace of its own, so callers
-keep `local NavSearch = wetsands.navsearch` and get the native one. The
+publishes (`graph.meshsearch`), with no namespace of its own, so callers
+keep `local NavSearch = graph.meshsearch` and get the native one. The
 server requires the DLLs before foundation's indexes run, and the loader
 runs every index in the native `core.namespace`'s Environment; each
 index line is a `Twin`, which keeps the native module only whole (every
 key of the Lua twin's, or it is refused naming what it lacks). For the
 tests, `luaopen_<crate>` returns the tables laid out as the globals
-(`.tree.heap`, `.wetsands.navsearch`), installing nothing: `T.native` reads
+(`.tree.heap`, `.graph.meshsearch`), installing nothing: `T.native` reads
 them beside the Lua twins, and the second pass of `run_lua_tests.sh`
 (`WS_NATIVE=1`) places them at their globals first, as the server does,
 so every test runs against both.
@@ -63,13 +63,13 @@ pure arithmetic or general modelling, move it out"):
   (`StepCost`, the oracle, and `WalkerModel`), and the walker that prices a
   model natively is NextSoldier's binary's (`native/nextsoldier`,
   `nb_locomotion::walker`).
-- `wetsands.navsearch` stays: the search (A\* and Dijkstra over a mesh
+- The route search stays, as `graph.meshsearch`: the search (A\* and Dijkstra over a mesh
   snapshot, the told sets, parts) is general. It takes a **pricer** through a
-  seam of foundation's own (`src/wetsands/pricer.rs`): a `Step` (`so_far`,
+  seam of foundation's own (`src/meshsearch/pricer.rs`): a `Step` (`so_far`,
   `distance`, `rise`, `mark`, `attributes`, `area_id`, `traversable`,
   `ladder`) and `Price`, a trait in the crate; across binaries a `Pricer`
   (a function, its state, its destructor) registered through the `Pricers`
-  table in Lua's registry (`FoundationNavPricers001`, versioned), which hands
+  table in Lua's registry (`FoundationMeshPricers001`, versioned), which hands
   back a handle. The search calls a handle's pricer link by link, native to
   native, and refuses a Lua function; the Lua twin's pricer is a function of
   the same step, and a handle is callable the same way. Foundation's own
@@ -83,10 +83,28 @@ pure arithmetic or general modelling, move it out"):
   AI war gives `wartactics.lanes` its strategy and the npc feature's route
   requests and bosses their pricers.
 
-Nothing game-specific is left under `foundation.wetsands`
-(`tests/foundation_layers_test.lua` holds it), so its name is now a leftover:
-the search belongs under `graph.*`. The rename (the namespace, the crate's
-module, every caller) is a follow-up of its own.
+With nothing game-specific left under it, `foundation.wetsands` was a leftover
+name, and is gone: the search is `graph.meshsearch` (Lua
+`foundation/graph/meshsearch.lua`, the crate's `src/meshsearch/`, its userdata
+`foundation.graph.meshsearch.native.*`, its pricers' registry key
+`FoundationMeshPricers001`), beside `graph.pathfinder`, whose search it
+answers as, and `graph.search`, whose walks its `Distances` are. The name says
+what it searches: a mesh, areas joined by links each crossed one way, where
+`graph.pathfinder` searches any graph port. The crate's `source` module (the
+values the Source SDK's headers name, generated at build from
+`vendor/source-sdk-2013`) served only NextSoldier's walker, and went with it:
+`addons/nextsoldier/native/nextsoldier` (`build.rs`, `build/headers.rs`,
+`vendor/`, read as `crate::source::nav::<name>`). `tests/foundation_index_test.lua`
+holds both: no code names the old namespace, and foundation's crate reads no
+SDK constant.
+
+One thing of Source's shape stays in the search by design: a link is crossed
+one of nine ways (`GO_NORTH` .. `GO_ELEVATOR_DOWN`, `TRAVERSE_TYPES`), numbered
+as Source's NavTraverseType, each with its way back, two of them a ladder's.
+The mesh, its parts and `navgenplus.obstruction`'s link keys are built on that
+vocabulary (a key is neighbour * 16 + way), so it is the mesh's own model of
+how a floor is crossed, not a value read from the SDK. Handing it in as data
+would change the contract of all three, and is not done here.
 
 ## What crossing costs
 
@@ -137,7 +155,7 @@ above are a proxy (arm64, not Rosetta and Wine).
 ## Order
 
 1. **Route search: done, live on the dev server.** `wetsands.astar` and
-   `wetsands.path` (moved from `games/`), `wetsands.navsearch` (the
+   `wetsands.path` (moved from `games/`), `graph.meshsearch` (the
    contract, with its Lua twin), the generic A\* and graph in
    `native/foundation`, the mesh, walker and search in `native/wetsands`;
    `features/npc/sv_routes.lua` searches through navsearch on a mesh

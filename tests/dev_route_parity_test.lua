@@ -59,14 +59,16 @@ local function World (count, teams, routes)
 				TEAM_BLUE = BLUE,
 				Feature = function (name) return name == "aiwar" and war or npcs end
 			},
-			wetsands =
-			{
-				navsearch =
+			graph = setmetatable (
 				{
-					Told = function (mesh, told) return { mesh = mesh, told = told } end,
-					Calculator = function (known, pricer) return { known = known, pricer = pricer } end
-				}
-			},
+					meshsearch =
+					{
+						Told = function (mesh, told) return { mesh = mesh, told = told } end,
+						Calculator = function (known, pricer) return { known = known, pricer = pricer } end
+					}
+				},
+				{ __index = graph }
+			),
 			game = { GetMap = function () return "a_map" end },
 			navmesh = { GetAllNavAreas = function () return world.areas end },
 			include = function (path)

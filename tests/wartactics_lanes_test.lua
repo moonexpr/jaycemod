@@ -2,7 +2,7 @@
 -- handing them to squads, and walking them.
 local T = dofile ("tests/harness.lua")
 local Lanes = wartactics.lanes
-local Path = wetsands.navsearch
+local Path = graph.meshsearch
 
 local function P (x, y) return { x = x, y = y, z = 0 } end
 local function Lane (ids, length) return { ids = ids, points = {}, length = length } end

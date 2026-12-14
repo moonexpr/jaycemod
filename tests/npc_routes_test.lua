@@ -1,6 +1,6 @@
 -- The npc controller's routes (features/npc/sv_routes.lua): the whole-mesh searches the war's
 -- planners ask (lanes, setup gates) on the navsearch snapshot, and the bosses' path cost. Over
--- fakes of the nav mesh and of wetsands.navsearch, which keep what they were asked.
+-- fakes of the nav mesh and of graph.meshsearch, which keep what they were asked.
 local T = dofile ("tests/harness.lua")
 
 local SOURCE = T.ROOT .. "features/npc/sv_routes.lua"
@@ -52,9 +52,9 @@ local function World ()
 				NavLinkCrossable = function () return true end,
 				TeamNumber = function (ent) return ent.team end
 			},
-			wetsands =
+			graph =
 			{
-				navsearch =
+				meshsearch =
 				{
 					Told = function (mesh, told)
 						local known = { mesh = mesh, told = told }
@@ -85,10 +85,7 @@ local function World ()
 						world.searched [#world.searched + 1] = search
 						return search
 					end
-				}
-			},
-			graph =
-			{
+				},
 				pathfinder = setmetatable ({ New = function () error ("the Lua pathfinder asked for a route") end },
 					{ __index = Pathfinder })
 			},

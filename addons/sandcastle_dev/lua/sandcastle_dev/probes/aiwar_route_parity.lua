@@ -8,7 +8,7 @@
 -- of each team, a route from where it stands to each of the goals (nav area centres spread over
 -- the mesh by id, the same every run), computed twice into paths of the probe's own, which the
 -- soldier never follows:
---   old  Path:Compute with the Lua twin of the cost over a wetsands.navsearch Calculator (HL2 at
+--   old  Path:Compute with the Lua twin of the cost over a graph.meshsearch Calculator (HL2 at
 --        the soldier's limits, the team's closed areas and the doors noted shut to it, the spawn
 --        rooms, the uncrossable links: made here, as the npc controller made it): what an
 --        enlisted soldier's GetPathGenerator made before its spec was a walker's
@@ -20,7 +20,7 @@
 -- link: a hitch, a dev server's tool.
 local HL2Path = nextsoldier.locomotion.path_hl2
 local PathWalker = nextsoldier.locomotion.path_walker
-local NavSearch = wetsands.navsearch
+local NavSearch = graph.meshsearch
 local Locomotion = include ("entities/base_nextbot2/locomotion/sv_model.lua")
 
 AIWarRouteParity = AIWarRouteParity or {}

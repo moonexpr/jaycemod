@@ -24,7 +24,7 @@ The code under `addons/wartactics/` is a library, not an engine.
   `stackedAt`, `breachAt`, ...) written onto fire-team tables from the
   controller, the orders and the tactics modules alike.
 - The nav mesh is copied several times: the engine's own, the
-  `wetsands.navsearch` snapshot, the room graph `sv_rooms.lua` builds, the
+  `graph.meshsearch` snapshot, the room graph `sv_rooms.lua` builds, the
   incursion's densely numbered graph, and about a dozen side tables keyed by
   area id (doors, hazards, blockers, spawn rooms, shut doors). `Classes()`
   builds the whole room graph again, traces included, that `Rooms()` built.
@@ -77,7 +77,7 @@ On `main`, pushed. Each has its tests, written first.
 | `5ab19a13` | `dev.reload` reloads feature roots again (the reformat had broken its adoption of the live controller) |
 | `4c333a7a` | `aiwar_tick_probe.lua` |
 | `d84019b8` | Looks spread over the ticks (`features.aiwar.looks`); the map's buildings and monsters kept a look's interval (`sv_fighters.lua`); routes priced natively; the whole route plan run off the look on `Controller.plans`, a `list.schedule` at 2 ms a tick |
-| `d13ac5d5` | Nav ladders in `wetsands.navsearch`, both twins |
+| `d13ac5d5` | Nav ladders in `graph.meshsearch`, both twins |
 | `defab284` | The map's ladders in the mesh snapshot, a walker's body as a search rule, ladders as waypoints |
 | `9b027a3b` | A bot's routes come from the war's own asynchronous search (`npcs:RequestRoute`); `ns_bots_routes_engine 1` keeps the engine's for comparison |
 | `5635c827` | No navigator entity is made for a bot that plans on the war's own search |

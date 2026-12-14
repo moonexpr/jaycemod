@@ -684,7 +684,7 @@ the cost callback is the next candidate (a native cost, as
 DrGBase's path generator (`path.lua:75`, a Lua closure the engine's
 `Path:Compute` calls once per link) was the largest piece of foundation-shaped
 work left on the thread. Soldiers now hand the engine
-`wetsands.navsearch.Calculator` instead: the strategy their routes are
+`graph.meshsearch.Calculator` instead: the strategy their routes are
 planned with (HL2Path at `SOLDIER_LIMITS`), priced natively over the
 team's told tables, the engine asked only area ids and the cost so far.
 Live, 16 soldiers' computes to the same goals took 29.6 ms with the

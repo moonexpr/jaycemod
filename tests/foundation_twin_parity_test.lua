@@ -317,7 +317,7 @@ local RECIPES =
 	{
 		Make = function (M) return { analytics = M.New (Clock (), { Kilobytes = function () return 1000 end }) } end
 	},
-	["foundation.wetsands.navsearch"] =
+	["foundation.graph.meshsearch"] =
 	{
 		Make = function (M)
 			local mesh, pricer = Mesh (M), M.LengthPricer ({ jumpHeight = 72, deathDropHeight = 300 })

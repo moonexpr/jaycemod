@@ -69,7 +69,7 @@ them before relying on any.
 
 | L4D | Sandcastle today |
 |---|---|
-| Flow distance, escape route | `wetsands.navsearch.Distances(mesh, starts, limit, limits[, told])`: walk distance over the mesh snapshot from a set of start areas, native on a server. TF2's per-team incursion distance (`CTFNavArea::GetIncursionDistance`) is the same idea; GMod's nav has none, so guard posts use distance from base as its stand-in (`features/aiwar/sv_posts.lua`). |
+| Flow distance, escape route | `graph.meshsearch.Distances(mesh, starts, limit, limits[, told])`: walk distance over the mesh snapshot from a set of start areas, native on a server. TF2's per-team incursion distance (`CTFNavArea::GetIncursionDistance`) is the same idea; GMod's nav has none, so guard posts use distance from base as its stand-in (`features/aiwar/sv_posts.lua`). |
 | AAS | Nothing by that name. `wartactics.zone` floods the mesh from spawn areas up to the setup gates; `nextbot2.senses.vision` knows what a soldier sees. |
 | Mobs | Respawn waves (`features/aiwar/sv_enlist.lua`, TF2's `GetRespawnWaveMaxLength`) and the reserve of fallen soldiers they revive (`features/aiwar/reserve.lua`). Reinforcements enter at team spawns, or spawn bases on maps without them (`features/aiwar/spawns.lua`). |
 | Pacing | None. The Commander (`features/aiwar/scenario.lua`) sets each team's stance per mode, damped by `ALLOCATION_HOLD`; nothing reads how hard the humans are pressed. |
@@ -91,7 +91,7 @@ part a value it is handed, tested under LuaJIT with no game.
    (`T.defined` in tests, never pinned). It answers "full or minimal
    population now?" per side the humans fight.
 3. **`wartactics.flow`**: a team's flow over the mesh, from
-   `wetsands.navsearch.Distances` from its spawn areas toward the
+   `graph.meshsearch.Distances` from its spawn areas toward the
    objective: an area's flow, a group's flow (the furthest of its
    members, as L4D's), ahead or behind. Computed once a round (and on a
    forward spawn), off the tick (`feedback-main-thread-free`).
@@ -116,7 +116,7 @@ tick.
 
 Each ships alone, tests first, and keeps `check_lua.sh` green.
 
-- **D0. Flow.** `wartactics.flow` on `wetsands.navsearch.Distances`;
+- **D0. Flow.** `wartactics.flow` on `graph.meshsearch.Distances`;
   `ns_flow_debug` draws it. Check on pl_upward, koth and a CTF map.
 - **D1. Intensity.** `wartactics.intensity` and the events that feed it;
   `ns_director_print` shows each human's intensity. No behaviour changes.

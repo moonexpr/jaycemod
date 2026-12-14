@@ -248,4 +248,50 @@ T.test ("neither the loader nor an index loops or scans", function ()
 	end
 end)
 
+-- The route search over a mesh was foundation.wetsands.navsearch, foundation's one
+-- namespace named for a game; it is graph.meshsearch, and no code names the old one.
+local RETIRED_NAMES =
+{
+	"wetsands%.navsearch",
+	"wetsands%.path",
+	"foundation[./]wetsands",
+	"wetsands::",
+	"wetsands_navsearch",
+	"src/wetsands",
+	"Namespace %(\"wetsands\"%)",
+	"FoundationNavPricers"
+}
+
+local SOURCE_FILES = "find addons tests .workbench native -type f \\( -name '*.lua' -o -name '*.rs' -o -name '*.py' "
+	.. "-o -name '*.toml' -o -name '*.sh' \\) -not -path '*/target/*' -not -path '*/vendor/*' "
+	.. "-not -path '*/artifacts/*' -not -path '*/results/*'"
+
+T.test ("no code names the retired wetsands namespace of foundation", function ()
+	local found = {}
+	for _, path in ipairs (Lines (SOURCE_FILES)) do
+		local code = path ~= "tests/foundation_index_test.lua" and Read (path) or ""
+		for _, name in ipairs (RETIRED_NAMES) do
+			if code:find (name) then found [#found + 1] = path .. ": " .. name end
+		end
+	end
+	T.eq (table.concat (found, "\n"), "", "names of the retired namespace")
+end)
+
+-- foundation is arithmetic and general modelling: the values Source's headers name are
+-- read by the addon that walks Source's mesh (NextSoldier's native crate), not here.
+local SDK_NAMES = { "source::", "source%-sdk", "OUT_DIR", "NAV_MESH_", "TF_NAV_" }
+
+T.test ("foundation's native crate reads no Source SDK constant", function ()
+	local found = {}
+	local files = "find addons/foundation/native -type f \\( -name '*.rs' -o -name '*.toml' \\) -not -path '*/target/*'"
+	for _, path in ipairs (Lines (files)) do
+		local code = Read (path)
+		for _, name in ipairs (SDK_NAMES) do
+			if code:find (name) then found [#found + 1] = path .. ": " .. name end
+		end
+	end
+	T.eq (table.concat (found, "\n"), "", "Source SDK names in foundation's crate")
+	T.eq (#Lines ("find addons/foundation/native -maxdepth 2 -name 'source-sdk-2013'"), 0, "no vendored SDK")
+end)
+
 T.finish ()

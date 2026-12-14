@@ -26,7 +26,9 @@ code for it to call, and NextBot2 names nothing of the war.
 
 ## As revised by the review of foundation#4 (2026-12-13)
 
-The sections below say `spec.walker` and `wetsands.path.Price`, as first built. The operator's
+The sections below say `spec.walker` and `wetsands.path.Price`, as first built; the search they
+call `wetsands.navsearch` is `graph.meshsearch` since (named so throughout), and foundation's
+`source` constants are NextSoldier's (`docs/native-foundation-plan.md`). The operator's
 review of foundation#4 changed how the walker reaches the search: NextBot2 knows no walker
 type, and foundation gains nothing for it (foundation#4 is dropped; `addons/foundation` is at
 its main).
@@ -70,7 +72,7 @@ Paths: `G/` is `addons/sandcastle/gamemodes/wetsands/gamemode/`, `E/` is
 
 | Piece | What | Read by |
 |---|---|---|
-| `NavMeshReady` (`:223`) | Builds the `wetsands.navsearch` mesh snapshot as a sliced task: every area, its floor links and ladders, `WS.NavLinkCrossable` asked of every link (kept as `navUncrossable`). Built once a map, and again on `NavLinked` | `A/sv_map.lua:55` (wartactics rooms and incursion), `A/sv_lanes.lua:199` (`NavSearch.Distances`), and everything below |
+| `NavMeshReady` (`:223`) | Builds the `graph.meshsearch` mesh snapshot as a sliced task: every area, its floor links and ladders, `WS.NavLinkCrossable` asked of every link (kept as `navUncrossable`). Built once a map, and again on `NavLinked` | `A/sv_map.lua:55` (wartactics rooms and incursion), `A/sv_lanes.lua:199` (`NavSearch.Distances`), and everything below |
 | `EngineKnown`, `EngineCost` (`:43`, `:94`) | A team's `NavSearch.Told` (closed areas from `ClosedFor`, the noted shut doors passed as `also`, spawn rooms, uncrossable links), and a `NavSearch.Calculator` over it: the `IPathCost` given to `Path:Compute` | `A/sv_obstacles.lua:417` (`SoldierPathCost`, the enlisted NPC's `PathCost`); `A/sv_bot_soldier.lua:283` (`RouteCost`, the bot's engine search, off by default); `G/sv_next_soldiers.lua:132` (`ns_soldier_add` bots) |
 | `EnginePathCost`, `ProbedCost` (`:103`, `:116`) | A per-compute cost maker, wrapped per link when a path profile watches | `E/base_nextsoldier_npc.lua:177`, for bosses with a `variant.PATH` (not the war) |
 | `NavGraph`, `FillStep` (`:132`, `:22`) | `graph.pathfinder`'s graph in Lua. `Cost` builds a step and calls the strategy's Lua `Cost` | Only a watched request (`pathWatch`, set by nbdebug, `:324`) |
@@ -141,7 +143,7 @@ goal itself. Both bodies answer true (`E/npc_nextsoldier/sv_port.lua:148`,
 | `nav_route`, `retreat_search` | Lua planners over `navmesh_port`, for walkers that are not NextBots: `nextbot_walker`, and the legs' retreat (`NB/lua/nextsoldier/behavior/gib_behaviors.lua:49`) |
 | `path_delegate` | TF2's PathFollower as a delegate, in Lua, for a body that is not a NextBot |
 | `engine.Drive`, `nb_player/locomotion.rs`, `actors.rs` | A bot player's keys made natively every tick from standing orders. Its `ILocomotion` answers `GetRunSpeed`, and the slots can be taken over |
-| foundation's `wetsands` crate, linked by path into `gmsv_nextbot2` | `Walker` (`F/native/src/wetsands/walker.rs`): every `wetsands.path` strategy as one formula over data, built from a strategy's `Model (limits, bot)` table by `walker_from` (`F/native/src/wetsands/bind.rs:192`) |
+| foundation's `wetsands` crate, linked by path into `gmsv_nextbot2` | `Walker` (`F/native/src/meshsearch/walker.rs`): every `wetsands.path` strategy as one formula over data, built from a strategy's `Model (limits, bot)` table by `walker_from` (`F/native/src/meshsearch/bind.rs:192`) |
 
 ## 3. What moves, what stays, what is missing
 
@@ -489,7 +491,7 @@ recommended (retire).
 ## 10. The walker out of foundation (2026-12-13)
 
 The path strategies and the walker that prices them left foundation for NextSoldier, and the
-whole-mesh search (`wetsands.navsearch`: the lanes, the gates, the bosses' calculator) is priced
+whole-mesh search (`graph.meshsearch`: the lanes, the gates, the bosses' calculator) is priced
 through a seam of foundation's own, as NextBot2's path cost is through `PathPricer`
 (`docs/native-foundation-plan.md` says how). For the routes: a path spec's `pricer` is unchanged
 (`nextsoldier.locomotion.path_walker.New`); a route request to the npc feature carries `pricer`

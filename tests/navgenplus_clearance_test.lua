@@ -398,7 +398,7 @@ do
 	-- The slope against the deck's side, where the mesh links up to a deck too
 	-- high to climb, and the one further along that meets it within a jump.
 	local BESIDE_THE_DECK, DECK_ONRAMP = 15838, 15839
-	local Walkable = wetsands.navsearch.IsWalkable
+	local Walkable = graph.meshsearch.IsWalkable
 	local LIMITS = nextsoldier.locomotion.path_hl2.SOLDIER_LIMITS
 
 	local function SectionAreas ()

@@ -23,7 +23,7 @@ port for those NPCs.
   `ns_base_contract`, and `drg_interface.py check`.
 - **Models a component stands on**: `nextbot2.senses.vision` and `.hearing`
   (the senses, TF2's IVision), the movement modules (`leap`, `rappel`,
-  `noise`, `detour`, `doors`, `portal`), `wetsands.navsearch.Calculator`
+  `noise`, `detour`, `doors`, `portal`), `graph.meshsearch.Calculator`
   (the path cost, native), `list.schedule` (cooperative tasks in a time
   slice), `generator.state_machine` and `generator.state_chart`.
 

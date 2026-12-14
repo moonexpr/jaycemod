@@ -1,4 +1,4 @@
--- foundation.wetsands.navsearch's contract, held by both implementations:
+-- foundation.graph.meshsearch's contract, held by both implementations:
 -- the Lua one (the oracle, published by the index) and the native one
 -- (the native foundation, which a server installs over it). Every case runs
 -- through each, and the two must also agree with each other. The search is
@@ -7,12 +7,12 @@
 -- pricer is tests/nextsoldier_path_search_test.lua's.
 local T = dofile ("tests/harness.lua")
 local Pathfinder = graph.pathfinder
-local Lua = wetsands.navsearch
+local Lua = graph.meshsearch
 
 local IMPLEMENTATIONS =
 {
-	{ "lua", wetsands.navsearch },
-	{ "native", T.native ("foundation").wetsands.navsearch }
+	{ "lua", graph.meshsearch },
+	{ "native", T.native ("foundation").graph.meshsearch }
 }
 
 local CELL = 100
@@ -396,7 +396,7 @@ T.test ("the Lua implementation's answers are the expected ones", function ()
 	T.eq (seen ["a calculator hands its pricer the mesh's rise: a climb, one too high, a fall too deep"].lua, "100 | -1 | -1", "rise")
 	T.eq (seen ["a ladder move is priced by its length, whatever the engine's height change"].lua, "260 | 260", "ladder")
 	T.eq (seen ["a walker that climbs no ladders is refused a ladder move"].lua, "-1", "no ladders")
-	local impassable = tostring (wetsands.navsearch.IMPASSABLE)
+	local impassable = tostring (graph.meshsearch.IMPASSABLE)
 	T.eq (seen ["a move the mesh lacks is impassable (the engine's mesh runs ahead of it while links are laid); a Told refuses what it names amiss"].lua,
 		impassable .. " | " .. impassable .. " | " .. impassable .. " | false | false | false | false", "impassable moves, refused Tolds")
 	T.eq (seen ["distances walk from the nearest start, up to the limit"].lua,
@@ -513,7 +513,7 @@ if not T.NATIVE then
 	end)
 end
 
-local Native = T.native ("foundation").wetsands.navsearch
+local Native = T.native ("foundation").graph.meshsearch
 
 T.test ("the native search takes a handle for a pricer, and calls no Lua for a price", function ()
 	local mesh = Mesh (Native)

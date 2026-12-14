@@ -1,5 +1,5 @@
 -- On the dedicated server, with the native foundation installed over
--- wetsands.navsearch: the live mesh snapshotted into both implementations
+-- graph.meshsearch: the live mesh snapshotted into both implementations
 -- (the native one in place, the Lua twin loaded beside it), the same
 -- searches between seeded random area pairs run through each, and each
 -- pair's status, expansions and route compared, with the time each took.
@@ -19,7 +19,7 @@ local Check = WSNavSearchCheck
 
 -- The Lua twin, loaded apart from the global the native module replaced.
 local function LuaTwin ()
-	local chunk = CompileFile ("foundation/wetsands/navsearch.lua")
+	local chunk = CompileFile ("foundation/graph/meshsearch.lua")
 	local env = setmetatable ({}, { __index = _G })
 	setfenv (chunk, env) ("ws_navsearch_check.lua_twin")
 	return package.loaded ["ws_navsearch_check.lua_twin"] or env
@@ -55,8 +55,8 @@ local function Run1 (NavSearch, mesh, start, goal, goalPos, max)
 end
 
 function Check.Run (pairs)
-	local Native = wetsands.navsearch
-	if debug.getinfo (Native.New, "S").what ~= "C" then return "wetsands.navsearch is not the native one" end
+	local Native = graph.meshsearch
+	if debug.getinfo (Native.New, "S").what ~= "C" then return "graph.meshsearch is not the native one" end
 	local Lua = LuaTwin ()
 	local areas = navmesh.GetAllNavAreas ()
 	local began = SysTime ()

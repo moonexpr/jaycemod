@@ -61,6 +61,6 @@ Each folder holds its scripts, a README and its results (`results/`, ignored by 
 | `experiments/ns-bench/` | where do soldiers fail to walk on real geometry? | open |
 | `experiments/popfile-corpus/` | How many of the population files a server can see does Sandcastle's popfile reader read, and why does it refuse the rest? | ** open |
 | `experiments/rounds-six-bisect/` | which commit broke each of the six `rounds` failures of 2026-12-13 (player_classes 4, player_spectator 1, teams_controller 1), and was it the code or the test? | answered |
-| `experiments/routes/` | what do the server's route searches cost, and do they answer the same when told the blockers and spawn rooms as data up front instead of asking Lua rules area by area? | open, but `record_routes |
+| `experiments/routes/` | what do the server's route searches cost, and do they answer the same when told the blockers and spawn rooms as data up front instead of asking Lua rules area by area? | closed 2026-12-13, unanswered by these |
 | `experiments/stranding-ab/` | how often do the AI war's soldiers get stuck, one checkout's gamemode against another's? | open |
 | `experiments/vbsp-build/` | can a dev map be compiled with no Hammer, no Steam login and no Windows machine: Valve's vbsp built from the public Source SDK 2013 on Linux and run under Wine? | answered, yes |

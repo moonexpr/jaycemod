@@ -1,4 +1,4 @@
--- A path strategy's walker as wetsands.navsearch's pricer (nextsoldier.locomotion.path_walker's
+-- A path strategy's walker as graph.meshsearch's pricer (nextsoldier.locomotion.path_walker's
 -- NewPricer): the rules that are the soldier's and not the search's, held through both
 -- implementations of the search. The Lua search is priced by the walker's twin, a function; the
 -- native one by the walker NextSoldier's binary registered with foundation's pricers, link by
@@ -13,7 +13,7 @@ local TFBot = nextsoldier.locomotion.path_tfbot
 local HL2 = nextsoldier.locomotion.path_hl2
 local Lanes = wartactics.lanes
 -- foundation's binary first: its pricers are in the registry when NextSoldier's opens
-local Native = T.native ("foundation").wetsands.navsearch
+local Native = T.native ("foundation").graph.meshsearch
 local Engine = T.NextSoldierEngine ()
 
 -- A model's pricer with the binary out of reach: the twin, a function.
@@ -38,7 +38,7 @@ end
 -- handle alone: both rows then run the binary's walker.
 local IMPLEMENTATIONS =
 {
-	{ "lua", wetsands.navsearch, T.NATIVE and BinaryPricer or TwinPricer },
+	{ "lua", graph.meshsearch, T.NATIVE and BinaryPricer or TwinPricer },
 	{ "native", Native, BinaryPricer }
 }
 

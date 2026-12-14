@@ -113,7 +113,7 @@ What the runs found, each fixed in Lua on the shared terms:
   the cost function, and the flag outlasts the door opening. `RefreshBlockers` clears it
   on door areas, or a closed spawn door cuts the whole spawn off the mesh.
 - **Route price.** A bot player prices routes as TF2's bots do, with
-  `wetsands.path.tfbot` over `wetsands.navsearch`'s `Told` and `Calculator`, told whether
+  `wetsands.path.tfbot` over `graph.meshsearch`'s `Told` and `Calculator`, told whether
   its body fits each step. No new foundation structure was needed.
 - **The engine's points are for a narrower body.** The search's width is the navigator's,
   and a TF2 hull is 48 wide. `Locomotion.StepOff` walks past a drop's ledge,

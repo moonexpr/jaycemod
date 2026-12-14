@@ -1,4 +1,4 @@
--- nextsoldier.locomotion's strategies as wetsands.navsearch's pricers: each strategy's
+-- nextsoldier.locomotion's strategies as graph.meshsearch's pricers: each strategy's
 -- WalkerModel(limits, bot), registered by NextSoldier's binary with foundation's pricers
 -- (nextsoldier.engine.CreateSearchWalker) and called as the native search calls it, gives the
 -- very double its Lua StepCost gives, step for step, over steps chosen to sit on every
