@@ -4,6 +4,84 @@
 pins each at its `indev` commit. Each entry says what landed, where, and what was checked. Newest
 first. Checked live means dev instance 1, ctf_2fort, 8v8 (16 soldiers), never more.
 
+## 2026-12-13: the war director, `war_director`, and the port a soldier reaches it by
+
+Slice 5a of `docs/aiwar-soldier-entities-plan.md` (§4.4; what was built and where it departs
+from the plan, §4.4.4), steps 1 to 6. Slice 5b (the bot's port into its class's folder, each
+body making its own enlistment) is not started.
+
+- **What:**
+  - The words: a soldier's entry holds its directed intention as `entry.intention` (was
+    `npc`); a port holds the war's orchestrator as `director` (was `controller`);
+    `npc_nextsoldier`'s bridge is `ENT.directedIntention` in `behavior/sv_intention.lua` (was
+    `warOrders`, `sv_orders.lua`); a soldier's tree is made under the kind `WarDirectives`
+    (was `aiwar`).
+  - `war_director`, Wetsands' first library in `gamemode/includes/modules/`, the server's:
+    `PORT`, `METHODS` (19), `FIELDS` (`carts`, `doors`, `plans`, `war`), `RegisterDirector`,
+    `LoadDirector`, `FindDirector`, `IsRunning`. `features/aiwar/sv.lua` registers its
+    controller with it each time it runs. Nothing outside `features/aiwar/` names the aiwar
+    feature but the library.
+  - On the director, renamed at every caller: `IsKitReachable`, `FindSetupZone`,
+    `CountGadgets`, `MeasureReadyDistance`, `PlayGesture`, `ReportFallen`, `DischargeSoldier`;
+    added: `IsSoldier`, `FindCart`, `FindSeats`, `IsPaused`, and `seats` in the root.
+  - A body's facts about the map (`Point`, `ToVector`, `IsDoor`, `DoorOpenable`,
+    `PassThrough`, `OnFloor`, `WALK_MINS`, `WALK_MAXS`, `WALK_LIFT`, `WALK_MAX_RISE`) are the
+    soldier trait's exports; `features/aiwar/sv_map.lua` takes them from it.
+  - `dev.reload` reloads the gamemode's `includes/modules/<name>.lua` in place (kind
+    `library`).
+- **The one behaviour changed (decision P):** a soldier's body on a map with no war (an
+  enlisted NPC dying, a bot's spawn, keys or death) no longer loads the war's feature to learn
+  none is fought. The probes that only look no longer load it either.
+- **Where:** sandcastle `3d72f11`, `514cec0`, `366c12b`, `352dfcb`, `4d000f7`; superproject
+  `d5baa2fe`, `5bf8ef98`, `ce42403f`, `7cc6dc50`, `7296b795` and the docs commit after them.
+  Nothing in wartactics, nextsoldier or foundation; no Rust.
+- **Checks:** `check_lua.sh war tooling ws nextsoldier features` at each step, both passes
+  (with `foundation` at step 2 and `games rounds addons foundation` at step 5): only
+  `cfg_defaults` and `hook_names` fail (and `foundation_index` over `features/wheel/cl.lua` in
+  the foundation group), as before. New tests: `aiwar_director_test` (15 cases) and
+  `dev_reload_library_test` (3); cases added to `aiwar_controller_test`,
+  `aiwar_npc_soldier_test`, `aiwar_bot_class_test` and `foundation_layers_test`. Each was seen
+  failing first. Fixtures followed the names in 15 existing test files; no assertion changed.
+- **Live: not run.** To check, on instance 1, ctf_2fort, 8v8, loaded by a map change (the
+  library's line is in `init.lua`, a root file), the plan's §4.4.2 step 7:
+  - on one map change with `mp_aiwar_autostart 0` (put back after): `war_director` is a
+    table, `FindDirector ()` nil and `WS.FeatureLoaded ("aiwar")` false, and still false after
+    an `npc_nextsoldier` is spawned and killed;
+  - `mp_aiwar_start`: `IsRunning ()` true, `FindDirector () == WS.Feature ("aiwar")`;
+  - 16 NPCs, 150 s, and 16 bots, 170 s, against the numbers of the entry below: all enlisted,
+    every stack whole from `WarSoldier` down, deaths and respawns (`ReportFallen`,
+    `DischargeSoldier`), `aiwar_route_parity` 40 of 40, no new `lua_errors`;
+  - every soldier's `entry.intention` answers `Stack ()`, under the kind `WarDirectives`;
+  - an NPC sits on a cart and stands off it (`FindCart`, `FindSeats`), on a payload map;
+  - `ns_soldiers_paused 1` and `0` (`IsPaused`); `mp_aiwar_slots_print`; `mp_aiwar_end`, then
+    `IsRunning ()` false; a forced round end (`mp_forcewin 2`);
+  - `dev.reload ({ files = { "A/sv_enlist.lua" } })` and of the library's file: the war goes
+    on, the director the same table, the roster's count unchanged;
+  - `dev_quicksave`, `dev_quickload`: the `aiwar` section restores its soldiers with no note;
+  - the probes still reach the director: `aiwar_tick_probe`, `aiwar_route_parity`,
+    `bot_status`, `stuck_census`.
+- **To look at in review:**
+  - decisions I to R of the plan's §5, taken as recommended, the operator away. Three are
+    product calls to confirm: the name `war_director` (I), the director's parts staying in
+    `features/aiwar/` with `Controller` as their local (K), and `KIND = "WarDirectives"` (N);
+  - the library is sent to clients as source, as `trait_soldier.lua` is, by `init.lua`'s scan
+    of `includes/`, and run by none: should the scan leave `includes/modules/` and the traits
+    out?
+  - ten helpers moved to the trait, not the plan's eight (`OnFloor` and `WALK_MINS` too); the
+    NPC's port reads the clip masks and the teams from `WS`;
+  - the trait's top level now reads `gameplay.movement` (for the walk sweep's box), on every
+    map, as the bodies' files include it; it still requires no feature;
+  - `bot_legs.lua` reads the helpers off its `Map` argument until 5b moves it;
+  - `IsSoldier` in the ports' trace filters is a method call where it was a table read;
+  - `foundation_layers_test` ranks a gamemode library in no tree and holds it to
+    foundation's structures and formalisms;
+  - `dev.reload`'s `library` kind is the running gamemode's own `includes/modules/` only:
+    Sandcastle's libraries keep state in file locals a rerun would lose;
+  - who loads and who finds (§4.4.4): `sv_voices.lua`, `sh_toggles.lua` and
+    `features/builder` find where they loaded, each behind a war known to run;
+  - the tests' locals named `npc` were left, and `docs/aiwar-command.md` got a note of the
+    words rather than a rewrite.
+
 ## 2026-12-13: the war's behaviours in the soldier's own folder, `entities/soldier/`
 
 Slice 4 of `docs/aiwar-soldier-entities-plan.md` (§4.3; what was built and where it departs

@@ -8,8 +8,10 @@ its four decisions taken as recommended (§5, E to H) and its modules making no
 global (§4.3.3); its live check passed (2026-12-13, `docs/indev-review.md`). Slice 5 is
 planned (§4.4, 2026-12-13) in two halves, 5a (the director: the vocabulary,
 the `war_director` library, the port) and 5b (the bodies enlist themselves:
-the bot's port in its class's folder); nothing of it is built. Its decisions
-I to R (§5) are open, each with a recommendation.
+the bot's port in its class's folder). 5a is built and tested over fakes
+(§4.4.4, 2026-12-13), its live check (§4.4.2, step 7) not yet run; 5b is not
+built. Its decisions I to R (§5) were taken as recommended, the operator away:
+I, K and N's name wait for the operator's word in review.
 
 The goal, in the operator's words: "begin the delicate process of migrating wet
 sands out of the feature-controller architecture into more standard gmod
@@ -2225,8 +2227,73 @@ port and no tree, and §4.4.1's 5b cases and step 5 pass.
 
 #### 4.4.4 What was built
 
-(To be written as each half lands: the commits, and where the build departs
-from the plan.)
+**5a (2026-12-13), steps 1 to 6**, on `indev`; tested over fakes, the live
+check (step 7) the operator's to run. No Rust changed; nothing in
+`addons/wartactics`, `addons/foundation` or `addons/nextsoldier`.
+
+| Step | sandcastle | superproject |
+|---|---|---|
+| 1. The vocabulary | `3d72f11` | `d5baa2fe` |
+| 2. The library, `dev.reload`'s `library` kind | `514cec0` | `5bf8ef98` |
+| 3. The port's names on the director | `366c12b` | `ce42403f` |
+| 4. The map's helpers to the trait | `352dfcb` | `7cc6dc50` |
+| 5. The director registers; everyone reaches it through the library | `4d000f7` | `7296b795` |
+| 6. The docs | | the commit after them |
+
+Tests: `tests/aiwar_director_test.lua` (15 cases) and
+`tests/dev_reload_library_test.lua` (3), new; cases added to
+`aiwar_controller_test`, `aiwar_npc_soldier_test`, `aiwar_bot_class_test` and
+`foundation_layers_test`. Each was seen failing before its code.
+
+Where the build departs from the plan:
+
+- **The helpers moved are ten, not eight** (step 4). The NPC's port also read
+  `Map.OnFloor`, `Map.WALK_MINS`, `Map.Masks`, `Map.RED` and `Map.BLUE`, which
+  the plan's table missed. `OnFloor` and `WALK_MINS` moved to the trait with
+  the eight; the port reads the masks as `WS.ClipMasks ()` and the teams as
+  `WS.TEAM_RED` and `WS.TEAM_BLUE`, where `sv_map.lua` reads them. `Masks`
+  stays `sv_map.lua`'s.
+- **`bot_legs.lua` still reads the helpers off its `Map` argument** (step 4),
+  not the trait: a module of `entities/soldier/` has no `include` under the
+  harness's `require`, and the file moves in 5b. Its `Map` is what the war's
+  root hands it, whose `Point` and `ToVector` are the trait's. The two parts
+  in `A/` read the trait's and keep `Map` for `RED` and `BLUE`, as planned.
+- **The library is sent to clients as source**, as the trait is: `init.lua`'s
+  scan sends every file under `includes/` not named `sv*`
+  (`system.features.Ships`), and no client runs either. No file names it in an
+  `AddCSLuaFile`, which is what the test holds. Keeping both from clients is a
+  rule for the scan, left for review.
+- **The library's include is the first of `init.lua`'s server lines**, not
+  the line before `sv_next_soldiers.lua`: `sv_handicap.lua`, included before
+  that, asks the library as it loads.
+- **`foundation_layers_test` learned the gamemode's libraries.** It read
+  `includes/modules/war_director.lua` as an uncategorised games module. A
+  gamemode library is now ranked in no tree and held to foundation's
+  structures and formalisms instead.
+- **The real controller's port cases are in `aiwar_controller_test`**, where
+  the fixture that loads the real root is, not in `aiwar_director_test`.
+- **The case "every method of the port is called by the soldier's side" came
+  with step 5**, not step 4: until the bodies asked the library, `EnlistBot`,
+  `ReportFallen`, `DischargeSoldier`, `MeasureReadyDistance` and `IsPaused`
+  were called on `WS.Feature ("aiwar")`.
+- **Who asks `LoadDirector` and who `FindDirector`** (step 5): the commands,
+  the slots' viewer, the autostart, the spawn bases, `rooms_dump.lua` and the
+  three probes that set a war up (`engineer_defense`, `tactical_behavior_check`,
+  `war_round_check`) load; everything else finds. Three callers that loaded
+  before now find, each where a war is already known to run (`sv_voices.lua`
+  and `sh_toggles.lua` behind `WS.Match:IsRunning`, `features/builder` inside
+  the war's own `AIWarStarting` hook), so they change nothing. The probes that
+  only look (`aiwar_tick_probe`, `aiwar_route_parity`, `bot_status`,
+  `lane_audit`, `stuck_census`) no longer load the war on a map without one.
+- **Tests' locals named `npc`** (`local me, npc = Enlist (...)`, about 130
+  lines in `aiwar_soldier_behaviors_test`, `aiwar_carnage_test` and
+  `aiwar_sniper_test`) were left: they are the fixtures' own names for the Npc
+  object, read by no retired field.
+- **`docs/aiwar-command.md`** got a note of the words at its head and one line
+  changed; its body uses "orders" five times, four of them for other things.
+
+Not done, and left as §4.4.6 has it: 5b. `A/sv.lua` still extends the bot's
+port, `Controller.BotSoldier` stays, and `Enlist` keeps its two branches.
 
 #### 4.4.5 Judgment calls (made here; the operator may revisit, §5)
 
@@ -2268,10 +2335,12 @@ from the plan.)
 
 ## 5. Open questions
 
-- **Open, for slice 5 (§4.4), 2026-12-13.** The operator is away; each will be
-  taken as recommended unless it is marked a product call, which waits for the
-  operator's word but does not hold the build (the recommended way is built,
-  and each is one rename or one later slice to change):
+- **Taken 2026-12-13, for slice 5 (§4.4), each as recommended.** I, K and N's
+  name (`KIND = "WarDirectives"`) are product calls, taken as recommended in
+  the operator's absence, to confirm in review; J, L, M, N's order, O, P, Q
+  and R are technical calls, taken as recommended. 5a is built on them
+  (§4.4.4); R is 5b's. Each is one rename or one later slice to change. The
+  questions as they were put:
   - **I. The library's name** (product: the operator's vocabulary).
     Recommended: `war_director`. `director` alone is a broad role word, which
     the naming rule gives a narrowing noun; `war` is what it directs, and
