@@ -7,7 +7,7 @@ local T = dofile ("tests/harness.lua")
 local WETSANDS = "addons/sandcastle/gamemodes/wetsands/"
 local FOLDER = WETSANDS .. "entities/soldier/"
 -- The folder's files, each the module entities.soldier.<file>.
-local PARTS = { "doctrine", "situation", "travel", "sniper", "intention", "bot_legs", "bot_threats" }
+local PARTS = { "doctrine", "situation", "travel", "objective", "sniper", "intention", "bot_legs", "bot_threats" }
 -- The war's models the folder reads, which are features' and make the global features as they load.
 local FEATURES = { "features.aiwar.model", "features.aiwar.health", "features.aiwar.sniper", "features.nbdebug.model" }
 
