@@ -204,9 +204,9 @@ engine's own, so its second tree is kept apart (`engine.InsertGroup` on one), ru
 (`engine.EndGroup`, from its `OnRemove`); it hears none of the main tree's events, and reads its
 soldier through its own port.
 
-The AI war's bot players run it live (`docs/nextlegs-war-bots-plan.md`): `sv_bots.lua`'s
-`ReadyBot` gives it each life, told the bot soldier, whose legs' port is
-`features/aiwar/sv_bot_legs.lua`, starting at `LegsAtEase`. The war gives no squad orders yet, so
+The AI war's bot players run it live (`docs/nextlegs-war-bots-plan.md`): the bot's class
+(`entities/nextbots/ws_bot_soldier/`'s `CreateEnlistment`) gives it each life, told the bot soldier,
+whose legs' port is the class's `sv_legs.lua`, starting at `LegsAtEase`. The war gives no squad orders yet, so
 between dangers its legs stand at ease; an enemy pipe lying within its blast's reach (`LegsThreat`,
 sensed each look) suspends them for `LegsRetreat`, which runs where `nextbot2.locomotion.retreat_search`
 says over GMod's mesh (`nextbot2.world.navmesh_port`), its goal walked over the orders' move target

@@ -4,6 +4,98 @@
 pins each at its `indev` commit. Each entry says what landed, where, and what was checked. Newest
 first. Checked live means dev instance 1, ctf_2fort, 8v8 (16 soldiers), never more.
 
+## 2026-12-13: each soldier's body enlists itself; the bot's port in its class's folder
+
+Slice 5b of `docs/aiwar-soldier-entities-plan.md` (§4.4.3; what was built and where it departs
+from the plan, §4.4.4), steps 1 to 4. Not checked live: step 5 is the operator's.
+
+- **What:**
+  - The bot's half of the soldier port is `entities/nextbots/ws_bot_soldier/`'s: `sv_port.lua`
+    (was `features/aiwar/sv_bot_soldier.lua`), `sv_walk.lua` (`sv_bot_walk.lua`), `sv_legs.lua`
+    and `sv_threats.lua` (`entities/soldier/bot_legs.lua`, `bot_threats.lua`), plain files
+    `init.lua` includes by hand in that order, moved word for word. The port class is
+    `BOT.warPort`, one table kept across a reload of the class and filled again in place.
+  - The folder loads on every map, so the three feature models the port required at its top
+    are read on first use (`BOT.WarModels`), and a sniper's sight is made with the first
+    sniper's port.
+  - The class makes what is a bot's own: `CreateSoldierPort` (was the war's `NewBotSoldier`),
+    `EquipKit` (`KitBot`), `DebugSubject`, and its enlistment, `CreateEnlistment (me, director,
+    team, member)` and `EndEnlistment (me, entry)`: its port, its directed intention, the entry
+    kept and started, its legs, its senses, whether the engine drives its keys.
+  - `npc_nextsoldier` makes its own too: `ENT:CreateEnlistment (director, team, member)` and
+    `EndEnlistment (entry)` in `behavior/sv_intention.lua`, inherited by `npc_ctfbot` and
+    `npc_civilian`; `ENT:SoldierPort` is `CreateSoldierPort`.
+  - The war's `Enlist` keeps the war's side (the member, the slot, a sniper's mission, the
+    roster, then the body's one call, a bot's look as a calendar job, an NPC's path spec and
+    relations, the squad, the tree's schedule); `DischargeSoldier` calls the body's
+    `EndEnlistment` where it destroyed the tree. `features/aiwar/` has no per-soldier file, no
+    `BotSoldier`, and makes no port and no tree. `director.behaviors` joined the port's
+    `FIELDS`.
+  - NextSoldier: `nextbot2.player.IsRegistered (name)`.
+- **Where:** sandcastle `50ac7ba`, `254f164`, `1e7ff29`; nextsoldier `a363928`, `fd1f1d9`
+  (docs); superproject `61354e52`, `086f71b8`, `cb383ea4` and the docs commit after them.
+  Nothing in wartactics or foundation; no Rust.
+- **Checks:** `check_lua.sh war tooling ws nextsoldier features` at each step, both passes:
+  6884, 6890, then 6910 passed, and only `cfg_defaults` (`cl_friendly_lower`) and `hook_names`
+  (`CalcViewModelView`) fail, as before. Cases added to `aiwar_bot_class_test` (13 to 24),
+  `aiwar_npc_soldier_test` (27 to 31), `aiwar_controller_test` (64 to 66) and
+  `nextsoldier_player_test`. Each was seen failing first but one: the record of an NPC's
+  enlistment order through the war's real `Enlist`, written before the cut, passes on both
+  sides of it. Ratchets: the war's feature and `entities/soldier/` holding nothing of a bot's
+  port, `NewBotSoldier`, `KitBot`, `Npc.New`, `EngineBehaviorFor`, `EndGroup` or `ReadyBot`
+  again; the class's five files requiring no `features.*` model as they load, nor on a map
+  with no director (seen failing on a require planted at `sv_port.lua`'s top).
+- **Assertions changed, each because what it read moved:** the class's folder "is `init.lua`
+  alone" is now the five files; `aiwar_director_test`'s allowance for the bot port's parts
+  reading `Map.RED` and `Map.BLUE` is "no file of the soldier's side reads a `Map`";
+  `aiwar_soldier_folder_test`'s readers of the folder (the war's root none, `sv_enlist.lua`
+  the doctrine alone, the NPC the intention, the bot class both); `aiwar_bot_class_test`
+  reads the war calling `CreateEnlistment` and `EndEnlistment` where it read `Enlisted`. The
+  moved tests (`aiwar_bot_soldier_test`, `aiwar_bot_legs_test`, `aiwar_bot_threats_test`)
+  keep theirs.
+- **To check live** (a map change first: the class's folder has files, and NextBot2 a
+  function, that a running server has not loaded; ctf_2fort, 8v8, never more):
+  - 16 bots: all enlist, die, respawn and enlist again with stack and legs whole at their
+    second life; `RetreatToCover` or `OpenDoor` among the actions run; a sniper-class bot
+    snipes (its legs' order its mission); no new `lua_errors`; the war within 5a's 181 to 261
+    ms/s;
+  - `mp_aiwar_end`: every bot is discharged and kicked with no error. This is the one place
+    the engine is called where it was not: a kicked bot's legs are now ended (`EndGroup`) at
+    its discharge, which the war skipped because its quota had already dropped the bot;
+  - `dev.reload ({ files = { "E/nextbots/ws_bot_soldier/sv_walk.lua" } })` with a changed
+    `Hop`: a live bot's port runs the new one at once (`debug.getinfo`), its enlistment kept;
+    the same for `sv_port.lua`, `sv_legs.lua`, `sv_threats.lua` and `init.lua`. It is the
+    first folder class whose `init.lua` includes files beside it through NextBot2's loader;
+  - a map with no war (`mp_aiwar_autostart 0` for one map change, put back after):
+    `WS.FeatureLoaded ("aiwar")` false, and `package.loaded` has none of
+    `features.aiwar.marksmanship`, `features.aiwar.sniper`, `features.npc.bot_steering`,
+    `entities.soldier.intention`;
+  - 16 NPCs (`ns_soldiers_actor npc`): as 5a's run (66 ticks, 24.7 to 30.9 ms/s, every stack
+    whole, deaths and respawns, `aiwar_route_parity` 40 of 40); an `npc_ctfbot` enlists and
+    dies with no error;
+  - `ns_bots_goto` and `ns_bots_release`; `nb2_debug` on a bot (its subject is the class's
+    now); `aiwar_tick_probe` (`BotSoldier.*` read off the class); `dev_quicksave` and
+    `dev_quickload`; a forced round end.
+- **To look at in review** (each a call made where the plan was silent, the operator away;
+  §4.4.4 has the reasons):
+  - `nextbot2.player.IsRegistered`, a function added to NextSoldier's library so the port's
+    file can find its class's last load without a `pcall` round `Get`;
+  - `BOT.WarModels`, how the port's files reach the class's lazy models;
+  - whether the engine runs a bot is the class's `not state.unbound`, not the war's
+    `player.CreateNextBot2 and self.bots [ply]`, and the class reaches the engine through
+    NextBot2's installed services (`Player.current.Engine`) as its base does;
+  - a sniper's mission goes on the member before the class is called, and the class reads
+    from `member.snipe` that it snipes and makes it its legs' order;
+  - the roster is set before the body's call (it was set after the port and tree were made),
+    and a bot's look is scheduled after its legs and senses (it was between them);
+  - `ENT:CreateEnlistment` lives in `behavior/sv_intention.lua`; `Controller:ScheduleLook` is
+    what is left of `ReadyBot`;
+  - no test reached `Enlist`'s bot branch before this: the cases the plan says "move" are new;
+  - `sv_walk.lua`'s and `sv_port.lua`'s three lines over 120 columns moved as they were (D3
+    rewrites those files);
+  - docs that are plans or handoffs of work already done (`nextlegs-war-bots-plan.md`,
+    `wartactics-engine-plan.md` and the like) still name the old files.
+
 ## 2026-12-13: the war director, `war_director`, and the port a soldier reaches it by
 
 Slice 5a of `docs/aiwar-soldier-entities-plan.md` (§4.4; what was built and where it departs

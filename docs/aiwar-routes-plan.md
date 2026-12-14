@@ -427,6 +427,14 @@ what failed.
     `G/features/npc/sv_blockers.lua`. They do not touch the soldier port's methods.
   - Part 3 shrinks the bot port (`A/sv_bot_soldier.lua`, `A/sv_bot_walk.lua`), which slice 5
     moves out of the controller. Done first, slice 5 moves less.
+  - **As built (2026-12-13): slice 5b went first.** The bot port is the bot class's now, word for
+    word: `E/nextbots/ws_bot_soldier/sv_port.lua` (was `A/sv_bot_soldier.lua`: `PlanRoute`,
+    `RouteSpec`, `RouteSearch`, `Steer`, `PathWalker`, the plans) and `sv_walk.lua` (was
+    `A/sv_bot_walk.lua`: `WalkClear`, `CanWalkTo`, `Hop`), with `sv_legs.lua` and `sv_threats.lua`
+    beside them. Those two are the files D3 edits: `path_delegate`, `StandOnRoute`, `RoundCorners`
+    and the plans leave `sv_port.lua`. The paths in §1 and §5 above are as measured before the
+    move. A reload of any file of the folder now reaches live bots' ports in place, which is what
+    D3's A/B runs want.
   - Step 4.1 removes behaviour code slice 4 would otherwise move.
 - The soldier port changes only in 4.1: `PlansRoutes`, `RequestRoute`, `RouteResult` and
   `RouteStale` go. `nextbot2.host` and `nextsoldier.host` do not change.
