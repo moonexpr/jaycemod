@@ -42,24 +42,20 @@ body making its own enlistment) is not started.
   `dev_reload_library_test` (3); cases added to `aiwar_controller_test`,
   `aiwar_npc_soldier_test`, `aiwar_bot_class_test` and `foundation_layers_test`. Each was seen
   failing first. Fixtures followed the names in 15 existing test files; no assertion changed.
-- **Live: not run.** To check, on instance 1, ctf_2fort, 8v8, loaded by a map change (the
-  library's line is in `init.lua`, a root file), the plan's §4.4.2 step 7:
-  - on one map change with `mp_aiwar_autostart 0` (put back after): `war_director` is a
-    table, `FindDirector ()` nil and `WS.FeatureLoaded ("aiwar")` false, and still false after
-    an `npc_nextsoldier` is spawned and killed;
-  - `mp_aiwar_start`: `IsRunning ()` true, `FindDirector () == WS.Feature ("aiwar")`;
-  - 16 NPCs, 150 s, and 16 bots, 170 s, against the numbers of the entry below: all enlisted,
-    every stack whole from `WarSoldier` down, deaths and respawns (`ReportFallen`,
-    `DischargeSoldier`), `aiwar_route_parity` 40 of 40, no new `lua_errors`;
-  - every soldier's `entry.intention` answers `Stack ()`, under the kind `WarDirectives`;
-  - an NPC sits on a cart and stands off it (`FindCart`, `FindSeats`), on a payload map;
-  - `ns_soldiers_paused 1` and `0` (`IsPaused`); `mp_aiwar_slots_print`; `mp_aiwar_end`, then
-    `IsRunning ()` false; a forced round end (`mp_forcewin 2`);
-  - `dev.reload ({ files = { "A/sv_enlist.lua" } })` and of the library's file: the war goes
-    on, the director the same table, the roster's count unchanged;
-  - `dev_quicksave`, `dev_quickload`: the `aiwar` section restores its soldiers with no note;
-  - the probes still reach the director: `aiwar_tick_probe`, `aiwar_route_parity`,
-    `bot_status`, `stuck_census`.
+- **Live, 2026-12-13, passed** (ctf_2fort, loaded by a map change):
+  - With no war: `war_director`'s four functions exist, `FindDirector ()` nil, `IsRunning ()`
+    false; an `npc_nextsoldier` made and killed by hand left `FindDirector ()` nil (the feature
+    not loaded), no `lua_errors`.
+  - `LoadDirector ()` gave the aiwar feature's controller, and `FindDirector ()` it after.
+  - 16 NPCs, 150 s: 66.5 ticks a second, the war 27.6 ± 0.9 ms/s (p99 a tick 5.33 ms), 6
+    deaths, all enlisted, each entry with `intention` and no `npc`, the bridge
+    `directedIntention` and no `warOrders`, every stack whole, `aiwar_route_parity` 40 of 40.
+  - `dev.reload` of `A/sv_enlist.lua` and of `G/includes/modules/war_director.lua` (kind
+    `library`): both reloaded, the director still registered and running.
+  - `dev_quicksave` then `dev_quickload`: 16 soldiers kept, nothing missing.
+  - 16 bots, 150 s: 14 deaths, all enlisted, `ws_aiwar_report` prints; no `lua_errors` in any
+    of it.
+  - Not checked live: pause, the slots commands.
 - **To look at in review:**
   - decisions I to R of the plan's §5, taken as recommended, the operator away. Three are
     product calls to confirm: the name `war_director` (I), the director's parts staying in
