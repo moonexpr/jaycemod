@@ -104,6 +104,7 @@ end)
 local N = npc.nextbot
 local AiWar = T.require ("features.aiwar.model")
 local Doctrine = T.require ("entities.soldier.doctrine")
+local Situation = T.require ("entities.soldier.situation")
 local Intention = T.require ("entities.soldier.intention")
 local Track = math.polyline
 local STATE = T.require ("games.gameplay.rounds.state")
@@ -352,7 +353,7 @@ T.test ("in sudden death both sides hunt, with no winner", function ()
 	local me, npc = Enlist (war, { walkable = function () return true end })
 	Tick (me, npc, 2)
 	T.eq (Runs (npc, "SeekAndDestroy"),                     true, "BLU hunts")
-	T.eq (Intention.Hunting (war:Field (), { team = RED }), true, "and so does RED")
+	T.eq (Situation.Hunting (war:Field (), { team = RED }), true, "and so does RED")
 end)
 
 T.test ("the losers do not hunt the winners", function ()

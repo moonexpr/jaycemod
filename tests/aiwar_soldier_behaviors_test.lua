@@ -6,6 +6,7 @@ local N = npc.nextbot
 local Debug = T.require ("features.nbdebug.model")
 local AiWar = T.require ("features.aiwar.model")
 local Doctrine = T.require ("entities.soldier.doctrine")
+local TravelModule = T.require ("entities.soldier.travel")
 local Intention = T.require ("entities.soldier.intention")
 -- what the war registered, compiled as the controller compiles it
 local BEHAVIORS = nextbot2.behavior.action.Registered ()
@@ -310,7 +311,7 @@ end)
 
 T.test ("a door that never opens does not hold the tactical monitor indefinitely", function ()
 	local me, npc = Enlist ({ role = AiWar.PUSH, doorToOpen = P (120, 0) })
-	Tick (me, npc, math.ceil ((Intention.STUCK_TIME + 1) / TICK))
+	Tick (me, npc, math.ceil ((TravelModule.STUCK_TIME + 1) / TICK))
 	T.eq (npc:Describe ():find ("/OpenDoor", 1, true) ~= nil, false, "gives the job time to recover")
 end)
 
@@ -592,13 +593,13 @@ end)
 T.test ("a chase keeps within CHASE_LEASH of the cart", function ()
 	local me, npc = Enlist ({ role = AiWar.BLOCK, team = RED, pos = P (1000, 0) })
 	me.enemy, me.enemyHandle, me.enemyHealth = true, "pusher", 0.4
-	me.enemyPos = P (1000, Intention.CHASE_LEASH + 100)
+	me.enemyPos = P (1000, TravelModule.CHASE_LEASH + 100)
 	Tick (me, npc, 2)
 	T.eq (npc:State ().chases, nil, "its quarry beyond the leash: no chase")
 	me.enemyPos = P (1000, 800)
 	Tick (me, npc, 2)
 	T.eq (Intention.JobOf (npc:Describe ()), "Chase", "within it: after it")
-	me.enemyPos = P (1000, Intention.CHASE_LEASH + 100)
+	me.enemyPos = P (1000, TravelModule.CHASE_LEASH + 100)
 	Tick (me, npc, 2)
 	T.eq (Intention.JobOf (npc:Describe ()) ~= "Chase", true, "it ran past the leash: let go")
 end)
@@ -1228,8 +1229,8 @@ T.test ("a defender at its post walks its rounds while the cart stands still", f
 	Tick (me, npc, 2)
 	T.eq (me.moving,               nil,  "resting at the post first")
 	T.eq (npc:State ().patrolling, true, "shown as patrolling")
-	local ticks = TicksUntilMoving (me, npc, Intention.PATROL_REST / TICK + 4)
-	T.eq (ticks * TICK >= Intention.PATROL_REST - 1, true, "after its rest")
+	local ticks = TicksUntilMoving (me, npc, TravelModule.PATROL_REST / TICK + 4)
+	T.eq (ticks * TICK >= TravelModule.PATROL_REST - 1, true, "after its rest")
 	Near (me.moving, spot, "then off on its round")
 	T.eq (me.gait, Doctrine.WALK, "at a walk")
 end)
@@ -1240,7 +1241,7 @@ T.test ("a patrolling defender goes back to its post when the cart is pushed", f
 	local post = Doctrine.Goal (field, member)
 	local spot = P (post.x + 200, post.y + 100)
 	local me, npc, war = Enlist ({ team = RED, role = AiWar.DEFEND, field = field, pos = post, patrolSpots = { spot }, walkable = function () return true end })
-	TicksUntilMoving (me, npc, Intention.PATROL_REST / TICK + 4)
+	TicksUntilMoving (me, npc, TravelModule.PATROL_REST / TICK + 4)
 	Near (me.moving, spot, "on its round")
 	me.pos = P (post.x - 300, post.y)
 	war:SetField (Field ({ carts = { [BLUE] = Cart (1100) } }))
@@ -1260,7 +1261,7 @@ T.test ("a defender at a post found for it keeps walking its rounds while the ca
 	local me, npc, war = Enlist ({ team = RED, role = AiWar.DEFEND, field = Creeping (1000), pos = post, patrolSpots = { spot }, walkable = function () return true end })
 	-- the attackers push it a little every tick, more than CART_STILL in all
 	local distance, moved = 1000, false
-	for _ = 1, Intention.PATROL_REST / TICK + 4 do
+	for _ = 1, TravelModule.PATROL_REST / TICK + 4 do
 		distance = distance + 2
 		war:SetField (Creeping (distance))
 		Tick (me, npc)
@@ -1354,7 +1355,7 @@ T.test ("in setup an attacker wanders from spot to spot, resting at each", funct
 	T.eq (me.moving,         nil,       "resting there")
 	T.eq (me.posing ~= nil,  true,      "striking a pose")
 	T.eq (npc:State ().pose, me.posing, "shown")
-	Tick (me, npc, Intention.WANDER_REST / TICK + 2)
+	Tick (me, npc, TravelModule.WANDER_REST / TICK + 2)
 	Near (me.moving, spots [2], "then on to another")
 	T.eq (npc:State ().wandering, true, "shown as wandering")
 end)
@@ -1371,7 +1372,7 @@ T.test ("a wander spot not reached in time is given up for another", function ()
 	local spots = { P (100, 0), P (0, 150) }
 	local me, npc = Enlist ({ role = AiWar.ESCORT, field = SetupField ({}), wanderSpots = spots })
 	Tick (me, npc, 2)
-	Tick (me, npc, Intention.WANDER_GIVE_UP / TICK + 2)
+	Tick (me, npc, TravelModule.WANDER_GIVE_UP / TICK + 2)
 	T.eq (me.wandered >= 2, true, "another spot picked")
 	local tried = false
 	for _, move in ipairs (me.moves) do tried = tried or FS.Distance (move, spots [2]) < 1e-6 end
@@ -1436,7 +1437,7 @@ end)
 
 T.test ("a defender gets up from its stance to walk its round", function ()
 	local me, npc, _, spot = DefenderAtPost (SetupField ({}))
-	TicksUntilMoving (me, npc, Intention.PATROL_REST / TICK + 4)
+	TicksUntilMoving (me, npc, TravelModule.PATROL_REST / TICK + 4)
 	Near (me.moving, spot, "off on its round")
 	T.eq (me.posing,         nil, "up")
 	T.eq (npc:State ().pose, nil, "shown up")
@@ -1532,7 +1533,7 @@ end)
 -- The first stuck plans the soldier's path afresh, and nothing more.
 local function FreshPath (me, npc)
 	local before = me.repathed or 0
-	Tick (me, npc, (Intention.STUCK_TIME + TICK) / TICK)
+	Tick (me, npc, (TravelModule.STUCK_TIME + TICK) / TICK)
 	T.eq (me.repathed, before + 1, "a fresh path first")
 end
 
@@ -1540,9 +1541,9 @@ T.test ("a soldier that stops getting closer takes a fresh path, steps aside, an
 	local me, npc = Enlist ({ role = AiWar.PUSH })
 	Tick (me, npc, 2)
 	FreshPath (me, npc)
-	Tick (me, npc, (Intention.STUCK_TIME + TICK) / TICK)
+	Tick (me, npc, (TravelModule.STUCK_TIME + TICK) / TICK)
 	T.eq (me.marks [#me.marks].kind, Debug.MARK_SIDESTEP, "a step aside")
-	for _ = 1, Intention.MAX_REPATHS do Tick (me, npc, (Intention.STUCK_TIME + TICK) / TICK + 1) end
+	for _ = 1, TravelModule.MAX_REPATHS do Tick (me, npc, (TravelModule.STUCK_TIME + TICK) / TICK + 1) end
 	T.eq (Intention.JobOf (npc:Describe ()), "Push", "gave up")
 end)
 
@@ -1617,7 +1618,7 @@ end)
 T.test ("a soldier chasing a goal it keeps closing on is not stuck, however far the goal moves", function ()
 	local me, npc, war = Enlist ({ role = AiWar.PUSH, walkable = function () return true end })
 	Tick (me, npc)
-	for i = 1, (Intention.STUCK_TIME * 3) / TICK do
+	for i = 1, (TravelModule.STUCK_TIME * 3) / TICK do
 		war:SetField (Field ({ carts = { [BLUE] = Cart (1000 + i * 20) } }))
 		me.pos = P (me.pos.x + 20, 0)
 		Tick (me, npc)
@@ -1637,19 +1638,19 @@ T.test ("a stuck soldier first steps aside, then goes on to its goal", function 
 	local me, npc = Enlist ({ role = AiWar.PUSH })
 	Tick (me, npc, 2)
 	FreshPath (me, npc)
-	Tick (me, npc, (Intention.STUCK_TIME + TICK) / TICK)
-	T.near (FS.Distance (me.moving, P (0, 0)), Intention.SIDESTEP_DISTANCE, 1e-6, "a step aside first")
+	Tick (me, npc, (TravelModule.STUCK_TIME + TICK) / TICK)
+	T.near (FS.Distance (me.moving, P (0, 0)), TravelModule.SIDESTEP_DISTANCE, 1e-6, "a step aside first")
 	T.eq (Marked (me), Debug.MARK_REPATH .. " " .. Debug.MARK_SIDESTEP, "marked")
 	Near (me.marks [2].to, me.moving, "marked where it steps to")
 	local aside = me.moving
-	Tick (me, npc, Intention.SIDESTEP_TIME / TICK + 1)
+	Tick (me, npc, TravelModule.SIDESTEP_TIME / TICK + 1)
 	Near (me.moving, PushSpot (1000), "then its goal again")
 	local before = #me.moves
-	Tick (me, npc, (Intention.STUCK_TIME + TICK) / TICK)
+	Tick (me, npc, (TravelModule.STUCK_TIME + TICK) / TICK)
 	local another = false
 	for i = before + 1, #me.moves do
 		local move = me.moves [i]
-		if math.abs (FS.Distance (move, P (0, 0)) - Intention.SIDESTEP_DISTANCE) < 1e-6 and FS.Distance (move, aside) > 1 then another = true end
+		if math.abs (FS.Distance (move, P (0, 0)) - TravelModule.SIDESTEP_DISTANCE) < 1e-6 and FS.Distance (move, aside) > 1 then another = true end
 	end
 	T.eq (another, true, "the next step aside goes another way")
 end)
@@ -1662,7 +1663,7 @@ T.test ("a soldier stuck on something only NPCs collide with is let through it, 
 		}
 	)
 	Tick (me, npc, 2)
-	Tick (me, npc, (Intention.STUCK_TIME + TICK) / TICK)
+	Tick (me, npc, (TravelModule.STUCK_TIME + TICK) / TICK)
 	T.eq (#me.passed, 1, "let through")
 	Near (me.passed [1], PushSpot (1000), "toward its goal")
 	Near (me.moving,     PushSpot (1000), "running on")
@@ -1679,7 +1680,7 @@ T.test ("a soldier stuck against a solid entity walks round it, then goes on to 
 		}
 	)
 	Tick (me, npc, 2)
-	Tick (me, npc, (Intention.STUCK_TIME + TICK) / TICK)
+	Tick (me, npc, (TravelModule.STUCK_TIME + TICK) / TICK)
 	T.eq (#me.detours, 1,                 "a detour")
 	T.eq (Marked (me), Debug.MARK_DETOUR, "marked")
 	Near (me.marks [1].to, beside, "marked where it walks round to")
@@ -1701,14 +1702,14 @@ T.test ("a stuck soldier first plans its path afresh, and hops only when stuck a
 		}
 	)
 	Tick (me, npc, 2)
-	Tick (me, npc, (Intention.STUCK_TIME + TICK) / TICK)
+	Tick (me, npc, (TravelModule.STUCK_TIME + TICK) / TICK)
 	T.eq (me.repathed, 1,                 "a fresh path")
 	T.eq (#me.hops,    0,                 "no hop yet")
 	T.eq (Marked (me), Debug.MARK_REPATH, "marked")
-	Tick (me, npc, (Intention.STUCK_TIME + TICK) / TICK)
-	T.eq (me.repathed,                                   1,    "not again so soon")
-	T.eq (#me.hops,                                      1,    "then a hop")
-	T.eq (Intention.REPATH_AGAIN > Intention.STUCK_TIME, true, "a second stuck falls within it")
+	Tick (me, npc, (TravelModule.STUCK_TIME + TICK) / TICK)
+	T.eq (me.repathed,                                         1,    "not again so soon")
+	T.eq (#me.hops,                                            1,    "then a hop")
+	T.eq (TravelModule.REPATH_AGAIN > TravelModule.STUCK_TIME, true, "a second stuck falls within it")
 end)
 
 -- Something it cannot walk round (a crate across a narrow lane) it leaps
@@ -1723,9 +1724,9 @@ T.test ("a soldier stuck where it may hop hops toward its goal at once, without 
 	)
 	Tick (me, npc, 2)
 	FreshPath (me, npc)
-	Tick (me, npc, (Intention.STUCK_TIME + TICK) / TICK)
+	Tick (me, npc, (TravelModule.STUCK_TIME + TICK) / TICK)
 	T.eq (#me.hops, 1, "one hop")
-	Near (me.hops [1], P (Intention.HOP_DISTANCE, 0), "a hop's length toward the goal")
+	Near (me.hops [1], P (TravelModule.HOP_DISTANCE, 0), "a hop's length toward the goal")
 	T.eq (Marked (me),                       Debug.MARK_REPATH .. " " .. Debug.MARK_HOP, "no step aside")
 	T.eq (Intention.JobOf (npc:Describe ()), "Travel",                                   "still on its way")
 	T.eq (npc:State ().hops,                 1,                                          "counted for the report")
@@ -1743,7 +1744,7 @@ T.test ("a soldier that may walk round what holds it does, rather than hop", fun
 		}
 	)
 	Tick (me, npc, 2)
-	Tick (me, npc, (Intention.STUCK_TIME + TICK) / TICK)
+	Tick (me, npc, (TravelModule.STUCK_TIME + TICK) / TICK)
 	T.eq (#me.detours, 1, "walks round")
 	T.eq (#me.hops,    0, "no hop")
 end)
@@ -1752,7 +1753,7 @@ T.test ("a hop to somewhere a player could not walk is refused, and the trip end
 	local me, npc = Enlist ({ role = AiWar.PUSH })
 	Tick (me, npc, 2)
 	FreshPath (me, npc)
-	for _ = 1, Intention.MAX_REPATHS + 1 do Tick (me, npc, (Intention.STUCK_TIME + TICK) / TICK + 1) end
+	for _ = 1, TravelModule.MAX_REPATHS + 1 do Tick (me, npc, (TravelModule.STUCK_TIME + TICK) / TICK + 1) end
 	T.eq (#me.hops,                  0,                  "no hop")
 	T.eq (npc:State ().trip,         "stuck",            "gave up")
 	T.eq (me.marks [#me.marks].kind, Debug.MARK_GAVE_UP, "marked")
@@ -2091,8 +2092,8 @@ T.test ("a stuck soldier's step aside asks the port for no route search", functi
 	local me, npc = Enlist ({ role = AiWar.PUSH })
 	function me:RequestRoute () error ("a route search asked of the port") end
 	Tick (me, npc, 2)
-	Tick (me, npc, (Intention.STUCK_TIME + TICK) / TICK)
-	Tick (me, npc, (Intention.STUCK_TIME + TICK) / TICK)
+	Tick (me, npc, (TravelModule.STUCK_TIME + TICK) / TICK)
+	Tick (me, npc, (TravelModule.STUCK_TIME + TICK) / TICK)
 	T.eq (me.marks [#me.marks].kind, Debug.MARK_SIDESTEP, "stepped aside")
 end)
 

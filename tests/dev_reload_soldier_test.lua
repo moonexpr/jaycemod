@@ -28,10 +28,11 @@ local FOLDERS =
 
 -- sv_reload.lua under fakes, on a map that has loaded the modules named (each an empty table in
 -- package.loaded until Unload): the workbench's dev table, and what it did (ran: "module <name>"
--- for each module's chunk run again, in order).
-local function Workbench (loaded)
+-- for each module's chunk run again, in order). With compilesFiles, a file's chunk is the repo's
+-- own, run for real.
+local function Workbench (loaded, compilesFiles)
 	local did = { ran = {} }
-	local CHUNK_ENV = setmetatable ({}, { __index = _G })
+	local CHUNK_ENV = setmetatable ({ require = T.require }, { __index = _G })
 	for _, name in ipairs (loaded) do package.loaded [name] = {} end
 	function did.Unload ()
 		for _, name in ipairs (loaded) do package.loaded [name] = nil end
@@ -72,6 +73,7 @@ local function Workbench (loaded)
 			},
 			CompileFile = function (path)
 				local part = string.match (path, "^wetsands/entities/soldier/([%w_]+)%.lua$")
+				if compilesFiles then return assert (loadfile (T.File (path))) end
 				return function (name)
 					T.eq (name, "entities.soldier." .. tostring (part), path .. " is run as its module")
 					did.ran [#did.ran + 1] = "module " .. name
@@ -133,6 +135,24 @@ T.test ("the scan's stamps include the folder's files", function ()
 	did.Unload ()
 	T.eq (dev.reload_live.stamps [FOLDER .. "travel.lua"],   1, "a file of the folder")
 	T.eq (dev.reload_live.stamps [FOLDER .. "doctrine.lua"], 1, "another")
+end)
+
+-- Over the real registry and the folder's own files: a registered class is refilled in place, so
+-- what holds the class or an instance of it runs the new code.
+T.test ("a reload of the folder gives a live Travel the new hooks, on the class table it had", function ()
+	T.require ("entities.soldier.travel")
+	local class = action_registry.Get ("Travel")
+	local instance = setmetatable ({}, class)
+	local update = instance.Update
+	T.eq (type (update), "function", "a Travel updates")
+	local dev = Workbench ({}, true)
+	local result = dev.reload ({ files = { "SO/travel.lua" } })
+	T.eq (table.concat (result.refused, "; "), "", "refused")
+	T.eq (table.concat (result.reloaded [1].soldier, " "):find ("entities.soldier.travel", 1, true) ~= nil, true,
+		"travel.lua among the modules run again")
+	T.eq (action_registry.Get ("Travel"), class,      "the class is the table it was")
+	T.eq (type (instance.Update),         "function", "the instance still updates")
+	T.eq (instance.Update ~= update,      true,       "by a new function")
 end)
 
 T.finish ()
