@@ -41,8 +41,9 @@ end
 local function FakeWar ()
 	local war = { war = {}, paused = false, told = {} }
 	function war:EnlistBot (ply) self.told [#self.told + 1] = { "EnlistBot", ply } end
-	function war:Fallen (ply, attacker) self.told [#self.told + 1] = { "Fallen", ply, attacker } end
-	function war:Discharge (ply) self.told [#self.told + 1] = { "Discharge", ply } end
+	function war:ReportFallen (ply, attacker) self.told [#self.told + 1] = { "Fallen", ply, attacker } end
+	function war:DischargeSoldier (ply) self.told [#self.told + 1] = { "Discharge", ply } end
+	function war:IsPaused () return self.paused end
 	return war
 end
 
@@ -220,13 +221,13 @@ T.test ("hurt, whoever hurt it is noticed and its orders hear it; hurting itself
 	local ply, entry, inputController = Enlisted (false)
 	local attacker = FakePlayer ("enemy")
 	inputController:OnHurt (ply, attacker, 40, 60)
-	T.eq (entry.soldier.hurtBy [1], attacker,    "noticed whichever way it faces")
+	T.eq (entry.soldier.hurtBy [1],       attacker,    "noticed whichever way it faces")
 	T.eq (entry.intention.events [1] [1], "OnInjured", "its orders told")
 	T.eq (entry.intention.events [1] [2], attacker,    "by whom")
 	T.eq (entry.intention.events [1] [3], 60,          "how much")
 	inputController:OnHurt (ply, ply, 30, 10)
-	T.eq (#entry.soldier.hurtBy, 1, "not itself")
-	T.eq (#entry.intention.events,     2, "its orders told all the same")
+	T.eq (#entry.soldier.hurtBy,   1, "not itself")
+	T.eq (#entry.intention.events, 2, "its orders told all the same")
 
 	local idle, idleController = Made ()
 	T.eq (pcall (idleController.OnHurt, idleController, idle, attacker, 40, 60), true, "not enlisted: nothing to tell")

@@ -593,6 +593,49 @@ T.test ("a held soldier sweeps for a door only within reach of it", function ()
 	T.near (swept.endpos.x, 96, 1e-6, "swept 96 u toward it")
 end)
 
+-- The war director's port (Wetsands' war_director library): what a soldier asks and tells the
+-- controller, which is the director.
+T.test ("the controller answers the war director's port whole", function ()
+	local controller = Load (World ())
+	local ok, err = pcall (function () return T.WarDirector ().PORT:Check (controller) end)
+	T.eq (ok, true, tostring (err))
+end)
+
+T.test ("the director says who is a soldier, which cart is a team's, a cart's seats, and whether it is paused", function ()
+	local w = World ()
+	local controller = Started (w, PayloadMode.Mode)
+	local soldier = NpcSoldier (1, w)
+	soldier.GetClass = function () return "npc_nextsoldier" end
+	soldier.GetPos = function () return Vector (0, 0, 0) end
+	soldier.IsNextBot = function () return false end
+	soldier.SetFactionRelationship = function () end
+	soldier.Health = function () return 0 end
+	T.eq (controller:IsSoldier (soldier), false, "before it is enlisted")
+	controller:Enlist (soldier, BLUE, false)
+	T.eq (controller:IsSoldier (soldier),           true,  "a soldier enlisted is one")
+	T.eq (controller:IsSoldier (NpcSoldier (2, w)), false, "a stranger is not")
+	controller:DischargeSoldier (soldier)
+	T.eq (controller:IsSoldier (soldier), false, "discharged, no longer")
+
+	T.eq (controller:FindCart (BLUE), nil, "no field read yet, no cart")
+	local cart, other = {}, {}
+	controller.cartEntities = { [BLUE] = cart }
+	T.eq (controller:FindCart (BLUE), cart, "the field's cart for the team")
+	T.eq (controller:FindCart (RED),  nil,  "none for the other")
+
+	local seats = controller:FindSeats (cart)
+	T.eq (type (seats),                          "table", "a cart's seats")
+	T.eq (controller:FindSeats (cart),           seats,   "one table, asked twice")
+	T.eq (controller:FindSeats (other) ~= seats, true,    "another cart's are another")
+	T.eq (controller.seats [cart],               seats,   "kept in the root's seats")
+
+	T.eq (controller:IsPaused (), false, "not paused")
+	controller:SetPaused (true)
+	T.eq (controller:IsPaused (), true, "paused")
+	controller:SetPaused (false)
+	T.eq (controller:IsPaused (), false, "freed")
+end)
+
 -- Each soldier's tree is its own job of the calendar's "trees" system, not run inside the field's
 -- think: told the time since it last ran (held to a second), while the war acts; it leaves once the
 -- soldier is discharged.

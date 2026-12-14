@@ -162,7 +162,8 @@ local function Port (fakes)
 		},
 		seats = {}
 	}
-	function controller:KitReachable (kit) return kit.reachable end
+	function controller:IsKitReachable (kit) return kit.reachable end
+	function controller:FindSeats (train) return self.seats [train] end
 	function controller:Enlistment (who) return who == ent and { soldier = true } or nil end
 	function controller:EjectFromCart (who, entry, train, now) told [#told + 1] = { "EjectFromCart", who, train, now } end
 	return setmetatable ({ ent = ent, director = controller, team = 2 }, class), told, loaded.env
@@ -196,7 +197,7 @@ T.test ("standing from its seat, it gets off beside the cart", function ()
 	port.seat = { train = train, index = 1 }
 	T.eq (port:IsSeated (), true)
 	port:Stand ()
-	T.eq (port:IsSeated (),                  false, "stood")
+	T.eq (port:IsSeated (),                false, "stood")
 	T.eq (port.director.seats [train] [1], nil,   "its seat free")
 	T.eq (port.ent.Seated, nil)
 	T.eq (told [1] and told [1] [1], "EjectFromCart", "ejected through the war")

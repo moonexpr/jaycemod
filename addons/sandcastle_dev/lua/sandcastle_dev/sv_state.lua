@@ -464,7 +464,7 @@ end, function (data, _, report)
 				if ent:IsPlayer () then
 					if ent:Alive () then ent:KillSilent () end
 				else
-					A:Discharge (ent)
+					A:DischargeSoldier (ent)
 					ent:Remove ()
 				end
 				removed = removed + 1

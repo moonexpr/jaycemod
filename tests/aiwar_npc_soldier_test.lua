@@ -670,7 +670,7 @@ T.test ("enlisted, the soldier holds its entry, the roster only its name; no Inp
 	T.eq (type (body:Enlistment ()),         "table", "its entry")
 	T.eq (war.soldiers [body],               true,    "the roster lists it, and holds nothing of it")
 	T.eq (calls ["InputController written"], nil,     "ent.InputController never written")
-	war:Discharge (body)
+	war:DischargeSoldier (body)
 	T.eq (body:Enlistment (), nil, "discharged, none")
 	T.eq (calls ["InputController written"], nil)
 end)
@@ -768,11 +768,12 @@ T.test ("killed, every OnNPCKilled hook finds its entry, and then the war hears 
 	local body = SoldierBody ()
 	war:Enlist (body, 3, false)
 	local heard = {}
-	for _, name in ipairs ({ "Fallen", "Discharge" }) do
-		local told = war [name]
-		war [name] = function (self, ent, ...)
-			heard [#heard + 1] = name
-			return told (self, ent, ...)
+	local TOLD = { { method = "ReportFallen", as = "Fallen" }, { method = "DischargeSoldier", as = "Discharge" } }
+	for _, told in ipairs (TOLD) do
+		local method = war [told.method]
+		war [told.method] = function (self, ent, ...)
+			heard [#heard + 1] = told.as
+			return method (self, ent, ...)
 		end
 	end
 	T.eq (hooks.OnNPCKilled and hooks.OnNPCKilled.ws_aiwar, nil, "no hook of the war's discharges it")
