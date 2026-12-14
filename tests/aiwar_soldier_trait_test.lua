@@ -91,7 +91,7 @@ T.test ("loaded, it requires no feature; the first door mark reads its model, a 
 	local count = #loaded.required
 	-- held by a door past its patience: the door marked for its team
 	local door = { GetClass = function () return "func_door" end, EntIndex = function () return 7 end }
-	port.controller = { doors = { OpenFor = function () end, NoteShut = function () end } }
+	port.director = { doors = { OpenFor = function () end, NoteShut = function () end } }
 	port.heldBy = { door = door, since = -10 }
 	port.ent = { GetPos = function () return Vector () end }
 	loaded.env.hook = { Run = function () end }
@@ -101,7 +101,7 @@ T.test ("loaded, it requires no feature; the first door mark reads its model, a 
 	-- a punt with no one in reach
 	port.ent = { EyePos = function () return Vector () end }
 	port.kit = { gadgets = { "punt" } }
-	port.controller.Map = { ToVector = function (p) return p end }
+	port.director.Map = { ToVector = function (p) return p end }
 	loaded.env.ents = { FindInSphere = function () return {} end }
 	loaded.env.WS.TeamNumber = function () return 2 end
 	loaded.env.WS.TeamRules = { EnemyOf = function () return 3 end }
@@ -165,7 +165,7 @@ local function Port (fakes)
 	function controller:KitReachable (kit) return kit.reachable end
 	function controller:Enlistment (who) return who == ent and { soldier = true } or nil end
 	function controller:EjectFromCart (who, entry, train, now) told [#told + 1] = { "EjectFromCart", who, train, now } end
-	return setmetatable ({ ent = ent, controller = controller, team = 2 }, class), told, loaded.env
+	return setmetatable ({ ent = ent, director = controller, team = 2 }, class), told, loaded.env
 end
 
 T.test ("its health kits: those of its team it can reach", function ()
@@ -191,13 +191,13 @@ T.test ("standing from its seat, it gets off beside the cart", function ()
 	local port, told, env = Port ()
 	env.IsValid = function (value) return value ~= nil end
 	local train = {}
-	port.controller.seats [train] = { port.ent }
+	port.director.seats [train] = { port.ent }
 	port.ent.Seated = true
 	port.seat = { train = train, index = 1 }
 	T.eq (port:IsSeated (), true)
 	port:Stand ()
 	T.eq (port:IsSeated (),                  false, "stood")
-	T.eq (port.controller.seats [train] [1], nil,   "its seat free")
+	T.eq (port.director.seats [train] [1], nil,   "its seat free")
 	T.eq (port.ent.Seated, nil)
 	T.eq (told [1] and told [1] [1], "EjectFromCart", "ejected through the war")
 	T.eq (told [1] [3], train)

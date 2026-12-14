@@ -609,7 +609,7 @@ T.test ("a soldier's tree is a job of its own on the calendar, while the war act
 	T.eq (controller.calendar:Report ().trees.jobs, before + 1, "its job, in the trees system")
 	local entry = controller:Enlistment (soldier)
 	local told = {}
-	entry.npc = { Update = function (_, interval) told [#told + 1] = interval end }
+	entry.intention = { Update = function (_, interval) told [#told + 1] = interval end }
 	controller.Acting = function () return true end
 	entry.treeAt = 10
 	T.eq (controller:TreeJob (soldier, entry, 10.25), nil,  "due again a period on")
@@ -1616,7 +1616,7 @@ end
 local function Hunting (battle, team)
 	for _, s in ipairs (battle.soldiers) do
 		if s.member.team == team then
-			T.eq (Runs (s.npc, "SeekAndDestroy"), true, s.member.handle .. ": " .. s.npc:Describe ())
+			T.eq (Runs (s.intention, "SeekAndDestroy"), true, s.member.handle .. ": " .. s.intention:Describe ())
 		end
 	end
 end
@@ -1670,7 +1670,7 @@ T.test ("KOTH through the controller: Sandbox waits for the clocks, the round br
 	T.eq (battle.war:Field ().phase,  AiWar.PHASES.frozen, "frozen")
 	T.eq (battle.war:Field ().winner, nil,                 "no winner")
 	for _, s in ipairs (battle.soldiers) do
-		T.eq (Runs (s.npc, "SeekAndDestroy"), false, s.member.handle .. " stopped hunting")
+		T.eq (Runs (s.intention, "SeekAndDestroy"), false, s.member.handle .. " stopped hunting")
 	end
 end)
 

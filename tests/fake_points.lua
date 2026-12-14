@@ -146,13 +146,13 @@ end
 function Battle:Start (field)
 	self:Command (field)
 	for _, s in ipairs (self.soldiers) do
-		s.npc = N.Npc.New (Intention,
+		s.intention = N.Npc.New (Intention,
 			{
 				war = self.war,
 				member = s.member,
 				behaviors = nextbot2.behavior.action.Registered ()
 			}, s.me)
-		s.npc:Update (FP.TICK)
+		s.intention:Update (FP.TICK)
 	end
 end
 
@@ -173,7 +173,7 @@ function Battle:Tick (field, n)
 		self:Command (field)
 		for _, s in ipairs (self.soldiers) do
 			s.me.now = self.now
-			s.npc:Update (FP.TICK)
+			s.intention:Update (FP.TICK)
 			Walk (s.me, FP.SPEED * FP.TICK)
 		end
 	end

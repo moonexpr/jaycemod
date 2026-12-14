@@ -8,6 +8,11 @@ This plan layers that into TF2's bot architecture, where a tactical monitor
 contains a scenario monitor and a squad wraps the scenario's action. It adds
 what TF2 lacks: a team that decides together.
 
+The words since: the war's orchestrator is the *war director* (`war_director`,
+`docs/aiwar-soldier-entities-plan.md` §4.4). It issues *directives*; the tree a soldier runs
+under them is its *directed intention* (its entry's `intention`, made under the chart kind
+`WarDirectives`). "Orders" below, where it names a module, is this plan's first wording.
+
 `sdk/` below means `src/game/` of the Source SDK 2013 TF2 release.
 Everything in `docs/pass2-contract.md` and the layers in
 `docs/pass3-halloween.md` §0.1 still hold: models are pure `module(...)`
@@ -97,7 +102,7 @@ Its whole job is to turn the Commander's allocation into this soldier's
 Self-preservation lives here, as it does in TF2
 (`CTFBotTacticalMonitor::Update`):
 
-- **Round lost:** the losers `SuspendFor` `Humiliated`. Their orders are
+- **Round lost:** the losers `SuspendFor` `Humiliated`. Their directives are
   dropped, they answer `ShouldAttack` NO and `ShouldHurry` YES, and DrGBase
   keeps them away from what they fear. This is built (phase 2).
 - **Retreat:** when `ShouldRetreat` from the stack is not NO, and health is

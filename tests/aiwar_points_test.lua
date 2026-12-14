@@ -199,9 +199,9 @@ T.test ("TDBN names a control point defender's job, its side by short name, and 
 	battle:Enlist (RED, 1)
 	battle:Start (FP.Field ({ points = AttackDefend () }))
 	local s = battle.soldiers [1]
-	local _, frames = s.npc:Stack ()
-	local job, role = Intention.JobOf (s.npc:Describe ())
-	T.eq (Debug.Tdbn (frames), job .. " ( CPDefender ( WarSoldier::" .. role .. " ) )", s.npc:Describe ())
+	local _, frames = s.intention:Stack ()
+	local job, role = Intention.JobOf (s.intention:Describe ())
+	T.eq (Debug.Tdbn (frames), job .. " ( CPDefender ( WarSoldier::" .. role .. " ) )", s.intention:Describe ())
 end)
 
 T.test ("A/D: attackers take only offense roles, defenders only defense roles", function ()
@@ -580,7 +580,7 @@ T.test ("5CP: both sides take mid and shuffle on it; once BLU has it, RED defend
 	battle:Tick (field, 40)
 	for _, s in ipairs (capturers) do
 		T.eq (FP.InZone (s.me.pos, mid), true, s.member.handle .. " inside mid")
-		T.eq (s.npc:State ().inZone,     true, s.member.handle .. " knows it")
+		T.eq (s.intention:State ().inZone,     true, s.member.handle .. " knows it")
 	end
 	local s = capturers [1]
 	local seen = {}
@@ -653,7 +653,7 @@ T.test ("A/D setup: BLU wanders, RED lines up at the gates and holds A; after se
 	battle:Start (field)
 	battle:Tick (field, 30)
 	for _, s in ipairs (battle.soldiers) do
-		if s.member.team == BLUE then T.eq (s.npc:State ().wandering, true, s.member.handle .. " wanders") end
+		if s.member.team == BLUE then T.eq (s.intention:State ().wandering, true, s.member.handle .. " wanders") end
 	end
 	local defenders = battle:Of (RED, AiWar.DEFEND)
 	T.eq (#defenders > 0, true, "RED has defenders")
@@ -667,7 +667,7 @@ T.test ("A/D setup: BLU wanders, RED lines up at the gates and holds A; after se
 	battle:Tick (field, 2)
 	local leaders = 0
 	for _, s in ipairs (battle:Of (BLUE, AiWar.ASSAULT)) do
-		if s.npc:State ().onLane then leaders = leaders + 1 end
+		if s.intention:State ().onLane then leaders = leaders + 1 end
 	end
 	T.eq (leaders > 0, true, "an assault leader walks its lane")
 	battle:Tick (field, 40)

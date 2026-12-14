@@ -118,7 +118,7 @@ T.test ("bot player path searches report to the PATH layer", function ()
 	T.eq (botPlayer:find ("nextbot2.host.current:PathDebug ()", 1, true) ~= nil, true, "uses the PATH report contract, its host's")
 	T.eq (botPlayer:find ('hook.Run ("OnPathComputed", me', 1, true) ~= nil, true, "reports the search as the player bot")
 	T.eq (botPlayer:find ("Debug.MoveOfSegment (segment.type)", 1, true) ~= nil, true, "preserves route move types")
-	T.eq (aiwar:find ("found [ent] = entry.npc", 1, true) ~= nil, true, "bot players are registered for selection")
+	T.eq (aiwar:find ("found [ent] = entry.intention", 1, true) ~= nil, true, "bot players are registered for selection")
 end)
 
 T.test ("the shared path generator rejects areas and openings the agent's collision hull cannot fit", function ()

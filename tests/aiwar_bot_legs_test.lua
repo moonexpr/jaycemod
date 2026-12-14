@@ -119,7 +119,7 @@ local function NewSoldier ()
 			reaction = 0.4,
 			moveTarget = goal,
 			gait = "run",
-			controller = { plans = { Spawn = function (_, plan) plan () end, CheckYield = function () return false end } },
+			director = { plans = { Spawn = function (_, plan) plan () end, CheckYield = function () return false end } },
 			nextPlan = 0,
 			hurtAt = nil,
 			MeshGoal = function (_, target) return target end,
@@ -297,7 +297,7 @@ T.test ("its teammates are its fire team's other members, where each stands and 
 	local me = { handle = soldier.ent }
 	local seen, hidden, gone = Teammate (Vec (200, 0, 0)), Teammate (Vec (0, 300, 0)), Teammate (Vec (50, 50, 0), true)
 	me.fireTeam = { members = { [0] = me, [1] = seen, [2] = hidden, [3] = gone } }
-	soldier.controller.war = { Member = function (_, handle) return handle == soldier.ent and me or nil end }
+	soldier.director.war = { Member = function (_, handle) return handle == soldier.ent and me or nil end }
 	soldier.ent.IsLineOfSightClear = function (_, ent) return ent ~= hidden.handle end
 	soldier:SenseTeammates ()
 	local teammates = soldier:LegsTeammates ()

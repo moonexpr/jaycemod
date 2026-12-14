@@ -46,12 +46,12 @@ local function Look (Controller, skip, Add)
 		t = Add ("events", t)
 		local contact = soldier:Enemy ()
 		soldier.mayFire = contact ~= nil and not soldier.disarmed
-			and entry.npc:Query ("ShouldAttack", contact) ~= NpcSystem.ANSWER_NO
+			and entry.intention:Query ("ShouldAttack", contact) ~= NpcSystem.ANSWER_NO
 		t = Add ("query", t)
 		if skip ~= "area" then
 			local area = navmesh.GetNavArea (ply:GetPos (), HL2Path.LIMITS.stepHeight * 2)
 			if area ~= soldier.navArea then
-				entry.npc:Event ("OnNavAreaChanged", soldier.navArea, area)
+				entry.intention:Event ("OnNavAreaChanged", soldier.navArea, area)
 				soldier.navArea = area
 				local attributes = IsValid (area) and area:GetAttributes () or 0
 				soldier.crouchArea = HL2Path.MustCrouch (attributes)

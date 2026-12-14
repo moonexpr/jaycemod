@@ -297,7 +297,7 @@ T.test ("an explorer squad walks its lane to the point, then explores the waypoi
 	battle:Tick (LaneField (battle, 1000), 2)
 	local onLane = 0
 	for _, s in ipairs (battle.soldiers) do
-		if s.npc:State ().onLane then onLane = onLane + 1 end
+		if s.intention:State ().onLane then onLane = onLane + 1 end
 	end
 	T.eq (onLane, 1, "its leader walks the lane")
 	-- the leader reaches the lane's end
@@ -346,7 +346,7 @@ T.test ("a squad in a fight is engaged: off its lane, it hunts where the enemy w
 	T.eq (EXPLORE_ROLE.LeavesLane (field, leader), true,   "still off the lane")
 	battle.now = field.now
 	battle:Tick (field, 4)
-	for _, s in ipairs (battle.soldiers) do T.eq (s.npc:State ().onLane, nil, s.member.handle .. " not walking the lane") end
+	for _, s in ipairs (battle.soldiers) do T.eq (s.intention:State ().onLane, nil, s.member.handle .. " not walking the lane") end
 	-- the engagement is over
 	field = LaneField (battle, 1000)
 	field.now = battle.now + Explore.ENGAGED_FOR + 1

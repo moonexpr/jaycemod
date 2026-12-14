@@ -105,10 +105,10 @@ local function Enlisted (driven)
 	local entry =
 	{
 		soldier = { driven = driven, hurtBy = {}, vision = {} },
-		npc = { events = {} }
+		intention = { events = {} }
 	}
 	function entry.soldier.vision:Hurt (attacker) entry.soldier.hurtBy [#entry.soldier.hurtBy + 1] = attacker end
-	function entry.npc:Event (...) self.events [#self.events + 1] = { ... } end
+	function entry.intention:Event (...) self.events [#self.events + 1] = { ... } end
 	inputController:Enlisted (ply, entry)
 	return ply, entry, inputController
 end
@@ -221,12 +221,12 @@ T.test ("hurt, whoever hurt it is noticed and its orders hear it; hurting itself
 	local attacker = FakePlayer ("enemy")
 	inputController:OnHurt (ply, attacker, 40, 60)
 	T.eq (entry.soldier.hurtBy [1], attacker,    "noticed whichever way it faces")
-	T.eq (entry.npc.events [1] [1], "OnInjured", "its orders told")
-	T.eq (entry.npc.events [1] [2], attacker,    "by whom")
-	T.eq (entry.npc.events [1] [3], 60,          "how much")
+	T.eq (entry.intention.events [1] [1], "OnInjured", "its orders told")
+	T.eq (entry.intention.events [1] [2], attacker,    "by whom")
+	T.eq (entry.intention.events [1] [3], 60,          "how much")
 	inputController:OnHurt (ply, ply, 30, 10)
 	T.eq (#entry.soldier.hurtBy, 1, "not itself")
-	T.eq (#entry.npc.events,     2, "its orders told all the same")
+	T.eq (#entry.intention.events,     2, "its orders told all the same")
 
 	local idle, idleController = Made ()
 	T.eq (pcall (idleController.OnHurt, idleController, idle, attacker, 40, 60), true, "not enlisted: nothing to tell")
@@ -246,7 +246,7 @@ T.test ("killed, the war hears it fell and discharges it; not enlisted, it hears
 	war.told = {}
 	idleController:OnDied (idle, "inflictor", attacker)
 	T.eq (#war.told, 0, "not enlisted")
-	inputController:Enlisted (ply, { soldier = {}, npc = {} })
+	inputController:Enlisted (ply, { soldier = {}, intention = {} })
 	war.war, war.told = nil, {}
 	inputController:OnDied (ply, "inflictor", attacker)
 	war.war = {}

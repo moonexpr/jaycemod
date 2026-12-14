@@ -9,7 +9,7 @@ local FILES =
 {
 	"addons/sandcastle/gamemodes/wetsands/entities/entities/npc_nextsoldier/shared.lua",
 	"addons/sandcastle/gamemodes/wetsands/entities/entities/npc_nextsoldier/init.lua",
-	"addons/sandcastle/gamemodes/wetsands/entities/entities/npc_nextsoldier/behavior/sv_orders.lua",
+	"addons/sandcastle/gamemodes/wetsands/entities/entities/npc_nextsoldier/behavior/sv_intention.lua",
 	"addons/sandcastle/gamemodes/wetsands/entities/entities/npc_nextsoldier/body/sv_body.lua",
 	"addons/sandcastle/gamemodes/wetsands/entities/entities/npc_nextsoldier/vision/sv_vision.lua",
 	"addons/sandcastle/gamemodes/wetsands/entities/entities/npc_nextsoldier/locomotion/sv_locomotion.lua",

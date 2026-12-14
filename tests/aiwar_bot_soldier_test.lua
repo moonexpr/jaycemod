@@ -123,7 +123,7 @@ local function NewSoldier (route, found, plans)
 	local soldier = setmetatable (
 		{
 			moveTarget = goal,
-			controller = { plans = plans or AT_ONCE },
+			director = { plans = plans or AT_ONCE },
 			ent =
 			{
 				inputController = inputController,
@@ -313,7 +313,7 @@ local function Speccing (ready)
 	local soldier = setmetatable (
 		{
 			team = 3,
-			controller = { doors = { ForgetOpened = function () asked.forgot = asked.forgot + 1 end } },
+			director = { doors = { ForgetOpened = function () asked.forgot = asked.forgot + 1 end } },
 			ent =
 			{
 				EntIndex = function () return 12 end,

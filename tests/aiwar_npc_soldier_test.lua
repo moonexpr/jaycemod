@@ -44,7 +44,7 @@ local WAR_SOLDIER_METHODS =
 
 local FOLDER_FILES =
 {
-	"behavior/sv_orders.lua", "body/sv_body.lua", "cl_init.lua", "init.lua", "locomotion/sv_locomotion.lua",
+	"behavior/sv_intention.lua", "body/sv_body.lua", "cl_init.lua", "init.lua", "locomotion/sv_locomotion.lua",
 	"shared.lua", "sv_port.lua", "vision/sv_vision.lua"
 }
 
@@ -682,7 +682,7 @@ T.test ("the war reads a soldier's entry from the soldier: an NPC's own, a bot's
 	T.eq (war:Enlistment (body) ~= nil,    true,               "enlisted, it has one")
 	T.eq (war:Enlistment (body),           body:Enlistment (), "the NPC's own")
 	T.eq (war:Enlistment (SoldierBody ()), nil,                "no soldier, none")
-	local bot, entry = { IsPlayer = function () return true end }, { soldier = {}, npc = {} }
+	local bot, entry = { IsPlayer = function () return true end }, { soldier = {}, intention = {} }
 	local inputController = { Enlistment = function (_, ply) return ply == bot and entry or nil end }
 	local InputController = nextbot2.player.InputController
 	nextbot2.player.InputController = function (ply) return ply == bot and inputController or nil end
@@ -718,7 +718,7 @@ T.test ("the bridge tells the orders of its own entry", function ()
 	local body = SoldierBody ()
 	war:Enlist (body, 3, false)
 	local orders = Orders ()
-	body:Enlistment ().npc = orders
+	body:Enlistment ().intention = orders
 	function body:Health () return 100 end
 	function body:GetMaxHealth () return 100 end
 	body:OnTakeDamage ({ GetAttacker = function () return nil end, GetDamage = function () return 0 end })
@@ -747,7 +747,7 @@ T.test ("the entity's own names are none of its bases'", function ()
 			bases = bases .. "\n" .. ReadFile (path)
 		end
 	end
-	for _, name in ipairs ({ "SoldierPort", "Enlisted", "Discharged", "Enlistment", "warOrders", "warPort" }) do
+	for _, name in ipairs ({ "SoldierPort", "Enlisted", "Discharged", "Enlistment", "directedIntention", "warPort" }) do
 		T.eq (rawget (Soldier, name) ~= nil,              true, name .. " is the soldier's")
 		T.eq (bases:find ("ENT[:.]" .. name .. "[^%w_]"), nil,  name .. " is no base's")
 	end
