@@ -10,8 +10,7 @@ local FOLDER = WETSANDS .. "entities/soldier/"
 -- In the order they may require one another: a file requires only files before it.
 local PARTS =
 {
-	"doctrine", "situation", "travel", "objective", "retreat", "carnage", "sniper", "intention", "bot_legs",
-	"bot_threats"
+	"doctrine", "situation", "travel", "objective", "retreat", "carnage", "sniper", "intention"
 }
 -- The war's models the folder reads, which are features' and make the global features as they load.
 local FEATURES = { "features.aiwar.model", "features.aiwar.health", "features.aiwar.sniper", "features.nbdebug.model" }
@@ -268,7 +267,7 @@ end)
 
 local AIWAR = WETSANDS .. "gamemode/features/aiwar/"
 
-T.test ("the war reads the folder for its doctrine, its intention and the bot's port alone", function ()
+T.test ("the war reads the folder for its doctrine and its intention alone", function ()
 	local readers = {}
 	for _, path in ipairs (Lines ("find " .. AIWAR .. " -name '*.lua' | sort")) do
 		local named = PartsNamed (path)
@@ -279,7 +278,7 @@ T.test ("the war reads the folder for its doctrine, its intention and the bot's 
 		{
 			"inspect.lua: doctrine", "scenario/control_points.lua: doctrine", "scenario/ctf.lua: doctrine",
 			"scenario/defuse.lua: doctrine", "scenario/freeform.lua: doctrine", "scenario/hostage.lua: doctrine",
-			"scenario/mvm.lua: doctrine", "scenario/payload.lua: doctrine", "sv.lua: bot_legs bot_threats",
+			"scenario/mvm.lua: doctrine", "scenario/payload.lua: doctrine",
 			"sv_commands.lua: doctrine", "sv_enlist.lua: doctrine intention", "sv_missions.lua: doctrine",
 			"sv_report.lua: doctrine intention"
 		}, "; "), "the war's readers")

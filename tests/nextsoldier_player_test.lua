@@ -127,6 +127,14 @@ T.test ("a class is refused when its base is not one", function ()
 	T.eq (pcall (Player.Get, "test_loop"), false, "its own base")
 end)
 
+-- What a class's file asks as it loads, to find what its last load left on the class (a table it
+-- keeps across a reload): Get refuses a name not registered.
+T.test ("a name is registered once a class is, whatever its base, and not before", function ()
+	T.eq (Player.IsRegistered ("test_player"),           true,  "a class registered")
+	T.eq (Player.IsRegistered ("test_orphan"),           true,  "one whose base is not, all the same")
+	T.eq (Player.IsRegistered ("test_never_registered"), false, "a name never registered")
+end)
+
 T.test ("a bot of a class gets its input controller, its root and its actors, and its health is the game's", function ()
 	local ply, engine, _, inputController = Made ("test_player")
 	T.eq (Player.Of (ply),           "test_player", "it is one")

@@ -1,4 +1,4 @@
--- entities/soldier/bot_legs.lua: the legs' port over the AI war's bot soldier: its legs' goal over
+-- ws_bot_soldier's sv_legs.lua: the legs' port over the AI war's bot soldier: its legs' goal over
 -- its orders' and under a pin, its walk's failures told to the trees, the dangers it senses, its
 -- teammates, and the mesh's word on spots, seats and the way from a danger. Over fakes of the mesh,
 -- the engine and the world's pipes.
@@ -84,7 +84,6 @@ local Map =
 	WALK_LIFT = { x = 0, y = 0, z = 0 },
 	WALK_MAX_RISE = 18
 }
-local SOURCES = T.ROOT .. "features/aiwar/"
 -- GMod's include of a file by its LUA path, among the same globals (the soldier trait)
 -- The trait's facts about the map are this fixture's (Map), for the port's parts that read them.
 environment.include = function (path)
@@ -94,12 +93,8 @@ environment.include = function (path)
 	end
 	return returned
 end
-local BotSoldier = setfenv (assert (loadfile (SOURCES .. "sv_bot_soldier.lua")), environment) (Map)
-setfenv (assert (loadfile (SOURCES .. "sv_bot_walk.lua")), environment) (Map, BotSoldier)
--- handed its table first, as the game's require hands it one, so module (...) makes no global
-package.loaded ["entities.soldier.bot_legs"] = {}
-setfenv (assert (loadfile (T.Path ("entities.soldier.bot_legs"))), environment) ("entities.soldier.bot_legs")
-package.loaded ["entities.soldier.bot_legs"].Extend (Map, BotSoldier)
+-- the port's class as its class's folder makes it: the port, then what its other files add to it
+local BotSoldier = T.BotSoldierPort (environment, { "sv_port.lua", "sv_walk.lua", "sv_legs.lua" })
 util, Vector, MASK_PLAYERSOLID = environment.util, Vec, 1
 
 local RED, BLUE = 2, 3

@@ -14,7 +14,7 @@ local NAV_CLEARANCE = T.ADDON_TREES.navgenplus .. "navgenplus/clearance.lua"
 local NAV = ROOT .. "sv_nav.lua"
 -- the path cost's Lua twin (base_nextbot2's locomotion model, PricedInLua), beside the native one
 local LOCOMOTION = T.ADDON_TREES.nextsoldier .. "entities/base_nextbot2/locomotion/sv_model.lua"
-local BOT_SOLDIER = ROOT .. "features/aiwar/sv_bot_soldier.lua"
+local BOT_SOLDIER = ROOT .. "../entities/nextbots/ws_bot_soldier/sv_port.lua"
 -- a bot player's base, whose path search reports (NextBot2's)
 local BOT_PLAYER = T.ADDON_TREES.nextbot2 .. "nextbots/base_nextbot_player.lua"
 

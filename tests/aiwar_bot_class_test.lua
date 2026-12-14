@@ -61,11 +61,23 @@ local war = FakeWar ()
 local registered = war
 local loads = 0
 local timers = {}
+-- The features' models required through WS.require, by name: a class loaded on every map requires
+-- none as it loads, nor on a map that fights no war.
+local required = {}
+local function FeaturesRequired ()
+	local names = {}
+	for name in pairs (required) do names [#names + 1] = name end
+	table.sort (names)
+	return table.concat (names, " ")
+end
 local environment = setmetatable (
 	{
 		WS =
 		{
-			require = T.require,
+			require = function (name)
+				if name:match ("^features%.") then required [name] = true end
+				return T.require (name)
+			end,
 			-- the feature loader: the class asks the library, which loads nothing for it
 			Feature = function (name)
 				loads = loads + 1
@@ -89,6 +101,11 @@ local environment = setmetatable (
 -- The class loaded as the game loads it, its file run under the fakes.
 local function Load () return Player.LoadClass (T.NextBotLoader (environment), ROOT, NAME) end
 local Class = Load ()
+local requiredLoading = FeaturesRequired ()
+
+T.test ("its folder, loaded as NextBot2 loads it on every map, requires none of the features' models", function ()
+	T.eq (requiredLoading, "", "required as its five files ran")
+end)
 
 local engine = FakeEngine ()
 Player.Install (
@@ -133,13 +150,58 @@ T.test ("its class is on NextBot2's base, its tree left to the war and its compo
 	T.eq (Class.Folder,           ROOT .. NAME,      "from WetSands' nextbots/")
 end)
 
-T.test ("its folder is init.lua alone: the server's, no client has the class", function ()
-	local folder = "addons/sandcastle/gamemodes/wetsands/entities/nextbots/" .. NAME .. "/"
-	T.eq (io.open (folder .. "init.lua") ~= nil,                         true, "init.lua")
-	T.eq (io.open (folder .. "shared.lua"),                              nil,  "no shared.lua")
-	T.eq (io.open (folder .. "cl_init.lua"),                             nil,  "no cl_init.lua")
-	T.eq (io.open (T.ROOT .. "player_class/bot_soldier.lua"),            nil,  "gone from player_class/")
-	T.eq (ReadFile (T.ROOT .. "init.lua"):find ("bot_soldier", 1, true), nil,  "no line of the gamemode's includes it")
+-- The folder's files: init.lua, and the bot's half of the soldier port it includes by lines written
+-- by hand, in this order (the port class, then what extends it: its walks, its legs, its threats).
+local FOLDER = "addons/sandcastle/gamemodes/wetsands/entities/nextbots/" .. NAME .. "/"
+local PORT_PARTS = { "sv_port.lua", "sv_walk.lua", "sv_legs.lua", "sv_threats.lua" }
+
+T.test ("its folder is the server's alone: init.lua and the port's parts it includes", function ()
+	local files = {}
+	local list = assert (io.popen ("ls -1 '" .. FOLDER .. "'"))
+	for file in list:lines () do files [#files + 1] = file end
+	list:close ()
+	T.eq (table.concat (files, " "), "init.lua sv_legs.lua sv_port.lua sv_threats.lua sv_walk.lua", "its files")
+	local init, at = ReadFile (FOLDER .. "init.lua"), 0
+	for _, part in ipairs (PORT_PARTS) do
+		local found = init:find ("\ninclude (\"" .. part .. "\")\n", 1, true)
+		T.eq (found ~= nil and found > at, true, "includes " .. part .. " by a line of its own, in order")
+		at = found or at
+	end
+	T.eq (io.open (FOLDER .. "shared.lua"),                              nil, "no shared.lua")
+	T.eq (io.open (FOLDER .. "cl_init.lua"),                             nil, "no cl_init.lua")
+	T.eq (io.open (T.ROOT .. "player_class/bot_soldier.lua"),            nil, "gone from player_class/")
+	T.eq (ReadFile (T.ROOT .. "init.lua"):find ("bot_soldier", 1, true), nil, "no line of the gamemode's includes it")
+	for _, file in ipairs (files) do
+		T.eq (ReadFile (FOLDER .. file):find ("AddCSLuaFile", 1, true), nil, file .. " sends nothing to clients")
+	end
+end)
+
+-- The bot's port was the war's: two parts of its controller and two modules of the behaviours'
+-- folder, extended onto a class the controller kept. None of it may come back there.
+T.test ("the war's feature holds nothing of a bot's port, nor the behaviours' folder its legs or threats", function ()
+	local aiwar = T.ROOT .. "features/aiwar/"
+	for _, gone in ipairs ({ aiwar .. "sv_bot_soldier.lua", aiwar .. "sv_bot_walk.lua" }) do
+		T.eq (io.open (gone), nil, gone .. " is the class's")
+	end
+	local soldier = "addons/sandcastle/gamemodes/wetsands/entities/soldier/"
+	for _, gone in ipairs ({ soldier .. "bot_legs.lua", soldier .. "bot_threats.lua" }) do
+		T.eq (io.open (gone), nil, gone .. " is the class's")
+	end
+	local list = assert (io.popen ("find '" .. aiwar .. "' -name '*.lua' | sort"))
+	for path in list:lines () do
+		local code = ReadFile (path):gsub ("%-%-[^\n]*", "")
+		T.eq (code:match ("%f[%w_]BotSoldier%f[^%w_]"), nil, path .. " names the bot's port class")
+	end
+	list:close ()
+end)
+
+T.test ("the bot's port class is the class's own, warPort, with its walks, its legs and its threats", function ()
+	local port = rawget (Class, "warPort")
+	T.eq (type (port), "table", "BOT.warPort")
+	for _, method in ipairs ({ "New", "Steer", "Enemy", "CanWalkTo", "Hop", "LegsOrder", "Driving", "ThreatTier" }) do
+		T.eq (type (rawget (port, method)), "function", "its " .. method)
+	end
+	T.eq (getmetatable (port), nil, "no metatable: nothing of the war's beneath it")
 end)
 
 T.test ("the quota makes its bots of the class, and no hook of the war's reaches a bot", function ()
@@ -280,6 +342,7 @@ T.test ("on a map with no war director, a bot's life, keys and death tell nothin
 	T.eq (cmd.cleared.buttons, true, "nothing pressed")
 	T.eq (#war.told,           0,    "nothing told")
 	T.eq (loads,               0,    "no feature loaded")
+	T.eq (FeaturesRequired (), "",   "none of the features' models required")
 end)
 
 T.test ("the class reaches the war through the library's two that load nothing", function ()
@@ -296,6 +359,23 @@ T.test ("its file loaded again (dev.reload) reaches the input controllers of the
 	T.eq (inputController.StartCommand == Class.StartCommand,    false,           "not the old")
 	T.eq (inputController:Enlistment (ply),                      entry,           "its orders kept")
 	T.eq (Player.InputController (ply),                          inputController, "the same input controller")
+end)
+
+-- A port is another object than the input controller, with the port class its metatable: unless
+-- that table is kept and filled again in place, a reload reaches a bot's keys and not its port.
+T.test ("its files loaded again reach a live bot's port: the port class is one table, filled again", function ()
+	local before = rawget (Player.Get (NAME), "warPort")
+	local port = setmetatable ({}, before)
+	local hop, steer, legs, threat = port.Hop, port.Steer, port.LegsOrder, port.ThreatTier
+	local reloaded = Load ()
+	T.eq (rawequal (rawget (reloaded, "warPort"), before), true, "the same table on the class loaded again")
+	T.eq (port.Hop ~= hop and port.Hop ~= nil,             true, "the live port's Hop is the second load's")
+	T.eq (port.Steer ~= steer,                             true, "its port's own methods")
+	T.eq (port.LegsOrder ~= legs,                          true, "its legs'")
+	T.eq (port.ThreatTier ~= threat,                       true, "its threats'")
+	T.eq (port.Hop == rawget (reloaded, "warPort").Hop,    true, "read off the class's")
+	before.Stale = function () end
+	T.eq (rawget (rawget (Load (), "warPort"), "Stale"), nil, "what a load no longer defines is gone")
 end)
 
 T.test ("discharged, it has no orders until enlisted again", function ()

@@ -501,6 +501,33 @@ function T.NextBotLoader (env)
 	return loader
 end
 
+-- The war's bot player's half of the soldier port (WetSands' entities/nextbots/ws_bot_soldier/), its
+-- parts (file names, in the order its init.lua includes them) run under env as that init.lua runs
+-- them: BOT the class's table, the features' models read through it when first needed. The port
+-- class (BOT.warPort), for a test of the port apart from its class.
+function T.BotSoldierPort (env, parts)
+	local models
+	local class =
+	{
+		WarModels = function ()
+			models = models or
+				{
+					Marksmanship = T.require ("features.aiwar.marksmanship"),
+					Sniper = T.require ("features.aiwar.sniper"),
+					BotSteering = T.require ("features.npc.bot_steering")
+				}
+			return models
+		end
+	}
+	local before = rawget (env, "BOT")
+	rawset (env, "BOT", class)
+	for _, part in ipairs (parts) do
+		setfenv (assert (loadfile (T.File ("wetsands/entities/nextbots/ws_bot_soldier/" .. part))), env) ()
+	end
+	rawset (env, "BOT", before)
+	return class.warPort
+end
+
 -- NextBot2's bot player classes, its addon's nextbots/, loaded as the game loads them once the
 -- gamemode is up (nextbot2/sh_init.lua's Initialize); a gamemode's own a test loads itself
 -- (nextbot2.player.LoadClass over T.NextBotLoader), with the fakes its file reads.

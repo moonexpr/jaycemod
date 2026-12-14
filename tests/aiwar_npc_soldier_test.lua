@@ -11,7 +11,8 @@ local ENTITIES = WETSANDS .. "entities/entities/"
 local FOLDER = ENTITIES .. "npc_nextsoldier/"
 local NEXTBOT2 = "addons/nextsoldier/lua/entities/base_nextbot2/"
 local AIWAR = WETSANDS .. "gamemode/features/aiwar/"
-local SOLDIER = WETSANDS .. "entities/soldier/"
+-- the war's bot player class, whose folder holds the bot's half of the port
+local BOT_FOLDER = WETSANDS .. "entities/nextbots/ws_bot_soldier/"
 local HL2Path = nextsoldier.locomotion.path_hl2
 
 local function ReadFile (path)
@@ -301,8 +302,8 @@ local function Union (...)
 end
 
 local SHARED = Methods (WETSANDS .. "gamemode/includes/trait_soldier.lua", "Soldier")
-local BOT = Union (Methods (AIWAR .. "sv_bot_soldier.lua", "[%w_]+"), Methods (AIWAR .. "sv_bot_walk.lua", "[%w_]+"),
-	Methods (SOLDIER .. "bot_legs.lua", "[%w_]+"), Methods (SOLDIER .. "bot_threats.lua", "[%w_]+"))
+local BOT = Union (Methods (BOT_FOLDER .. "sv_port.lua", "[%w_]+"), Methods (BOT_FOLDER .. "sv_walk.lua", "[%w_]+"),
+	Methods (BOT_FOLDER .. "sv_legs.lua", "[%w_]+"), Methods (BOT_FOLDER .. "sv_threats.lua", "[%w_]+"))
 local NPC = Methods (FOLDER .. "sv_port.lua", "Port")
 
 T.test ("the port splits: the NPC's half holds only what the bot port has its own of", function ()

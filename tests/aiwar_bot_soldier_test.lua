@@ -3,7 +3,6 @@ local T = dofile ("tests/harness.lua")
 -- pricer and twin were made of in place of the binary's handle.
 nextsoldier.locomotion.path_walker.New = function (model) return { model = model }, { model = model } end
 
-local SOURCE = T.ROOT .. "features/aiwar/sv_bot_soldier.lua"
 local goal = { x = 1000, y = 0, z = 400 }
 local position = { x = 0, y = 0, z = 0 }
 
@@ -87,14 +86,8 @@ environment.include = function (path)
 	end
 	return returned
 end
-local BotSoldier = setfenv (assert (loadfile (SOURCE)), environment) (Map)
--- its walks and hops, a part of their own
-setfenv (assert (loadfile (T.ROOT .. "features/aiwar/sv_bot_walk.lua")), environment) (Map, BotSoldier)
--- and its legs' port, over its walks
--- handed its table first, as the game's require hands it one, so module (...) makes no global
-package.loaded ["entities.soldier.bot_legs"] = {}
-setfenv (assert (loadfile (T.Path ("entities.soldier.bot_legs"))), environment) ("entities.soldier.bot_legs")
-package.loaded ["entities.soldier.bot_legs"].Extend (Map, BotSoldier)
+-- the port's class as its class's folder makes it: the port, then what its other files add to it
+local BotSoldier = T.BotSoldierPort (environment, { "sv_port.lua", "sv_walk.lua", "sv_legs.lua" })
 -- The realm its locomotion steers and cleans its routes up in (nextbot2.player.actors' traces
 -- are the server's own): the same world as the soldier's.
 util, Vector, MASK_PLAYERSOLID = environment.util, Vec, 1
