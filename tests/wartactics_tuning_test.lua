@@ -4,14 +4,14 @@ local T = dofile ("tests/harness.lua")
 local Tuning = wartactics.tuning
 local Tactics = wartactics.fireteam
 local Lanes = wartactics.lanes
-local Orders = T.require ("entities.soldier.intention")
+local Doctrine = T.require ("entities.soldier.doctrine")
 local Squad = wartactics.squad
 
 local MODULES =
 {
 	tactics = Tactics,
 	lanes = Lanes,
-	orders = Orders,
+	orders = Doctrine,
 	squad = Squad
 }
 

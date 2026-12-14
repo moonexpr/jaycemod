@@ -8,7 +8,7 @@
 local T = dofile ("tests/harness.lua")
 local FP = dofile ("tests/fake_points.lua")
 local AiWar = T.require ("features.aiwar.model")
-local Orders = T.require ("entities.soldier.intention")
+local Doctrine = T.require ("entities.soldier.doctrine")
 local Base = T.require ("features.aiwar.scenario")
 local Payload = T.require ("features.aiwar.scenario.payload")
 local Freeform = T.require ("features.aiwar.scenario.freeform")
@@ -426,7 +426,7 @@ local function FakeVariant (mode, parts)
 	local V = wartactics.scenario.Scenario:Extend (mode.NAME)
 	V.GUARDS_ALL_ROUND = parts.guardsAllRound or false
 	function V:Brief (field)
-		field.doctrine = Orders.PAYLOAD
+		field.doctrine = Doctrine.PAYLOAD
 		field.objectives = parts.objectives and parts.objectives (field) or nil
 	end
 	function V:Stances () return parts.stances or {}, parts.defense or {} end
@@ -1003,7 +1003,7 @@ end)
 -- makes (RoundPlayersReady), and the next think plays it.
 T.test ("a scenario registered after the war started is played once the scenarios compile again", function ()
 	local Late = wartactics.scenario.Scenario:Extend ("late_addon")
-	function Late:Brief (field) field.doctrine = Orders.PAYLOAD end
+	function Late:Brief (field) field.doctrine = Doctrine.PAYLOAD end
 	function Late:Stances () return {}, {} end
 	function Late:Front () return nil end
 	function Late:SetupAttacks () return {} end
@@ -1030,7 +1030,7 @@ end)
 T.test ("every think's field carries the scenario's doctrine and the round's phase", function ()
 	local controller = Started (World (), PayloadMode.Mode)
 	local field = controller:Survey (NOW)
-	T.eq (field.doctrine,     Orders.PAYLOAD,       "the payload doctrine")
+	T.eq (field.doctrine,     Doctrine.PAYLOAD,     "the payload doctrine")
 	T.eq (field.phase,        AiWar.PHASES.running, "running")
 	T.eq (next (field.carts), nil,                  "no carts")
 	T.eq (field.winner,       nil,                  "no winner")

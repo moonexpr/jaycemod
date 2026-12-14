@@ -9,7 +9,8 @@ local FP = dofile ("tests/fake_points.lua")
 local N = npc.nextbot
 local Debug = T.require ("features.nbdebug.model")
 local AiWar = T.require ("features.aiwar.model")
-local Orders = T.require ("entities.soldier.intention")
+local Doctrine = T.require ("entities.soldier.doctrine")
+local Intention = T.require ("entities.soldier.intention")
 local Tactics = wartactics.fireteam
 local Geometry = math.geometry
 local Lanes = wartactics.lanes
@@ -199,7 +200,7 @@ T.test ("TDBN names a control point defender's job, its side by short name, and 
 	battle:Start (FP.Field ({ points = AttackDefend () }))
 	local s = battle.soldiers [1]
 	local _, frames = s.npc:Stack ()
-	local job, role = Orders.JobOf (s.npc:Describe ())
+	local job, role = Intention.JobOf (s.npc:Describe ())
 	T.eq (Debug.Tdbn (frames), job .. " ( CPDefender ( WarSoldier::" .. role .. " ) )", s.npc:Describe ())
 end)
 
@@ -324,22 +325,22 @@ end)
 T.test ("capture: a ring on the unlocked target's zone, which it occupies", function ()
 	local field = Goals ({})
 	local member = Member (RED, AiWar.CAPTURE)
-	Near (Orders.Goal (field, member), Orders.Ring (P (0, 0), 1, R * CP.CAPTURE_SPREAD), "in the zone")
+	Near (Doctrine.Goal (field, member), Doctrine.Ring (P (0, 0), 1, R * CP.CAPTURE_SPREAD), "in the zone")
 	local center, radius = CP.DOCTRINE.ROLES [AiWar.CAPTURE].Zone (field, member)
 	Near (center, P (0, 0), "the zone's center")
 	T.eq (radius, R, "and radius")
 end)
 
 T.test ("capture: a locked target or a staging point is waited for outside, on our side", function ()
-	local stage = Orders.Ring (Geometry.Toward (P (0, 0), BASE_R, R + CP.STAGE_DISTANCE), 1, CP.STAGE_SPREAD)
+	local stage = Doctrine.Ring (Geometry.Toward (P (0, 0), BASE_R, R + CP.STAGE_DISTANCE), 1, CP.STAGE_SPREAD)
 	local staging = Goals ({ points = { FP.Point ({ rank = 2, at = P (0, 0), locked = true }) } })
 	local member = Member (RED, AiWar.CAPTURE)
-	Near (Orders.Goal (staging, member), stage, "staging")
+	Near (Doctrine.Goal (staging, member), stage, "staging")
 	T.eq (CP.DOCTRINE.ROLES [AiWar.CAPTURE].Zone (staging, member), nil, "no zone to occupy")
 	-- a map without caplinear lets a locked point be captured: a locked target
 	local locked = Goals ({ points = { FP.Point ({ rank = 2, at = P (0, 0), locked = true, mayCapture = { [RED] = true } }) } })
 	T.eq (RankOf (locked.objectives [RED].target), 2, "a locked target")
-	Near (Orders.Goal (locked, member), stage, "waited for the same way")
+	Near (Doctrine.Goal (locked, member), stage, "waited for the same way")
 end)
 
 T.test ("capture is urgent when the objectives are, or within NEAR_POINT of the target", function ()
@@ -355,7 +356,7 @@ T.test ("hold: a ring round the guard's zone, onto it while threatened or in set
 	local hold = CP.DOCTRINE.ROLES [AiWar.HOLD]
 	local member = Member (RED, AiWar.HOLD)
 	local field = Goals ({})
-	Near (Orders.Goal (field, member), Orders.Ring (P (-1000, 0), 1, R + CP.HOLD_RING), "round it")
+	Near (Doctrine.Goal (field, member), Doctrine.Ring (P (-1000, 0), 1, R + CP.HOLD_RING), "round it")
 	T.eq (hold.Zone (field, member),   nil,   "no zone")
 	T.eq (hold.Urgent (field, member), false, "not urgent")
 	local threatened = Goals ({ points =
@@ -363,19 +364,19 @@ T.test ("hold: a ring round the guard's zone, onto it while threatened or in set
 			FP.Point ({ rank = 1, at = P (-1000, 0), owner = RED, mayCapture = { [BLUE] = true }, capping = BLUE })
 		}
 	})
-	Near (Orders.Goal (threatened, member), Orders.Ring (P (-1000, 0), 1, R * CP.CAPTURE_SPREAD), "on it")
-	Near (hold.Zone (threatened, member),   P (-1000, 0),                                         "occupying it")
+	Near (Doctrine.Goal (threatened, member), Doctrine.Ring (P (-1000, 0), 1, R * CP.CAPTURE_SPREAD), "on it")
+	Near (hold.Zone (threatened, member),     P (-1000, 0),                                           "occupying it")
 	T.eq (hold.Urgent (threatened, member), true, "urgent")
 	local setup = Goals ({ setup = true })
-	Near (Orders.Goal (setup, member), Orders.Ring (P (-1000, 0), 1, R * CP.CAPTURE_SPREAD), "on it in setup")
-	Near (hold.Zone (setup, member),   P (-1000, 0),                                         "occupying it in setup")
+	Near (Doctrine.Goal (setup, member), Doctrine.Ring (P (-1000, 0), 1, R * CP.CAPTURE_SPREAD), "on it in setup")
+	Near (hold.Zone (setup, member),     P (-1000, 0), "occupying it in setup")
 end)
 
 T.test ("assault: the way into a sphere short of the target, on our side", function ()
 	local field = Goals ({})
 	local center = Geometry.Toward (P (0, 0), BASE_R, CP.ASSAULT_STANDOFF)
 	local from = P (-2500, 0)
-	Near (Orders.Goal (field, Member (RED, AiWar.ASSAULT, 1, from)), Orders.EntryPoint (center, CP.ASSAULT_SPHERE, from), "the entry")
+	Near (Doctrine.Goal (field, Member (RED, AiWar.ASSAULT, 1, from)), Doctrine.EntryPoint (center, CP.ASSAULT_SPHERE, from), "the entry")
 	local sphere, radius = CP.DOCTRINE.ROLES [AiWar.ASSAULT].Sphere (field, Member (RED, AiWar.ASSAULT))
 	Near (sphere, center, "the sphere")
 	T.eq (radius,                     CP.ASSAULT_SPHERE, "its radius")
@@ -384,9 +385,9 @@ end)
 
 T.test ("defend: posts round the guard, else a ring toward the enemy's base; gate spots in setup", function ()
 	local member = Member (RED, AiWar.DEFEND)
-	Near (Orders.Goal (Goals ({}), member), Orders.Ring (Geometry.Toward (P (-1000, 0), BASE_B, CP.DEFEND_RING), 1, CP.DEFEND_SPREAD), "the ring")
+	Near (Doctrine.Goal (Goals ({}), member), Doctrine.Ring (Geometry.Toward (P (-1000, 0), BASE_B, CP.DEFEND_RING), 1, CP.DEFEND_SPREAD), "the ring")
 	local posts = { [RED] = { P (-1100, 300), P (-1100, -300) } }
-	Near (Orders.Goal (Goals ({ posts = posts }), member), posts [RED] [2], "its post by slot")
+	Near (Doctrine.Goal (Goals ({ posts = posts }), member), posts [RED] [2], "its post by slot")
 	local gates = { [BLUE] =
 		{
 			{
@@ -400,7 +401,7 @@ T.test ("defend: posts round the guard, else a ring toward the enemy's base; gat
 		}
 	}
 	local setup = Goals ({ setup = true, gates = gates, posts = posts })
-	Near (Orders.Goal (setup, member), Orders.GateSpot (setup, member, 0), "at the attackers' gate")
+	Near (Doctrine.Goal (setup, member), Doctrine.GateSpot (setup, member, 0), "at the attackers' gate")
 end)
 
 T.test ("raid: round the target's line from our base on offense, the guard's from theirs on defense", function ()
@@ -410,9 +411,9 @@ T.test ("raid: round the target's line from our base on offense, the guard's fro
 	local line, from = raid.Line (offense, member)
 	Near (line, P (0, 0), "the target")
 	Near (from, BASE_R, "from our base")
-	Near (Orders.Goal (offense, member), Tactics.FlankPoint (BASE_R, P (0, 0), -1), "round it, by slot parity")
-	Near (Orders.Goal (offense, Member (RED, AiWar.RAID, 2)), Tactics.FlankPoint (BASE_R, P (0, 0), 1), "the other side")
-	Near (raid.Cleared (offense, member), Orders.Ring (P (0, 0), 9, R * CP.CAPTURE_SPREAD), "then onto the point")
+	Near (Doctrine.Goal (offense, member), Tactics.FlankPoint (BASE_R, P (0, 0), -1), "round it, by slot parity")
+	Near (Doctrine.Goal (offense, Member (RED, AiWar.RAID, 2)), Tactics.FlankPoint (BASE_R, P (0, 0), 1), "the other side")
+	Near (raid.Cleared (offense, member), Doctrine.Ring (P (0, 0), 9, R * CP.CAPTURE_SPREAD), "then onto the point")
 	local defense = Goals ({ points = { FP.Point ({ rank = 1, at = P (-1000, 0), owner = RED, mayCapture = { [BLUE] = true } }) } })
 	line, from = raid.Line (defense, member)
 	Near (line,                           P (-1000, 0),                                              "the guard")
@@ -433,10 +434,10 @@ end)
 
 T.test ("support stands behind the focus on our side, spread sideways; a medic with it", function ()
 	local field = Goals ({ points = { FP.Point ({ rank = 2, at = P (0, 0), mayCapture = { [RED] = true } }) } })
-	local spot = Geometry.Toward (P (0, 0), BASE_R, R + Orders.SUPPORT_BEHIND)
-	Near (Orders.Goal (field, Member (RED, AiWar.SUPPORT, 0)), spot, "slot 0 on the line")
-	Near (Orders.Goal (field, Member (RED, AiWar.SUPPORT, 1)), Orders.Across (BASE_R, spot, Orders.Lateral (1)), "slot 1 aside")
-	Near (Orders.Goal (field, Member (RED, AiWar.MEDIC, 1)),   Orders.Goal (field, Member (RED, AiWar.SUPPORT, 1)), "the medic")
+	local spot = Geometry.Toward (P (0, 0), BASE_R, R + Doctrine.SUPPORT_BEHIND)
+	Near (Doctrine.Goal (field, Member (RED, AiWar.SUPPORT, 0)), spot, "slot 0 on the line")
+	Near (Doctrine.Goal (field, Member (RED, AiWar.SUPPORT, 1)), Doctrine.Across (BASE_R, spot, Doctrine.Lateral (1)), "slot 1 aside")
+	Near (Doctrine.Goal (field, Member (RED, AiWar.MEDIC, 1)),   Doctrine.Goal (field, Member (RED, AiWar.SUPPORT, 1)), "the medic")
 	T.eq (CP.DOCTRINE.ROLES [AiWar.MEDIC].heals, true, "heals")
 end)
 
@@ -454,21 +455,21 @@ T.test ("in setup the defenders' raiders and support line up at the gates too", 
 		}
 	}
 	local field = Goals ({ setup = true, gates = gates })
-	Near (Orders.Goal (field, Member (RED, AiWar.RAID)), Orders.GateSpot (field, Member (RED, AiWar.RAID), 0), "raid")
-	Near (Orders.Goal (field, Member (RED, AiWar.SUPPORT)), Orders.GateSpot (field, Member (RED, AiWar.SUPPORT), Orders.GATE_ROW * 2), "support")
+	Near (Doctrine.Goal (field, Member (RED, AiWar.RAID)),    Doctrine.GateSpot (field, Member (RED, AiWar.RAID), 0),                        "raid")
+	Near (Doctrine.Goal (field, Member (RED, AiWar.SUPPORT)), Doctrine.GateSpot (field, Member (RED, AiWar.SUPPORT), Doctrine.GATE_ROW * 2), "support")
 end)
 
 T.test ("every job falls back: capture to hold, hold to capture, assault to defend, defend to assault", function ()
 	local defending = Goals ({ points = { FP.Point ({ rank = 1, at = P (-1000, 0), owner = RED, mayCapture = { [BLUE] = true } }) } })
-	Near (Orders.Goal (defending, Member (RED, AiWar.CAPTURE)),                  Orders.Goal (defending, Member (RED, AiWar.HOLD)),   "no target: hold's goal")
-	Near (Orders.Goal (defending, Member (RED, AiWar.ASSAULT, 1, P (-2500, 0))), Orders.Goal (defending, Member (RED, AiWar.DEFEND)), "no target: defend's goal")
+	Near (Doctrine.Goal (defending, Member (RED, AiWar.CAPTURE)),                  Doctrine.Goal (defending, Member (RED, AiWar.HOLD)),   "no target: hold's goal")
+	Near (Doctrine.Goal (defending, Member (RED, AiWar.ASSAULT, 1, P (-2500, 0))), Doctrine.Goal (defending, Member (RED, AiWar.DEFEND)), "no target: defend's goal")
 	local attacking = Goals ({ points = { FP.Point ({ rank = 2, at = P (0, 0), mayCapture = { [RED] = true } }) } })
-	Near (Orders.Goal (attacking, Member (RED, AiWar.HOLD)), Orders.Goal (attacking, Member (RED, AiWar.CAPTURE)), "no guard: capture's goal")
+	Near (Doctrine.Goal (attacking, Member (RED, AiWar.HOLD)), Doctrine.Goal (attacking, Member (RED, AiWar.CAPTURE)), "no guard: capture's goal")
 	local from = P (-2500, 0)
-	Near (Orders.Goal (attacking, Member (RED, AiWar.DEFEND, 1, from)), Orders.Goal (attacking, Member (RED, AiWar.ASSAULT, 1, from)), "no guard: assault's goal")
+	Near (Doctrine.Goal (attacking, Member (RED, AiWar.DEFEND, 1, from)), Doctrine.Goal (attacking, Member (RED, AiWar.ASSAULT, 1, from)), "no guard: assault's goal")
 	local nothing = Goals ({ points = { FP.Point ({ rank = 0, at = P (0, 0), owner = BLUE }) } })
 	for _, job in ipairs ({ AiWar.CAPTURE, AiWar.ASSAULT, AiWar.HOLD, AiWar.DEFEND, AiWar.RAID, AiWar.SUPPORT, AiWar.MEDIC }) do
-		T.eq (Orders.Goal (nothing, Member (RED, job, 1, from)), nil, job .. ": nothing at all, no goal")
+		T.eq (Doctrine.Goal (nothing, Member (RED, job, 1, from)), nil, job .. ": nothing at all, no goal")
 	end
 end)
 
@@ -476,7 +477,7 @@ T.test ("no point job reads carts", function ()
 	local field = Goals ({})
 	T.eq (field.carts, nil, "a point field has none")
 	for job in pairs (CP.DOCTRINE.ROLES) do
-		T.eq (Orders.Goal (field, Member (RED, job, 1, P (-2500, 0))) ~= nil, true, job .. " has a goal")
+		T.eq (Doctrine.Goal (field, Member (RED, job, 1, P (-2500, 0))) ~= nil, true, job .. " has a goal")
 	end
 end)
 
@@ -599,7 +600,7 @@ T.test ("5CP: both sides take mid and shuffle on it; once BLU has it, RED defend
 	local defenders, holders = battle:Of (RED, AiWar.DEFEND), battle:Of (RED, AiWar.HOLD)
 	T.eq (#defenders > 0 and #holders > 0, true, "RED has defenders and holders")
 	for _, d in ipairs (defenders) do
-		Near (Orders.Goal (field, d.member), field.posts [RED] [d.member.slot + 1], d.member.handle .. " at its post")
+		Near (Doctrine.Goal (field, d.member), field.posts [RED] [d.member.slot + 1], d.member.handle .. " at its post")
 	end
 	battle:Tick (field, 30)
 	for _, h in ipairs (holders) do
@@ -657,7 +658,7 @@ T.test ("A/D setup: BLU wanders, RED lines up at the gates and holds A; after se
 	local defenders = battle:Of (RED, AiWar.DEFEND)
 	T.eq (#defenders > 0, true, "RED has defenders")
 	for _, d in ipairs (defenders) do
-		T.eq (FS.Distance (d.me.pos, Orders.GateSpot (field, d.member, 0)) <= Orders.DEFEND_ARRIVE, true, d.member.handle .. " at its gate spot")
+		T.eq (FS.Distance (d.me.pos, Doctrine.GateSpot (field, d.member, 0)) <= Doctrine.DEFEND_ARRIVE, true, d.member.handle .. " at its gate spot")
 	end
 	local holders = battle:Of (RED, AiWar.HOLD)
 	T.eq (#holders > 0, true, "RED has holders")

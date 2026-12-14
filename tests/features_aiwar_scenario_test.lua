@@ -3,7 +3,7 @@
 -- must allocate exactly as the controller did before it.
 local T = dofile ("tests/harness.lua")
 local AiWar = T.require ("features.aiwar.model")
-local Orders = T.require ("entities.soldier.intention")
+local Doctrine = T.require ("entities.soldier.doctrine")
 local Scenario = T.require ("features.aiwar.scenario")
 local Payload = T.require ("features.aiwar.scenario.payload")
 local Track = math.polyline
@@ -227,7 +227,7 @@ end
 T.test ("the payload variant briefs the payload doctrine", function ()
 	local field = PayloadField ({ [BLUE] = Cart (1000) })
 	Payload.Scenario:New ():Brief (field, 0)
-	T.eq (field.doctrine, Orders.PAYLOAD, "the doctrine")
+	T.eq (field.doctrine, Doctrine.PAYLOAD, "the doctrine")
 end)
 
 T.test ("the payload variant allocates a race as war:Assign(CartTeams) did, tick by tick, with the close hysteresis", function ()

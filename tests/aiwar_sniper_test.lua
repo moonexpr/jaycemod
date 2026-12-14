@@ -7,7 +7,8 @@ local FS = dofile ("tests/fake_soldier.lua")
 local N = npc.nextbot
 local AiWar = T.require ("features.aiwar.model")
 local Sniper = T.require ("features.aiwar.sniper")
-local Orders = T.require ("entities.soldier.intention")
+local Doctrine = T.require ("entities.soldier.doctrine")
+local Intention = T.require ("entities.soldier.intention")
 local Snipe = nextsoldier.squad.behaviors.snipe
 local Track = math.polyline
 local Teams = gameplay.teams
@@ -29,7 +30,7 @@ local function Field (players)
 	{
 		phase = AiWar.PHASES.running,
 		carts = { [BLUE] = Cart (1000) },
-		doctrine = Orders.PAYLOAD,
+		doctrine = Doctrine.PAYLOAD,
 		sniperZones = { [BLUE] = ZONE },
 		players = players or { [RED] = {}, [BLUE] = {} }
 	}
@@ -46,7 +47,7 @@ local function Enlist (t)
 	order.drawn = t.mission or "dominate"
 	member.snipe = order
 	local me = FS.Soldier (t)
-	local npc = N.Npc.New (Orders, { war = war, member = member, behaviors = BEHAVIORS }, me)
+	local npc = N.Npc.New (Intention, { war = war, member = member, behaviors = BEHAVIORS }, me)
 	npc:Update (TICK)
 	return me, npc, order, member
 end
@@ -153,8 +154,8 @@ T.test ("the main tree's retreats, trips for health and the round's end hold the
 end)
 
 T.test ("snipers snipe but under a doctrine that sends them to its objective (CTF)", function ()
-	T.eq (Orders.Snipes (Orders.PAYLOAD),     true,  "payload")
-	T.eq (Orders.Snipes ({ SNIPES = false }), false, "one that says no")
+	T.eq (Doctrine.Snipes (Doctrine.PAYLOAD),   true,  "payload")
+	T.eq (Doctrine.Snipes ({ SNIPES = false }), false, "one that says no")
 end)
 
 T.finish ()

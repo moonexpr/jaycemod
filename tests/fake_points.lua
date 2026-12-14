@@ -1,14 +1,15 @@
 -- Point snapshots and fields for the point scenarios' tests
 -- (features.aiwar.scenario.control_points and .koth), in the shape the
 -- aiwar controller builds them (docs/aiwar-koth-cp.md §2.4), and a battle:
--- War + the scenario's Command + Orders + tests/fake_soldier.lua soldiers,
+-- War + the scenario's Command + Intention + tests/fake_soldier.lua soldiers,
 -- ticked together, each soldier walking FP.SPEED toward where it was last
 -- told to move.
 local H = dofile ("tests/harness.lua")
 local FS = dofile ("tests/fake_soldier.lua")
 local N = npc.nextbot
 local AiWar = H.require ("features.aiwar.model")
-local Orders = H.require ("entities.soldier.intention")
+local Doctrine = H.require ("entities.soldier.doctrine")
+local Intention = H.require ("entities.soldier.intention")
 local Teams = gameplay.teams
 
 local FP = {}
@@ -94,7 +95,7 @@ function FP.Field (t)
 end
 
 function FP.InZone (pos, point)
-	return Orders.InSphere (pos, point.zone.center, point.zone.radius)
+	return Doctrine.InSphere (pos, point.zone.center, point.zone.radius)
 end
 
 -- The battle ---------------------------------------------------------------------
@@ -145,7 +146,7 @@ end
 function Battle:Start (field)
 	self:Command (field)
 	for _, s in ipairs (self.soldiers) do
-		s.npc = N.Npc.New (Orders,
+		s.npc = N.Npc.New (Intention,
 			{
 				war = self.war,
 				member = s.member,

@@ -7,7 +7,7 @@ local T = dofile ("tests/harness.lua")
 local WETSANDS = "addons/sandcastle/gamemodes/wetsands/"
 local FOLDER = WETSANDS .. "entities/soldier/"
 -- The folder's files, each the module entities.soldier.<file>.
-local PARTS = { "intention", "sniper", "bot_legs", "bot_threats" }
+local PARTS = { "doctrine", "sniper", "intention", "bot_legs", "bot_threats" }
 -- The war's models the folder reads, which are features' and make the global features as they load.
 local FEATURES = { "features.aiwar.model", "features.aiwar.health", "features.aiwar.sniper", "features.nbdebug.model" }
 
@@ -18,6 +18,13 @@ local function Lines (command)
 	for line in pipe:lines () do lines [#lines + 1] = line end
 	pipe:close ()
 	return lines
+end
+
+local function Read (path)
+	local file = assert (io.open (path))
+	local text = file:read ("*a")
+	file:close ()
+	return text
 end
 
 local function Sorted (set)
@@ -223,6 +230,106 @@ T.test ("clients are sent none of the folder", function ()
 		if path:find ("^entities/") then sent [#sent + 1] = path end
 	end
 	T.eq (table.concat (sent, " "), "", "files of the folder sent")
+end)
+
+-- In a module (...) file a name that is neither a local nor the module's own is a nil global,
+-- with no error until its line runs: a helper or constant a cut left in another file would fail
+-- only where it is used, on paths (the ambush, the assault, the carnage) no other test may reach.
+-- Read from the file's bytecode, never run: each global it reads (GGET) after its module (...),
+-- at its top level or in a function, that it does not set at its top level (GSET), as "name:line".
+local function FreeNames (path)
+	local util, vmdef, bit = require ("jit.util"), require ("jit.vmdef"), require ("bit")
+	local moduleLine, number = nil, 0
+	for line in io.lines (path) do
+		number = number + 1
+		if line:match ("^module %(") then
+			moduleLine = number
+			break
+		end
+	end
+	assert (moduleLine, path .. " is no module (...) file")
+	local own, reads = { _M = true, _NAME = true, _PACKAGE = true }, {}
+	local function Walk (fn, isTopLevel)
+		local info = util.funcinfo (fn)
+		for pc = 1, info.bytecodes - 1 do
+			local instruction = util.funcbc (fn, pc)
+			local op = bit.band (instruction, 0xff)
+			local opName = vmdef.bcnames:sub (op * 6 + 1, op * 6 + 6):gsub ("%s", "")
+			if opName == "GGET" or opName == "GSET" then
+				local name = util.funck (fn, -bit.rshift (instruction, 16) - 1)
+				local line = util.funcinfo (fn, pc).currentline
+				if opName == "GSET" and isTopLevel and line > moduleLine then own [name] = true end
+				if opName == "GGET" and line > moduleLine then reads [#reads + 1] = { name = name, line = line } end
+			end
+		end
+		for index = -1, -info.gcconsts, -1 do
+			local constant = util.funck (fn, index)
+			if type (constant) == "proto" then Walk (constant, false) end
+		end
+	end
+	Walk (assert (loadfile (path)), true)
+	local free = {}
+	for _, read in ipairs (reads) do
+		if not own [read.name] then free [#free + 1] = read.name .. ":" .. read.line end
+	end
+	return free
+end
+
+T.test ("the bytecode reader finds a name a file reads and does not set", function ()
+	local path = os.tmpname ()
+	local file = assert (io.open (path, "w"))
+	file:write ("local print = print\nmodule (...)\nOWN = 1\nfunction Show () print (OWN, LEFT_BEHIND) end\n")
+	file:close ()
+	local free = FreeNames (path)
+	os.remove (path)
+	T.eq (table.concat (free, " "), "LEFT_BEHIND:4", "free names")
+end)
+
+T.test ("no file of the folder reads a name it neither sets nor holds in a local", function ()
+	for _, part in ipairs (PARTS) do
+		T.eq (table.concat (FreeNames (FOLDER .. part .. ".lua"), " "), "", part .. ".lua's free names")
+	end
+end)
+
+-- The constants the war's tuner sets while it runs (wartactics.tuning's "orders"), from its text.
+local function TunedNames ()
+	local names = {}
+	for name in Read ("addons/wartactics/lua/wartactics/tuning.lua"):gmatch ('%("orders",%s*"([%u_]+)"') do
+		names [#names + 1] = name
+	end
+	return names
+end
+
+T.test ("the tuner's constants are the doctrine's, and a value set is read at the next call", function ()
+	local Doctrine = T.require ("entities.soldier.doctrine")
+	local tuned = TunedNames ()
+	T.eq (#tuned > 0, true, "the tuner declares constants for orders")
+	for _, name in ipairs (tuned) do T.eq (type (rawget (Doctrine, name)), "number", "doctrine.lua's " .. name) end
+	local tuner = wartactics.tuning.Tuner.New (
+		{
+			tactics = wartactics.fireteam,
+			lanes = wartactics.lanes,
+			orders = Doctrine,
+			squad = wartactics.squad
+		}
+	)
+	local default = Doctrine.LATERAL
+	T.eq (tuner:Set ("orders.LATERAL", tostring (default + 10)), true,         "set")
+	T.eq (Doctrine.LATERAL,                                      default + 10, "the module's value")
+	T.eq (Doctrine.Lateral (1),                                  default + 10, "a function of the doctrine reads it")
+	T.eq (tuner:Reset ("orders.LATERAL"),                        true,         "reset")
+	T.eq (Doctrine.LATERAL,                                      default,      "back to its default")
+end)
+
+-- A tuned constant a file copied into a local as it loaded (a top-level local made from it) would
+-- stop following the tuner, with no error.
+T.test ("no file of the folder copies a tuned constant into a local", function ()
+	for _, part in ipairs (PARTS) do
+		local text = Read (FOLDER .. part .. ".lua")
+		for _, name in ipairs (TunedNames ()) do
+			T.eq (text:match ("\nlocal [%w_, ]+=[^\n]*Doctrine%." .. name .. "%f[^%w_]"), nil, part .. ".lua binds " .. name)
+		end
+	end
 end)
 
 T.finish ()

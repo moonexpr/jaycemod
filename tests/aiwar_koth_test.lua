@@ -7,7 +7,8 @@ local FS = dofile ("tests/fake_soldier.lua")
 local FP = dofile ("tests/fake_points.lua")
 local N = npc.nextbot
 local AiWar = T.require ("features.aiwar.model")
-local Orders = T.require ("entities.soldier.intention")
+local Doctrine = T.require ("entities.soldier.doctrine")
+local Intention = T.require ("entities.soldier.intention")
 local Scenario = T.require ("features.aiwar.scenario")
 local CP = T.require ("features.aiwar.scenario.control_points")
 local Koth = T.require ("features.aiwar.scenario.koth")
@@ -224,7 +225,7 @@ T.test ("capturers and holders set out from base behind their squad's leader", f
 	for _, job in ipairs ({ { RED, AiWar.CAPTURE }, { BLUE, AiWar.HOLD } }) do
 		local followers = 0
 		for _, s in ipairs (battle:Of (job [1], job [2])) do
-			local _, squadRole = Orders.JobOf (s.npc:Describe ())
+			local _, squadRole = Intention.JobOf (s.npc:Describe ())
 			if squadRole == "SquadMember" then
 				T.eq (s.npc:State ().tactic, "following its leader", s.member.handle)
 				followers = followers + 1
@@ -247,8 +248,8 @@ T.test ("the enemy holds the hill with 20 s left: capturers rush it, will not re
 	local capturers = battle:Of (BLUE, AiWar.CAPTURE)
 	T.eq (#capturers, 6, "most of the team capturing")
 	for _, s in ipairs (capturers) do
-		T.eq (s.me.gait,                     Orders.RUSH, s.member.handle .. " rushes")
-		T.eq (s.npc:Query ("ShouldRetreat"), N.ANSWER_NO, s.member.handle .. " will not retreat")
+		T.eq (s.me.gait,                     Doctrine.RUSH, s.member.handle .. " rushes")
+		T.eq (s.npc:Query ("ShouldRetreat"), N.ANSWER_NO,   s.member.handle .. " will not retreat")
 	end
 	battle:Tick (field, 35)
 	for _, s in ipairs (capturers) do

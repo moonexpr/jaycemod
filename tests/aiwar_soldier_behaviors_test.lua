@@ -5,7 +5,8 @@ local FS = dofile ("tests/fake_soldier.lua")
 local N = npc.nextbot
 local Debug = T.require ("features.nbdebug.model")
 local AiWar = T.require ("features.aiwar.model")
-local Orders = T.require ("entities.soldier.intention")
+local Doctrine = T.require ("entities.soldier.doctrine")
+local Intention = T.require ("entities.soldier.intention")
 -- what the war registered, compiled as the controller compiles it
 local BEHAVIORS = nextbot2.behavior.action.Registered ()
 
@@ -38,7 +39,7 @@ local function Field (t)
 	{
 		phase = t.phase or AiWar.PHASES.running,
 		carts = t.carts or { [BLUE] = Cart (1000) },
-		doctrine = Orders.PAYLOAD
+		doctrine = Doctrine.PAYLOAD
 	}
 end
 
@@ -52,7 +53,7 @@ local function Enlist (t)
 	member.role = t.role or member.role
 	member.slot = t.slot or 0
 	local me = FS.Soldier (t)
-	local npc = N.Npc.New (Orders, { war = war, member = member, behaviors = t.behaviors or BEHAVIORS }, me)
+	local npc = N.Npc.New (Intention, { war = war, member = member, behaviors = t.behaviors or BEHAVIORS }, me)
 	npc:Update (TICK)
 	return me, npc, war, member
 end
@@ -114,17 +115,17 @@ T.test ("a registered scenario's own monitor runs under ScenarioMonitor, and lea
 	war:SetField (plain)
 	Tick (me, npc, 2)
 	T.eq (npc:Describe ():find ("Holdout", 1, true), nil,  "back to the doctrine's side: " .. npc:Describe ())
-	T.eq (Orders.JobOf (npc:Describe ()) ~= nil,     true, "a job again: " .. npc:Describe ())
+	T.eq (Intention.JobOf (npc:Describe ()) ~= nil,  true, "a job again: " .. npc:Describe ())
 end)
 
 T.test ("a role's stage names its action under its side, and a new stage changes it", function ()
 	local me, npc, war = Enlist ({ role = AiWar.COURIER, field = StagedField ("RetrieveFlag") })
-	local job, _, side = Orders.JobOf (npc:Describe ())
+	local job, _, side = Intention.JobOf (npc:Describe ())
 	T.eq (side,                 "CaptureFlagCourier", "the side: its job")
 	T.eq (job:match ("^[^/]+"), "RetrieveFlag",       "its stage: " .. job)
 	war:SetField (StagedField ("ReturnHome"))
 	Tick (me, npc)
-	T.eq (Orders.JobOf (npc:Describe ()):match ("^[^/]+"), "ReturnHome", "the next stage")
+	T.eq (Intention.JobOf (npc:Describe ()):match ("^[^/]+"), "ReturnHome", "the next stage")
 end)
 
 -- A stage may override its role's settings (STAGES): a defender that
@@ -151,13 +152,13 @@ T.test ("a stage with its own settings travels to its goal, until the stage chan
 	role.STAGES = { Deliver = { arrive = 8, Goal = function () return P (3000, 0) end } }
 	local me, npc, war = Enlist ({ role = AiWar.COURIER, field = StagedField ("Deliver"), walkable = function () return true end })
 	Tick (me, npc, 4)
-	T.eq (Orders.JobOf (npc:Describe ()), "Travel", "travelling: " .. npc:Describe ())
-	T.eq (me.moving ~= nil,               true,     "moving")
+	T.eq (Intention.JobOf (npc:Describe ()), "Travel", "travelling: " .. npc:Describe ())
+	T.eq (me.moving ~= nil,                  true,     "moving")
 	Tick (me, npc, 8)
-	T.eq (Orders.JobOf (npc:Describe ()), "Travel", "still travelling: " .. npc:Describe ())
+	T.eq (Intention.JobOf (npc:Describe ()), "Travel", "still travelling: " .. npc:Describe ())
 	war:SetField (StagedField ("RetrieveFlag"))
 	Tick (me, npc, 2)
-	T.eq (Orders.JobOf (npc:Describe ()):match ("^[^/]+"), "RetrieveFlag", "a new stage ends the trip: " .. npc:Describe ())
+	T.eq (Intention.JobOf (npc:Describe ()):match ("^[^/]+"), "RetrieveFlag", "a new stage ends the trip: " .. npc:Describe ())
 	role.STAGES = nil
 end)
 
@@ -173,44 +174,44 @@ end)
 T.test ("a pusher's goal is a spot on a ring around its own cart", function ()
 	local field = Field ({})
 	local member = { team = BLUE, role = AiWar.PUSH, slot = 0 }
-	local goal = Orders.Goal (field, member)
-	T.near (FS.Distance (goal, field.carts [BLUE].pos), Orders.PUSH_RING, 1e-9, "on the ring")
+	local goal = Doctrine.Goal (field, member)
+	T.near (FS.Distance (goal, field.carts [BLUE].pos), Doctrine.PUSH_RING, 1e-9, "on the ring")
 	member.slot = 1
-	T.eq (FS.Distance (Orders.Goal (field, member), goal) > 1, true, "another slot, another spot")
+	T.eq (FS.Distance (Doctrine.Goal (field, member), goal) > 1, true, "another slot, another spot")
 end)
 
 T.test ("blockers stand across the enemy cart's nose, and have no goal without one", function ()
 	local field = Field ({})
 	local member = { team = RED, role = AiWar.BLOCK, slot = 0 }
-	Near (Orders.Goal (field, member), P (1000 + Orders.BLOCK_LEAD, 0), "slot 0 dead ahead")
+	Near (Doctrine.Goal (field, member), P (1000 + Doctrine.BLOCK_LEAD, 0), "slot 0 dead ahead")
 	member.slot = 1
-	Near (Orders.Goal (field, member), P (1000 + Orders.BLOCK_LEAD, Orders.BLOCK_SPREAD), "slot 1 left")
+	Near (Doctrine.Goal (field, member), P (1000 + Doctrine.BLOCK_LEAD, Doctrine.BLOCK_SPREAD), "slot 1 left")
 	member.slot = 2
-	Near (Orders.Goal (field, member), P (1000 + Orders.BLOCK_LEAD, -Orders.BLOCK_SPREAD), "slot 2 right")
-	member.slot = Orders.BLOCK_COLUMNS
-	Near (Orders.Goal (field, member), P (1000 + Orders.BLOCK_LEAD + Orders.BLOCK_DEPTH, 0), "a row further ahead")
+	Near (Doctrine.Goal (field, member), P (1000 + Doctrine.BLOCK_LEAD, -Doctrine.BLOCK_SPREAD), "slot 2 right")
+	member.slot = Doctrine.BLOCK_COLUMNS
+	Near (Doctrine.Goal (field, member), P (1000 + Doctrine.BLOCK_LEAD + Doctrine.BLOCK_DEPTH, 0), "a row further ahead")
 	member.team = BLUE
-	T.eq (Orders.Goal (field, member), nil, "RED has no cart")
+	T.eq (Doctrine.Goal (field, member), nil, "RED has no cart")
 end)
 
 T.test ("an escort leads its cart along the track, spread sideways by slot", function ()
 	local field = Field ({})
 	local member = { team = BLUE, role = AiWar.ESCORT, slot = 0 }
-	Near (Orders.Goal (field, member), P (1000 + Orders.ESCORT_LEAD, 0), "slot 0 on the track")
+	Near (Doctrine.Goal (field, member), P (1000 + Doctrine.ESCORT_LEAD, 0), "slot 0 on the track")
 	member.slot = 1
-	Near (Orders.Goal (field, member), P (1000 + Orders.ESCORT_LEAD, Orders.LATERAL), "slot 1 left")
+	Near (Doctrine.Goal (field, member), P (1000 + Doctrine.ESCORT_LEAD, Doctrine.LATERAL), "slot 1 left")
 	member.slot = 2
-	Near (Orders.Goal (field, member), P (1000 + Orders.ESCORT_LEAD, -Orders.LATERAL), "slot 2 right")
+	Near (Doctrine.Goal (field, member), P (1000 + Doctrine.ESCORT_LEAD, -Doctrine.LATERAL), "slot 2 right")
 end)
 
 T.test ("defenders hold rows ahead of the enemy's cart, then spread sideways", function ()
 	local field = Field ({})
 	local member = { team = RED, role = AiWar.DEFEND, slot = 0 }
-	Near (Orders.Goal (field, member), P (1000 + Orders.DEFEND_LEAD, 0), "first row")
+	Near (Doctrine.Goal (field, member), P (1000 + Doctrine.DEFEND_LEAD, 0), "first row")
 	member.slot = 1
-	Near (Orders.Goal (field, member), P (1000 + Orders.DEFEND_LEAD + Orders.DEFEND_DEPTH, 0), "second row")
-	member.slot = Orders.DEFEND_ROWS
-	Near (Orders.Goal (field, member), P (1000 + Orders.DEFEND_LEAD, Orders.LATERAL), "first row, left")
+	Near (Doctrine.Goal (field, member), P (1000 + Doctrine.DEFEND_LEAD + Doctrine.DEFEND_DEPTH, 0), "second row")
+	member.slot = Doctrine.DEFEND_ROWS
+	Near (Doctrine.Goal (field, member), P (1000 + Doctrine.DEFEND_LEAD, Doctrine.LATERAL), "first row, left")
 end)
 
 -- Setup: the defenders line up past the gates the attackers must come through.
@@ -228,55 +229,55 @@ local GATE = { pos = P (500, 0), dir = { x = 1, y = 0 } }
 T.test ("in setup a defender stands in line past the attackers' gate, not at the cart", function ()
 	local field = SetupField ({ GATE })
 	local member = { team = RED, role = AiWar.DEFEND, slot = 0 }
-	Near (Orders.Goal (field, member), P (500 + Orders.GATE_STANDOFF, 0), "the middle of the line")
+	Near (Doctrine.Goal (field, member), P (500 + Doctrine.GATE_STANDOFF, 0), "the middle of the line")
 	member.slot = 1
-	Near (Orders.Goal (field, member), P (500 + Orders.GATE_STANDOFF, Orders.GATE_SPACING), "next along, left")
+	Near (Doctrine.Goal (field, member), P (500 + Doctrine.GATE_STANDOFF, Doctrine.GATE_SPACING), "next along, left")
 	member.slot = 2
-	Near (Orders.Goal (field, member), P (500 + Orders.GATE_STANDOFF, -Orders.GATE_SPACING), "next along, right")
+	Near (Doctrine.Goal (field, member), P (500 + Doctrine.GATE_STANDOFF, -Doctrine.GATE_SPACING), "next along, right")
 	member.slot = 3
-	Near (Orders.Goal (field, member), P (500 + Orders.GATE_STANDOFF, 2 * Orders.GATE_SPACING), "further along, left")
+	Near (Doctrine.Goal (field, member), P (500 + Doctrine.GATE_STANDOFF, 2 * Doctrine.GATE_SPACING), "further along, left")
 end)
 
 T.test ("blockers line up too, a row behind the defenders", function ()
 	local field = SetupField ({ GATE })
-	Near (Orders.Goal (field, { team = RED, role = AiWar.BLOCK, slot = 0 }), P (500 + Orders.GATE_STANDOFF + Orders.GATE_ROW, 0), "second row")
+	Near (Doctrine.Goal (field, { team = RED, role = AiWar.BLOCK, slot = 0 }), P (500 + Doctrine.GATE_STANDOFF + Doctrine.GATE_ROW, 0), "second row")
 end)
 
 T.test ("several gates share the line out between them", function ()
 	local other = { pos = P (0, 900), dir = { x = 0, y = -1 } }
 	local field = SetupField ({ GATE, other })
-	Near (Orders.Goal (field, { team = RED, role = AiWar.DEFEND, slot = 1 }), P (0, 900 - Orders.GATE_STANDOFF), "the second gate")
+	Near (Doctrine.Goal (field, { team = RED, role = AiWar.DEFEND, slot = 1 }), P (0, 900 - Doctrine.GATE_STANDOFF), "the second gate")
 end)
 
 T.test ("defenders establish their line at the posts found for them, one each by slot", function ()
 	local field = Field ({})
 	field.posts = { [RED] = { P (1400, 300, 128), P (1300, -200, -96) } }
-	Near (Orders.Goal (field, { team = RED, role = AiWar.DEFEND, slot = 0 }), P (1400, 300, 128), "the first post")
-	Near (Orders.Goal (field, { team = RED, role = AiWar.DEFEND, slot = 1 }), P (1300, -200, -96), "the second")
-	Near (Orders.Goal (field, { team = RED, role = AiWar.DEFEND, slot = 2 }), P (1000 + Orders.DEFEND_LEAD + 2 * Orders.DEFEND_DEPTH, 0), "more defenders than posts hold the track")
+	Near (Doctrine.Goal (field, { team = RED, role = AiWar.DEFEND, slot = 0 }), P (1400, 300, 128), "the first post")
+	Near (Doctrine.Goal (field, { team = RED, role = AiWar.DEFEND, slot = 1 }), P (1300, -200, -96), "the second")
+	Near (Doctrine.Goal (field, { team = RED, role = AiWar.DEFEND, slot = 2 }), P (1000 + Doctrine.DEFEND_LEAD + 2 * Doctrine.DEFEND_DEPTH, 0), "more defenders than posts hold the track")
 	local setup = SetupField ({ GATE })
 	setup.posts = field.posts
-	Near (Orders.Goal (setup, { team = RED, role = AiWar.DEFEND, slot = 0 }), P (500 + Orders.GATE_STANDOFF, 0), "setup's gate line comes first")
+	Near (Doctrine.Goal (setup, { team = RED, role = AiWar.DEFEND, slot = 0 }), P (500 + Doctrine.GATE_STANDOFF, 0), "setup's gate line comes first")
 end)
 
 T.test ("an escort's goal is the nearest way into the support sphere ahead of its cart", function ()
 	local field = Field ({})
-	local center, radius = Orders.SupportSphere (field.carts [BLUE])
-	Near (center, P (1000 + Orders.ESCORT_SPHERE_LEAD, 0), "the sphere leads the cart")
-	T.eq (radius, Orders.SUPPORT_SPHERE, "a wide one")
+	local center, radius = Doctrine.SupportSphere (field.carts [BLUE])
+	Near (center, P (1000 + Doctrine.ESCORT_SPHERE_LEAD, 0), "the sphere leads the cart")
+	T.eq (radius, Doctrine.SUPPORT_SPHERE, "a wide one")
 	local member = { team = BLUE, role = AiWar.ESCORT, slot = 0, pos = P (3000, 0) }
-	Near (Orders.Goal (field, member), P (center.x + radius * Orders.SPHERE_ENTER, 0), "well inside, on its side")
+	Near (Doctrine.Goal (field, member), P (center.x + radius * Doctrine.SPHERE_ENTER, 0), "well inside, on its side")
 	member.pos = P (1300, 100)
-	Near (Orders.Goal (field, member), P (1300, 100), "already well inside: where it is")
+	Near (Doctrine.Goal (field, member), P (1300, 100), "already well inside: where it is")
 end)
 
 T.test ("without gates, or once setup ends, defenders hold the track as before", function ()
 	local member = { team = RED, role = AiWar.DEFEND, slot = 0 }
-	Near (Orders.Goal (SetupField ({}), member), P (1000 + Orders.DEFEND_LEAD, 0), "no gates found")
+	Near (Doctrine.Goal (SetupField ({}), member), P (1000 + Doctrine.DEFEND_LEAD, 0), "no gates found")
 	local field = SetupField ({ GATE })
 	field.setup = false
-	Near (Orders.Goal (field, member), P (1000 + Orders.DEFEND_LEAD, 0), "setup over")
-	T.eq (Orders.Goal (SetupField ({ GATE }), { team = BLUE, role = AiWar.PUSH, slot = 0 }) ~= nil, true, "attackers unchanged")
+	Near (Doctrine.Goal (field, member), P (1000 + Doctrine.DEFEND_LEAD, 0), "setup over")
+	T.eq (Doctrine.Goal (SetupField ({ GATE }), { team = BLUE, role = AiWar.PUSH, slot = 0 }) ~= nil, true, "attackers unchanged")
 end)
 
 T.test ("DrGBase asks the orders whether to attack: the humiliated hold fire", function ()
@@ -291,8 +292,8 @@ T.test ("DrGBase asks the orders whether to attack: the humiliated hold fire", f
 	T.eq (Debug.Tdbn (frames), "WarSoldier::TacticalMonitor<Humiliated>", "TDBN: humiliation supersedes the tactical monitor")
 	me.disarmed = false
 	Tick (me, npc, 2)
-	T.eq (npc:Query ("ShouldAttack", "them"),    N.ANSWER_UNDEFINED, "rearmed")
-	T.eq (Orders.JobOf (npc:Describe ()) ~= nil, true,               "back to its job")
+	T.eq (npc:Query ("ShouldAttack", "them"),       N.ANSWER_UNDEFINED, "rearmed")
+	T.eq (Intention.JobOf (npc:Describe ()) ~= nil, true,               "back to its job")
 end)
 
 T.test ("the tactical monitor looks at an unlocked door while the player uses it", function ()
@@ -304,12 +305,12 @@ T.test ("the tactical monitor looks at an unlocked door while the player uses it
 	Near (me.lookedAt [1].p, door, "door look target")
 	me.doorToOpen = nil
 	Tick (me, npc)
-	T.eq (Orders.JobOf (npc:Describe ()), "Travel", "the job resumes once clear")
+	T.eq (Intention.JobOf (npc:Describe ()), "Travel", "the job resumes once clear")
 end)
 
 T.test ("a door that never opens does not hold the tactical monitor indefinitely", function ()
 	local me, npc = Enlist ({ role = AiWar.PUSH, doorToOpen = P (120, 0) })
-	Tick (me, npc, math.ceil ((Orders.STUCK_TIME + 1) / TICK))
+	Tick (me, npc, math.ceil ((Intention.STUCK_TIME + 1) / TICK))
 	T.eq (npc:Describe ():find ("/OpenDoor", 1, true) ~= nil, false, "gives the job time to recover")
 end)
 
@@ -373,7 +374,7 @@ end)
 T.test ("a defender's team falls back when the enemy is on its post", function ()
 	local member0
 	local me, npc, _, member = Fighting ({ team = RED, role = AiWar.DEFEND, pos = P (1500, 0), walkable = function () return true end })
-	local post = Orders.Goal (Field ({}), member)
+	local post = Doctrine.Goal (Field ({}), member)
 	me.enemyPos = { x = post.x + 50, y = post.y, z = 0 }
 	Tick (me, npc, 2)
 	T.eq (member.fireTeam.fallback, 1,                      "a step back")
@@ -383,12 +384,12 @@ end)
 T.test ("raiders go round the enemy's line, to either side by slot", function ()
 	local field = Field ({})
 	local blue = { team = BLUE, role = AiWar.RAID, slot = 0 }
-	Near (Orders.Goal (field, blue), P (1000 + Orders.DEFEND_LEAD, Tactics.FLANK_OFFSET), "beside the track ahead, no posts")
+	Near (Doctrine.Goal (field, blue), P (1000 + Doctrine.DEFEND_LEAD, Tactics.FLANK_OFFSET), "beside the track ahead, no posts")
 	field.posts = { [RED] = { P (1600, -300) } }
 	blue.slot = 1
-	Near (Orders.Goal (field, blue), Tactics.FlankPoint (P (1000, 0), P (1600, -300), -1), "beside the defenders' post")
+	Near (Doctrine.Goal (field, blue), Tactics.FlankPoint (P (1000, 0), P (1600, -300), -1), "beside the defenders' post")
 	local red = { team = RED, role = AiWar.RAID, slot = 0 }
-	Near (Orders.Goal (field, red), P (1000, -Tactics.FLANK_OFFSET), "beside BLU's cart, coming from the checkpoint")
+	Near (Doctrine.Goal (field, red), P (1000, -Tactics.FLANK_OFFSET), "beside BLU's cart, coming from the checkpoint")
 end)
 
 T.test ("in a race, raiders and support split between the carts by their team's defense share", function ()
@@ -396,34 +397,34 @@ T.test ("in a race, raiders and support split between the carts by their team's 
 	field.defense = { [RED] = 0.8 }
 	local defense = 0
 	for slot = 0, 9 do
-		if Orders.Focus (field, { team = RED, role = AiWar.RAID, slot = slot }) == "defense" then defense = defense + 1 end
+		if Doctrine.Focus (field, { team = RED, role = AiWar.RAID, slot = slot }) == "defense" then defense = defense + 1 end
 	end
 	T.eq (defense, 8, "eight in ten on BLU's cart")
 	field.defense [RED] = 0.2
 	defense = 0
 	for slot = 0, 9 do
-		if Orders.Focus (field, { team = RED, role = AiWar.RAID, slot = slot }) == "defense" then defense = defense + 1 end
+		if Doctrine.Focus (field, { team = RED, role = AiWar.RAID, slot = slot }) == "defense" then defense = defense + 1 end
 	end
-	T.eq (defense,                                              2,         "two in ten once RED leads")
-	T.eq (Orders.Focus (Field ({}), { team = RED, slot = 0 }),  "defense", "one cart, the enemy's: defense")
-	T.eq (Orders.Focus (Field ({}), { team = BLUE, slot = 0 }), "offense", "one cart, its own: offense")
+	T.eq (defense,                                                2,         "two in ten once RED leads")
+	T.eq (Doctrine.Focus (Field ({}), { team = RED, slot = 0 }),  "defense", "one cart, the enemy's: defense")
+	T.eq (Doctrine.Focus (Field ({}), { team = BLUE, slot = 0 }), "offense", "one cart, its own: offense")
 end)
 
 T.test ("a race raider on offense goes round the line ahead of its own cart, on defense round the enemy's escorts", function ()
 	local field = Field ({ carts = { [BLUE] = Cart (1000), [RED] = Cart (2000) } })
 	field.defense = { [RED] = 1 }
 	local member = { team = RED, role = AiWar.RAID, slot = 0 }
-	T.eq (Orders.Focus (field, member), "defense", "all defense")
-	Near (Orders.Goal (field, member), Tactics.FlankPoint (P (4000, 0), P (1000, 0), 1), "beside BLU's cart")
+	T.eq (Doctrine.Focus (field, member), "defense", "all defense")
+	Near (Doctrine.Goal (field, member), Tactics.FlankPoint (P (4000, 0), P (1000, 0), 1), "beside BLU's cart")
 	field.defense [RED] = 0
-	Near (Orders.Goal (field, member), Tactics.FlankPoint (P (2000, 0), P (2000 + Orders.DEFEND_LEAD, 0), 1), "beside the track ahead of its own")
+	Near (Doctrine.Goal (field, member), Tactics.FlankPoint (P (2000, 0), P (2000 + Doctrine.DEFEND_LEAD, 0), 1), "beside the track ahead of its own")
 end)
 
 T.test ("an attacking raider round the line joins the push", function ()
-	local me, npc = Enlist ({ role = AiWar.RAID, pos = P (1000 + Orders.DEFEND_LEAD, Tactics.FLANK_OFFSET), walkable = function () return true end })
+	local me, npc = Enlist ({ role = AiWar.RAID, pos = P (1000 + Doctrine.DEFEND_LEAD, Tactics.FLANK_OFFSET), walkable = function () return true end })
 	Tick (me, npc, 2)
 	T.eq (npc:State ().cleared, true, "the line broken")
-	T.near (FS.Distance (npc:State ().goal, P (1000, 0)), Orders.PUSH_RING, 1e-6, "on to its cart")
+	T.near (FS.Distance (npc:State ().goal, P (1000, 0)), Doctrine.PUSH_RING, 1e-6, "on to its cart")
 end)
 
 T.test ("a raider in contact always goes round first, and uses its gadget now and then", function ()
@@ -436,15 +437,15 @@ T.test ("a raider in contact always goes round first, and uses its gadget now an
 	Near (me.gadgetsAt [1], P (1500, 0), "thrown at the enemy")
 	Tick (me, npc, 4)
 	T.eq (#me.gadgetsAt, 1, "not again before GADGET_INTERVAL")
-	Tick (me, npc, Orders.GADGET_INTERVAL / TICK)
+	Tick (me, npc, Doctrine.GADGET_INTERVAL / TICK)
 	T.eq (#me.gadgetsAt, 2, "again after it")
 end)
 
 T.test ("support stands behind its side's line", function ()
 	local field = Field ({})
-	Near (Orders.Goal (field, { team = BLUE, role = AiWar.SUPPORT, slot = 0 }), P (1000 - Orders.SUPPORT_BEHIND, 0), "behind its own cart")
+	Near (Doctrine.Goal (field, { team = BLUE, role = AiWar.SUPPORT, slot = 0 }), P (1000 - Doctrine.SUPPORT_BEHIND, 0), "behind its own cart")
 	field.posts = { [RED] = { P (1600, 0) } }
-	Near (Orders.Goal (field, { team = RED, role = AiWar.SUPPORT, slot = 0 }), P (1600 + Orders.SUPPORT_BEHIND, 0), "behind the defenders' post")
+	Near (Doctrine.Goal (field, { team = RED, role = AiWar.SUPPORT, slot = 0 }), P (1600 + Doctrine.SUPPORT_BEHIND, 0), "behind the defenders' post")
 end)
 
 T.test ("support holds its cover and never falls back", function ()
@@ -493,9 +494,9 @@ T.test ("a medic counts its squadmates double", function ()
 		}
 	} }
 	local medic = { handle = "medic", team = BLUE }
-	T.eq (Orders.PickPatient (field, medic, P (1000, 0)).handle, "stranger", "outside a squad: the more hurt")
+	T.eq (Doctrine.PickPatient (field, medic, P (1000, 0)).handle, "stranger", "outside a squad: the more hurt")
 	medic.fireTeam = { members = { [0] = medic, [1] = { handle = "carrier" } } }
-	T.eq (Orders.PickPatient (field, medic, P (1000, 0)).handle, "carrier", "its squadmate first")
+	T.eq (Doctrine.PickPatient (field, medic, P (1000, 0)).handle, "carrier", "its squadmate first")
 end)
 
 T.test ("a medic out of reach closes in before its beam goes on", function ()
@@ -504,14 +505,14 @@ T.test ("a medic out of reach closes in before its beam goes on", function ()
 	local me, npc = Enlist ({ role = AiWar.MEDIC, pos = P (1000, 0), field = field, walkable = function () return true end })
 	Tick (me, npc)
 	T.eq (me.healing, nil, "beyond HEAL_RANGE: no beam")
-	Near (me.moving, P (2000 - Orders.MEDIC_STANDOFF, 0), "to its standoff")
+	Near (me.moving, P (2000 - Doctrine.MEDIC_STANDOFF, 0), "to its standoff")
 end)
 
 -- Riding the cart and retreating
 
 T.test ("a pusher at its cart sits on it, and gets off when it takes another job", function ()
 	local me, npc, _, member = Enlist ({ role = AiWar.PUSH })
-	me.pos = Orders.Goal (Field ({}), { team = BLUE, role = AiWar.PUSH, slot = 0 })
+	me.pos = Doctrine.Goal (Field ({}), { team = BLUE, role = AiWar.PUSH, slot = 0 })
 	Tick (me, npc, 2)
 	T.eq (me.seated,           true,              "sitting on the cart")
 	T.eq (npc:State ().tactic, "riding the cart", "riding")
@@ -523,7 +524,7 @@ end)
 T.test ("a soldier badly hurt gets off the cart and retreats to cover, until healed", function ()
 	local cover = P (700, 0)
 	local me, npc = Enlist ({ role = AiWar.PUSH, covers = { cover }, enemyPos = P (1400, 0) })
-	me.pos = Orders.Goal (Field ({}), { team = BLUE, role = AiWar.PUSH, slot = 0 })
+	me.pos = Doctrine.Goal (Field ({}), { team = BLUE, role = AiWar.PUSH, slot = 0 })
 	Tick (me, npc, 2)
 	T.eq (me.seated, true, "riding")
 	me.health = 30
@@ -535,10 +536,10 @@ T.test ("a soldier badly hurt gets off the cart and retreats to cover, until hea
 	T.eq (npc:Query ("ShouldHurry"), N.ANSWER_YES, "running")
 	me.health = 75
 	Tick (me, npc, 2)
-	T.eq (Orders.JobOf (npc:Describe ()) ~= nil, true, "healed: back to its job")
+	T.eq (Intention.JobOf (npc:Describe ()) ~= nil, true, "healed: back to its job")
 	me.health = 30
 	Tick (me, npc)
-	T.eq (Orders.JobOf (npc:Describe ()) ~= nil, true, "not again before RETREAT_COOLDOWN")
+	T.eq (Intention.JobOf (npc:Describe ()) ~= nil, true, "not again before RETREAT_COOLDOWN")
 end)
 
 T.test ("a soldier hurt hard in a moment retreats even with health left", function ()
@@ -557,13 +558,13 @@ T.test ("a blocker goes after a weakened enemy to finish it, and back to work wh
 	local me, npc = Enlist ({ role = AiWar.BLOCK, team = RED, pos = P (1000, 0) })
 	me.enemy, me.enemyHandle, me.enemyPos, me.enemyHealth = true, "pusher", P (1800, 200), 0.4
 	Tick (me, npc, 2)
-	T.eq (Orders.JobOf (npc:Describe ()), "Chase", "chasing")
+	T.eq (Intention.JobOf (npc:Describe ()), "Chase", "chasing")
 	Near (me.moving, P (1800, 200), "to it")
 	T.eq (npc:Query ("ShouldHurry"),  N.ANSWER_YES, "running")
 	T.eq (npc:Query ("ThreatToKeep"), "pusher",     "keeping to the one it chases")
 	me.enemyHealth = nil
 	Tick (me, npc, 2)
-	T.eq (Orders.JobOf (npc:Describe ()) ~= "Chase", true, "killed: back to blocking")
+	T.eq (Intention.JobOf (npc:Describe ()) ~= "Chase", true, "killed: back to blocking")
 end)
 
 T.test ("a line soldier chases only a nearly dead enemy close by, and only when well itself", function ()
@@ -582,7 +583,7 @@ end)
 
 T.test ("a pusher never leaves the cart to chase", function ()
 	local me, npc = Enlist ({ role = AiWar.PUSH })
-	me.pos = Orders.Goal (Field ({}), { team = BLUE, role = AiWar.PUSH, slot = 0 })
+	me.pos = Doctrine.Goal (Field ({}), { team = BLUE, role = AiWar.PUSH, slot = 0 })
 	me.enemy, me.enemyHandle, me.enemyPos, me.enemyHealth = true, "blocker", P (1100, 0), 0.1
 	Tick (me, npc, 3)
 	T.eq (npc:State ().chases, nil, "stays")
@@ -591,15 +592,15 @@ end)
 T.test ("a chase keeps within CHASE_LEASH of the cart", function ()
 	local me, npc = Enlist ({ role = AiWar.BLOCK, team = RED, pos = P (1000, 0) })
 	me.enemy, me.enemyHandle, me.enemyHealth = true, "pusher", 0.4
-	me.enemyPos = P (1000, Orders.CHASE_LEASH + 100)
+	me.enemyPos = P (1000, Intention.CHASE_LEASH + 100)
 	Tick (me, npc, 2)
 	T.eq (npc:State ().chases, nil, "its quarry beyond the leash: no chase")
 	me.enemyPos = P (1000, 800)
 	Tick (me, npc, 2)
-	T.eq (Orders.JobOf (npc:Describe ()), "Chase", "within it: after it")
-	me.enemyPos = P (1000, Orders.CHASE_LEASH + 100)
+	T.eq (Intention.JobOf (npc:Describe ()), "Chase", "within it: after it")
+	me.enemyPos = P (1000, Intention.CHASE_LEASH + 100)
 	Tick (me, npc, 2)
-	T.eq (Orders.JobOf (npc:Describe ()) ~= "Chase", true, "it ran past the leash: let go")
+	T.eq (Intention.JobOf (npc:Describe ()) ~= "Chase", true, "it ran past the leash: let go")
 end)
 
 T.test ("a soldier that needs to retreat does not start a chase", function ()
@@ -624,7 +625,7 @@ T.test ("a chaser that gets hurt badly still retreats", function ()
 	local me, npc = Enlist ({ role = AiWar.BLOCK, team = RED, pos = P (1000, 0) })
 	me.enemy, me.enemyHandle, me.enemyPos, me.enemyHealth = true, "pusher", P (1600, 0), 0.4
 	Tick (me, npc, 2)
-	T.eq (Orders.JobOf (npc:Describe ()), "Chase", "chasing")
+	T.eq (Intention.JobOf (npc:Describe ()), "Chase", "chasing")
 	me.health = 20
 	Tick (me, npc)
 	T.eq (npc:Describe (), "WarSoldier/StrategyMonitor/RetreatToCover", "retreat wins")
@@ -645,8 +646,8 @@ local function Squadmates (t)
 	war:ChangeRole (b, t.role)
 	local meA, meB = FS.Soldier (t.a or {}), FS.Soldier (t.b or {})
 	meA.enemy, meB.enemy = (t.a or {}).enemy == true, (t.b or {}).enemy == true
-	local npcA = N.Npc.New (Orders, { war = war, member = a, behaviors = BEHAVIORS }, meA)
-	local npcB = N.Npc.New (Orders, { war = war, member = b, behaviors = BEHAVIORS }, meB)
+	local npcA = N.Npc.New (Intention, { war = war, member = a, behaviors = BEHAVIORS }, meA)
+	local npcB = N.Npc.New (Intention, { war = war, member = b, behaviors = BEHAVIORS }, meB)
 	local function TickBoth (n)
 		for _ = 1, n or 1 do
 			meA:Advance (TICK)
@@ -660,7 +661,7 @@ local function Squadmates (t)
 end
 
 local function SquadRoleOf (npc)
-	local _, role = Orders.JobOf (npc:Describe ())
+	local _, role = Intention.JobOf (npc:Describe ())
 	return role
 end
 
@@ -716,7 +717,7 @@ T.test ("an offensive squad's member follows its leader, spaced by place", funct
 	local s = Squadmates ({ role = AiWar.ESCORT, a = { pos = P (3000, 0) }, b = { pos = P (3500, 0) } })
 	s.Tick (2)
 	T.eq (s.npcB:State ().tactic, "following its leader", "following")
-	Near (s.meB.moving, P (3000 + Orders.FOLLOW_SPACING * (s.b.place + 1), 0), "behind it")
+	Near (s.meB.moving, P (3000 + Doctrine.FOLLOW_SPACING * (s.b.place + 1), 0), "behind it")
 end)
 
 -- A soldier attached to another's squad (MvM's medic with the bomb's
@@ -726,7 +727,7 @@ T.test ("an attached soldier follows its host, not the squad's leader", function
 	local medic = s.war:Enlist ("medic", BLUE, true)
 	s.war:ChangeRole (medic, AiWar.PUSH)
 	local meC = FS.Soldier ({ pos = P (3600, 0) })
-	local npcC = N.Npc.New (Orders, { war = s.war, member = medic, behaviors = BEHAVIORS }, meC)
+	local npcC = N.Npc.New (Intention, { war = s.war, member = medic, behaviors = BEHAVIORS }, meC)
 	s.war:Attach (medic, s.b)
 	T.eq (medic.fireTeam, s.a.fireTeam, "in the squad a leads")
 	for _ = 1, 2 do
@@ -748,7 +749,7 @@ end)
 T.test ("a squad member stops following once its leader is at the objective, for its own place", function ()
 	local s = Squadmates ({ role = AiWar.PUSH, a = { pos = P (3000, 0) }, b = { pos = P (3500, 0) } })
 	s.Tick (2)
-	s.meA.pos = Orders.Goal (s.war.field, s.a)
+	s.meA.pos = Doctrine.Goal (s.war.field, s.a)
 	s.Tick (2)
 	T.eq (s.npcB:State ().tactic ~= "following its leader", true, "on to its own place")
 end)
@@ -765,8 +766,8 @@ local function Reassigned (t)
 	T.eq (x.fireTeam ~= nil and x.fireTeam ~= y.fireTeam and not x.fireTeam.manual, true, "x in the war's own squad")
 	y.hero = t.hero
 	local meX, meY = FS.Soldier ({ pos = P (3000, 0) }), FS.Soldier ({ pos = P (3500, 0) })
-	local npcX = N.Npc.New (Orders, { war = war, member = x, behaviors = BEHAVIORS }, meX)
-	local npcY = N.Npc.New (Orders, { war = war, member = y, behaviors = BEHAVIORS }, meY)
+	local npcX = N.Npc.New (Intention, { war = war, member = x, behaviors = BEHAVIORS }, meX)
+	local npcY = N.Npc.New (Intention, { war = war, member = y, behaviors = BEHAVIORS }, meY)
 	local function TickBoth (n)
 		for _ = 1, n or 1 do
 			meX:Advance (TICK)
@@ -862,7 +863,7 @@ T.test ("while it waits, its members crouch around it and its head scans the lan
 	local s = Mustered ({ leaderAt = MUSTER })
 	s.Tick ()
 	s.meB.pos = s.meB.moving or s.meB.pos
-	s.Tick (Orders.SCAN_PERIOD / TICK + 2)
+	s.Tick (Intention.SCAN_PERIOD / TICK + 2)
 	T.eq (s.meB.posing ~= nil,          true, "the member crouches")
 	T.eq (#(s.meA.lookedAt or {}) >= 1, true, "the leader looks down the lanes")
 	T.eq (s.meA.moving,                 nil,  "the leader holds")
@@ -1007,14 +1008,14 @@ T.test ("an ambush squad takes hiding spots inside the room by its door, and cro
 	Near (s.meB.moving, P (1000, -60), "the member to its own")
 	AtSpots (s)
 	T.eq (s.meA.posing ~= nil and s.meB.posing ~= nil, true, "both crouched")
-	T.eq (s.npcA:State ().tactic, Orders.LYING_IN_WAIT)
+	T.eq (s.npcA:State ().tactic, Intention.LYING_IN_WAIT)
 	T.eq (s.fireTeam.ambushSetAt ~= nil, true, "set")
 end)
 
 T.test ("lying in wait, it holds its fire on an enemy away from the door", function ()
 	local s = Ambush ()
 	AtSpots (s)
-	s.meA.enemy, s.meA.enemyPos = true, P (DOOR.x - Orders.SPRING_RANGE - 200, 0)
+	s.meA.enemy, s.meA.enemyPos = true, P (DOOR.x - Intention.SPRING_RANGE - 200, 0)
 	s.Tick ()
 	T.eq (s.npcA:Query ("ShouldAttack", "e1"), N.ANSWER_NO, "held")
 	T.eq (s.fireTeam.sprung, nil)
@@ -1023,7 +1024,7 @@ end)
 T.test ("an enemy at the door springs it: the squad fights", function ()
 	local s = Ambush ()
 	AtSpots (s)
-	s.meA.enemy, s.meA.enemyPos = true, P (DOOR.x - Orders.SPRING_RANGE / 2, 0)
+	s.meA.enemy, s.meA.enemyPos = true, P (DOOR.x - Intention.SPRING_RANGE / 2, 0)
 	s.Tick (2)
 	T.eq (s.fireTeam.sprung ~= nil,                           true, "sprung")
 	T.eq (s.npcA:Query ("ShouldAttack", "e1") ~= N.ANSWER_NO, true, "fire")
@@ -1042,7 +1043,7 @@ end)
 T.test ("no enemy in AMBUSH_PATIENCE, the ambush is done and the squad asks again where it stands", function ()
 	local s = Ambush ()
 	AtSpots (s)
-	s.Tick (Orders.AMBUSH_PATIENCE / TICK + 2)
+	s.Tick (Intention.AMBUSH_PATIENCE / TICK + 2)
 	T.eq (s.fireTeam.missionLed,    nil,  "done")
 	T.eq (s.fireTeam.missionWanted, true, "asking again")
 	Near (s.fireTeam.musterAt, P (1000, 60), "where it stands")
@@ -1054,14 +1055,14 @@ T.test ("sprung, once the fight is over the ambush is done", function ()
 	s.meA.enemy, s.meA.enemyPos = true, P (DOOR.x, 0)
 	s.Tick (2)
 	s.meA.enemy, s.meA.enemyPos = false, nil
-	s.Tick ((wartactics.fireteam.CONTACT_MEMORY + Orders.SPRING_GRACE) / TICK + 4)
+	s.Tick ((wartactics.fireteam.CONTACT_MEMORY + Intention.SPRING_GRACE) / TICK + 4)
 	T.eq (s.fireTeam.missionLed, nil, "done")
 end)
 
 T.test ("the orders lead ambushes, assaults and topples, so the tactics engine may give them", function ()
-	T.eq (Orders.SPECIAL_KINDS [Mission.AMBUSH],  true)
-	T.eq (Orders.SPECIAL_KINDS [Mission.ASSAULT], true)
-	T.eq (Orders.SPECIAL_KINDS [Mission.TOPPLE],  true)
+	T.eq (Doctrine.SPECIAL_KINDS [Mission.AMBUSH],  true)
+	T.eq (Doctrine.SPECIAL_KINDS [Mission.ASSAULT], true)
+	T.eq (Doctrine.SPECIAL_KINDS [Mission.TOPPLE],  true)
 end)
 
 -- An assault (and a topple, an assault on a support base): stacked outside
@@ -1076,13 +1077,13 @@ local function Assault (kind)
 	return s
 end
 
-local STACK = P (DOOR.x - Orders.STACK_BACK, 0)
+local STACK = P (DOOR.x - Intention.STACK_BACK, 0)
 
 T.test ("an assault squad stacks up outside the door", function ()
 	local s = Assault ()
 	s.Tick (2)
 	Near (s.meA.moving, STACK, "the leader to the stack")
-	T.eq (s.meB.moving ~= nil and FS.Distance (s.meB.moving, STACK) <= Orders.STACK_GATHER, true, "the member by it")
+	T.eq (s.meB.moving ~= nil and FS.Distance (s.meB.moving, STACK) <= Intention.STACK_GATHER, true, "the member by it")
 end)
 
 local function Stacked (s)
@@ -1097,7 +1098,7 @@ T.test ("stacked, the leader signals, a grenade goes through the door, and all g
 	Stacked (s)
 	T.eq (Has (s.meA.gestured, Gestures.SIGNAL_FORWARD), true, "signals")
 	T.eq (#(s.meA.gadgetsAt or {}) >= 1, true, "a grenade in")
-	T.eq (FS.Distance (s.meA.gadgetsAt [1], DOOR) <= Orders.STACK_BACK * 2 and s.meA.gadgetsAt [1].x > DOOR.x, true, "through the door")
+	T.eq (FS.Distance (s.meA.gadgetsAt [1], DOOR) <= Intention.STACK_BACK * 2 and s.meA.gadgetsAt [1].x > DOOR.x, true, "through the door")
 	Near (s.meA.moving, ROOM_MIDDLE, "the leader in")
 	Near (s.meB.moving, ROOM_MIDDLE, "the member in")
 end)
@@ -1108,7 +1109,7 @@ T.test ("a squad not all stacked goes in after STACK_PATIENCE", function ()
 	s.meA.pos = STACK
 	s.Tick (2)
 	T.eq (s.fireTeam.breachAt, nil, "waiting for its member")
-	s.Tick (Orders.STACK_PATIENCE / TICK + 2)
+	s.Tick (Intention.STACK_PATIENCE / TICK + 2)
 	T.eq (s.fireTeam.breachAt ~= nil, true, "in without it")
 end)
 
@@ -1124,7 +1125,7 @@ T.test ("the room clear, the assault is done and the squad asks again", function
 	local s = Assault ()
 	Stacked (s)
 	s.meA.pos, s.meB.pos = ROOM_MIDDLE, P (ROOM_MIDDLE.x + 50, 0)
-	s.Tick (Orders.SPRING_GRACE / TICK + 4)
+	s.Tick (Intention.SPRING_GRACE / TICK + 4)
 	T.eq (s.fireTeam.missionLed,    nil,  "done")
 	T.eq (s.fireTeam.missionWanted, true, "asking again")
 end)
@@ -1155,7 +1156,7 @@ T.test ("a squad whose request failed, or that waited past MUSTER_PATIENCE, goes
 	s.Tick (2)
 	T.eq (s.fireTeam.missionWanted, nil, "asks nothing")
 	local t = Mustered ({ leaderAt = MUSTER })
-	t.Tick (Orders.MUSTER_PATIENCE / TICK + 2)
+	t.Tick (Intention.MUSTER_PATIENCE / TICK + 2)
 	T.eq (t.fireTeam.missionsOff,   true, "gave up waiting")
 	T.eq (t.fireTeam.missionWanted, nil,  "and asks no more")
 end)
@@ -1164,7 +1165,7 @@ T.test ("a leader that cannot reach its muster spot in MUSTER_WALK_LIMIT musters
 	local s = Mustered ({})
 	s.Tick (2)
 	Near (s.meA.moving, MUSTER, "on its way")
-	s.Tick (Orders.MUSTER_WALK_LIMIT / TICK + 2)
+	s.Tick (Intention.MUSTER_WALK_LIMIT / TICK + 2)
 	Near (s.fireTeam.musterAt, P (100, 0), "where it stands, stuck")
 	T.eq (s.fireTeam.missionWanted, true, "and asks there")
 end)
@@ -1221,31 +1222,31 @@ end
 T.test ("a defender at its post walks its rounds while the cart stands still", function ()
 	local field = Field ({})
 	local member = { team = RED, role = AiWar.DEFEND, slot = 0 }
-	local post = Orders.Goal (field, member)
+	local post = Doctrine.Goal (field, member)
 	local spot = P (post.x + 100, post.y + 50)
 	local me, npc = Enlist ({ team = RED, role = AiWar.DEFEND, field = field, pos = post, patrolSpots = { spot }, walkable = function () return true end })
 	Tick (me, npc, 2)
 	T.eq (me.moving,               nil,  "resting at the post first")
 	T.eq (npc:State ().patrolling, true, "shown as patrolling")
-	local ticks = TicksUntilMoving (me, npc, Orders.PATROL_REST / TICK + 4)
-	T.eq (ticks * TICK >= Orders.PATROL_REST - 1, true, "after its rest")
+	local ticks = TicksUntilMoving (me, npc, Intention.PATROL_REST / TICK + 4)
+	T.eq (ticks * TICK >= Intention.PATROL_REST - 1, true, "after its rest")
 	Near (me.moving, spot, "then off on its round")
-	T.eq (me.gait, Orders.WALK, "at a walk")
+	T.eq (me.gait, Doctrine.WALK, "at a walk")
 end)
 
 T.test ("a patrolling defender goes back to its post when the cart is pushed", function ()
 	local field = Field ({})
 	local member = { team = RED, role = AiWar.DEFEND, slot = 0 }
-	local post = Orders.Goal (field, member)
+	local post = Doctrine.Goal (field, member)
 	local spot = P (post.x + 200, post.y + 100)
 	local me, npc, war = Enlist ({ team = RED, role = AiWar.DEFEND, field = field, pos = post, patrolSpots = { spot }, walkable = function () return true end })
-	TicksUntilMoving (me, npc, Orders.PATROL_REST / TICK + 4)
+	TicksUntilMoving (me, npc, Intention.PATROL_REST / TICK + 4)
 	Near (me.moving, spot, "on its round")
 	me.pos = P (post.x - 300, post.y)
 	war:SetField (Field ({ carts = { [BLUE] = Cart (1100) } }))
 	Tick (me, npc, 4)
 	T.eq (npc:State ().patrolling, false, "the round is over")
-	Near (npc:State ().goal, Orders.Goal (Field ({ carts = { [BLUE] = Cart (1100) } }), member), "back to the post")
+	Near (npc:State ().goal, Doctrine.Goal (Field ({ carts = { [BLUE] = Cart (1100) } }), member), "back to the post")
 end)
 
 T.test ("a defender at a post found for it keeps walking its rounds while the cart creeps forward", function ()
@@ -1259,7 +1260,7 @@ T.test ("a defender at a post found for it keeps walking its rounds while the ca
 	local me, npc, war = Enlist ({ team = RED, role = AiWar.DEFEND, field = Creeping (1000), pos = post, patrolSpots = { spot }, walkable = function () return true end })
 	-- the attackers push it a little every tick, more than CART_STILL in all
 	local distance, moved = 1000, false
-	for _ = 1, Orders.PATROL_REST / TICK + 4 do
+	for _ = 1, Intention.PATROL_REST / TICK + 4 do
 		distance = distance + 2
 		war:SetField (Creeping (distance))
 		Tick (me, npc)
@@ -1281,17 +1282,17 @@ end
 
 T.test ("a defender watches the enemy's cart, glancing either side of it in turn", function ()
 	local field = Field ({})
-	local post = Orders.Goal (field, { team = RED, role = AiWar.DEFEND, slot = 0 })
+	local post = Doctrine.Goal (field, { team = RED, role = AiWar.DEFEND, slot = 0 })
 	local me, npc = Enlist ({ team = RED, role = AiWar.DEFEND, field = field, pos = post, now = 0 })
 	Tick (me, npc)
 	local ahead = Bearing (post, field.carts [BLUE].pos)
 	Near (me.watching, field.carts [BLUE].pos, "straight at the cart first")
 	local seen = {}
-	for _ = 1, #Orders.GLANCES * Orders.GLANCE_TIME / TICK do
+	for _ = 1, #Intention.GLANCES * Intention.GLANCE_TIME / TICK do
 		Tick (me, npc)
 		seen [math.floor (Turned (Bearing (post, me.watching), ahead) + 0.5)] = true
 	end
-	for _, glance in ipairs (Orders.GLANCES) do T.eq (seen [glance], true, "a glance of " .. glance .. " degrees") end
+	for _, glance in ipairs (Intention.GLANCES) do T.eq (seen [glance], true, "a glance of " .. glance .. " degrees") end
 end)
 
 T.test ("an attacker watches the track ahead of its cart, where the defenders wait", function ()
@@ -1299,12 +1300,12 @@ T.test ("an attacker watches the track ahead of its cart, where the defenders wa
 	local cart = field.carts [BLUE]
 	local me, npc = Enlist ({ team = BLUE, role = AiWar.PUSH, field = field, pos = cart.pos, now = 0 })
 	Tick (me, npc)
-	Near (me.watching, cart.track:Offset (cart.distance + Orders.DEFEND_LEAD, 0), "ahead along the track")
+	Near (me.watching, cart.track:Offset (cart.distance + Doctrine.DEFEND_LEAD, 0), "ahead along the track")
 end)
 
 T.test ("a soldier whose fire team has a contact watches the contact", function ()
 	local field = Field ({})
-	local post = Orders.Goal (field, { team = RED, role = AiWar.DEFEND, slot = 0 })
+	local post = Doctrine.Goal (field, { team = RED, role = AiWar.DEFEND, slot = 0 })
 	local me, npc, _, member = Enlist ({ team = RED, role = AiWar.DEFEND, field = field, pos = post, now = 0 })
 	local seen = P (post.x, post.y + 700)
 	Tactics.Report (member.fireTeam, seen, me:Now ())
@@ -1314,13 +1315,13 @@ end)
 
 T.test ("a soldier that hears gunfire looks there, then back at the threat once it forgets", function ()
 	local field = Field ({})
-	local post = Orders.Goal (field, { team = RED, role = AiWar.DEFEND, slot = 0 })
+	local post = Doctrine.Goal (field, { team = RED, role = AiWar.DEFEND, slot = 0 })
 	local me, npc = Enlist ({ team = RED, role = AiWar.DEFEND, field = field, pos = post, now = 0 })
 	local shot = P (post.x - 400, post.y + 900)
 	npc:Event ("OnHeard", shot)
 	Tick (me, npc)
 	Near (me.watching, shot, "toward the shot")
-	Tick (me, npc, Orders.HEARD_MEMORY / TICK + 1)
+	Tick (me, npc, Intention.HEARD_MEMORY / TICK + 1)
 	T.eq (FS.Distance (me.watching, shot) > 1, true, "forgotten")
 end)
 
@@ -1332,11 +1333,11 @@ end)
 
 -- A pusher's spot at its cart, the cart `distance` along its track; and on the field as it starts.
 local function PushSpot (distance)
-	return Orders.Goal (Field ({ carts = { [BLUE] = Cart (distance) } }), { team = BLUE, role = AiWar.PUSH, slot = 0 })
+	return Doctrine.Goal (Field ({ carts = { [BLUE] = Cart (distance) } }), { team = BLUE, role = AiWar.PUSH, slot = 0 })
 end
 
 local function PushGoal ()
-	return Orders.Goal (Field ({}), { team = BLUE, role = AiWar.PUSH, slot = 0 })
+	return Doctrine.Goal (Field ({}), { team = BLUE, role = AiWar.PUSH, slot = 0 })
 end
 
 -- Setup: the attackers wander near where they are until it ends.
@@ -1347,13 +1348,13 @@ T.test ("in setup an attacker wanders from spot to spot, resting at each", funct
 	local me, npc, war = Enlist ({ role = AiWar.PUSH, field = field, wanderSpots = spots, walkable = function () return true end })
 	Tick (me, npc, 2)
 	Near (me.moving, spots [1], "to a spot")
-	T.eq (me.gait, Orders.WALK, "at a walk")
+	T.eq (me.gait, Doctrine.WALK, "at a walk")
 	me.pos = P (100, 0)
 	Tick (me, npc, 2)
 	T.eq (me.moving,         nil,       "resting there")
 	T.eq (me.posing ~= nil,  true,      "striking a pose")
 	T.eq (npc:State ().pose, me.posing, "shown")
-	Tick (me, npc, Orders.WANDER_REST / TICK + 2)
+	Tick (me, npc, Intention.WANDER_REST / TICK + 2)
 	Near (me.moving, spots [2], "then on to another")
 	T.eq (npc:State ().wandering, true, "shown as wandering")
 end)
@@ -1370,7 +1371,7 @@ T.test ("a wander spot not reached in time is given up for another", function ()
 	local spots = { P (100, 0), P (0, 150) }
 	local me, npc = Enlist ({ role = AiWar.ESCORT, field = SetupField ({}), wanderSpots = spots })
 	Tick (me, npc, 2)
-	Tick (me, npc, Orders.WANDER_GIVE_UP / TICK + 2)
+	Tick (me, npc, Intention.WANDER_GIVE_UP / TICK + 2)
 	T.eq (me.wandered >= 2, true, "another spot picked")
 	local tried = false
 	for _, move in ipairs (me.moves) do tried = tried or FS.Distance (move, spots [2]) < 1e-6 end
@@ -1391,11 +1392,11 @@ T.test ("in setup the defenders race to their line in a panic, and run once it e
 	local field = SetupField ({ GATE })
 	local me, npc, war = Enlist ({ team = RED, role = AiWar.DEFEND, field = field, walkable = function () return true end })
 	Tick (me, npc, 2)
-	T.eq (me.gait, Orders.PANIC, "panicked")
+	T.eq (me.gait, Doctrine.PANIC, "panicked")
 	local after = Field ({})
 	war:SetField (after)
 	Tick (me, npc, 2)
-	T.eq (me.gait, Orders.RUN, "a run")
+	T.eq (me.gait, Doctrine.RUN, "a run")
 end)
 
 T.test ("a wanderer drops its pose when setup ends", function ()
@@ -1415,7 +1416,7 @@ end)
 
 local function DefenderAtPost (field)
 	local member = { team = RED, role = AiWar.DEFEND, slot = 0 }
-	local post = Orders.Goal (field, member)
+	local post = Doctrine.Goal (field, member)
 	local spot = P (post.x + 100, post.y + 50)
 	local me, npc, war = Enlist ({ team = RED, role = AiWar.DEFEND, field = field, pos = post, patrolSpots = { spot }, walkable = function () return true end })
 	return me, npc, war, spot
@@ -1435,7 +1436,7 @@ end)
 
 T.test ("a defender gets up from its stance to walk its round", function ()
 	local me, npc, _, spot = DefenderAtPost (SetupField ({}))
-	TicksUntilMoving (me, npc, Orders.PATROL_REST / TICK + 4)
+	TicksUntilMoving (me, npc, Intention.PATROL_REST / TICK + 4)
 	Near (me.moving, spot, "off on its round")
 	T.eq (me.posing,         nil, "up")
 	T.eq (npc:State ().pose, nil, "shown up")
@@ -1468,7 +1469,7 @@ end)
 T.test ("a pusher travels to the cart, given its spot there as its goal all the way", function ()
 	local me, npc = Enlist ({ role = AiWar.PUSH })
 	Tick (me, npc)
-	T.eq (Orders.JobOf (npc:Describe ()), "Travel", "travelling")
+	T.eq (Intention.JobOf (npc:Describe ()), "Travel", "travelling")
 	Tick (me, npc)
 	Near (me.moving, PushGoal (), "to its spot at the cart, out of walking line or not")
 	me.pos = P (90, 0)
@@ -1480,9 +1481,9 @@ T.test ("a soldier that reaches its goal stops travelling and holds", function (
 	local me, npc = Enlist ({ role = AiWar.PUSH })
 	me.seats = false -- no free seat on the cart
 	Tick (me, npc, 2)
-	me.pos = Orders.Goal (Field ({}), { team = BLUE, role = AiWar.PUSH, slot = 0 })
+	me.pos = Doctrine.Goal (Field ({}), { team = BLUE, role = AiWar.PUSH, slot = 0 })
 	Tick (me, npc)
-	T.eq (Orders.JobOf (npc:Describe ()), "Push", "arrived")
+	T.eq (Intention.JobOf (npc:Describe ()), "Push", "arrived")
 	local releases = me.releases
 	Tick (me, npc)
 	T.eq (me.releases > releases, true, "holds, leaving fights to the engine")
@@ -1499,7 +1500,7 @@ T.test ("an escort squad's leader roams its sphere, resting at each spot", funct
 	local releases = me.releases
 	Tick (me, npc)
 	T.eq (me.releases > releases, true, "resting there, free to fight")
-	Tick (me, npc, Orders.ROAM_REST / TICK + 1)
+	Tick (me, npc, Doctrine.ROAM_REST / TICK + 1)
 	Near (me.moving, second, "then on to another")
 end)
 
@@ -1507,31 +1508,31 @@ T.test ("a defender that sees an enemy near its post fights instead of walking",
 	local me, npc = Enlist ({ team = RED, role = AiWar.DEFEND, pos = P (1300, 0) })
 	me.enemy = true
 	Tick (me, npc)
-	T.eq (Orders.JobOf (npc:Describe ()), "EstablishLine", "fighting at the post")
+	T.eq (Intention.JobOf (npc:Describe ()), "EstablishLine", "fighting at the post")
 end)
 
 T.test ("an escort on the way breaks off to fight once near its goal", function ()
 	local me, npc = Enlist ({ role = AiWar.ESCORT, pos = P (0, 0) })
 	Tick (me, npc, 2)
-	T.eq (Orders.JobOf (npc:Describe ()), "Travel", "travelling")
+	T.eq (Intention.JobOf (npc:Describe ()), "Travel", "travelling")
 	me.enemy = true
 	me.pos = P (1000, 0)
 	Tick (me, npc)
-	T.eq (Orders.JobOf (npc:Describe ()), "Escort", "stopped to fight")
+	T.eq (Intention.JobOf (npc:Describe ()), "Escort", "stopped to fight")
 end)
 
 T.test ("a pusher rushes the cart through enemy fire", function ()
 	local me, npc = Enlist ({ role = AiWar.PUSH, pos = P (0, 0) })
 	me.enemy = true
 	Tick (me, npc, 2)
-	T.eq (Orders.JobOf (npc:Describe ()), "Travel", "still travelling")
-	T.eq (me.moving ~= nil,               true,     "moving")
+	T.eq (Intention.JobOf (npc:Describe ()), "Travel", "still travelling")
+	T.eq (me.moving ~= nil,                  true,     "moving")
 end)
 
 -- The first stuck plans the soldier's path afresh, and nothing more.
 local function FreshPath (me, npc)
 	local before = me.repathed or 0
-	Tick (me, npc, (Orders.STUCK_TIME + TICK) / TICK)
+	Tick (me, npc, (Intention.STUCK_TIME + TICK) / TICK)
 	T.eq (me.repathed, before + 1, "a fresh path first")
 end
 
@@ -1539,10 +1540,10 @@ T.test ("a soldier that stops getting closer takes a fresh path, steps aside, an
 	local me, npc = Enlist ({ role = AiWar.PUSH })
 	Tick (me, npc, 2)
 	FreshPath (me, npc)
-	Tick (me, npc, (Orders.STUCK_TIME + TICK) / TICK)
+	Tick (me, npc, (Intention.STUCK_TIME + TICK) / TICK)
 	T.eq (me.marks [#me.marks].kind, Debug.MARK_SIDESTEP, "a step aside")
-	for _ = 1, Orders.MAX_REPATHS do Tick (me, npc, (Orders.STUCK_TIME + TICK) / TICK + 1) end
-	T.eq (Orders.JobOf (npc:Describe ()), "Push", "gave up")
+	for _ = 1, Intention.MAX_REPATHS do Tick (me, npc, (Intention.STUCK_TIME + TICK) / TICK + 1) end
+	T.eq (Intention.JobOf (npc:Describe ()), "Push", "gave up")
 end)
 
 T.test ("a goal that moves far off is the soldier's goal at once, where it is now", function ()
@@ -1561,23 +1562,23 @@ T.test ("nobody moves while the round is frozen", function ()
 end)
 
 T.test ("a new role changes the soldier's objective", function ()
-	local me, npc, _, member = Enlist ({ role = AiWar.PUSH, pos = Orders.Goal (Field ({}), { team = BLUE, role = AiWar.PUSH, slot = 0 }) })
+	local me, npc, _, member = Enlist ({ role = AiWar.PUSH, pos = Doctrine.Goal (Field ({}), { team = BLUE, role = AiWar.PUSH, slot = 0 }) })
 	Tick (me, npc)
-	T.eq (Orders.JobOf (npc:Describe ()), "Push", "pushing")
+	T.eq (Intention.JobOf (npc:Describe ()), "Push", "pushing")
 	member.role = AiWar.ESCORT
 	Tick (me, npc)
-	T.eq (Orders.JobOf (npc:Describe ()) == "Escort" or Orders.JobOf (npc:Describe ()) == "Travel", true, "escorting")
+	T.eq (Intention.JobOf (npc:Describe ()) == "Escort" or Intention.JobOf (npc:Describe ()) == "Travel", true, "escorting")
 end)
 
 T.test ("a soldier without a role holds, and takes up one when given", function ()
 	local me, npc, _, member = Enlist ({ role = AiWar.PUSH })
 	member.role = nil
 	Tick (me, npc, 2)
-	T.eq (Orders.JobOf (npc:Describe ()), "Idle", "idle")
-	T.eq (#me.moves,                      0,      "no moves")
+	T.eq (Intention.JobOf (npc:Describe ()), "Idle", "idle")
+	T.eq (#me.moves,                         0,      "no moves")
 	member.role = AiWar.PUSH
 	Tick (me, npc)
-	T.eq (Orders.JobOf (npc:Describe ()) ~= "Idle", true, "back to work")
+	T.eq (Intention.JobOf (npc:Describe ()) ~= "Idle", true, "back to work")
 end)
 
 T.test ("a dead soldier's orders end", function ()
@@ -1616,13 +1617,13 @@ end)
 T.test ("a soldier chasing a goal it keeps closing on is not stuck, however far the goal moves", function ()
 	local me, npc, war = Enlist ({ role = AiWar.PUSH, walkable = function () return true end })
 	Tick (me, npc)
-	for i = 1, (Orders.STUCK_TIME * 3) / TICK do
+	for i = 1, (Intention.STUCK_TIME * 3) / TICK do
 		war:SetField (Field ({ carts = { [BLUE] = Cart (1000 + i * 20) } }))
 		me.pos = P (me.pos.x + 20, 0)
 		Tick (me, npc)
 	end
-	T.eq (Orders.JobOf (npc:Describe ()), "Travel", "still going")
-	T.eq (npc:State ().trip,              nil,      "never gave up")
+	T.eq (Intention.JobOf (npc:Describe ()), "Travel", "still going")
+	T.eq (npc:State ().trip,                 nil,      "never gave up")
 end)
 
 -- The kinds of the marks a soldier made (the port's Mark), in order.
@@ -1636,19 +1637,19 @@ T.test ("a stuck soldier first steps aside, then goes on to its goal", function 
 	local me, npc = Enlist ({ role = AiWar.PUSH })
 	Tick (me, npc, 2)
 	FreshPath (me, npc)
-	Tick (me, npc, (Orders.STUCK_TIME + TICK) / TICK)
-	T.near (FS.Distance (me.moving, P (0, 0)), Orders.SIDESTEP_DISTANCE, 1e-6, "a step aside first")
+	Tick (me, npc, (Intention.STUCK_TIME + TICK) / TICK)
+	T.near (FS.Distance (me.moving, P (0, 0)), Intention.SIDESTEP_DISTANCE, 1e-6, "a step aside first")
 	T.eq (Marked (me), Debug.MARK_REPATH .. " " .. Debug.MARK_SIDESTEP, "marked")
 	Near (me.marks [2].to, me.moving, "marked where it steps to")
 	local aside = me.moving
-	Tick (me, npc, Orders.SIDESTEP_TIME / TICK + 1)
+	Tick (me, npc, Intention.SIDESTEP_TIME / TICK + 1)
 	Near (me.moving, PushSpot (1000), "then its goal again")
 	local before = #me.moves
-	Tick (me, npc, (Orders.STUCK_TIME + TICK) / TICK)
+	Tick (me, npc, (Intention.STUCK_TIME + TICK) / TICK)
 	local another = false
 	for i = before + 1, #me.moves do
 		local move = me.moves [i]
-		if math.abs (FS.Distance (move, P (0, 0)) - Orders.SIDESTEP_DISTANCE) < 1e-6 and FS.Distance (move, aside) > 1 then another = true end
+		if math.abs (FS.Distance (move, P (0, 0)) - Intention.SIDESTEP_DISTANCE) < 1e-6 and FS.Distance (move, aside) > 1 then another = true end
 	end
 	T.eq (another, true, "the next step aside goes another way")
 end)
@@ -1661,7 +1662,7 @@ T.test ("a soldier stuck on something only NPCs collide with is let through it, 
 		}
 	)
 	Tick (me, npc, 2)
-	Tick (me, npc, (Orders.STUCK_TIME + TICK) / TICK)
+	Tick (me, npc, (Intention.STUCK_TIME + TICK) / TICK)
 	T.eq (#me.passed, 1, "let through")
 	Near (me.passed [1], PushSpot (1000), "toward its goal")
 	Near (me.moving,     PushSpot (1000), "running on")
@@ -1678,7 +1679,7 @@ T.test ("a soldier stuck against a solid entity walks round it, then goes on to 
 		}
 	)
 	Tick (me, npc, 2)
-	Tick (me, npc, (Orders.STUCK_TIME + TICK) / TICK)
+	Tick (me, npc, (Intention.STUCK_TIME + TICK) / TICK)
 	T.eq (#me.detours, 1,                 "a detour")
 	T.eq (Marked (me), Debug.MARK_DETOUR, "marked")
 	Near (me.marks [1].to, beside, "marked where it walks round to")
@@ -1700,14 +1701,14 @@ T.test ("a stuck soldier first plans its path afresh, and hops only when stuck a
 		}
 	)
 	Tick (me, npc, 2)
-	Tick (me, npc, (Orders.STUCK_TIME + TICK) / TICK)
+	Tick (me, npc, (Intention.STUCK_TIME + TICK) / TICK)
 	T.eq (me.repathed, 1,                 "a fresh path")
 	T.eq (#me.hops,    0,                 "no hop yet")
 	T.eq (Marked (me), Debug.MARK_REPATH, "marked")
-	Tick (me, npc, (Orders.STUCK_TIME + TICK) / TICK)
-	T.eq (me.repathed,                             1,    "not again so soon")
-	T.eq (#me.hops,                                1,    "then a hop")
-	T.eq (Orders.REPATH_AGAIN > Orders.STUCK_TIME, true, "a second stuck falls within it")
+	Tick (me, npc, (Intention.STUCK_TIME + TICK) / TICK)
+	T.eq (me.repathed,                                   1,    "not again so soon")
+	T.eq (#me.hops,                                      1,    "then a hop")
+	T.eq (Intention.REPATH_AGAIN > Intention.STUCK_TIME, true, "a second stuck falls within it")
 end)
 
 -- Something it cannot walk round (a crate across a narrow lane) it leaps
@@ -1722,13 +1723,13 @@ T.test ("a soldier stuck where it may hop hops toward its goal at once, without 
 	)
 	Tick (me, npc, 2)
 	FreshPath (me, npc)
-	Tick (me, npc, (Orders.STUCK_TIME + TICK) / TICK)
+	Tick (me, npc, (Intention.STUCK_TIME + TICK) / TICK)
 	T.eq (#me.hops, 1, "one hop")
-	Near (me.hops [1], P (Orders.HOP_DISTANCE, 0), "a hop's length toward the goal")
-	T.eq (Marked (me),                    Debug.MARK_REPATH .. " " .. Debug.MARK_HOP, "no step aside")
-	T.eq (Orders.JobOf (npc:Describe ()), "Travel",                                   "still on its way")
-	T.eq (npc:State ().hops,              1,                                          "counted for the report")
-	T.eq (me.marks [#me.marks].kind,      Debug.MARK_HOP,                             "the hop marked")
+	Near (me.hops [1], P (Intention.HOP_DISTANCE, 0), "a hop's length toward the goal")
+	T.eq (Marked (me),                       Debug.MARK_REPATH .. " " .. Debug.MARK_HOP, "no step aside")
+	T.eq (Intention.JobOf (npc:Describe ()), "Travel",                                   "still on its way")
+	T.eq (npc:State ().hops,                 1,                                          "counted for the report")
+	T.eq (me.marks [#me.marks].kind,         Debug.MARK_HOP,                             "the hop marked")
 	Near (me.marks [#me.marks].to, me.hops [1], "where it hopped to")
 end)
 
@@ -1742,7 +1743,7 @@ T.test ("a soldier that may walk round what holds it does, rather than hop", fun
 		}
 	)
 	Tick (me, npc, 2)
-	Tick (me, npc, (Orders.STUCK_TIME + TICK) / TICK)
+	Tick (me, npc, (Intention.STUCK_TIME + TICK) / TICK)
 	T.eq (#me.detours, 1, "walks round")
 	T.eq (#me.hops,    0, "no hop")
 end)
@@ -1751,7 +1752,7 @@ T.test ("a hop to somewhere a player could not walk is refused, and the trip end
 	local me, npc = Enlist ({ role = AiWar.PUSH })
 	Tick (me, npc, 2)
 	FreshPath (me, npc)
-	for _ = 1, Orders.MAX_REPATHS + 1 do Tick (me, npc, (Orders.STUCK_TIME + TICK) / TICK + 1) end
+	for _ = 1, Intention.MAX_REPATHS + 1 do Tick (me, npc, (Intention.STUCK_TIME + TICK) / TICK + 1) end
 	T.eq (#me.hops,                  0,                  "no hop")
 	T.eq (npc:State ().trip,         "stuck",            "gave up")
 	T.eq (me.marks [#me.marks].kind, Debug.MARK_GAVE_UP, "marked")
@@ -1763,7 +1764,7 @@ T.test ("the soldier's state shows its goal and how its last trip ended, for the
 	local state = npc:State ()
 	T.eq (state.goal ~= nil, true, "its goal")
 	T.eq (state.route,       nil,  "no route of the orders': its engine's own")
-	me.pos = Orders.Goal (Field ({}), { team = BLUE, role = AiWar.PUSH, slot = 0 })
+	me.pos = Doctrine.Goal (Field ({}), { team = BLUE, role = AiWar.PUSH, slot = 0 })
 	Tick (me, npc)
 	T.eq (state.trip, "arrived", "arrived")
 end)
@@ -1773,20 +1774,20 @@ end)
 
 T.test ("a defender's job runs under PayloadDefender, a pusher's under PayloadAttacker", function ()
 	local _, defender = Enlist ({ team = RED, role = AiWar.DEFEND, field = Field ({}) })
-	local job, squadRole, side = Orders.JobOf (defender:Describe ())
+	local job, squadRole, side = Intention.JobOf (defender:Describe ())
 	T.eq (side,                                "PayloadDefender", defender:Describe ())
 	T.eq (job:match ("^EstablishLine") ~= nil, true,              "its job beneath: " .. job)
 	T.eq (squadRole ~= nil,                    true,              "its squad role")
 	local _, pusher = Enlist ({ team = BLUE, role = AiWar.PUSH, field = Field ({}) })
-	T.eq (select (3, Orders.JobOf (pusher:Describe ())), "PayloadAttacker", pusher:Describe ())
+	T.eq (select (3, Intention.JobOf (pusher:Describe ())), "PayloadAttacker", pusher:Describe ())
 end)
 
 T.test ("a raider's side follows its focus: the enemy's cart is defense, its own offense", function ()
 	local both = Field ({ carts = { [BLUE] = Cart (1000), [RED] = Cart (2000) } })
 	for slot = 0, 5 do
 		local _, npc = Enlist ({ team = RED, role = AiWar.RAID, slot = slot, field = both })
-		local focus = Orders.Focus (both, { team = RED, role = AiWar.RAID, slot = slot })
-		T.eq (select (3, Orders.JobOf (npc:Describe ())), focus == "defense" and "PayloadDefender" or "PayloadAttacker", "slot " .. slot)
+		local focus = Doctrine.Focus (both, { team = RED, role = AiWar.RAID, slot = slot })
+		T.eq (select (3, Intention.JobOf (npc:Describe ())), focus == "defense" and "PayloadDefender" or "PayloadAttacker", "slot " .. slot)
 	end
 end)
 
@@ -1794,7 +1795,7 @@ T.test ("a member whose job moves it to the other side changes its side action",
 	local me, npc, _, member = Enlist ({ team = RED, role = AiWar.DEFEND, field = Field ({ carts = { [BLUE] = Cart (1000), [RED] = Cart (2000) } }) })
 	member.role = AiWar.PUSH
 	Tick (me, npc, 2)
-	local job, _, side = Orders.JobOf (npc:Describe ())
+	local job, _, side = Intention.JobOf (npc:Describe ())
 	T.eq (side,                             "PayloadAttacker", npc:Describe ())
 	T.eq (job == "Push" or job == "Travel", true,              "and runs its new job: " .. job)
 end)
@@ -1802,15 +1803,15 @@ end)
 -- Doctrines: the jobs of a scenario (features.aiwar.scenario) ----------------
 
 T.test ("the payload doctrine is today's roles, and the shared goal helpers are public", function ()
-	T.eq (Orders.PAYLOAD.NAME,  "payload",    "named")
-	T.eq (Orders.PAYLOAD.ROLES, Orders.ROLES, "today's roles")
+	T.eq (Doctrine.PAYLOAD.NAME,  "payload",      "named")
+	T.eq (Doctrine.PAYLOAD.ROLES, Doctrine.ROLES, "today's roles")
 	for _, name in ipairs ({ "WaitsForSetup", "ChaseAnchor", "PatrolMark", "PatrolHolds", "Threat", "Side" }) do
-		T.eq (type (Orders.PAYLOAD [name]), "function", name)
+		T.eq (type (Doctrine.PAYLOAD [name]), "function", name)
 	end
 	for _, name in ipairs ({ "Ring", "Lateral", "GateSpot", "Behind", "EntryPoint" }) do
-		T.eq (type (Orders [name]), "function", name)
+		T.eq (type (Doctrine [name]), "function", name)
 	end
-	T.eq (Orders.ROLES [AiWar.RAID].Line, Orders.EnemyLine, "a payload raider's line is the enemy's line")
+	T.eq (Doctrine.ROLES [AiWar.RAID].Line, Doctrine.EnemyLine, "a payload raider's line is the enemy's line")
 end)
 
 -- A doctrine with one job, CAPTURE: stand in a zone round ZONE_CENTER. No
@@ -1860,8 +1861,8 @@ T.test ("a job with a zone travels into it, then shuffles between spots in it ev
 	local first, second = P (2100, 50), P (1900, -80)
 	local me, npc = Enlist ({ role = AiWar.CAPTURE, field = StubField ({}), pos = P (0, 0), patrolSpots = { first, second }, walkable = function () return true end })
 	Tick (me, npc, 2)
-	T.eq (Orders.JobOf (npc:Describe ()), "Travel",   "on its way")
-	T.eq (me.gait,                        Orders.RUN, "running")
+	T.eq (Intention.JobOf (npc:Describe ()), "Travel",     "on its way")
+	T.eq (me.gait,                           Doctrine.RUN, "running")
 	me.pos = P (1850, 0)
 	Tick (me, npc, 2)
 	T.eq (npc:State ().trip, "in its zone", "arrived on entering the zone")
@@ -1869,7 +1870,7 @@ T.test ("a job with a zone travels into it, then shuffles between spots in it ev
 	me.pos = first
 	Tick (me, npc)
 	T.eq (me.moving, nil, "resting there")
-	Tick (me, npc, Orders.ZONE_SHUFFLE / TICK + 1)
+	Tick (me, npc, Doctrine.ZONE_SHUFFLE / TICK + 1)
 	Near (me.moving, second, "then on to another")
 end)
 
@@ -1888,10 +1889,10 @@ T.test ("an urgent job in a fight travels on to its goal instead of fighting as 
 	s.Tick (2)
 	T.eq (s.a.fireTeam ~= nil and s.a.fireTeam == s.b.fireTeam, true,          "squadmates")
 	T.eq (SquadRoleOf (s.npcB),                                 "SquadMember", "b follows a")
-	T.eq (Orders.JobOf (s.npcB:Describe ()),                    "Travel",      "travelling: " .. s.npcB:Describe ())
+	T.eq (Intention.JobOf (s.npcB:Describe ()),                 "Travel",      "travelling: " .. s.npcB:Describe ())
 	T.eq (s.npcB:State ().tactic,                               nil,           "no squad tactic")
 	s.Tick (4)
-	T.eq (Orders.JobOf (s.npcB:Describe ()), "Travel", "still travelling, its enemy in sight")
+	T.eq (Intention.JobOf (s.npcB:Describe ()), "Travel", "still travelling, its enemy in sight")
 	local calm = Pair (false)
 	calm.Tick (2)
 	T.eq (calm.npcB:State ().tactic, "regrouping on its leader", "a job that is not urgent regroups first")
@@ -1910,11 +1911,11 @@ T.test ("an urgent job rushes, does not stop at its leash for an enemy, and will
 	T.eq (npc:Query ("ShouldPickUp", { handle = "kit" }), N.ANSWER_UNDEFINED, "not urgent: may go for health")
 	war:SetField (StubField ({ urgent = true }))
 	Tick (me, npc, 2)
-	T.eq (me.moving ~= nil,                               true,         "urgent: on into the zone")
-	T.eq (me.gait,                                        Orders.RUSH,  "at a rush")
-	T.eq (npc:Query ("ShouldRetreat"),                    N.ANSWER_NO,  "no retreat")
-	T.eq (npc:Query ("ShouldPickUp", { handle = "kit" }), N.ANSWER_NO,  "no trip for health")
-	T.eq (npc:Query ("ShouldHurry"),                      N.ANSWER_YES, "hurrying")
+	T.eq (me.moving ~= nil,                               true,          "urgent: on into the zone")
+	T.eq (me.gait,                                        Doctrine.RUSH, "at a rush")
+	T.eq (npc:Query ("ShouldRetreat"),                    N.ANSWER_NO,   "no retreat")
+	T.eq (npc:Query ("ShouldPickUp", { handle = "kit" }), N.ANSWER_NO,   "no trip for health")
+	T.eq (npc:Query ("ShouldHurry"),                      N.ANSWER_YES,  "hurrying")
 	me.enemyHandle, me.enemyHealth = "weak", 0.1
 	Tick (me, npc, 2)
 	T.eq (npc:State ().chases, nil, "no chase while urgent")
@@ -1933,7 +1934,7 @@ T.test ("a retreat or a trip for health ends as the soldier's job turns urgent",
 	T.eq (npc:Describe (), "WarSoldier/StrategyMonitor/FindHealth", "for the kit: " .. npc:Describe ())
 	war:SetField (StubField ({ urgent = true }))
 	Tick (me, npc, 2)
-	T.eq (Orders.JobOf (npc:Describe ()) ~= nil, true, "urgent: back on its job: " .. npc:Describe ())
+	T.eq (Intention.JobOf (npc:Describe ()) ~= nil, true, "urgent: back on its job: " .. npc:Describe ())
 	local them, theirs, theirWar = Enlist ({ role = AiWar.CAPTURE, field = StubField ({}), pos = P (0, 0), covers = { P (200, 0) },
 		enemyPos = P (600, 0), walkable = function () return true end })
 	them.health = 30
@@ -1941,7 +1942,7 @@ T.test ("a retreat or a trip for health ends as the soldier's job turns urgent",
 	T.eq (theirs:Describe (), "WarSoldier/StrategyMonitor/RetreatToCover", "retreating")
 	theirWar:SetField (StubField ({ urgent = true }))
 	Tick (them, theirs, 2)
-	T.eq (Orders.JobOf (theirs:Describe ()) ~= nil, true, "urgent: the retreat ends too: " .. theirs:Describe ())
+	T.eq (Intention.JobOf (theirs:Describe ()) ~= nil, true, "urgent: the retreat ends too: " .. theirs:Describe ())
 end)
 
 T.test ("an urgent job hurt badly stays on its job", function ()
@@ -1949,22 +1950,22 @@ T.test ("an urgent job hurt badly stays on its job", function ()
 	Tick (me, npc)
 	me.health = 20
 	Tick (me, npc, 2)
-	T.eq (Orders.JobOf (npc:Describe ()) ~= nil, true, "no RetreatToCover")
+	T.eq (Intention.JobOf (npc:Describe ()) ~= nil, true, "no RetreatToCover")
 end)
 
 T.test ("a new doctrine changes the job's action", function ()
 	local me, npc, war = Enlist ({ role = AiWar.CAPTURE, field = StubField ({ noGoal = true }) })
 	Tick (me, npc)
-	T.eq (Orders.JobOf (npc:Describe ()), "StubOccupy", "the stub's job")
+	T.eq (Intention.JobOf (npc:Describe ()), "StubOccupy", "the stub's job")
 	war:SetField (StubField ({ noGoal = true, doctrine = Stub ("Other") }))
 	Tick (me, npc)
-	T.eq (Orders.JobOf (npc:Describe ()), "OtherOccupy", "the other doctrine's")
+	T.eq (Intention.JobOf (npc:Describe ()), "OtherOccupy", "the other doctrine's")
 end)
 
 T.test ("a job its doctrine lacks leaves the soldier idle", function ()
 	local me, npc = Enlist ({ role = AiWar.PUSH, field = StubField ({}) })
 	Tick (me, npc, 2)
-	T.eq (Orders.JobOf (npc:Describe ()), "Idle", "no push in the stub")
+	T.eq (Intention.JobOf (npc:Describe ()), "Idle", "no push in the stub")
 end)
 
 -- FindHealth (CTFBotGetHealth): retreating, a soldier leaves cover for a
@@ -1985,7 +1986,7 @@ T.test ("a soldier in cover leaves for a near kit once the enemy has drawn off",
 	Near (me.moving, kit.pos, "to the kit")
 	me.kits = {}
 	Tick (me, npc, 2)
-	T.eq (Orders.JobOf (npc:Describe ()) ~= nil, true, "the kit taken: back to its job")
+	T.eq (Intention.JobOf (npc:Describe ()) ~= nil, true, "the kit taken: back to its job")
 end)
 
 T.test ("a soldier calls out as it falls back to cover, and again as it leaves cover for a kit", function ()
@@ -2029,11 +2030,11 @@ T.test ("a hurt soldier calls for a medic, then gets on with its job", function 
 	T.eq (#(me.medicCalls or {}), 0, "not hurt enough")
 	me.health = wartactics.monitors.CALL_MEDIC_HEALTH * 100 - 5
 	Tick (me, npc, 2)
-	T.eq (#me.medicCalls,                        1,    "MEDIC!")
-	T.eq (Orders.JobOf (npc:Describe ()) ~= nil, true, "back to its job")
+	T.eq (#me.medicCalls,                           1,    "MEDIC!")
+	T.eq (Intention.JobOf (npc:Describe ()) ~= nil, true, "back to its job")
 	Tick (me, npc, 4)
 	T.eq (#me.medicCalls, 1, "not again before the cooldown")
-	me:Advance (Orders.CALL_MEDIC_COOLDOWN)
+	me:Advance (Intention.CALL_MEDIC_COOLDOWN)
 	Tick (me, npc)
 	T.eq (#me.medicCalls, 2, "again")
 end)
@@ -2050,7 +2051,7 @@ T.test ("a soldier's root is the WarSoldier its compiled behaviours give", funct
 	war:Assign ({ [BLUE] = true })
 	war:SetField (Field ({}))
 	local member = war:Enlist ("me", BLUE, true)
-	local npc = N.Npc.New (Orders, { war = war, member = member, behaviors = Behaviors ({ WarSoldier = Stand }) },
+	local npc = N.Npc.New (Intention, { war = war, member = member, behaviors = Behaviors ({ WarSoldier = Stand }) },
 		FS.Soldier ({}))
 	npc:Update (TICK)
 	T.eq (npc:Describe ():match ("^StandIn") ~= nil, true, npc:Describe ())
@@ -2090,8 +2091,8 @@ T.test ("a stuck soldier's step aside asks the port for no route search", functi
 	local me, npc = Enlist ({ role = AiWar.PUSH })
 	function me:RequestRoute () error ("a route search asked of the port") end
 	Tick (me, npc, 2)
-	Tick (me, npc, (Orders.STUCK_TIME + TICK) / TICK)
-	Tick (me, npc, (Orders.STUCK_TIME + TICK) / TICK)
+	Tick (me, npc, (Intention.STUCK_TIME + TICK) / TICK)
+	Tick (me, npc, (Intention.STUCK_TIME + TICK) / TICK)
 	T.eq (me.marks [#me.marks].kind, Debug.MARK_SIDESTEP, "stepped aside")
 end)
 

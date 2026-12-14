@@ -6,7 +6,7 @@ local T = dofile ("tests/harness.lua")
 local FS = dofile ("tests/fake_soldier.lua")
 local FP = dofile ("tests/fake_points.lua")
 local AiWar = T.require ("features.aiwar.model")
-local Orders = T.require ("entities.soldier.intention")
+local Doctrine = T.require ("entities.soldier.doctrine")
 local CP = T.require ("features.aiwar.scenario.control_points")
 local Koth = T.require ("features.aiwar.scenario.koth")
 local Arena = T.require ("features.aiwar.scenario.arena")
@@ -19,7 +19,7 @@ local P = FS.Point
 T.test ("every doctrine has the explore job", function ()
 	for name, doctrine in pairs (
 		{
-			payload = Orders.PAYLOAD,
+			payload = Doctrine.PAYLOAD,
 			control_points = CP.DOCTRINE,
 			arena = Arena.DOCTRINE,
 			freeform = Freeform.DOCTRINE

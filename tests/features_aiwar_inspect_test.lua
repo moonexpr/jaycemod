@@ -3,7 +3,7 @@
 local T = dofile ("tests/harness.lua")
 local Inspect = T.require ("features.aiwar.inspect")
 local Tactics = wartactics.fireteam
-local Orders = T.require ("entities.soldier.intention")
+local Doctrine = T.require ("entities.soldier.doctrine")
 
 local RED, BLUE = 2, 3
 
@@ -86,7 +86,7 @@ T.test ("a squad falling back tells its steps, and its lane when it holds one", 
 end)
 
 T.test ("a squad's report lists its leader, then each member's distance from it, and flags stragglers", function ()
-	local far = Orders.REGROUP_RANGE + 100
+	local far = Doctrine.REGROUP_RANGE + 100
 	local fireTeam, members = Squad ("escort", 2, P (0, 0), P (0, 250), P (far, 0))
 	members [1].doing, members [2].doing, members [3].doing = "bounding", "overwatch", "regrouping on its leader"
 	local lines = Inspect.SquadLines (fireTeam, members, 0, Describe)
