@@ -335,6 +335,10 @@ local INDEX = "_index%.lua$"
 
 -- A games tree's init (sh_init.lua) publishes modules and is not one.
 local INIT = "_init%.lua$"
+-- The gamemode's global libraries (includes/modules/<name>.lua, each a named module included by
+-- a line of the gamemode's root: war_director) are no games modules and are ranked in no tree. A
+-- library is held to foundation instead: it uses nothing but structures and formalisms.
+local LIBRARIES = T.ROOT .. "includes/modules/"
 local API_EXTENSIONS = { list = true, world = true }
 
 -- The trees: where each lives, the dotted prefix of its module names, and
@@ -358,7 +362,7 @@ local function Modules (tree)
 			local module = path:sub (#tree.dir + 1, -#".lua" - 1)
 			if tree.prefix == "^games%." then
 				module = module:gsub ("^extensions/", "")
-				if module:find ("/", 1, true) then modules [module] = true end
+				if module:find ("/", 1, true) and path:sub (1, #LIBRARIES) ~= LIBRARIES then modules [module] = true end
 			else
 				modules [module] = true
 			end
@@ -409,6 +413,24 @@ T.test ("every module is categorised or pending a move, and every entry exists",
 			T.eq (Exists (tree, module), true, "PENDING entry " .. module .. " exists")
 		end
 	end
+end)
+
+T.test ("a gamemode library uses foundation's structures and formalisms alone", function ()
+	local list = assert (io.popen ("find " .. LIBRARIES .. " -name '*.lua' | sort"))
+	local count = 0
+	for path in list:lines () do
+		count = count + 1
+		local file = assert (io.open (path))
+		local text = file:read ("*a")
+		file:close ()
+		for _, name in ipairs (T.Uses (text)) do
+			local tree, module = Place (name)
+			local category = tree and tree.dir == FOUNDATION and tree.category [module]
+			T.eq (category == "structures" or category == "formalisms", true, path .. " uses " .. name)
+		end
+	end
+	list:close ()
+	T.eq (count > 0, true, "the libraries were found")
 end)
 
 T.test ("foundation, games, nextsoldier and wartactics require nothing from features or ws", function ()

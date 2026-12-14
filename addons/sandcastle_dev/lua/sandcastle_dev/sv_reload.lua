@@ -42,6 +42,9 @@
 --     through action_registry, which refills each registered class in place, and its caches are
 --     keyed by one another's tables, so none is left stale. A changed file this map has not
 --     loaded is skipped
+--   a library of the gamemode's (gamemode/includes/modules/<name>.lua, a global declared with a
+--     named module, as war_director): its file compiled and run again in place, once; module keeps
+--     the table, and the table what the library holds. One this map has not loaded is skipped
 -- Refused, with the reason: the gamemode's root files (GMod's own
 -- refresh runs the whole gamemode again), cl_ and sh_ files (clients keep
 -- what they were sent), files of features or modules this map has not loaded
@@ -186,12 +189,16 @@ local TRAIT = "^[%w_]+/gamemode/includes/(trait_[%w_]+)%.lua$"
 -- file of the gamemode's.
 local SOLDIER_FILE = "^[%w_]+/entities/soldier/([%w_]+)%.lua$"
 local SOLDIER_MODULES = "entities.soldier."
+-- A library of the gamemode's, under its root: a global named as its file is.
+local LIBRARY_DIR = "includes/modules/"
+local LIBRARY_FILE = "^" .. LIBRARY_DIR .. "([%w_]+)%.lua$"
 -- The order a reload runs its work in: modules first, so a feature run again builds on the new
 -- models; the soldier's folder with them; a bot class after the entities and modules its actions
 -- read
 local ORDER =
 {
 	module = 1,
+	library = 1,
 	soldier = 1,
 	entity = 2,
 	nextbot = 3,
@@ -204,10 +211,11 @@ local function Before (a, b)
 end
 
 -- What a reload of c runs once, however many of its files changed: a feature's root, a folder
--- entity's init.lua, a bot class, the soldier's folder; nil for what runs once a file.
+-- entity's init.lua, a bot class, the soldier's folder, a library; nil for what runs once a file.
 local function Once (c)
 	return c.kind == "feature" and "feature " .. c.feature or c.kind == "entity" and "entity " .. c.class
-		or c.kind == "nextbot" and "nextbot " .. c.root .. c.class or c.kind == "soldier" and "soldier" or nil
+		or c.kind == "nextbot" and "nextbot " .. c.root .. c.class or c.kind == "soldier" and "soldier"
+		or c.kind == "library" and "library " .. c.name or nil
 end
 
 local Classify
@@ -276,6 +284,8 @@ function Classify (path)
 	if string.match (rel, "_index%.lua$") or string.match (rel, "_init%.lua$") then
 		return { kind = "refused", why = "a namespace's index runs with the loader; changelevel, or dev.run" }
 	end
+	local library = string.match (rel, LIBRARY_FILE)
+	if library then return { kind = "library", name = library } end
 	local namespace, module = string.match (rel, "^includes/extensions/([%w_]+)/(.+)%.lua$")
 	if not namespace then namespace, module = string.match (rel, "^includes/([%w_]+)/(.+)%.lua$") end
 	if namespace then
@@ -352,6 +362,17 @@ local function ReloadSoldier ()
 		for _, class in ipairs (ReloadModule (name).classes) do classes [#classes + 1] = class end
 	end
 	return { soldier = names, classes = classes }
+end
+
+-- A library's file run again as the gamemode's root included it: among the globals.
+local function ReloadLibrary (library)
+	local name = library.name
+	if package.loaded [name] == nil then return { skipped = name .. " is not loaded on this map" } end
+	local path = ROOT .. LIBRARY_DIR .. name .. ".lua"
+	local chunk = CompileFile (path)
+	if not isfunction (chunk) then dev.Fail (path .. " did not compile; see the console") end
+	chunk ()
+	return { library = name }
 end
 
 local function ReloadFeature (feature)
@@ -450,6 +471,7 @@ local RELOAD =
 	module = function (c) return ReloadModule (c.name) end,
 	feature = function (c) return ReloadFeature (c.feature) end,
 	soldier = ReloadSoldier,
+	library = ReloadLibrary,
 	entity = ReloadEntity,
 	nextbot = ReloadNextBot
 }

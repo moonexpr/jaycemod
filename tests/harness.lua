@@ -611,6 +611,18 @@ function T.Wiring ()
 	return wiring
 end
 
+-- Wetsands' war_director library (includes/modules/war_director.lua), loaded afresh as a map's
+-- load runs it: a new table with no director registered, the global war_director too. A test that
+-- loads the war's controller more than once gives each load one, as each map has its own.
+T.WAR_DIRECTOR = T.ROOT .. "includes/modules/war_director.lua"
+
+function T.WarDirector ()
+	package.loaded.war_director = nil
+	rawset (_G, "war_director", nil)
+	dofile (T.WAR_DIRECTOR)
+	return war_director
+end
+
 function T.test (name, fn)
 	local ok, err = pcall (fn)
 	if ok then
