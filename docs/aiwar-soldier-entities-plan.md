@@ -2,8 +2,9 @@
 
 Status: approved 2026-12-09 (PR #38). Slice 1 is built, tested over fakes
 (§3.3) and checked live (§3.2.6, 2026-12-12). Slice 2 is built and checked
-live (§4.1, 2026-12-13). Slice 3 is planned (§4.2); slices 4 and 5 are
-sketched, their open questions decided (§5).
+live (§4.1, 2026-12-13). Slice 3 is built and checked live (§4.2,
+2026-12-13). Slice 4 is planned (§4.3), with four decisions for the operator
+(§5, E to H). Slice 5 is sketched, its open questions decided (§5).
 
 The goal, in the operator's words: "begin the delicate process of migrating wet
 sands out of the feature-controller architecture into more standard gmod
@@ -173,6 +174,56 @@ with `tests/`, `docs/` or `addons/`. `A/` is `gamemode/features/aiwar/`.
     error until the war reads it back. `Apply` and `ApplyBrain` are separate
     names, and the tests make a round trip through each one on its own kind of
     holder.
+17. **An action's name is its file's.** `action_registry.Register` refuses a
+    name registered again from another file than the one that has it
+    (`addons/nextsoldier/lua/includes/modules/action_registry.lua:112-116`).
+    Slice 4 moves 15 names to new files, and its steps move some of them
+    twice. In a fresh Lua state (a test, a map change) that is nothing. On a
+    server that has the old files loaded, `dev.reload` of a new one errors on
+    its first `Extend`. Each of the slice's steps reaches the dev server by a
+    map change, and the live check says so (§4.3.2, step 8).
+18. **One table was three surfaces.** The behaviours' module is what the
+    scenarios read their numbers from, what `wartactics.tuning` writes 17
+    constants into while the war runs, and what 2,098 lines of tests read
+    about a hundred names off. Cut into files, a tuned constant that a file
+    copied into a local at load would stop following the tuner, with no
+    error. All 17 stay in one module, read through it at each use, and a test
+    holds both (§4.3.1).
+19. **A reload refills a class empty first.** Registered again, a class's
+    table is cleared and then filled by the file that extends it
+    (`action_registry.lua:122-124`). Methods another file had added to it
+    would be gone until that file ran again. So no class is cut across
+    files: `Objective` stays whole, about 900 lines. The classes the registry
+    does not hold (the sides, the per-job `Objective` subclasses) are made per
+    doctrine and cached; a reload reaches them when a soldier's tree is next
+    made.
+20. **The folder leaves the scans rooted at `gamemode/`.**
+    `ws_nextsoldier_reads_test` walks only `gamemode/`, and `dev.reload`'s
+    `Classify` cuts a path by the length of the gamemode's root: `entities/`
+    is as long as `gamemode/`, so `wetsands/entities/soldier/travel.lua` reads
+    today as the gamemode's `soldier/travel.lua` and is refused as a root
+    file. Each is taught the folder, test first (§4.3.2, step 1 and 2).
+21. **`module ("entities.soldier.x")` makes a global `entities`.** Lua's
+    `module` builds its dotted name in the globals, as `features` and
+    `includes` are built today. No Lua of the repo's addons reads or sets a
+    global of that name (searched 2026-12-13), and GMod's own are `ents` and
+    `scripted_ents`; what a Workshop addon on the server sets cannot be
+    listed offline. Step 0 checks it is nil on the running server, and step 8
+    that it holds the folder alone.
+22. **A name left behind reads as nil, late.** In a `module (...)` file a
+    name that is neither a local nor the module's own is a nil global, with
+    no error until its line runs. A helper or constant that a cut left in
+    another file would fail only where it is used, and the ambush, the
+    assault and the carnage are the paths the tests and a 150-second run
+    reach least. A test reads each file's bytecode for the globals it reads
+    and holds them to the ones it sets (§4.3.1), and the live check forces
+    the round's end.
+23. **Clients stop receiving four files.** Under `features/` and not named
+    `sv*`, the behaviours were sent to every client, which ran none of them.
+    In `entities/soldier/` they are the server's alone. No client file
+    requires them (`sh_aiwar.lua` and `cl_aiwar_slots.lua` read
+    `features.aiwar.model` and `.slots`); a test holds that the client list
+    has none of the folder.
 
 ## 3. Slice 1: the war's bot player as a class
 
@@ -302,9 +353,7 @@ from the class, each bot holds its own state, and §3.1 and §3.2.6 pass.
 
 2. **`npc_nextsoldier` as a folder entity**: planned in §4.1.
 3. **A soldier trait**: planned in §4.2.
-4. **The behaviours move into the soldier**: `A/nextsoldier/behaviors.lua`
-   (2,416 lines), `legs.lua`, `threats.lua` and `sniper.lua`, still registered by
-   name. Mark `docs/nextsoldier-behaviours-plan.md` superseded.
+4. **The behaviours in a soldier folder**: planned in §4.3.
 5. **The orchestrator stands on its own.** `A/` loses its per-soldier parts
    (`sv_bots.lua`'s per-bot half, `sv_bot_soldier.lua`, `sv_bot_walk.lua`,
    `sv_soldier.lua`, and possibly `sv_gestures.lua` and `sv_responserules.lua`)
@@ -978,6 +1027,479 @@ Run `.workbench/bin/check/check_lua.sh war tooling` (or `--changed`), plus
    in place would need the bot port class kept and refilled the way the NPC's
    is. That belongs with moving the class into `ws_bot_soldier/`.
 
+### 4.3 Slice 4: the behaviours in a soldier folder
+
+The war's behaviours stop being a part of the `aiwar` feature. They become a
+folder of the soldier's own, `entities/soldier/` (Wetsands'), beside
+`entities/entities/npc_nextsoldier/` and `entities/nextbots/ws_bot_soldier/`.
+Neither body owns it. Each soldier's tree is still made from the names
+`action_registry` holds, and no registry name changes, so
+`wartactics.scenarios`, `wartactics.monitors` and `wartactics.bridge` are not
+touched. `A/nextsoldier/` is gone when the slice is done.
+
+Today (measured 2026-12-13, `indev`):
+
+- `A/nextsoldier/behaviors.lua` is 2,322 lines and one `module (...)`,
+  `features.aiwar.nextsoldier.behaviors`. It is three things at once:
+  - **the doctrine**: the roles (`ROLES`, `EXPLORE_ROLE`), their goal geometry
+    (`Ring`, `Lateral`, `GateSpot`, `Across`, `EntryPoint`, `SupportSphere`,
+    `Focus`, `EnemyLine`), the payload doctrine (`PAYLOAD`) and about a hundred
+    exported names. Eight scenario files, `sv_report`, `sv_missions`,
+    `inspect` and the bot class read these;
+  - **the actions**: 13 registered names (`Travel`, `Chase`, `Objective`,
+    `Idle`, `WeakTravel`, `Humiliated`, `SeekAndDestroy`, `RetreatToCover`,
+    `FindHealth`, `CallMedic`, `OpenDoor`, `StrategyMonitor`, `WarSoldier`),
+    plus the unregistered side monitors and per-job `Objective` subclasses it
+    makes as they are first asked for (`SIDE_OF`, `OBJECTIVE_OF`);
+  - **the variant** `games.npc.nextbot` runs (`KIND`, `NewState`,
+    `InitialAction`) and the `HOST` `wartactics.monitors` asks.
+    `Controller:Enlist` hands the module itself to `NpcSystem.Npc.New`
+    (`A/sv_enlist.lua:51, 70`).
+- `sniper.lua` (102 lines) registers `SniperLurk` and `SniperAttack`.
+- `legs.lua` (184) and `threats.lua` (74) are not actions. Each is an
+  `Extend (Map, BotSoldier)` that adds methods to the bot's port class
+  (`A/sv.lua:181-182`): the legs' port (`LegsHeadFor`, `LegsPace`, ...) and the
+  threat judgement (`ThreatTier`). The NPC has neither.
+- The module's table is also what `wartactics.tuning` tunes: `sv_commands.lua:166`
+  hands it to the tuner as `orders`, which sets 17 of its constants by name
+  while the war runs (`addons/wartactics/lua/wartactics/tuning.lua:46-62`).
+  The module's functions read them as module globals, so a set value is read
+  at the next call.
+- The behaviours reach the war through three calls only, all on `state.war`:
+  `Field` (22 places), `FireTeamMembers` and `Member`. They name no `WS`, no
+  hook, no convar and no `Controller`.
+- `dev.reload` refuses all four files today. `Classify`'s feature pattern
+  takes one folder under `features/<f>/` (`sv_reload.lua:251`), so
+  `features/aiwar/nextsoldier/x.lua` falls through to "a root file" (`:267`).
+- All four are sent to clients, as every file under `features/` not named
+  `sv*` is (`includes/system/features.lua`'s `Ships`), though no client runs
+  them.
+
+History searched for this slice:
+
+- "Why do the war's behaviours live in `features/aiwar/nextsoldier` rather than
+  in the soldier?" `95737534` (2026-10-28: "the war owns its behaviours and
+  gives them to NextSoldier through a registry"), `e4de21ed`
+  (`features.aiwar.orders` became `ns_behaviors`), `e6f48960` and sandcastle
+  `a21a22b` (2026-12-07: the war's "consumers of NextSoldier's legs and
+  behaviours" gathered in `features/aiwar/nextsoldier/`). §0 supersedes the
+  first; the others are renames. This is the module's fourth name.
+- "Why is an action's name owned by one file, and what happens when a file
+  that registers actions is loaded again?" `e59cbdcf` (the registry refuses a
+  name another file claims), `b68949ac` (a name registered again is refilled
+  in place: cleared, then filled) and `8b60adba` (`dev.reload` of folder
+  entities). These constrain the slice: risks 17 and 19 in §2.
+
+**The folder**, `addons/sandcastle/gamemodes/wetsands/entities/soldier/`. It
+is the server's alone, as `entities/nextbots/` is: nothing of it is sent to
+clients. GMod's own loader reads only `entities/entities/`, `weapons/` and
+`effects/` and ignores it. Each file is a `module (...)` named
+`entities.soldier.<file>`, loaded once by `WS.require`, as a feature's models
+are. The files, in the order they may require one another (a file requires
+only files above it):
+
+| File | Holds | From (about) |
+|---|---|---|
+| `doctrine.lua` | What a scenario's doctrine is written in, and what the war reads of a soldier's job. The gaits (`WALK`, `RUN`, `PANIC`, `RUSH`). The roles' numbers and goal geometry (`Lateral`, `Ring`, `GateSpot`, `SupportSphere`, `InSphere`, `EntryPoint`, `Across`, `Behind`, `Focus`, `EnemyLine`). `ROLES`, `EXPLORE_ROLE`, `PickPatient`, `DoctrineOf`, `Goal`, `PAYLOAD`, `Snipes`, `SPECIAL_KINDS`. All 17 constants the tuner names. No action, no registry | `behaviors.lua:114-655`, `:1297-1324`, `:1421`, `:1859` |
+| `situation.lua` | What more than one file's actions ask of a soldier's situation: `TeamContact`, and the local helpers that two files use, now exported (`OrdersRun`, `Halt`, `Lying`, `MusterLanes`, `AskInterrupted`, `RunsUnder`, `StageRole`, `StopFollowing`). The form is `nextsoldier.squad.behaviors.legs`' ("what the squad's own leggings' actions share") | `:541-655` in part, `:1015` |
+| `travel.lua` | `Travel`, `Chase`, `OpenDoor`; `ChaseWanted`, `CHASES`, the stuck remedies' numbers, the `WANDER` and `PATROL` trip profiles | `:656-960`, `:2209-2228` |
+| `objective.lua` | `Objective` whole (the job, its queries, following, roaming, cover, regroup, muster, the ambush and assault, the fight) and `Idle`; `ObjectiveFor` | `:960-1853` |
+| `retreat.lua` | `RetreatToCover`, `FindHealth`, `CallMedic`; `Treated` | `:2067-2208` |
+| `carnage.lua` | After the round: `Humiliated`, `SeekAndDestroy`, `WeakTravel`; `Hunting`, `HUNT_CLOSE` | `:1895-2066` |
+| `sniper.lua` | `SniperLurk`, `SniperAttack`, unchanged | `sniper.lua` |
+| `intention.lua` | The tree's root and what makes a soldier's tree: `WarSoldier`, `StrategyMonitor`, the sides (`SideFor`), `WatchPoint`, `JobOf`, `HOST`, and the variant (`KIND`, `NewState`, `InitialAction`). It requires every file above by a line written by hand, so requiring it registers every action | `:1-113`, `:1846-1893`, `:2230-2322` |
+| `bot_legs.lua` | `Extend (Map, BotSoldier)`: the legs' port over the bot's port class, unchanged | `legs.lua` |
+| `bot_threats.lua` | `Extend (Map, BotSoldier)`: the threat judgement, unchanged | `threats.lua` |
+
+Every function, class and constant moves word for word. What changes is only
+how a name from another file is read: `Doctrine.REGROUP_RANGE`,
+`Situation.Halt (state, me)`, `Travel:New (...)` on a class taken at the
+file's top with `action_registry.Get ("Travel")`. Where the table does not
+name a constant or a helper, the rule places it:
+
+- a name read by one file is that file's, a `local` if it was one;
+- a function read by two or more files is `situation.lua`'s, exported;
+- a constant read by two or more files is `doctrine.lua`'s if the war, a
+  scenario or the tuner reads it, else the lowest reading file's;
+- a class's methods are all in the file that extends it. `Objective` is not
+  cut across files (risk 19).
+
+The largest file falls from 2,322 lines to about 900 (`objective.lua`).
+
+**How it loads.** No scan, and no `init.lua`:
+
+- `A/sv_enlist.lua:8` requires `entities.soldier.intention` as the feature
+  loads, where it requires `features.aiwar.nextsoldier.behaviors` today.
+  `intention.lua` requires its seven parts, a line each, as `behaviors.lua:106`
+  requires the sniper's today.
+- `A/sv.lua:181-182` requires `entities.soldier.bot_legs` and `bot_threats` and
+  calls each one's `Extend`, as today.
+- A map with no war loads none of it: neither body requires an action's file
+  as it registers (§2.14 again). `ws_bot_soldier` reads `doctrine` (for `WALK`)
+  on first use, where it reads the whole module today (`init.lua:52`).
+- `shared_loader.lua`'s `ModuleFile` (`:48`) learns one rule: a module named
+  `entities.<...>` is the gamemode's `entities/<...>.lua`, so
+  `WS.ModuleFile ("entities.soldier.doctrine")` is
+  `"wetsands/entities/soldier/doctrine.lua"`. The rule goes in `ModuleFile`,
+  not `LoaderFile`: to `LoaderFile`'s other callers a path that starts
+  `entities/` is an addon's entity on the LUA root. `tests/harness.lua`'s
+  `Path` (`:95`) learns the same rule.
+
+**How each body names them.** By registry name, through the tree's root,
+unchanged:
+
+- `Controller:Enlist` makes the tree for both bodies with
+  `NpcSystem.Npc.New (Intention, { war, member, behaviors }, port, engineBehavior)`,
+  where `behaviors` is `nextbot2.behavior.action.Registered ()`
+  (`A/sv_war.lua:163`). `Intention.InitialAction` asks it for `"WarSoldier"`.
+  Everything below comes from the registry or from `wartactics.bridge`.
+- `wartactics.monitors` suspends for `Humiliated`, `SeekAndDestroy`,
+  `RetreatToCover`, `CallMedic` and `OpenDoor` by name, as today.
+- The bot's legs are NextSoldier's own (`gib_behaviors.LegsAtEase`,
+  `A/sv_bots.lua:85`).
+- No file of either body's folder names a file of `entities/soldier/` but the
+  bot class's lazy read of `doctrine`. No file of `entities/soldier/` names a
+  body's class.
+
+Who makes the tree does not move in this slice. It is one call in `Enlist`,
+and its arguments (`war`, `member`) are the director's seam, which slice 5
+replaces (judgment call 5).
+
+**What of `A/` is left pointing at the folder.** Four modules, and a test
+holds the list:
+
+| Reader | Reads | Of |
+|---|---|---|
+| `sv_enlist.lua` | the variant handed to `Npc.New`; `Snipes` | `intention`; `doctrine` |
+| `sv.lua` | `Extend (Map, Controller.BotSoldier)`, twice | `bot_legs`, `bot_threats` |
+| `sv_report.lua` | `JobOf`; `Focus`, `SupportSphere` | `intention`; `doctrine` |
+| `sv_missions.lua`, `inspect.lua` | `SPECIAL_KINDS`; `REGROUP_RANGE` | `doctrine` |
+| `sv_commands.lua` | the tuner's `orders` table | `doctrine` |
+| `scenario/*.lua` (eight) | the roles' numbers, `Ring`, `GateSpot`, `EXPLORE_ROLE`, `PAYLOAD`... | `doctrine` |
+
+A reader's local is named for what it requires (`Doctrine`, `Intention`), not
+`Orders`. `scenario/arena.lua` requires the module and reads nothing of it:
+its line goes, unless `aiwar_arena_test` shows it relied on the actions being
+registered, in which case it requires `intention` and says why.
+
+The folder still reads the war's pure models: `features.aiwar.model` (the role
+names), `features.aiwar.health`, `features.aiwar.sniper` and
+`features.nbdebug.model` (the marks). They stay where they are. So does
+`state.war`: what the actions ask of it (`Field`, `FireTeamMembers`, `Member`)
+is the port slice 5 gives the director, and a test records the three names.
+
+**What state the behaviours keep on the soldier.** None of it has to move:
+
+- A soldier's `state` is made by `NewState`: `{ war, member, behaviors, host }`,
+  plus the forty or so fields its actions write (`tactic`, `goal`, `element`,
+  `coverSpot`, `job`, `heard`...). It belongs to the `Npc` object in the
+  soldier's entry (`entry.npc.state`).
+- The soldier holds its entry since slices 1 to 3: an NPC in
+  `self.state.enlisted`, a bot in its input controller's (`trait_soldier.lua`'s
+  `CreateEntity` and `CreateInputController`). The roster holds `true`.
+- `state.host` is `HOST`, built once as `intention.lua` loads. It moves with
+  that file.
+- `me`, in every hook, is the soldier's port (`entry.soldier`). The folder
+  calls about 40 of its methods and no entity method.
+- The readers of a soldier's state from outside (`sv_report`, `inspect`, the
+  nbdebug overlay, the workbench's probes) read `entry.npc.state`, unchanged.
+
+So no field or method is added to any entity, base or not.
+
+**The reload story.** Today: refused. After:
+
+- `dev.reload` knows the folder as a kind of its own, `soldier`. Any changed
+  file of it reloads every `entities.soldier.*` module this map has loaded,
+  once, in name order, each by the existing `ReloadModule` (`sv_reload.lua`):
+  the chunk runs again, `module (...)` keeps its table, and
+  `action_registry` refills each registered class in place, so a live action
+  runs the new hooks at its next update. Reloading all of them resets the
+  caches a single file would leave stale (`OBJECTIVE_OF` is keyed by
+  `doctrine`'s role tables).
+- What a reload does not reach until a soldier's tree is made again (a bot's
+  next life, an NPC's next enlistment): its `state.host`, its side monitor and
+  its per-job `Objective` subclass, which are unregistered classes made per
+  doctrine.
+- `bot_legs.lua` and `bot_threats.lua` take effect only when the feature runs
+  again and calls `Extend` on a new `BotSoldier`: name `A/sv.lua` in the same
+  `dev.reload`. A bot takes them with its next life's port, as it takes the
+  trait (§5, D). This ends when the bot port moves into its class (slice 5).
+- The scan finds the folder: `Stamps` walks `<gamemode>/entities/soldier/`.
+- Not by `dev.reload`: the move itself. The registry refuses a name
+  registered from another file than the one that has it (risk 17), so a server
+  that loaded the old files takes each of steps 2 to 6 by a map change.
+- vfs: `sh_mounts.lua` gains `vfs.AddMount ("SO", "E/soldier/")`, so a part is
+  `SO/travel.lua` to `dev.reload`, the tests and the docs.
+
+**Existing facilities** (`gmod-reuse`):
+
+| Need | Covered by | Use |
+|---|---|---|
+| A file loaded once, read by many | `WS.require` and `module (...)` (`shared_loader.lua:53`), `T.require` (`tests/harness.lua:122`) | Extended: `ModuleFile` and `Path` resolve `entities.<...>` (step 1) |
+| Classes named across files and bodies | `action_registry` (`Register`, `Get`, the owner rule, the refill) and `nextbot2.behavior.action.Extend` | Used unchanged |
+| Helpers several action files share | `nextsoldier.squad.behaviors.legs` | Followed: `situation.lua` |
+| Reloading a module live | `sv_reload.lua`'s `ReloadModule` | Used unchanged, by a new kind in `Classify` and one line in `Stamps` |
+| A short name for a folder | `vfs.AddMount`, an alias of `E` (`sh_mounts.lua`) | One line |
+| Which suite checks a file | `tests/suites.lua` | `E .. "soldier/"` claimed by the war group |
+| A part's free names | LuaJIT's bytecode listing, `luajit -bl` | Read by a test (§4.3.1) |
+
+No new mechanism: no loader of the folder's own, no base class, no wrapper
+over the registry.
+
+#### 4.3.1 Tests first (each seen failing)
+
+Each case names the step it comes in with. It is written at that step's
+start and seen failing before the step's code.
+
+- `tests/aiwar_soldier_folder_test.lua`, new, in the war group (`aiwar_*`):
+  - (step 1) `T.Path ("entities.soldier.doctrine")` is
+    `addons/sandcastle/gamemodes/wetsands/entities/soldier/doctrine.lua`.
+    `shared_loader.lua`, run over fakes of `GM`, `WS.Logger`, `CompileFile`
+    and `include`, gives `WS.ModuleFile ("entities.soldier.doctrine") ==
+    "wetsands/entities/soldier/doctrine.lua"`, and still
+    `"wetsands/gamemode/features/aiwar/model.lua"` and
+    `"wetsands/gamemode/includes/gameplay/teams.lua"` for the names that have
+    them today.
+  - (step 2) `gamemode/features/aiwar/nextsoldier/` does not exist. No Lua
+    under `addons/sandcastle/`, `addons/sandcastle_dev/`, `addons/wartactics/`
+    or `tests/`, and no file under `.workbench/bin/`, names
+    `features.aiwar.nextsoldier` or `features/aiwar/nextsoldier`.
+  - (step 2) Nothing lost. The base commit's module is recorded in the test
+    as name -> type (every key of `features.aiwar.nextsoldier.behaviors`,
+    printed once by the harness at step 0). Every recorded name is a key, of
+    the same type, of exactly one module of the folder. The test compares no
+    constant's value: the tuning is held by the move being word for word, in
+    review, not by a pin.
+  - (step 2) The registry. Each of the 15 names (the 13 above,
+    `SniperLurk`, `SniperAttack`) exists, with the base it had
+    (`BaseOf ("WeakTravel") == "Travel"`), and `action_registry.Check ()`
+    passes. From step 6, each is defined in the file the table gives it
+    (`debug.getinfo (class.Init or class.Update, "S").short_src`).
+  - (step 2) Lazy. After `T.LoadEntity` of `npc_nextsoldier/init.lua` and
+    the bot class's load (`aiwar_bot_class_test`'s loader), `package.loaded`
+    has no `entities.soldier.*`.
+  - (step 2) Clients. `games.system.features`' `ClientFiles` over
+    `CLIENT_DIRS` lists no file of the folder.
+  - (step 3, and each step after for the file it adds) No free name. For
+    each file of the folder, `luajit -bl` of it: every global it reads
+    (`GGET`) is one it sets at its own top level (`GSET`), after its
+    `module (...)`. A helper or constant left behind in another file would
+    read as nil only when its line ran, which for the ambush, the assault
+    and the carnage no other test may reach (risk 22).
+  - (step 3) The tuner. A `wartactics.tuning` tuner made with
+    `orders = Doctrine` sets `REGROUP_RANGE`, and `Doctrine.REGROUP_RANGE` is
+    the new value. Every name `tuning.lua` declares for `orders` (read from
+    its text) is a key of `doctrine.lua`. No file of the folder binds one to
+    a local (`local [%w_, ]+=%s*Doctrine%.<NAME>` for each).
+  - (step 6) The folder is exactly the ten files of the table.
+  - (step 6) Who reads whom. Read from the files' text:
+    - `doctrine.lua` requires no `entities.soldier.*` and names neither
+      `action_registry` nor `Extend`;
+    - a file requires only files above it in the table, and none but the
+      tests and `A/sv_enlist.lua`, `A/sv_report.lua` require `intention`;
+    - under `gamemode/features/aiwar/`, the only modules of the folder named
+      are `doctrine`, `intention`, `bot_legs` and `bot_threats`, and
+      `scenario/*.lua` name `doctrine` alone;
+    - `entities/entities/npc_nextsoldier/` names none, and
+      `entities/nextbots/ws_bot_soldier/` only `doctrine`;
+    - the folder names no `npc_nextsoldier`, `ws_bot_soldier`, `WS.`,
+      `hook.`, `Controller` or `GetConVar`; of `features.*`, exactly
+      `features.aiwar.model`, `.health`, `.sniper` and `features.nbdebug.model`;
+      and of `war:`, exactly `Field`, `FireTeamMembers` and `Member`.
+- `tests/dev_reload_soldier_test.lua`, new, in the tooling group (`dev_*`),
+  over the fakes `dev_reload_trait_test` uses:
+  - (step 1) `Classify` of `wetsands/entities/soldier/travel.lua` is a
+    `soldier` reload, not refused; so is the repo path
+    (`addons/sandcastle/gamemodes/wetsands/entities/soldier/travel.lua`) and
+    the virtual one (`SO/travel.lua`). `wetsands/entities/weapons/x.lua` and
+    `wetsands/gamemode/soldier.lua` classify as they do at the base commit.
+    The case is needed: `Classify` cuts a path by the length of the
+    gamemode's root (`:250`), and `entities/` is as long as `gamemode/`, so
+    today the folder's file reads as the gamemode's `soldier/travel.lua`.
+  - (step 1) Two changed files of the folder make one reload. With
+    `entities.soldier.doctrine` and `.travel` in `package.loaded` and
+    `.carnage` not, the reload runs those two, in name order, and reports
+    the third as not loaded on this map.
+  - (step 1) The scan's stamps include the folder's files.
+  - (step 4) Over the real `action_registry` and `travel.lua`: with a live
+    `Travel` instance held, the reload leaves the class the same table, and
+    the instance's `Update` is a new function.
+- `tests/ws_mounts_test.lua`: (step 1) `SO/travel.lua` resolves on `LUA` to
+  `wetsands/entities/soldier/travel.lua`.
+- These change because the code they load or name has moved. Each change is
+  only a require line, a file path, or `Orders.<name>` becoming
+  `<Module>.<name>` for a name that moved; no case's body changes otherwise,
+  and the commit says so (`git diff --word-diff` shows nothing else):
+  - `tests/features_aiwar_nextsoldier_behaviors_test.lua` (2,098 lines)
+    becomes `tests/aiwar_soldier_behaviors_test.lua` at step 2 and stays one
+    file. Its last case's source list (`:2070`) names the folder's files.
+  - `aiwar_koth_test`, `aiwar_sniper_test`, `aiwar_explore_job_test`,
+    `aiwar_points_test`, `aiwar_controller_test`, `aiwar_carnage_test`,
+    `features_aiwar_scenario_test`, `features_aiwar_inspect_test`,
+    `wartactics_tuning_test` and `tests/fake_points.lua`: their require.
+  - `aiwar_bot_legs_test`, `aiwar_bot_threats_test` and
+    `aiwar_bot_soldier_test`: the two files' paths and module names.
+  - `wartactics_monitors_test.lua:89` asserts that the monitors load without
+    the war's behaviours by the old module's name. It names
+    `entities.soldier.intention`, or it would pass by asserting nothing.
+  - `aiwar_soldier_trait_test`'s recorded list of what the bodies require
+    (the bot class's `Models`) and `aiwar_bot_class_test`'s fake `WS.require`.
+  - `ws_nextsoldier_reads_test`: its root gains `entities/soldier/`, and its
+    last case also finds `nextsoldier.behavior.gib_behaviors`, which only
+    `bot_legs.lua` reads. Without this the folder's reads of NextSoldier
+    leave the guard.
+  - `tests/suites.lua`: the war group claims `E .. "soldier/"`.
+  - `tests/vfs_test.lua:28-29, 157`: the sample paths of its fake file system
+    name the old folder; they follow it.
+- These stay green unchanged: `aiwar_npc_soldier_test`, `aiwar_soldier_contract_test`,
+  `aiwar_hostage_test`, `aiwar_ctf_test`, `aiwar_mvm_test`, `aiwar_defuse_test`,
+  `aiwar_arena_test`, `aiwar_freeform_test`, `wartactics_*` but the two named,
+  `addons_wartactics_test`, `nextsoldier_*`, `foundation_layers_test` (the
+  folder is in none of its trees, as a feature's models are in none, and no
+  ranked module names it), `ws_sandcastle_stands_alone_test`,
+  `client_shipping_test`, `local_before_use_test` (it walks `entities/`
+  already), `dev_reload_trait_test`, `dev_reload_entity_test` and
+  `dev_reload_nextbot_test`.
+
+Run `.workbench/bin/check/check_lua.sh foundation war tooling` at step 1
+(the loader is the foundation group's source), then `war tooling ws
+nextsoldier` (or `--changed`) at each step after. Never `all`. Format the Lua
+that moves with `.workbench/bin/check/lua_format.py`.
+
+#### 4.3.2 Steps (each one commit, behaviour preserved)
+
+Each step is a commit in `addons/sandcastle` (`indev`) and one in the
+superproject (`indev`) that pins it and carries the tests and the workbench.
+
+0. **Baseline, and the lists** (no commit; the numbers go into step 2's
+   message). On dev server instance 1, ctf_2fort, `mp_timelimit 0;
+   mp_winlimit 0; mp_maxrounds 0`:
+   - before anything of this slice is loaded, `lua_run` `return type (entities)`
+     is `"nil"` (risk 21);
+   - 16 NPCs (`ns_soldiers_actor npc`, `mp_aiwar_team_size 8`), then 16 bots,
+     150 s each from the war's start: ticks a second, `aiwar_tick_probe`
+     (the war's ms/s, its spread, a tick's p99), deaths and spawns, new
+     `lua_errors`, each soldier's stack;
+   - over each run, the set of action names seen in any stack, sampled every
+     5 s (the live check compares it).
+
+   §4.2.2 step 5's run stands as the tick baseline if `indev`'s head has not
+   changed the war since. From the harness, print the two lists the tests
+   record: the old module's keys with their types, and the 15 registered
+   names with their bases.
+1. **The loader, the reload and the mount know the folder.** No file moves.
+   - `shared_loader.lua`: `ModuleFile` resolves `entities.<...>` under the
+     gamemode's folder. `tests/harness.lua`: `Path` the same.
+   - `sv_reload.lua`: `Classify` returns `{ kind = "soldier" }` for
+     `^[%w_]+/entities/soldier/[%w_]+%.lua$`, matched before the cut at
+     `:250`; `Once` gives it one reload however many files changed; it runs
+     `ReloadModule` for each loaded `entities.soldier.*` in name order, in
+     `ORDER` with `module`; `Stamps` walks the folder. The `dev-workbench`
+     skill's index line for `dev.reload` follows
+     (`tests/dev_library_index_test.lua` holds it).
+   - `sh_mounts.lua`: the `SO` mount, and its line in the header.
+   - `tests/suites.lua`: the war group's claim.
+2. **The four files move, whole.** A rename and nothing else:
+   - `behaviors.lua` becomes `entities/soldier/intention.lua`, still 2,322
+     lines; `sniper.lua` keeps its name; `legs.lua` and `threats.lua` become
+     `bot_legs.lua` and `bot_threats.lua`. `A/nextsoldier/` is deleted.
+   - Every reader names the new module: the 14 files of `A/` above,
+     `ws_bot_soldier/init.lua:52`, and the tests listed. For now all of them
+     require `intention`.
+   - Comments that name the old path follow: `A/model.lua:6, 42, 177`,
+     `A/health.lua:2`, `A/sniper.lua:5`, `A/sv_obstacles.lua:24`,
+     `A/sv.lua:7, 180`, the scenario files' headers, and
+     `tests/nextsoldier_responserules_test.lua:338`.
+   - `ws_nextsoldier_reads_test`'s root widens here.
+3. **`doctrine.lua` is cut out**, with the tuner's 17 constants, and its
+   readers take it: the eight scenario files, `sv_missions`, `inspect`,
+   `sv_commands`' tuner, `sv_report`'s and `sv_enlist`'s doctrine reads, and
+   the bot class's `WALK`. Their locals become `Doctrine`. What is left in
+   `intention.lua` reads `Doctrine.<name>` where it read a module global. The
+   no-free-name case comes in here, for both files.
+4. **`situation.lua` and `travel.lua` are cut out.** `intention.lua` requires
+   both. The reload's live-instance case comes in here.
+5. **`objective.lua` is cut out**, whole.
+6. **`retreat.lua` and `carnage.lua` are cut out.** What is left is
+   `intention.lua` as the table has it: the root, the sides, the variant, and
+   its seven require lines. `sv_report` and `sv_enlist` are its only readers
+   in `A/`. The folder-shape and who-reads-whom cases come in here.
+7. **The docs follow.** `CLAUDE.md`'s Layout gains the folder's row.
+   `docs/nextsoldier-behaviours-plan.md` is marked superseded by this plan's
+   §0. `docs/aiwar-command.md` names the folder where it names the file.
+   `addons/nextsoldier/docs/ARCHITECTURE.md` §1.1, if it names the war's
+   behaviours' file. An entry in `docs/indev-review.md`.
+8. **Live check** on dev server instance 1, ctf_2fort, 8v8, never more. Load
+   the branch by `change_map` with `after="mp_timelimit 0; mp_winlimit 0;
+   mp_maxrounds 0"`, never by `dev.reload` (risk 17). 16 NPCs, then 16 bots,
+   150 s each. Pass means, for each body:
+   - ticks a second within 1 of step 0's. `aiwar_tick_probe`'s war ms/s no
+     worse than step 0's by more than twice its spread; outside that, the
+     saved-fight bench at 8v8 (`aiwar_bench.py`) decides, since the war's cost
+     moves more between runs than between versions (`docs/indev-review.md`);
+   - all 16 enlisted, every stack whole from `WarSoldier` down, no new
+     `lua_errors`, deaths and spawns comparable to step 0's;
+   - one `lua_run`: each of the 15 names is registered and defined in its
+     file of the table (`short_src` ends `entities/soldier/<file>.lua`);
+     `package.loaded` has no `features.aiwar.nextsoldier.*`; each soldier's
+     `Enlistment ().npc.state.host` is `intention.lua`'s `HOST`;
+   - the actions seen in the stacks over the run include every one step 0
+     saw. Then force the round's end (`dev`'s round controls): the losers'
+     stacks show `Humiliated` and the winners' `SeekAndDestroy`, so
+     `carnage.lua` has run. With bots, a sniper's stack shows `SniperLurk`
+     (`mp_allow_sniper_ai_on_ctf 1` on ctf_2fort), and one bot hurt below
+     `RETREAT_HEALTH` shows `RetreatToCover` within the run;
+   - the tuner: the war's tuning command sets `REGROUP_RANGE`, and
+     `entities.soldier.doctrine.REGROUP_RANGE` reads the value; set it back;
+   - `dev.reload ({ files = { "SO/travel.lua" } })` returns a `soldier`
+     reload naming the loaded modules, and refuses nothing. A live soldier's
+     running `Travel` has a new `Update` and the same class table. No
+     `lua_errors` in the 60 s after;
+   - with bots, `dev.reload ({ files = { "SO/bot_legs.lua", "A/sv.lua" } })`:
+     a bot enlisted afterwards has the new `LegsPace`; no `lua_errors`;
+   - `lua_run` `return entities.soldier ~= nil and table.Count (entities) == 1`:
+     the global `module` made holds the folder alone.
+
+   Afterwards set `ns_soldiers_actor` and `mp_aiwar_team_size` back. Record
+   the numbers in this section.
+
+**Done when:**
+
+- `entities/soldier/` holds the ten files of the table, the largest about 900
+  lines, and `gamemode/features/aiwar/nextsoldier/` is gone;
+- the 15 registry names are unchanged and `addons/wartactics` has no commit
+  from this slice;
+- `A/` names only `doctrine`, `intention`, `bot_legs` and `bot_threats`; the
+  scenario files name `doctrine` alone; neither body's folder names an
+  action's file;
+- no entity, base or not, has a new field or method;
+- `dev.reload` reloads the folder, and clients are sent none of it;
+- §4.3.1 passes, and step 8 passes for NPCs and for bots.
+
+**Judgment calls the operator may want to revisit:**
+
+1. `Objective` stays one class in one file of about 900 lines. Its muster,
+   special missions and fight are method families that call one another
+   through `self`, and a class whose methods sit in two files is emptied by a
+   reload of the first (risk 19).
+2. All 17 of the tuner's constants live in `doctrine.lua`, ten of them read
+   only by `objective.lua`. The other way was a second tuning group in
+   `wartactics.tuning`, which this slice leaves untouched.
+3. `features.aiwar.health` stays a model of the war's, though `retreat.lua` is
+   its only reader. The operator folded `features.aiwar.punt` into the trait as
+   a local function in the same case; `health` has a test of its own
+   (`features_aiwar_health_test`), which folding would lose.
+4. `PAYLOAD` stays in `doctrine.lua`, though `A/scenario/payload.lua` is where
+   the other scenarios' doctrines suggest it belongs. Six tests read it there.
+5. `Controller:Enlist` still makes each soldier's tree. A body making its own
+   would be one call moved, with `war` and `member` passed through: it moves
+   with the director's port in slice 5.
+6. The reload reloads the whole folder for any changed file, rather than one
+   module a file. It costs nothing and leaves no cache stale.
+7. The big test stays one file. Cutting it along the folder's files would
+   rewrite its fixtures in the slice that most needs it unchanged.
+8. The mount is `SO`. `NS` would read as NextSoldier's, whose mount is `NB`.
+
 ## 5. Open questions
 
 - **Decided 2026-12-13: the orchestrator's home (slice 5)** is a director: a
@@ -993,6 +1515,54 @@ Run `.workbench/bin/check/check_lua.sh war tooling` (or `--changed`), plus
   holds no behaviour, and `A/nextsoldier/legs.lua` and `threats.lua` stay where
   they are. Slice 4 moves them into that folder, and their
   `Extend (Map, BotSoldier)` seam moves with them.
+- **For the operator, slice 4 (§4.3).** Each with a recommendation; the plan
+  is written to the recommended answer, and says what the other costs.
+  - **E. Where the soldier folder is.** `entities/soldier/`, a sibling of
+    `entities/entities/` and `entities/nextbots/`, or `gamemode/soldier/`,
+    a sibling of `player_class/` and `gamerules/` (classes registered by
+    name with a global manager, as these are with `action_registry`).
+    Recommended: `entities/soldier/`. It is "beside both bodies" as decided,
+    and a reader looks for a soldier's AI in the entity tree. It costs eight
+    small changes, each test first (the loader's and the harness's
+    `entities.<...>` rule, the reload's kind and scan, the mount, the suite's
+    claim, one test's root; risks 20 and 21). `gamemode/soldier/` costs three
+    (the reload's kind, the mount, the claim), needs no loader rule, and
+    makes a global `soldier` instead of `entities`. Under it, step 1 loses
+    its loader half and the module names are `soldier.<file>`; nothing else
+    in §4.3 changes.
+  - **F. How much of the "orders" vocabulary slice 4 takes.** Slice 4 has to
+    name a new file for the tree's root and rewrite every
+    `local Orders = require (...)` line (14 files of `A/`, the bot class, 14
+    tests) whatever it is called. Recommended: take only that. The root file
+    is `intention.lua` (the running tree: its root, its sides, `NewState`,
+    `InitialAction`), the roles' file is `doctrine.lua`, and a reader's local
+    is `Intention` or `Doctrine`. Named `behaviors.lua` or `monitors.lua` now,
+    the file would be renamed in slice 5, and a rename of a file that
+    registers actions is a map change on every server (risk 17) and the same
+    readers again. Everything that is the director's seam waits for slice 5,
+    as decided: `ENT.warOrders` and the bridge's "directed intention", the
+    entry's `npc` field, read across `A/` through `Enlistment ()`,
+    `WarDirectives`, `KIND = "aiwar"` and `docs/aiwar-command.md`. If the
+    operator wants the vocabulary whole in one slice, the file is
+    `monitors.lua` until then.
+  - **G. `legs.lua` and `threats.lua`.** They are not actions. Each adds
+    methods to the bot's port class (`Extend (Map, BotSoldier)`), and the
+    NPC has neither. As decided they move into the soldier folder with their
+    seam, here as `bot_legs.lua` and `bot_threats.lua`; that move is a
+    rename (§2.3), and they move again when the bot port goes into
+    `ws_bot_soldier/` (slice 5, decision C). The other ways: leave them in
+    `A/` until slice 5 and move them once; or put them in `ws_bot_soldier/`
+    now, where `dev.reload` would reload the class and not the port they
+    extend. Recommended: as decided, so `A/nextsoldier/` is gone whole and
+    the two reload with the folder; the names say whose they are.
+  - **H. Whose the doctrine is.** `doctrine.lua` (the roles, their goals and
+    numbers, the payload doctrine) is read by eight scenario files and by the
+    soldier's `Objective` at every think. It could stay the war's
+    (`A/doctrine.lua`), with the soldier folder reading the war for it.
+    Recommended: the soldier's. The roles are the interface `Objective`
+    defines and each scenario fills in, so they sit with what reads them;
+    the war then reads the soldier for two things, the doctrine and the
+    tree, and the soldier reads the war for its models and its field.
 - **Decided 2026-12-13, for slice 3 (§4.2), each as recommended:** A, the
   trait is Wetsands'; B, the `dev.reload` trait kind is in this slice; C, the
   bot port stays in `A/` until slice 5; D, a live bot takes a reloaded trait
