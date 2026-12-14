@@ -57,7 +57,15 @@ local function World (count, teams, routes)
 				require = T.require,
 				TEAM_RED = RED,
 				TEAM_BLUE = BLUE,
-				Feature = function (name) return name == "aiwar" and war or npcs end
+				Feature = function (name)
+					assert (name == "npc", "the probe finds the war through the library, loading nothing: " .. tostring (name))
+					return npcs
+				end
+			},
+			war_director =
+			{
+				FindDirector = function () return war end,
+				IsRunning = function () return war.war ~= nil end
 			},
 			graph = setmetatable (
 				{

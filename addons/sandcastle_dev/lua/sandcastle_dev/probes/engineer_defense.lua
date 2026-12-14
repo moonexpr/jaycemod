@@ -88,7 +88,7 @@ function E.Start (opts)
 	if not IsValid (cap) then return "no point " .. opts.point end
 	E.opts, E.cap, E.spawn = opts, cap:GetPos (), RedSpawn (cap:GetPos ())
 	E.startedAt, E.log, E.engineers, E.deaths, E.kills = CurTime (), {}, {}, 0, 0
-	local war = WS.Feature ("aiwar")
+	local war = war_director.LoadDirector ()
 	if not war.rooms then war:FindRoomsNow () end
 	-- each on its own nav area near the point, the nearest first, clear for a body
 	local starts = {}
@@ -127,9 +127,9 @@ function E.Start (opts)
 	if not war.war then war:Start () end
 	-- BLU's respawn wave, as a map sets it (tf_gamerules' SetBlueTeamRespawnWaveTime): 0, at once
 	if opts.blueRespawn then WS.Feature ("rounds"):ProxyInput ("SetBlueTeamRespawnWaveTime", tostring (opts.blueRespawn)) end
-	hook.Add ("ControlPointCaptured",   "engdef", function (_, team) Log ("captured by " .. team) end)
-	hook.Add ("RoundWin",        "engdef", function (winner, reason) Log ("round won by " .. tostring (winner) .. " (" .. tostring (reason) .. ")") end)
-	hook.Add ("BuildingDestroyed", "engdef", function (object, attacker)
+	hook.Add ("ControlPointCaptured", "engdef", function (_, team) Log ("captured by " .. team) end)
+	hook.Add ("RoundWin",             "engdef", function (winner, reason) Log ("round won by " .. tostring (winner) .. " (" .. tostring (reason) .. ")") end)
+	hook.Add ("BuildingDestroyed",    "engdef", function (object, attacker)
 		Log (object:GetClass () .. " destroyed by " .. tostring (IsValid (attacker) and (attacker.Nick and attacker:Nick () or attacker:GetClass ())))
 	end)
 	hook.Add ("PlayerTeleported", "engdef", function (rider)
@@ -193,7 +193,8 @@ function E.Status ()
 	local eng = {}
 	for i, f in ipairs (E.engineers) do eng [i] = IsValid (f) and f:Health () > 0 and f:Health () or "dead" end
 	local blu, near = 0, 0
-	for ent in pairs (WS.Feature ("aiwar").soldiers or {}) do
+	local director = war_director.FindDirector ()
+	for ent in pairs (director and director.soldiers or {}) do
 		if IsValid (ent) and WS.TeamNumber (ent) == WS.TEAM_BLUE and ent:Health () > 0 then
 			blu = blu + 1
 			if ent:GetPos ():Distance (E.cap) < 1200 then near = near + 1 end

@@ -4,9 +4,9 @@
 -- role, weapon, distance to its move target, speed, contact, whether it may
 -- fire, kills and deaths, health.
 BotStatus = function ()
-	local C = WS.Feature ("aiwar")
+	local C = war_director.FindDirector ()
 	local lines = {}
-	for bot in pairs (C.bots) do
+	for bot in pairs (C and C.bots or {}) do
 		if IsValid (bot) then
 			local entry = C:Enlistment (bot)
 			local s = entry and entry.soldier

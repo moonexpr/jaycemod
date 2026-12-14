@@ -99,8 +99,8 @@ end
 
 function P.Start (seconds, hooksOnly)
 	if P.run and not P.run.done then return "a window is open" end
-	local controller = WS.Feature ("aiwar")
-	if not controller.war then return "no war is running" end
+	local controller = war_director.FindDirector ()
+	if not war_director.IsRunning () then return "no war is running" end
 	local run =
 	{
 		controller = controller,

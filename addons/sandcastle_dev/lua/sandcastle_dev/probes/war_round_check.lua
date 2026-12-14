@@ -6,7 +6,7 @@ local BLU_SIZE = 8
 local FILE = "ns_war_round.txt"
 local STILL_SPEED, STILL_SECONDS, HELD_SECONDS = 30, 3, 5
 
-local War = WS.Feature ("aiwar")
+local War = war_director.LoadDirector ()
 RunConsoleCommand ("mp_winlimit",      "1")
 RunConsoleCommand ("tf_flag_caplimit", "1")
 RunConsoleCommand ("mp_timelimit",     "0")

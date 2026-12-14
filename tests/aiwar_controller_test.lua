@@ -393,7 +393,11 @@ end
 -- A fresh controller on the fake map, its slot list kept in memory.
 local function Load (w)
 	local chunk = assert (loadfile (SOURCE))
-	local controller = setfenv (chunk, Env (w)) ()
+	local env = Env (w)
+	-- the map's war_director library, which the root registers its controller with
+	w.director = T.WarDirector ()
+	rawset (env, "war_director", w.director)
+	local controller = setfenv (chunk, env) ()
 	controller.slotList.store = MemoryStore ()
 	controller.hazardWatch.store = MemoryStore ()
 	controller.PlaceSpawnBases = function ()
@@ -410,7 +414,8 @@ local function Reload (w, live)
 	local source, count = io.open (SOURCE):read ("*a"):gsub ("\nlocal Controller =%s*{", "\nlocal Controller = __dev_adopt {", 1)
 	T.eq (count, 1, "the root has a controller literal to adopt")
 	local env = Env (w)
-	rawset (env, "__dev_adopt", function (fresh)
+	rawset (env, "war_director", w.director)
+	rawset (env, "__dev_adopt",  function (fresh)
 		for key, value in pairs (fresh) do
 			if live [key] == nil then live [key] = value end
 		end
@@ -599,6 +604,25 @@ T.test ("the controller answers the war director's port whole", function ()
 	local controller = Load (World ())
 	local ok, err = pcall (function () return T.WarDirector ().PORT:Check (controller) end)
 	T.eq (ok, true, tostring (err))
+end)
+
+T.test ("loaded, the war's root registers its controller as the war director; reloaded, the same one", function ()
+	local w = World ()
+	local controller = Load (w)
+	T.eq (w.director.FindDirector (), controller, "registered as it loads")
+	T.eq (w.director.IsRunning (),    false,      "no war yet")
+	local ok, again = pcall (Reload, w, controller)
+	T.eq (ok,                         true,       "reloaded: " .. tostring (again))
+	T.eq (again,                      controller, "the reload adopts the live controller")
+	T.eq (w.director.FindDirector (), controller, "and registers the same table")
+end)
+
+T.test ("a war started is running by the library, and ended is not", function ()
+	local w = World ()
+	local controller = Started (w, PayloadMode.Mode)
+	T.eq (w.director.IsRunning (), true, "started")
+	controller.war = nil
+	T.eq (w.director.IsRunning (), false, "its war gone")
 end)
 
 T.test ("the director says who is a soldier, which cart is a team's, a cart's seats, and whether it is paused", function ()
@@ -828,8 +852,7 @@ T.test ("with NextSoldier switched off (ns_soldiers_enabled 0) the war is refuse
 	local w = World ()
 	w.soldiersEnabled = false
 	w:Load ("rounds", FakeRounds (PayloadMode.Mode, w))
-	local chunk = assert (loadfile (SOURCE))
-	local ok, why = setfenv (chunk, Env (w)) ():Start ()
+	local ok, why = Load (w):Start ()
 	T.eq (ok,                                               false, "refused")
 	T.eq (why:find ("ns_soldiers_enabled", 1, true) ~= nil, true,  "why: " .. tostring (why))
 end)

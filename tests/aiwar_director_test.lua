@@ -228,7 +228,8 @@ local BOT_PORT_PARTS = { AIWAR .. "sv_bot_soldier.lua", AIWAR .. "sv_bot_walk.lu
 
 local function SoldierFiles ()
 	local entities = WETSANDS .. "entities/"
-	local files = LuaFiles ({ entities .. "entities/npc_nextsoldier", entities .. "nextbots/ws_bot_soldier", entities .. "soldier" })
+	local roots = { entities .. "entities/npc_nextsoldier", entities .. "nextbots/ws_bot_soldier", entities .. "soldier" }
+	local files = LuaFiles (roots)
 	files [#files + 1] = WETSANDS .. "gamemode/includes/trait_soldier.lua"
 	return files
 end
@@ -290,6 +291,52 @@ T.test ("the port is closed: the soldier's side reads the director by the port's
 		end
 	end
 	T.eq (count > 20, true, "the reads were found")
+end)
+
+T.test ("the director is loaded through the feature loader, by the library alone", function ()
+	local library = T.WarDirector ()
+	local director, asked = {}, {}
+	local before = rawget (_G, "WS")
+	WS = { Feature = function (name)
+		asked [#asked + 1] = name
+		return director
+	end }
+	local loaded = library.LoadDirector ()
+	WS = before
+	T.eq (loaded,                    director, "what the loader gives")
+	T.eq (table.concat (asked, " "), "aiwar",  "asked once, for the war's feature")
+end)
+
+T.test ("no file but the library and the war's own names the war's feature", function ()
+	local files = LuaFiles ({ WETSANDS, WORKBENCH, ".workbench/bin", ".workbench/server_lua" })
+	local own = { AIWAR, LIBRARY }
+	local patterns = { '(Feature%s*%(%s*"aiwar"%s*%))', '(FeatureLoaded%s*%(%s*"aiwar"%s*%))' }
+	T.eq (table.concat (Readers (files, patterns, own), "\n"), "", "reached past the library")
+end)
+
+T.test ("the soldier's side asks the library only what loads nothing", function ()
+	local files = SoldierFiles ()
+	for _, path in ipairs (BOT_PORT_PARTS) do files [#files + 1] = path end
+	T.eq (table.concat (Readers (files, { "(LoadDirector)", "(WS%.Feature%s*%(%s*\"aiwar\")" }), "\n"), "")
+end)
+
+T.test ("every method of the port is one the soldier's side calls", function ()
+	local library = T.WarDirector ()
+	local called = {}
+	local files = SoldierFiles ()
+	for _, path in ipairs (BOT_PORT_PARTS) do files [#files + 1] = path end
+	for _, path in ipairs (files) do
+		local code = Code (path)
+		for name in code:gmatch ("%f[%w_]director%s*:%s*([%w_]+)") do called [name] = true end
+		for name in code:gmatch ("FindDirector%s*%(%)%s*:%s*([%w_]+)") do
+			called [name] = true
+			T.eq (library.PORT:Methods () ~= nil and called [name], true, path .. " calls " .. name)
+		end
+	end
+	local known = {}
+	for _, name in ipairs (library.METHODS) do known [name] = true end
+	for name in pairs (called) do T.eq (known [name], true, "the director's " .. name .. " is in the port") end
+	for _, name in ipairs (library.METHODS) do T.eq (called [name], true, name .. " is called") end
 end)
 
 T.finish ()

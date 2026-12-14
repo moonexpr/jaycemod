@@ -133,9 +133,9 @@ end
 
 -- The report, `count` goals a team (GOALS_A_TEAM when none is given).
 function Parity.Run (count)
-	local war = WS.Feature ("aiwar")
+	local war = war_director.FindDirector ()
 	local report = { map = game.GetMap (), compared = 0, alike = 0, teams = {}, differences = {}, missing = {} }
-	if not war.war then
+	if not war_director.IsRunning () then
 		report.error = "no war is running: start one with NPC soldiers (ns_soldiers_actor npc)"
 		return report
 	end

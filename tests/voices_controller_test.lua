@@ -16,19 +16,20 @@ local function Load (war)
 		TEAM_RED = Teams.RED,
 		TEAM_BLUE = Teams.BLUE,
 		Match = { IsRunning = function (_, name) return war and name == system.play_mode.AIWAR end },
-		Feature = function ()
-			return
-			{
-				FactionName = function (_, team)
-					local name = ({ [Teams.RED] = "Combine", [Teams.BLUE] = "Resistance" }) [team]
-					return name or error ("no faction fights for team " .. tostring (team))
-				end
-			}
+		Feature = function (name) error ("a cry loaded the feature " .. tostring (name)) end
+	}
+	-- the war director, as the library finds it
+	local director =
+	{
+		FactionName = function (_, team)
+			local name = ({ [Teams.RED] = "Combine", [Teams.BLUE] = "Resistance" }) [team]
+			return name or error ("no faction fights for team " .. tostring (team))
 		end
 	}
 	local env = setmetatable (
 		{
 			WS = ws,
+			war_director = { FindDirector = function () return director end },
 			hook = { Add = function (event, _, fn) hooks [event] = fn end },
 			CurTime = function () return 100 end
 		}, { __index = _G })

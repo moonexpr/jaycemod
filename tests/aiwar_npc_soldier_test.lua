@@ -59,7 +59,7 @@ function VectorMeta.__sub (a, b) return Vector (a.x - b.x, a.y - b.y, a.z - b.z)
 -- and baseclass give them (each class's BaseClass its base's table, as GMod sets it).
 local classes = {}
 local calls = {}
--- The war WS.Feature ("aiwar") gives the soldier.
+-- The war director this map has registered (war_director.FindDirector), or none.
 local liveWar
 
 local function Count (name) calls [name] = (calls [name] or 0) + 1 end
@@ -87,12 +87,17 @@ local function Environment ()
 				State = function () return 1 end,
 				STATE = { TEAM_WIN = 4 },
 				TEAM_UNASSIGNED = 0,
+				-- the feature loader: the soldier asks the library, which loads nothing for it
 				Feature = function (name)
 					Count ("Feature")
-					assert (name == "aiwar", "the soldier reaches the war alone, not " .. tostring (name))
-					return liveWar
+					error ("the soldier loaded the feature " .. tostring (name))
 				end,
 				PlayDeath = function () end
+			},
+			war_director =
+			{
+				FindDirector = function () return liveWar end,
+				IsRunning = function () return liveWar ~= nil and liveWar.war ~= nil end
 			},
 			util = setmetatable ({ PrecacheModel = function () end }, { __index = util }),
 			FindMetaTable = function () return {} end,
@@ -785,6 +790,34 @@ T.test ("killed, every OnNPCKilled hook finds its entry, and then the war hears 
 	T.eq (table.concat (heard, " "), "Fallen Discharge", "then the war heard it fell, and discharged it")
 	T.eq (war.soldiers [body], nil)
 	T.eq (body:Enlistment (),  nil)
+end)
+
+T.test ("an enlisted soldier dying on a map with no war director tells nothing and loads no feature", function ()
+	local war = FakeWar ()
+	local body = SoldierBody ()
+	war:Enlist (body, 3, false)
+	local heard = {}
+	for _, name in ipairs ({ "ReportFallen", "DischargeSoldier" }) do
+		war [name] = function () heard [#heard + 1] = name end
+	end
+	liveWar, calls = nil, {}
+	Killed (body, {})
+	T.eq (#heard,                    0,    "nothing told")
+	T.eq (calls.Feature,             nil,  "no feature loaded")
+	T.eq (body:Enlistment () ~= nil, true, "its entry left as it was")
+	-- a director registered whose war has ended is no war either
+	liveWar, war.war = war, nil
+	Killed (body, {})
+	T.eq (#heard,        0,   "a director with no war: nothing told")
+	T.eq (calls.Feature, nil, "no feature loaded")
+end)
+
+T.test ("the entity reaches the war through the library's two that load nothing", function ()
+	for _, path in ipairs (Lines ("find " .. FOLDER .. " -name '*.lua'")) do
+		local source = ReadFile (path)
+		T.eq (source:find ("WS.Feature (\"aiwar\")", 1, true), nil, path .. ": no read of the feature")
+		T.eq (source:find ("LoadDirector", 1, true),           nil, path .. ": nor the library's loading door")
+	end
 end)
 
 T.test ("an npc_ctfbot or npc_civilian dying, not enlisted, tells the war nothing", function ()

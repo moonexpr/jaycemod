@@ -367,8 +367,8 @@ local function BotStandIns (A, soldiers)
 end
 
 Section ("aiwar", function ()
-	if not WS.FeatureLoaded ("aiwar") then return nil end
-	local A = WS.Feature ("aiwar")
+	local A = war_director.FindDirector ()
+	if not A then return nil end
 	local soldiers = {}
 	if A.war then
 		for ent, member in pairs (A.war.members) do
@@ -394,11 +394,11 @@ Section ("aiwar", function ()
 		soldiers = soldiers
 	}
 end, function (data, _, report)
-	if not WS.FeatureLoaded ("aiwar") then
+	local A = war_director.FindDirector ()
+	if not A then
 		report:Note ("the aiwar feature is not loaded on this map; its soldiers were not restored")
 		return { restored = false }
 	end
-	local A = WS.Feature ("aiwar")
 	if data.active and not A:Active () then A:Start () end
 	if not data.active and A:Active () then A:End () end
 	if A.paused ~= data.paused then A:SetPaused (data.paused) end
@@ -586,8 +586,8 @@ function dev.state (opts)
 			if IsValid (ent) then summary.flags [ent:GetName () ~= "" and ent:GetName () or tostring (ent:EntIndex ())] = flag:State () end
 		end
 	end
-	if WS.FeatureLoaded ("aiwar") then
-		local A = WS.Feature ("aiwar")
+	local A = war_director.FindDirector ()
+	if A then
 		local count = { [WS.TEAM_RED] = 0, [WS.TEAM_BLUE] = 0 }
 		if A.war then
 			for ent, member in pairs (A.war.members) do
@@ -707,9 +707,9 @@ local function Disturb ()
 	for _, t in ipairs ({ WS.TEAM_RED, WS.TEAM_BLUE }) do team.AddScore (t, 3) end
 	rounds.round:SetTeamWaveTime (WS.TEAM_RED, 23)
 	done [#done + 1] = "scores +3, red wave 23 s"
-	if WS.FeatureLoaded ("aiwar") and WS.Feature ("aiwar").war then
+	if war_director.IsRunning () then
 		local killed = 0
-		for ent in pairs (WS.Feature ("aiwar").war.members) do
+		for ent in pairs (war_director.FindDirector ().war.members) do
 			if killed < SOLDIERS_TO_KILL and IsValid (ent) and ent:Health () > 0 then
 				ent:TakeDamage (ent:Health () * 10, game.GetWorld (), game.GetWorld ())
 				killed = killed + 1

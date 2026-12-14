@@ -37,7 +37,7 @@ local function FakeEngine ()
 	return engine
 end
 
--- The war as the class reaches it (WS.Feature ("aiwar")), recording what it is told.
+-- The war director as the class reaches it (war_director.FindDirector), recording what it is told.
 local function FakeWar ()
 	local war = { war = {}, paused = false, told = {} }
 	function war:EnlistBot (ply) self.told [#self.told + 1] = { "EnlistBot", ply } end
@@ -57,16 +57,25 @@ end
 
 local mimic = false
 local war = FakeWar ()
+-- The director this map has registered: the war, or none (a map that fights no war).
+local registered = war
+local loads = 0
 local timers = {}
 local environment = setmetatable (
 	{
 		WS =
 		{
 			require = T.require,
+			-- the feature loader: the class asks the library, which loads nothing for it
 			Feature = function (name)
-				assert (name == "aiwar", "the class reaches the war alone, not " .. tostring (name))
-				return war
+				loads = loads + 1
+				error ("the class loaded the feature " .. tostring (name))
 			end
+		},
+		war_director =
+		{
+			FindDirector = function () return registered end,
+			IsRunning = function () return registered ~= nil and registered.war ~= nil end
 		},
 		GetConVar = function (name)
 			assert (name == "bot_mimic", "a convar the class does not read: " .. name)
@@ -252,6 +261,32 @@ T.test ("killed, the war hears it fell and discharges it; not enlisted, it hears
 	inputController:OnDied (ply, "inflictor", attacker)
 	war.war = {}
 	T.eq (#war.told, 0, "no war")
+end)
+
+T.test ("on a map with no war director, a bot's life, keys and death tell nothing and load no feature", function ()
+	local ply, _, inputController = Enlisted (false)
+	function inputController:DriveKeys () error ("no war, no keys") end
+	registered, timers, war.told, loads = nil, {}, {}, 0
+	local cmd = FakeCmd ()
+	local ok, err = pcall (function ()
+		inputController:OnSpawn (ply)
+		inputController:StartCommand (ply, cmd)
+		inputController:OnHurt (ply, FakePlayer ("enemy"), 40, 60)
+		inputController:OnDied (ply, "inflictor", FakePlayer ("enemy"))
+	end)
+	registered = war
+	T.eq (ok,                  true, tostring (err))
+	T.eq (#timers,             0,    "no enlistment deferred")
+	T.eq (cmd.cleared.buttons, true, "nothing pressed")
+	T.eq (#war.told,           0,    "nothing told")
+	T.eq (loads,               0,    "no feature loaded")
+end)
+
+T.test ("the class reaches the war through the library's two that load nothing", function ()
+	local source = ReadFile ("addons/sandcastle/gamemodes/wetsands/entities/nextbots/" .. NAME .. "/init.lua")
+	T.eq (source:find ("WS.Feature", 1, true),   nil, "no feature read")
+	T.eq (source:find ("LoadDirector", 1, true), nil, "nor the library's loading door")
+	T.eq (loads,                                 0,   "none loaded by the tests above")
 end)
 
 T.test ("its file loaded again (dev.reload) reaches the input controllers of the bots already in the game", function ()

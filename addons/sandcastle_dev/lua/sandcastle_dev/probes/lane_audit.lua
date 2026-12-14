@@ -57,7 +57,8 @@ end
 local function Fmt (p) return string.format ("(%.0f %.0f %.0f)", p.x, p.y, p.z) end
 
 local out, examples, totals = {}, {}, { solid = 0, offmesh = 0, blocked = 0, nofloor = 0, legs = 0 }
-for team, set in pairs (WS.Feature ("aiwar").laneSets or {}) do
+local director = war_director.FindDirector ()
+for team, set in pairs (director and director.laneSets or {}) do
 	for li, lane in ipairs (set) do
 		local c = { solid = 0, offmesh = 0, blocked = 0, nofloor = 0 }
 		local pts = lane.points
