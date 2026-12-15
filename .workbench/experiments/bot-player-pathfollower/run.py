@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Runs the experiment's legs on the dev server (instance 1, ctf_2fort) and keeps what each measured.
 
-    run.py [--legs delegate engine_native_up] [--routes mid stairs door] [--repeat 3] [--instance 1]
+    run.py [--legs delegate engine_native] [--routes mid stairs door] [--repeat 3] [--instance 1]
 
 Each run is one fresh bot player walking a route out of BLU's spawn by one follower (follow.lua),
 one run at a time. A run's measurements go to results/<route>-<leg>-<n>.json and a line of them is
@@ -20,7 +20,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 PROJECT = HERE.parents[2]
 RESULTS = HERE / "results"
-LEGS = ("delegate", "engine_lua", "engine_native", "engine_native_up")
+LEGS = ("delegate", "engine_lua", "engine_native")
 ROUTES = ("mid", "stairs", "door", "hall_stairs", "hall_mid")
 POLL_SECONDS = 2.0
 RUN_LIMIT_SECONDS = 200.0

@@ -19,7 +19,6 @@
 --                   answered by its Lua actor, keys made in Lua
 --   engine_native   the engine's PathFollower run from the bot's Upkeep with its ILocomotion
 --                   answered in Rust (nextbot2.engine.ExperimentFollowPath), keys made natively
---   engine_native_up   the same, its ILocomotion also answering GetGroundNormal straight up
 local Player = nextbot2.player
 local PathDelegate = nextbot2.locomotion.path_delegate
 
@@ -132,47 +131,36 @@ LEGS.engine_lua =
 	Finish = function (run) end
 }
 
-local function NativeLeg (groundNormal)
-	return
-	{
-		Begin = function (run)
-			local controller, bot = run.controller, run.bot
-			-- its keys are its drive's: the class's Lua command would clear them each tick
-			controller.StartCommand = function () end
-			local defaults = controller.LocomotionDefaults
-			local path = Path ("follow")
-			nextbot2.engine.ExperimentFollowPath (
-				bot,
-				path,
-				{
-					runSpeed = defaults.RunSpeed,
-					stepHeight = defaults.StepHeight,
-					maxJumpHeight = defaults.MaxJumpHeight,
-					deathDropHeight = defaults.DeathDropHeight,
-					interval = engine.TickInterval (),
-					groundNormal = groundNormal
-				}
-			)
-			ComputePath (run, path)
-		end,
-		Tick = function (run)
-			if run.path:IsValid () then return end
-			run.followerStatus = "path invalid"
-			return true
-		end,
-		Finish = function (run)
-			local report = nextbot2.engine.ExperimentFollowReport (run.bot)
-			if report then
-				run.counts, run.updates = report.counts, report.updates
-				run.baseFeet, run.baseGroundNormal = report.feet, report.groundNormal
-			end
-			nextbot2.engine.ExperimentFollowPath (run.bot, nil)
+-- The product's locomotion (nb_player/locomotion.rs), audited: its measures the player's own.
+LEGS.engine_native =
+{
+	Begin = function (run)
+		local controller, bot = run.controller, run.bot
+		-- its keys are its drive's: the class's Lua command would clear them each tick
+		controller.StartCommand = function () end
+		local path = Path ("follow")
+		nextbot2.engine.Body (bot, controller:BodyMeasures (bot))
+		nextbot2.engine.ExperimentFollowPath (
+			bot,
+			path,
+			{ runSpeed = controller.LocomotionDefaults.RunSpeed, interval = engine.TickInterval () }
+		)
+		ComputePath (run, path)
+	end,
+	Tick = function (run)
+		if run.path:IsValid () then return end
+		run.followerStatus = "path invalid"
+		return true
+	end,
+	Finish = function (run)
+		local report = nextbot2.engine.ExperimentFollowReport (run.bot)
+		if report then
+			run.counts, run.updates = report.counts, report.updates
+			run.baseFeet = report.feet
 		end
-	}
-end
-
-LEGS.engine_native = NativeLeg (false)
-LEGS.engine_native_up = NativeLeg (true)
+		nextbot2.engine.ExperimentFollowPath (run.bot, nil)
+	end
+}
 
 local function HasArrived (run, pos)
 	local goal = run.goal
@@ -203,7 +191,6 @@ local function FinishRun (run, now, why)
 		counts = run.counts,
 		updates = run.updates,
 		baseFeet = run.baseFeet,
-		baseGroundNormal = run.baseGroundNormal,
 		finalPos = PlainPoint (pos),
 		track = run.track
 	}
