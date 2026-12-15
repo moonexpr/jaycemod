@@ -57,8 +57,9 @@ class Server:
         return answers[0]
 
 
-def run_leg(server: Server, leg: str, route: str) -> dict:
-    server.ask(f'return PathFollowerExperiment.StartRun ("{leg}", "{route}")')
+def run_leg(server: Server, leg: str, route: str, count_lua: bool) -> dict:
+    count = "true" if count_lua else "false"
+    server.ask(f'return PathFollowerExperiment.StartRun ("{leg}", "{route}", {count})')
     deadline = time.monotonic() + RUN_LIMIT_SECONDS
     while server.ask(f'return PathFollowerExperiment.RunPhase ("{leg}")') != "done":
         if time.monotonic() > deadline:
@@ -77,7 +78,8 @@ def summary(result: dict) -> str:
         f"stalls {result.get('stalls')} ({result.get('stalledSeconds', 0):.1f} s), "
         f"stuck events {result.get('stuckEvents')}, jumps {keys.get('jump')}, "
         f"follower {result.get('followerStatus')}, updates {result.get('updates')}, "
-        f"fitted {result.get('fitted')}\n    {asked}"
+        f"fitted {result.get('fitted')}, ticks {result.get('ticks')}, "
+        f"follower Lua calls {result.get('luaCalls')}\n    {asked}"
     )
 
 
@@ -92,6 +94,8 @@ def main() -> int:
     parser.add_argument("--routes", nargs="+", choices=ROUTES, default=list(ROUTES))
     parser.add_argument("--repeat", type=int, default=1)
     parser.add_argument("--instance", type=int, default=1)
+    parser.add_argument("--count-lua", action="store_true",
+                        help="count the Lua calls into the followers' files (slows the run)")
     args = parser.parse_args()
     server = Server(args.instance)
     RESULTS.mkdir(exist_ok=True)
@@ -99,7 +103,7 @@ def main() -> int:
     for _ in range(args.repeat):
         for route in args.routes:
             for leg in args.legs:
-                result = run_leg(server, leg, route)
+                result = run_leg(server, leg, route, args.count_lua)
                 stem = f"{route}-{leg}"
                 path = RESULTS / f"{stem}-{next_number(stem)}.json"
                 path.write_text(json.dumps(result, indent=1, sort_keys=True) + "\n")

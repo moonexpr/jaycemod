@@ -2,7 +2,9 @@
 -- ctf_2fort, by one of three followers, and what happened measured. Loaded with
 -- `dt gmod/lua -f follow.lua`, driven by run.py:
 --
---   PathFollowerExperiment.StartRun (leg, route)   a fresh nextbot_walker joins BLU and walks it
+--   PathFollowerExperiment.StartRun (leg, route, countLua)   a fresh nextbot_walker joins BLU and
+--                                                  walks it; countLua: the Lua calls into the
+--                                                  followers' files are counted (slower)
 --   PathFollowerExperiment.RunPhase (leg)          "joining", "settling", "running" or "done"
 --   PathFollowerExperiment.RunReport (leg)         the run's measurements, as JSON
 --
@@ -18,7 +20,7 @@
 --   engine_lua      the engine's PathFollower run from a Lua Think hook, the bot's ILocomotion
 --                   answered by its Lua actor, keys made in Lua
 --   engine_native   the engine's PathFollower run from the bot's Upkeep with its ILocomotion
---                   answered in Rust (nextbot2.engine.ExperimentFollowPath), keys made natively
+--                   answered in Rust (nextbot2.engine.Drive with orders.path), keys made natively
 local Player = nextbot2.player
 local PathDelegate = nextbot2.locomotion.path_delegate
 
@@ -151,7 +153,10 @@ LEGS.engine_lua =
 	Finish = function (run) end
 }
 
--- The product's locomotion (nb_player/locomotion.rs), audited: its measures the player's own.
+-- The product's: engine.Drive with orders.path. Its locomotion audited (every slot counted), its
+-- measures the player's own, its path fitted; orders sent once, nothing after.
+local DRIVE_PAN = { frequency = 2, damping = 1, pursuit = 1 }
+
 LEGS.engine_native =
 {
 	Begin = function (run)
@@ -160,12 +165,18 @@ LEGS.engine_native =
 		controller.StartCommand = function () end
 		local path = Path ("follow")
 		nextbot2.engine.Body (bot, controller:BodyMeasures (bot))
-		nextbot2.engine.ExperimentFollowPath (
-			bot,
-			path,
-			{ runSpeed = controller.LocomotionDefaults.RunSpeed, interval = engine.TickInterval () }
-		)
 		ComputePath (run, path, true)
+		nextbot2.engine.Drive (
+			bot,
+			{
+				now = CurTime (),
+				interval = engine.TickInterval (),
+				speed = controller.LocomotionDefaults.RunSpeed,
+				pan = DRIVE_PAN,
+				path = path,
+				audit = true
+			}
+		)
 	end,
 	Tick = function (run)
 		if run.path:IsValid () then return end
@@ -173,14 +184,30 @@ LEGS.engine_native =
 		return true
 	end,
 	Finish = function (run)
-		local report = nextbot2.engine.ExperimentFollowReport (run.bot)
-		if report then
-			run.counts, run.updates = report.counts, report.updates
-			run.baseFeet = report.feet
-		end
-		nextbot2.engine.ExperimentFollowPath (run.bot, nil)
+		local report = nextbot2.engine.DriveReport (run.bot)
+		if report then run.counts, run.updates = report.counts, report.updates end
+		nextbot2.engine.Undrive (run.bot)
 	end
 }
+
+-- The Lua a follower runs: calls into these files are counted over a run (debug.sethook), by
+-- file and function. path_delegate follows a route, sv_model steers along it, actors is the bot player's Lua
+-- locomotion and body, nav_route plans in Lua.
+local FOLLOWER_FILES = { "path_delegate.lua", "locomotion/sv_model.lua", "player/actors.lua", "nav_route.lua" }
+
+local function CountFollowerCalls (run)
+	local calls = {}
+	run.luaCalls = calls
+	debug.sethook (function ()
+		local info = debug.getinfo (2, "Sn")
+		for _, file in ipairs (FOLLOWER_FILES) do
+			if string.find (info.short_src, file, 1, true) then
+				local key = file .. " " .. (info.name or "?")
+				calls [key] = (calls [key] or 0) + 1
+			end
+		end
+	end, "c")
+end
 
 local function HasArrived (run, pos)
 	local goal = run.goal
@@ -191,6 +218,7 @@ end
 local function FinishRun (run, now, why)
 	local pos = run.bot:GetPos ()
 	local arrived, across = HasArrived (run, pos)
+	debug.sethook ()
 	LEGS [run.leg].Finish (run)
 	run.result =
 	{
@@ -207,11 +235,12 @@ local function FinishRun (run, now, why)
 		stuckEvents = run.stuckEvents,
 		followerStatus = run.followerStatus,
 		compute = run.compute,
+		luaCalls = run.luaCalls,
+		ticks = run.ticks,
 		fitted = run.fitted,
 		unblocked = run.unblocked,
 		counts = run.counts,
 		updates = run.updates,
-		baseFeet = run.baseFeet,
 		finalPos = PlainPoint (pos),
 		track = run.track
 	}
@@ -223,6 +252,7 @@ end
 local function SampleRun (run, now)
 	local bot = run.bot
 	if not bot:Alive () then return FinishRun (run, now, "died") end
+	run.ticks = (run.ticks or 0) + 1
 	local over = LEGS [run.leg].Tick (run)
 	local pos = bot:GetPos ()
 	run.travelled = run.travelled + pos:Distance (run.lastPos)
@@ -252,6 +282,8 @@ local function BeginRun (run, now)
 	run.beganAt, run.lastPos, run.trackAt = now, bot:GetPos (), now
 	run.phase = "running"
 	LEGS [run.leg].Begin (run)
+	-- what the follower runs once it is under way: planning its route is not following it
+	if run.countLua then CountFollowerCalls (run) end
 end
 
 local function AdvanceRun (run, now)
@@ -293,7 +325,7 @@ hook.Add ("SetupMove", HOOK_NAME, function (ply, move)
 	end
 end)
 
-function Experiment.StartRun (leg, route)
+function Experiment.StartRun (leg, route, countLua)
 	if not LEGS [leg] then error ("no leg " .. tostring (leg), 2) end
 	if not ROUTES [route] then error ("no route " .. tostring (route), 2) end
 	local bot = Player.Create (WALKER_CLASS, "PF " .. leg)
@@ -307,6 +339,7 @@ function Experiment.StartRun (leg, route)
 		bot = bot,
 		controller = Player.InputController (bot),
 		phase = "joining",
+		countLua = countLua == true,
 		travelled = 0,
 		stalls = 0,
 		stalledSeconds = 0,
