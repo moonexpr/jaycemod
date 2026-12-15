@@ -417,6 +417,39 @@ The bots switch only if an 8v8 A/B shows captures and stuck recoveries within th
 spread. If the experiment answers no, the bots keep `path_delegate`, and the operator is told
 what failed.
 
+**The experiment's answer (2026-12-14): yes, with conditions.** Its README has the numbers; in
+short, on ctf_2fort, one bot a run, 32 runs, no crash, assertion or Lua error:
+
+- `PathFollower::Update` takes a bot player's INextBot (GMod's own `Path:Update` passes it one),
+  and run from the bot's Upkeep with its `ILocomotion` answered in Rust it calls `Approach` and
+  `FaceTowards` once an update each. The bot walked 2600 units down the base's stairs in 11.8 s,
+  the same as `path_delegate`, three times of three, with no Lua in the tick.
+- It moves only once more than those two are answered: `IsOnGround`, `GetRunSpeed`,
+  `GetDesiredSpeed`, `GetStepHeight`, `GetMaxJumpHeight`, `GetDeathDropHeight`. The plain
+  `ILocomotion` answers `GetFeet` (the player's origin) and runs its stuck monitor.
+- It fails where the mesh misleads a walker, which is what the Lua steering is for. Out of
+  BLU's spawn the path crosses the doorway inside a door frame, and the native bot never got
+  through (three of three; answered from Lua it scraped through 2.4 s late); on the way to mid
+  the path's one drop is at a point whose floor goes on, and no engine leg ever fell
+  (`path_delegate`: 16.2 s). `PathFollower::Avoid` did not help at the frame, with
+  `GetGroundNormal` answered or not.
+- The engine's search stops at the area under a shut door unless the war's blockers have
+  cleared its mark, as they do while the war runs.
+
+So step 1 above is not enough for the switch, and the order changes:
+
+1. As above, plus `IsOnGround`, the three heights, `GetGroundNormal` (a slot answering a
+   reference, which the actors' table has no shape for) and a rule for `OnStuck`.
+2. Before the bots switch: the jamb and the side drop solved natively, by laying the path's
+   points where a body fits (the path's `ComputeAreaCrossing`, on NavGen+'s crossing lines and
+   the clearance the spec already prices by) or by `sv_model`'s `Steer` and `StepOff` in Rust
+   after the follower's goal. The second is §6's follow-on, NextBot2's native ground
+   locomotion; D3 waits on one of them.
+3. Then steps 2 and 3 above and the A/B.
+
+Until then the bots keep `path_delegate`. The spike stays as `engine.ExperimentFollowPath`,
+which nothing calls.
+
 ## 6. Where this slice sits, and what follows it
 
 - **After soldier-entities slice 3, before slice 4** (Decision D1).
@@ -471,7 +504,8 @@ what failed.
 - **The engine's rise against the snapshot's rise.** These may differ on a few links, and
   routes would then differ. 1.4's parity probe catches it before any soldier moves.
 - **A bot player under the engine's `PathFollower` is unproven.** 3.2.0 is its gate, and bots
-  keep `path_delegate` if it fails.
+  keep `path_delegate` if it fails. *Answered 2026-12-14: it walks, and fails at a door jamb
+  and a side drop of the mesh's (§5's D3 section).*
 - **Bot routes change.** The engine places points differently from `RouteWaypoints` (3.1), and
   the follower handles corners differently (3.2). The A/B live checks decide.
 - **A capture changes many doors at once.** Many notes change, each a version bump and a told
@@ -491,7 +525,9 @@ recommended (retire).
   reaches it. *Recommended: retire.*
 - **D3. Bot players follow the engine's `PathFollower`** through a native `PlayerLocomotion`,
   as TF2's bots do. This replaces `path_delegate`, and the war's bots will walk corners and
-  floors the engine's way. *Recommended: yes, gated by 3.2.0 and the A/B check.*
+  floors the engine's way. *Recommended: yes, gated by 3.2.0 and the A/B check.* *3.2.0's
+  answer: yes, with conditions (§5): not before the mesh's jambs and side drops are solved
+  natively.*
 - **D4. Closures bind every NextBot2 bot of the team**, not only the war's soldiers. A shut door
   then also stops an `ns_soldier_add` bot or a path follower of that team, and a solid brush
   stops every bot. *Recommended: yes. They are facts of the world, as TF2's nav mesh blocks are.*

@@ -4,6 +4,40 @@
 pins each at its `indev` commit. Each entry says what landed, where, and what was checked. Newest
 first. Checked live means dev instance 1, ctf_2fort, 8v8 (16 soldiers), never more.
 
+## 2026-12-14: the gate of D3, bot players on the engine's `PathFollower`: yes, with conditions
+
+The experiment `docs/aiwar-routes-plan.md` §5 asks for before any product work on D3:
+`.workbench/experiments/bot-player-pathfollower/` (its README has the question, the numbers
+and how to run it). No product work was started.
+
+- **The answer:** the engine's `PathFollower::Update`, run on a bot player from its Upkeep with
+  its `ILocomotion` answered in Rust, drives it: `Approach` and `FaceTowards` once an update,
+  2600 units down ctf_2fort's stairs in 11.8 s against `path_delegate`'s 11.8 s, three of
+  three. It does not get a bot out of BLU's spawn (the path crosses the doorway inside a door
+  frame: none of three; `path_delegate` 8.2 s) and never takes the drop toward mid (the drop
+  point's floor goes on; `path_delegate` 16.2 s). The switch needs the mesh's jambs and side
+  drops solved natively first; the plan's D3 section says how the order changes.
+- **What:**
+  - NextSoldier, native: `engine.ExperimentFollowPath (ply, path, gait)` and
+    `engine.ExperimentFollowReport (ply)`, named for what they are; nothing calls them, and a
+    bot never handed a path is driven as before. `nb_player/experiment_follow.rs` (the
+    locomotion, with tests), `experiment_follow_bind.rs`, `nb_locomotion/path_follow.rs`
+    (where `Update` is in a path's vtable, read from GMod's `Path:Update` at bind, held to the
+    binary by a test; win64 only). Shipped files touched: a `follow` field and one call in the
+    soldier's Upkeep, `Driven::standing` and `direct`, `path_at`, the entries.
+  - **New unsafe to look at:** `actors_bind::experiment_override_slot` writes one slot of an
+    adopted component's vtable copy from outside the code that composed it, for
+    `GetGroundNormal`, the first hook answering a reference; and the followed path is Lua's
+    object held by address across ticks (kept from collection while followed).
+  - The experiment: `follow.lua` (routes, legs, measuring), `run.py`, `lua_method_code.py`.
+- **Where:** nextsoldier `ac92579`; superproject the commit carrying this entry.
+- **Checks:** `cargo test --lib` in `addons/nextsoldier/native`: 481 pass (10 of them new), the 4 that pin
+  offsets to an older `server.dll` fail as before (`area_layout`, `path_compute`, `reach`,
+  `actor_layout`); clippy on the Windows target clean but for `memory/image.rs:252`, as before.
+  `check_lua.sh nextsoldier tooling`: 2486 passed, only `cfg_defaults` and `hook_names` fail,
+  as before. Live: instance 1, ctf_2fort, one bot at a time, 32 runs, no crash, no
+  `lua_errors`. The war was not running; no A/B of the war's bots (that is D3's own).
+
 ## 2026-12-13: each soldier's body enlists itself; the bot's port in its class's folder
 
 Slice 5b of `docs/aiwar-soldier-entities-plan.md` (§4.4.3; what was built and where it departs
