@@ -89,7 +89,7 @@ function Watch.Stop ()
 	timer.Remove (SAMPLE_TIMER)
 	timer.Remove (WINDOW_TIMER)
 	hook.Remove ("PlayerDeath", DEATH_HOOK)
-	hook.Remove ("Tick", FOLLOW_HOOK)
+	hook.Remove ("Tick",        FOLLOW_HOOK)
 	run.restore ()
 	run.elapsed = CurTime () - run.started
 	run.done = true
