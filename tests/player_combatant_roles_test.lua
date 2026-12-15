@@ -206,4 +206,25 @@ T.test ("Black Mesa's HECU fight for BLU, its staff for RED, as the roles dress 
 	T.eq (owned.npc_human_grunt, true, "BLU owns the grunts")
 end)
 
+-- A model first set on a player in play is read from disk in that tick (a Workshop player model:
+-- seconds), so the server loads every one a class can dress a player in as the map loads.
+T.test ("the roles' models are listed each once with the hands each wears, for the map's load", function ()
+	local classes = {}
+	for i, role in ipairs (ROLES) do classes [i] = Role (role) end
+	local function HandsOf (model)
+		if model == "models/player/police.mdl" then return nil end
+		return "models/weapons/c_arms_refugee.mdl"
+	end
+	local models = GM.CombatantModels (classes, HandsOf)
+	local times = {}
+	for _, model in ipairs (models) do times [model] = (times [model] or 0) + 1 end
+	for _, role in ipairs (ROLES) do
+		for _, worn in pairs (Role (role).TeamModels) do
+			for _, model in ipairs (worn) do T.eq (times [model], 1, role .. "'s " .. model) end
+		end
+	end
+	T.eq (times ["models/weapons/c_arms_refugee.mdl"], 1, "hands many models share are listed once")
+	T.eq (#GM.CombatantModels ({ {} }, HandsOf),       0, "a class naming no models adds none")
+end)
+
 T.finish ()

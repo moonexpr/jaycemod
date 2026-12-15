@@ -3,6 +3,15 @@
 -- clearance with Area(area) and Link(from, to); FitsLines(lines, mins, maxs, mask, traceHull,
 -- vector). A body that climbs (climb, how high) crosses a link over what stands across it no
 -- higher than that: an obstacle the mesh was made without, which it climbs as it meets it.
+-- A player is measured by its standing hull: its collision bounds follow its posture.
+--
+-- A verdict costs traces, and a path search that meets areas and links with none has each traced
+-- there and then, hundreds in one tick over a mesh not yet measured. So a clearance is warmed
+-- before it is searched with: WarmUp(areas, clock, seconds) measures every area of the list and
+-- every link to those beside it (GetAdjacentAreas) for as long as `seconds` of `clock` last, at
+-- least one a call, and answers whether all are measured (IsWarm() after); WarmNext(areas, clock,
+-- seconds) does so for the first clearance made that is not warm, and answers whether none is
+-- left. navgenplus.mesh runs it a tick's budget at a time.
 local NavGaps = navgenplus.gaps
 local band = bit.band
 local STATIC_BRUSHES = { func_brush = true, func_wall = true }
@@ -147,8 +156,15 @@ local clearances = {}
 -- A body that crouches (its CrouchHeight) passes a crouch area crouched, as
 -- it walks there (OnNavAreaChanged); elsewhere it is measured by its hull. One that climbs
 -- (climb, how high; nil: it does not) crosses a link over what stands no higher.
+-- The hull a body is measured by: a player's standing one, whatever its posture as it asks (its
+-- collision bounds are its ducked hull while it ducks); any other entity's collision bounds.
+local function HullOf (entity)
+	if entity.GetHull then return entity:GetHull () end
+	return entity:GetCollisionBounds ()
+end
+
 function New (entity, mask, traceHull, vector, climb)
-	local mins, maxs = entity:GetCollisionBounds ()
+	local mins, maxs = HullOf (entity)
 	local crouchHeight = entity.CrouchHeight
 	for _, clearance in ipairs (clearances) do
 		local cachedMins, cachedMaxs = clearance.hullMins, clearance.hullMaxs
@@ -176,12 +192,56 @@ function New (entity, mask, traceHull, vector, climb)
 		links = {}
 	}
 	clearance.Area, clearance.Link = Clearance.Area, Clearance.Link
+	clearance.WarmUp, clearance.IsWarm = Clearance.WarmUp, Clearance.IsWarm
 	clearances [#clearances + 1] = clearance
 	return clearance
 end
 
 function Clear ()
 	clearances = {}
+end
+
+-- The first clearance made that is not warm, warmed for `seconds` of `clock` over `areas`:
+-- whether none is left to warm.
+function WarmNext (areas, clock, seconds)
+	for _, clearance in ipairs (clearances) do
+		if not clearance:IsWarm () then return clearance:WarmUp (areas, clock, seconds) and false end
+	end
+	return true
+end
+
+function Clearance:IsWarm ()
+	return self.warm == true
+end
+
+-- Measures the areas of `areas` and each one's links to those beside it, from where the last
+-- call left off (from the first, handed another list), until `seconds` of `clock` have gone: at
+-- least one measure a call. Whether every one is measured.
+function Clearance:WarmUp (areas, clock, seconds)
+	if self.warmAreas ~= areas then
+		self.warmAreas, self.warmAt, self.warmBeside, self.warmLink = areas, 1, nil, 0
+		self.warm = false
+	end
+	if self.warm then return true end
+	local deadline = clock () + seconds
+	repeat
+		local area = areas [self.warmAt]
+		if not area then
+			self.warm, self.warmBeside = true, nil
+			return true
+		end
+		local beside = self.warmBeside
+		if not beside then
+			self:Area (area)
+			self.warmBeside, self.warmLink = area:GetAdjacentAreas (), 1
+		elseif beside [self.warmLink] then
+			self:Link (area, beside [self.warmLink])
+			self.warmLink = self.warmLink + 1
+		else
+			self.warmAt, self.warmBeside = self.warmAt + 1, nil
+		end
+	until clock () >= deadline
+	return false
 end
 
 function Clearance:Area (area)

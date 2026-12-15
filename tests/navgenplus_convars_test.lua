@@ -36,7 +36,7 @@ end)
 
 T.test ("the pipeline's tunables are each a convar, read live", function ()
 	local _, Convars = load ()
-	for _, name in ipairs ({ "DOOR_WAIT", "LOAD_WAIT", "BATCH", "SPRINT_RUN", "SPRINT_DROP", "REPAIR", "SMOOTH" }) do
+	for _, name in ipairs ({ "DOOR_WAIT", "LOAD_WAIT", "BATCH", "CLEARANCE_MS", "SPRINT_RUN", "SPRINT_DROP", "REPAIR", "SMOOTH" }) do
 		T.eq (Convars [name] ~= nil, true, name)
 		T.eq (Convars [name]:GetName (), "mp_nav_" .. name:lower ())
 	end

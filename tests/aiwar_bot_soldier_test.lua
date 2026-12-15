@@ -289,7 +289,12 @@ local function Speccing (ready)
 		SpawnRooms = function () return rooms end,
 		navUncrossable = uncrossable
 	}
-	local clearance = { Area = function () return true end, Link = function () return true end }
+	local clearance =
+	{
+		Area = function () return true end,
+		Link = function () return true end,
+		IsWarm = function () return asked.cold ~= true end
+	}
 	local saved =
 	{
 		feature = environment.WS.Feature,
@@ -380,6 +385,17 @@ T.test ("each spec asks that the blockers' and the shut doors' notes are fresh, 
 	soldier:RouteSpec ({ x = 300, y = 400, z = 0 })
 	T.eq (asked.refreshed, 1, "the blockers looked at (at most once a second: theirs to hold)")
 	T.eq (asked.forgot,    1, "and the doors seen open since let go")
+	Done ()
+end)
+
+-- A search reading a clearance with no verdicts has every area and link it meets traced in its
+-- own tick (ctf_2fort: 2,600 in one search, 220 ms), so it waits for the mesh's warm-up of it.
+T.test ("while its body's clearance is measured over the mesh there is no spec, then there is", function ()
+	local soldier, asked, known, Done = Speccing (true)
+	asked.cold = true
+	T.eq (soldier:RouteSpec ({ x = 300, y = 400, z = 0 }), nil, "no search reads a cold clearance")
+	asked.cold = false
+	T.eq (soldier:RouteSpec ({ x = 300, y = 400, z = 0 }).clearance, known.clearance, "warm, it is searched with")
 	Done ()
 end)
 

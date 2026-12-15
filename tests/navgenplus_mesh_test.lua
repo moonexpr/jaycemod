@@ -88,6 +88,7 @@ local function load (t)
 			Vector = V,
 			IsValid = function (x) return x ~= nil and getmetatable (x) ~= NULL_AREA end,
 			CurTime = function () return 0 end,
+			SysTime = function () return s.now end,
 			-- data/navgenplus/<map>.txt, and the nav file's time: smoothed for it unless t.unsmoothed
 			file =
 			{
@@ -131,6 +132,7 @@ local function load (t)
 			timer =
 			{
 				Create = function (name, _, _, fn) s.timers [name] = fn end,
+				Exists = function (name) return s.timers [name] ~= nil end,
 				Remove = function (name) s.timers [name] = nil end,
 				Simple = function (delay, fn) s.queue [#s.queue + 1] = { at = s.now + delay, fn = fn } end
 			},
@@ -600,6 +602,23 @@ T.test ("a seam linked one way is linked back across a door or a spawn room's vi
 		while s.timers.navgenplus_gaps do s.timers.navgenplus_gaps () end
 		T.eq (room:IsConnected (outside), linked, class)
 	end
+end)
+
+-- A search that reads a hull's clearance with no verdicts has each traced in its own tick: the
+-- mesh's face warms one from when it is first asked for, in ticks of its own.
+T.test ("a hull's clearance is warmed tick by tick from when it is first asked for", function ()
+	local s = load ({ areas = { Sliver (1, 0, 50), Sliver (2, 50, 100) } })
+	local agent = { GetCollisionBounds = function () return V (-16, -16, 0), V (16, 16, 72) end }
+	local clearance = navgenplus.mesh.HullClearance (agent, 2)
+	T.eq (clearance:IsWarm (),                  false, "nothing is measured in the call that asks")
+	T.eq (s.timers.navgenplus_clearance ~= nil, true,  "a timer warms it")
+	for _ = 1, 10 do
+		if s.timers.navgenplus_clearance then s.timers.navgenplus_clearance () end
+	end
+	T.eq (clearance:IsWarm (), true)
+	T.eq (s.timers.navgenplus_clearance,            nil,       "the timer is gone once it is warm")
+	T.eq (navgenplus.mesh.HullClearance (agent, 2), clearance, "the same one asked for again")
+	T.eq (s.timers.navgenplus_clearance,            nil,       "and a warm one starts no timer")
 end)
 
 T.finish ()

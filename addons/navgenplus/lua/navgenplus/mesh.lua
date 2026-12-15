@@ -14,7 +14,9 @@
 -- Usable() -> whether a mesh with areas is loaded
 -- Masks() -> the host's { solid, brushes }
 -- HullClearance(entity, mask[, climb]) -> navgenplus.clearance's, for the entity's hull (and how
---   high it climbs over what stands across a link)
+--   high it climbs over what stands across a link). One not yet measured over the mesh is
+--   warmed from here on, mp_nav_clearance_ms a tick (CLEARANCE_TIMER), so no search has its
+--   areas and links traced in its own tick: ask IsWarm() before searching with it
 -- LinkCrossable(a, b[, hullMins, hullMaxs]) -> whether a walker crosses the link from a into b
 -- Bridge() -> sweeps the seams and the sprint jumps afresh
 -- RepairStairs(done) -> the broken flights made ramps, then done()
@@ -50,8 +52,30 @@ function Mesh.Smoothed () return Smoothing.Smoothed () end
 function Mesh.BuildLadders () return Ladders.Build () end
 function Mesh.UnderWay () return Generation.UnderWay () end
 
+Mesh.CLEARANCE_TIMER = "navgenplus_clearance"
+local MS = 1000
+
+-- The clearances made and not yet warm, measured over the mesh as it stands a budget a tick,
+-- until none is left (a mesh bridged again forgets them all, and the next one asked for starts
+-- this again).
+local function WarmClearances ()
+	if timer.Exists (Mesh.CLEARANCE_TIMER) then return end
+	local areas, count = navmesh.GetAllNavAreas (), navmesh.GetNavAreaCount ()
+	timer.Create (Mesh.CLEARANCE_TIMER, 0, 0, function ()
+		-- areas gained or lost since: the list is the mesh's again, and the warm-up starts over on it
+		if navmesh.GetNavAreaCount () ~= count then
+			areas, count = navmesh.GetAllNavAreas (), navmesh.GetNavAreaCount ()
+		end
+		if Clearance.WarmNext (areas, SysTime, Convars.CLEARANCE_MS:GetFloat () / MS) then
+			timer.Remove (Mesh.CLEARANCE_TIMER)
+		end
+	end)
+end
+
 function Mesh.HullClearance (entity, mask, climb)
-	return Clearance.New (entity, mask, util.TraceHull, Vector, climb)
+	local clearance = Clearance.New (entity, mask, util.TraceHull, Vector, climb)
+	if not clearance:IsWarm () then WarmClearances () end
+	return clearance
 end
 
 function Mesh.Tell (ply, text)

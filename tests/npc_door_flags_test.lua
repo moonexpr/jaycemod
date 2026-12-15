@@ -22,6 +22,7 @@ function door:GetName () return "door" end
 local brush = { solid = true }
 function brush:IsSolid () return self.solid end
 function brush:EntIndex () return 7 end
+function brush:MapCreationID () return 1668 end
 function brush:WorldSpaceCenter () return Vec (300, 0, 50) end
 function brush:BoundingRadius () return 90 end
 local rebuilds = 0
@@ -103,6 +104,17 @@ T.test ("a brush switched on or off has what was measured against it measured ag
 	T.eq (rebuilds, settled + 2, "and on again")
 end)
 
+-- A map clean-up (a round's or a war's start) makes the map's entities again, each with another
+-- entity index: the same brushes, as solid as they were, and nothing measured against them wrong.
+T.test ("a brush made again by a map clean-up, as solid as before, has nothing measured again", function ()
+	controller:RefreshBlockers (1000)
+	local settled = rebuilds
+	function brush:EntIndex () return 1407 end
+	controller:RefreshBlockers (1010)
+	T.eq (rebuilds, settled, "the map's same brush under another entity index")
+	function brush:EntIndex () return 7 end
+end)
+
 T.test ("a map's first look at its brushes changes nothing", function ()
 	local fresh = { nextBlockerRefresh = 0, navDisabled = {}, navBlocked = {}, blockerGeneration = 0, blockerLog = {} }
 	setfenv (assert (loadfile (T.ROOT .. "features/npc/sv_blockers.lua")), environment) (fresh)
@@ -140,6 +152,7 @@ local function BlockerWorld ()
 	local wall = { solid = false }
 	function wall:IsSolid () return self.solid end
 	function wall:EntIndex () return 7 end
+	function wall:MapCreationID () return 1668 end
 	function wall:WorldSpaceCenter () return Vec (300, 0, 50) end
 	function wall:BoundingRadius () return 90 end
 	world.door, world.brush = gate, wall

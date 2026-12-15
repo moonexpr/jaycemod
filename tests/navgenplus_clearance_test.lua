@@ -135,6 +135,106 @@ T.test ("nav clearance results are reused across repaths for the same hull and r
 	T.eq (calls, afterFirstSearch + 2, "clearance is recomputed for the new mesh")
 end)
 
+-- A player's collision bounds follow its posture: ducked as it asks for a route, it would be
+-- measured as a shorter body than walks the route, by a memo of that posture's own.
+T.test ("a player is measured by its standing hull, whatever its posture as it asks", function ()
+	Clearance.Clear ()
+	local function Trace () return { Hit = false, StartSolid = false } end
+	local function Player (collisionMaxs)
+		local player = Agent (V (-24, -24, 0), collisionMaxs)
+		player.GetHull = function () return V (-24, -24, 0), V (24, 24, 82) end
+		return player
+	end
+	local standing = Clearance.New (Player (V (24, 24, 82)), 7, Trace, V)
+	local ducked = Clearance.New (Player (V (24, 24, 62)), 7, Trace, V)
+	T.eq (ducked == standing, true, "one memo for the body")
+	T.eq (ducked.hullMaxs.z,  82,   "its standing height")
+end)
+
+-- Three areas in a row, each joined to the next both ways: three areas and four links to measure.
+local function Row ()
+	local a, b, c = Area (51, 0, 0, 100, 100, 0), Area (52, 100, 0, 200, 100, 0), Area (53, 200, 0, 300, 100, 0)
+	a.sides [1], b.sides [3], b.sides [1], c.sides [3] = b, a, c, b
+	local adjacent = { [a] = { b }, [b] = { a, c }, [c] = { b } }
+	for area, beside in pairs (adjacent) do
+		function area:GetAdjacentAreas () return beside end
+	end
+	return { a, b, c }
+end
+
+-- A world where every trace takes a second of the clock it is given.
+local function TimedWorld ()
+	local world = { now = 0, traces = 0 }
+	function world.Trace ()
+		world.now, world.traces = world.now + 1, world.traces + 1
+		return { Hit = false, StartSolid = false }
+	end
+	function world.Clock () return world.now end
+	return world
+end
+
+local function Count (memo)
+	local count = 0
+	for _ in pairs (memo) do count = count + 1 end
+	return count
+end
+
+-- A search that meets an area or a link with no verdict has it traced there and then, however
+-- many it meets: the memo is filled a budget at a time before any search reads it instead.
+T.test ("a clearance warms up a budget at a time, till every area and link has its verdict", function ()
+	Clearance.Clear ()
+	local world, areas = TimedWorld (), Row ()
+	local clearance = Clearance.New (Agent (V (-10, -8, 0), V (10, 8, 64)), 7, world.Trace, V)
+	T.eq (clearance:IsWarm (), false, "cold as it is made")
+	local calls = 0
+	repeat
+		local before = world.now
+		local done = clearance:WarmUp (areas, world.Clock, 2)
+		calls = calls + 1
+		T.eq (world.now - before <= 2, true, "no call runs past its budget by more than a measure")
+		T.eq (world.now > before,      true, "each call measures something")
+	until done or calls > 20
+	T.eq (calls > 1,                    true, "over several calls")
+	T.eq (clearance:IsWarm (),          true, "warm once all are measured")
+	T.eq (Count (clearance.areas),      3,    "every area")
+	T.eq (Count (clearance.links [52]), 2,    "every link out of the middle area")
+	local traced = world.traces
+	T.eq (clearance:Area (areas [3]), true, "a verdict kept")
+	T.eq (clearance:Link (areas [2], areas [1]), true)
+	T.eq (clearance:WarmUp (areas, world.Clock, 2), true,   "warm stays warm")
+	T.eq (world.traces,                             traced, "nothing is traced again")
+end)
+
+T.test ("the clearances made are warmed one after another, and none is left once all are warm", function ()
+	Clearance.Clear ()
+	local world, areas = TimedWorld (), Row ()
+	T.eq (Clearance.WarmNext (areas, world.Clock, 2), true, "nothing to warm with no clearance made")
+	local first = Clearance.New (Agent (V (-10, -8, 0), V (10, 8, 64)), 7, world.Trace, V)
+	local second = Clearance.New (Agent (V (-16, -16, 0), V (16, 16, 72)), 7, world.Trace, V)
+	local calls = 0
+	while not Clearance.WarmNext (areas, world.Clock, 2) and calls < 40 do
+		calls = calls + 1
+		if not first:IsWarm () then T.eq (Count (second.areas), 0, "the second waits for the first") end
+	end
+	T.eq (first:IsWarm () and second:IsWarm (), true, "both warm in the end")
+end)
+
+T.test ("a warm-up handed another list of areas starts over on it, keeping its verdicts", function ()
+	Clearance.Clear ()
+	local world, areas = TimedWorld (), Row ()
+	local clearance = Clearance.New (Agent (V (-10, -8, 0), V (10, 8, 64)), 7, world.Trace, V)
+	clearance:WarmUp (areas, world.Clock, 2)
+	local grown = Row ()
+	local extra = Area (54, 300, 0, 400, 100, 0)
+	function extra:GetAdjacentAreas () return {} end
+	grown [#grown + 1] = extra
+	local calls = 0
+	while not clearance:WarmUp (grown, world.Clock, 2) and calls < 20 do calls = calls + 1 end
+	T.eq (clearance:IsWarm (),  true, "warm over the new list")
+	T.eq (clearance.areas [54], true, "its new area measured")
+	T.eq (Count (clearance.areas), 4)
+end)
+
 T.test ("nav clearance uses the collision trace instead of a nav area's bounding box", function ()
 	local calls = 0
 	local clearance = NewClearance (Agent (V (-10, -8, 0), V (10, 8, 64)), function (data)
