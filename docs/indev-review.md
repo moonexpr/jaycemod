@@ -7,7 +7,7 @@ first. Checked live means dev instance 1, ctf_2fort, 8v8 (16 soldiers), never mo
 ## 2026-12-13: each soldier's body enlists itself; the bot's port in its class's folder
 
 Slice 5b of `docs/aiwar-soldier-entities-plan.md` (§4.4.3; what was built and where it departs
-from the plan, §4.4.4), steps 1 to 4. Not checked live: step 5 is the operator's.
+from the plan, §4.4.4), steps 1 to 4, then checked live (below).
 
 - **What:**
   - The bot's half of the soldier port is `entities/nextbots/ws_bot_soldier/`'s: `sv_port.lua`
@@ -53,6 +53,20 @@ from the plan, §4.4.4), steps 1 to 4. Not checked live: step 5 is the operator'
   reads the war calling `CreateEnlistment` and `EndEnlistment` where it read `Enlisted`. The
   moved tests (`aiwar_bot_soldier_test`, `aiwar_bot_legs_test`, `aiwar_bot_threats_test`)
   keep theirs.
+- **Live, 2026-12-14, passed** (ctf_2fort, loaded by a map change):
+  - No war: `FindDirector ()` nil, `ws_bot_soldier` registered. Six of the war's pure models
+    are loaded on every map (`features.aiwar.arms`, `kill_feed`, `marksmanship`, `model`,
+    `profiles`, `slots`), none of the director's parts or the soldier's folder: whether those
+    six should load is for review (not measured before this slice).
+  - 16 bots, 170 s: 20 deaths, respawns after each, 15 of 15 on the roster enlisted with a
+    whole stack and their legs' group, 13 moving at the sample, 66.7 ticks a second.
+  - `dev.reload` of `E/nextbots/ws_bot_soldier/init.lua` (kind `nextbot`): a live bot's port
+    kept its table and took new methods; 30 s on, nothing.
+  - `mp_aiwar_end`: all 16 dropped, no `lua_errors`.
+  - 16 NPCs, 140 s: all enlisted, every stack whole, 2 deaths, `aiwar_route_parity` 40 of 40;
+    an `npc_ctfbot` made by hand has its stack. No `lua_errors` in any of it.
+  - The server then ran an NPC war 2 h 36 m unattended before it was stopped: no crash.
+  - Not run from the list below: the reload of each of the class's other files one by one.
 - **To check live** (a map change first: the class's folder has files, and NextBot2 a
   function, that a running server has not loaded; ctf_2fort, 8v8, never more):
   - 16 bots: all enlist, die, respawn and enlist again with stack and legs whole at their
