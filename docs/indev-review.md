@@ -4,6 +4,33 @@
 pins each at its `indev` commit. Each entry says what landed, where, and what was checked. Newest
 first. Checked live means dev instance 1, ctf_2fort, 8v8 (16 soldiers), never more.
 
+## 2026-12-14: the two followers compared, 8v8 and a 12v12 stress run
+
+`ns_bots_follow_engine` 0 (Lua's `path_delegate`) against 1 (the engine's `PathFollower` on
+NextBot2's native player locomotion), ctf_2fort, bot players, one server, legs in the order
+0, 1, 1, 0 at 8v8 (150 s each, measured from 40 s after the war's start), then 0 and 1 at 12v12
+(180 s each: a stress run, time bounded, each war ended as its window closed). The default
+stays 0: the switch is the operator's to flip in review.
+
+| Leg | Ticks/s | War ms/s | p99 tick, war | Deaths | Recoveries | Worst tick | Ticks > 100 ms |
+|---|---|---|---|---|---|---|---|
+| 8v8, Lua | 66.6 | 261.2 ± 7.8 | 12.0 ms | 22 | 4 | 99 ms | 0 |
+| 8v8, engine | 66.5 | 230.9 ± 7.0 | 10.3 ms | 19 | 4 | 922 ms | 3 |
+| 8v8, engine | 66.7 | 227.5 ± 6.2 | 10.3 ms | 19 | 6 | 219 ms | 2 |
+| 8v8, Lua | 66.7 | 265.4 ± 6.8 | 11.6 ms | 15 | 5 | 193 ms | 2 |
+| 12v12, Lua | 60.1 | 341.7 ± 4.5 | 13.7 ms | 29 | 8 | 229 ms | 9 |
+| 12v12, engine | 66.0 | 285.0 ± 5.3 | 10.4 ms | 32 | 7 | 695 ms | 1 |
+
+- **Cost:** the engine's follower takes about 13 % less of the war's time at 8v8 (both pairs'
+  intervals apart) and 17 % less at 12v12, where the Lua follower's server fell to 60 ticks a
+  second and the engine's held 66.
+- **Behaviour:** deaths and stuck recoveries alike; no capture in any leg (none in today's
+  earlier runs either); no `lua_errors`.
+- **Against it:** one very long tick in two of the three engine legs (922 ms, 695 ms), longer
+  than any the Lua follower showed (99 to 229 ms). Unexplained; to find before the default
+  changes. At the 12v12 engine leg's end 19 of 24 were enlisted (23 with Lua): the sample is
+  one instant, with 32 deaths in the window, so it may be bots between lives; not chased.
+
 ## 2026-12-14: D3's product step: bot players on the engine's `PathFollower`, behind a switch
 
 `docs/aiwar-routes-plan.md` §5, "As built". The switches are off: the war's bots keep
