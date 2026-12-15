@@ -96,6 +96,7 @@ local environment = setmetatable (
 			FindDirector = function () return registered end,
 			IsRunning = function () return registered ~= nil and registered.war ~= nil end
 		},
+		CreateConVar = function () return { GetBool = function () return false end } end,
 		GetConVar = function (name)
 			if name == "tf_bot_difficulty" then return { GetInt = function () return difficulty end } end
 			assert (name == "bot_mimic", "a convar the class does not read: " .. name)

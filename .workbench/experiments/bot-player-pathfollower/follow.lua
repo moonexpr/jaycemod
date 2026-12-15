@@ -17,6 +17,7 @@
 --
 -- The legs:
 --   delegate        today's: nav_route's route, path_delegate following it, keys made in Lua
+--   engine_walker   the product's: the walker's own WalkTo with nb2_walker_follow_engine on
 --   engine_lua      the engine's PathFollower run from a Lua Think hook, the bot's ILocomotion
 --                   answered by its Lua actor, keys made in Lua
 --   engine_native   the engine's PathFollower run from the bot's Upkeep with its ILocomotion
@@ -109,21 +110,37 @@ end
 
 local LEGS = {}
 
-LEGS.delegate =
-{
-	Begin = function (run)
-		local goal = { x = run.goal.x, y = run.goal.y, z = run.goal.z }
-		local points = run.controller:WalkTo (run.bot, goal)
-		run.compute = { found = points ~= nil, pointCount = points and #points or 0 }
-	end,
-	Tick = function (run)
-		local status = run.controller:WalkStatus (run.bot)
-		if status == PathDelegate.MOVING then return end
-		run.followerStatus = tostring (status)
-		return true
-	end,
-	Finish = function (run) end
-}
+-- The walker's own walk, by its switch (nb2_walker_follow_engine): its path delegate in Lua, or
+-- the engine's follower.
+local WALKER_SWITCH = "nb2_walker_follow_engine"
+
+local function WalkerLeg (followEngine)
+	return
+	{
+		Begin = function (run)
+			GetConVar (WALKER_SWITCH):SetBool (followEngine)
+			run.unblocked = UnblockAreas ()
+			local goal = { x = run.goal.x, y = run.goal.y, z = run.goal.z }
+			local points = run.controller:WalkTo (run.bot, goal)
+			run.compute = { found = points ~= nil, pointCount = points and #points or 0 }
+			run.followedByEngine = run.controller.state.follow ~= nil
+		end,
+		Tick = function (run)
+			local status = run.controller:WalkStatus (run.bot)
+			if status == PathDelegate.MOVING then return end
+			run.followerStatus = tostring (status)
+			return true
+		end,
+		Finish = function (run)
+			local report = nextbot2.engine.DriveReport (run.bot)
+			if report then run.updates = report.updates end
+			GetConVar (WALKER_SWITCH):SetBool (false)
+		end
+	}
+end
+
+LEGS.delegate = WalkerLeg (false)
+LEGS.engine_walker = WalkerLeg (true)
 
 LEGS.engine_lua =
 {
@@ -236,6 +253,7 @@ local function FinishRun (run, now, why)
 		followerStatus = run.followerStatus,
 		compute = run.compute,
 		luaCalls = run.luaCalls,
+		followedByEngine = run.followedByEngine,
 		ticks = run.ticks,
 		fitted = run.fitted,
 		unblocked = run.unblocked,

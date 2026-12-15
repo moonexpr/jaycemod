@@ -80,4 +80,11 @@ T.test ("its heading is the way to where it is sent, across the ground; none sta
 	T.eq (Orders.Heading ({ x = 0, y = 0, z = 0 }, nil), nil, "standing")
 end)
 
+T.test ("a path to follow goes with the orders, and none where its look gathered none", function ()
+	local path = {}
+	T.eq (Orders.Of (Gathered ({ path = path })).path,  path, "the engine's follower walks it")
+	T.eq (Orders.Of (Gathered ()).path,                 nil,  "no path")
+	T.eq (Orders.Of (Gathered ({ path = false })).path, nil,  "false is none")
+end)
+
 T.finish ()

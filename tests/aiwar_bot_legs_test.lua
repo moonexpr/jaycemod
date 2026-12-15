@@ -311,4 +311,108 @@ T.test ("its teammates are its fire team's other members, where each stands and 
 	T.eq (byX [0].at.y,      300,   "where it stands")
 end)
 
+-------------------------------------------------------------------------------
+-- By the engine's follower (ns_bots_follow_engine): its route is the engine's path itself, which
+-- the binary follows; nothing of it is laid, rounded or steered in Lua.
+
+local function FakePath ()
+	local path = { valid = true }
+	function path:IsValid () return self.valid end
+	return path
+end
+
+-- A soldier far from its goal, no straight walk there, whose walks are the engine's, and the
+-- path its searches answer with.
+local function NewFollower ()
+	local soldier, path = NewSoldier (), FakePath ()
+	soldier.RangeTo = function () return 1000 end
+	soldier.CanWalkTo = function () return false end
+	soldier.FollowsEngine = function () return true end
+	soldier.RouteSearch = function () return function (to, _, plan) plan:Answer ({ to }, true, path) end end
+	return soldier, path
+end
+
+T.test ("by the engine's follower, its route is the path itself: nothing laid, rounded or steered in Lua", function ()
+	local Locomotion = nextbot2.player.actors.Locomotion
+	local stood, rounded = Locomotion.StandOnRoute, Locomotion.RoundCorners
+	local laid = 0
+	Locomotion.StandOnRoute = function (...) laid = laid + 1 return stood (...) end
+	Locomotion.RoundCorners = function (...) laid = laid + 1 return rounded (...) end
+	local soldier, path = NewFollower ()
+	soldier:Steer (1)
+	soldier:Steer (1)
+	Locomotion.StandOnRoute, Locomotion.RoundCorners = stood, rounded
+	T.eq (laid,                     0,    "its route is not cleaned up in Lua")
+	T.eq (soldier.walk,             nil,  "no path delegate")
+	T.eq (soldier.steer,            nil,  "no point to make for")
+	T.eq (soldier:FollowedPath (1), path, "the path its orders send")
+	T.eq (soldier:Holds (goal),     true, "a whole route, kept at its timer")
+end)
+
+T.test ("by the engine's follower, a goal near and in a clear line is walked straight at", function ()
+	local soldier = NewFollower ()
+	soldier:Steer (1)
+	soldier.RangeTo = function () return 50 end
+	soldier.CanWalkTo = function () return true end
+	soldier:Steer (1)
+	T.eq (soldier.steer,            goal, "straight at it")
+	T.eq (soldier:FollowedPath (1), nil,  "and no path with it")
+end)
+
+T.test ("by the engine's follower, nowhere to be is no path; standing still neither", function ()
+	local soldier, path = NewFollower ()
+	soldier:Steer (1)
+	soldier:HoldStill (5)
+	T.eq (soldier:FollowedPath (1), nil, "held still")
+	soldier.stillUntil = 0
+	T.eq (soldier:FollowedPath (1), path)
+	soldier.moveTarget = nil
+	soldier:Steer (1)
+	T.eq (soldier:FollowedPath (1), nil, "its orders send it nowhere")
+end)
+
+T.test ("by the engine's follower, its path let go short of its goal is a walk stalled, planned anew", function ()
+	local soldier, path = NewFollower ()
+	soldier:Steer (1)
+	soldier:LegsHeadFor ({ x = 0, y = 1000, z = 0 }, GAIT.RUN)
+	soldier.nextPlan = math.huge
+	told = {}
+	path.valid = false
+	soldier:Steer (1)
+	T.eq (soldier:FollowedPath (1),   nil,       "nothing to follow")
+	T.eq (soldier:Holds (goal),       false,     "and no route held")
+	T.eq (told [1] and told [1].name, "OnStuck", "the trees hear it")
+end)
+
+T.test ("the switch turned off, a followed path is dropped for a route of its own", function ()
+	local soldier = NewFollower ()
+	soldier:Steer (1)
+	soldier.FollowsEngine = function () return false end
+	soldier.nextPlan = math.huge
+	soldier:Steer (1)
+	T.eq (soldier:FollowedPath (1), nil,   "no path")
+	T.eq (soldier:Holds (goal),     false, "planned again at its timer")
+end)
+
+T.test ("off, as it is unless asked for, its route is its path delegate's", function ()
+	local soldier = NewSoldier ()
+	soldier.RangeTo = function () return 1000 end
+	soldier.CanWalkTo = function () return false end
+	soldier.RouteSearch = function () return function (to, _, plan) plan:Answer ({ to }, true, FakePath ()) end end
+	T.eq (soldier:FollowsEngine (), false, "off by default")
+	soldier:Steer (1)
+	T.eq (soldier.walk ~= nil,      true, "a path delegate")
+	T.eq (soldier:FollowedPath (1), nil,  "and no path sent")
+end)
+
+T.test ("its body's measures are its hull's and its route's limits", function ()
+	local measures = NewSoldier ():BodyMeasures ()
+	T.eq (measures.hullWidth, 48, "its hull")
+	T.eq (measures.standHeight,  82)
+	T.eq (measures.crouchHeight, 62)
+	T.eq (measures.maxJumpHeight > measures.stepHeight,      true, "its crouch jump over a step")
+	T.eq (measures.deathDropHeight > measures.maxJumpHeight, true, "the fall it survives")
+	T.eq (measures.solidMask,                                1,    "what stops a player")
+end)
+
 T.finish ()

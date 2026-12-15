@@ -48,6 +48,7 @@ local environment = setmetatable (
 		Path = setmetatable ({ SearchBound = function (distance) return distance * 4 end },
 			{ __call = function (_, kind) return FakePath (kind) end }),
 		engine = { TickCount = function () return tick end },
+		CreateConVar = function () return { GetBool = function () return false end } end,
 		IsValid = function (ent) return ent ~= nil and ent.gone ~= true end,
 		isentity = function (value) return type (value) == "table" end,
 		CurTime = function () return 1 end,

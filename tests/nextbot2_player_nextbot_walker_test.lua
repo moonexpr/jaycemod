@@ -186,4 +186,115 @@ T.test ("the commands are refused to whoever may not use them", function ()
 	T.eq (#told,          0, "nothing said")
 end)
 
+-------------------------------------------------------------------------------
+-- Its walks by the engine's follower (nb2_walker_follow_engine): the path searched for and
+-- followed by the binary, nothing of its route planned or steered in Lua.
+
+-- GMod's own, as far as a followed walk reads them.
+Vector = Vector or function (x, y, z) return { x = x, y = y, z = z } end
+engine = engine or { TickInterval = function () return 1 / 66 end }
+
+-- The binary's side of a followed walk, as a walker asks it: what it was told, in order.
+local function FollowingEngine (found)
+	local engine = { told = {}, found = found }
+	function engine.Body (ply, measures) engine.told [#engine.told + 1] = { "Body", ply, measures } end
+	function engine.ComputePath (path, ply, goal, spec)
+		engine.told [#engine.told + 1] = { "ComputePath", path, goal, spec }
+		path.valid = engine.found
+		return engine.found, 0
+	end
+	function engine.Drive (ply, orders) engine.told [#engine.told + 1] = { "Drive", ply, orders } end
+	function engine.Undrive (ply) engine.told [#engine.told + 1] = { "Undrive", ply } end
+	return engine
+end
+
+local function FakePath ()
+	local path = { valid = false }
+	function path:IsValid () return self.valid end
+	function path:GetAllSegments () return { { pos = { x = 60, y = 50, z = 0 } }, { pos = { x = 150, y = 50, z = 0 } } } end
+	return path
+end
+
+local MEASURES = { stepHeight = 18, hullWidth = 32 }
+
+-- A walker whose walks are the engine's, and the engine it asks.
+local function MadeFollowing (found)
+	local ply, services, inputController = Made ()
+	local engine = FollowingEngine (found)
+	services.Engine = engine
+	inputController.FollowsEngine = function () return true end
+	inputController.NewPath = function () return FakePath () end
+	inputController.BodyMeasures = function () return MEASURES end
+	inputController.PathClearance = function () return "clearance" end
+	return ply, services, inputController, engine
+end
+
+local function Told (engine, name)
+	for _, call in ipairs (engine.told) do
+		if call [1] == name then return call end
+	end
+end
+
+T.test ("by the engine's follower, it is sent with a path fitted to its body and steers nothing in Lua", function ()
+	local ply, services, inputController, engine = MadeFollowing (true)
+	local goal = { x = 150, y = 50, z = 0 }
+	local points = inputController:WalkTo (ply, goal)
+	T.eq (#points,                   2,        "the path's own points")
+	T.eq (Told (engine, "Body") [3], MEASURES, "its measures given the binary")
+	local compute = Told (engine, "ComputePath")
+	T.eq (compute [4].fit,       MEASURES,    "the path laid where its body fits")
+	T.eq (compute [4].clearance, "clearance", "its hull's clearance priced")
+	local orders = Told (engine, "Drive") [3]
+	T.eq (orders.path,                      compute [2],                       "driven along that path")
+	T.eq (orders.speed,                     class.LocomotionDefaults.RunSpeed, "at its run")
+	T.eq (orders.target,                    nil,                               "and sent to no point")
+	T.eq (inputController:WalkStatus (ply), PathDelegate.MOVING,               "under way")
+	Tick (services)
+	T.eq (inputController.state.walk,      nil, "no path delegate")
+	T.eq (inputController.state.loco.goal, nil, "its Lua locomotion asked nothing")
+end)
+
+T.test ("by the engine's follower, its keys are its drive's while it follows", function ()
+	local ply, _, inputController = MadeFollowing (true)
+	local composed = 0
+	inputController.ComposeUserCmd = function () composed = composed + 1 return nextbot2.player.usercmd.New ({}) end
+	local cmd = { SetButtons = function () end, SetForwardMove = function () end, SetSideMove = function () end,
+		SetViewAngles = function () end, SetImpulse = function () end, SetUpMove = function () end }
+	inputController:WalkTo (ply, { x = 150, y = 50, z = 0 })
+	inputController:StartCommand (ply, cmd)
+	T.eq (composed, 0, "no command composed in Lua")
+end)
+
+T.test ("by the engine's follower, its path let go at its goal is a walk reached, elsewhere one stuck", function ()
+	local ply, _, inputController, engine = MadeFollowing (true)
+	local goal = { x = 150, y = 50, z = 0 }
+	inputController:WalkTo (ply, goal)
+	local path = Told (engine, "ComputePath") [2]
+	path.valid = false
+	T.eq (inputController:WalkStatus (ply), PathDelegate.STUCK, "its follower gave up short of the goal")
+	ply.pos = { x = 140, y = 50, z = 0 }
+	T.eq (inputController:WalkStatus (ply), PathDelegate.REACHED, "there")
+end)
+
+T.test ("by the engine's follower, no path to its goal is no walk", function ()
+	local ply, _, inputController, engine = MadeFollowing (false)
+	T.eq (inputController:WalkTo (ply, { x = 250, y = 50, z = 40 }), nil,                "no route")
+	T.eq (inputController:WalkStatus (ply),                          Walker.UNREACHABLE, "said so")
+	T.eq (Told (engine, "Drive"),                                    nil,                "and it is not driven")
+end)
+
+T.test ("by the engine's follower, a death ends the walk and its drive", function ()
+	local ply, _, inputController, engine = MadeFollowing (true)
+	inputController:WalkTo (ply, { x = 150, y = 50, z = 0 })
+	inputController:OnDeath (ply)
+	T.eq (inputController:WalkStatus (ply), nil, "no walk")
+	T.eq (Told (engine, "Undrive") [2],     ply, "its keys its own again")
+end)
+
+T.test ("the switch is off unless asked for, and nothing follows by the engine without the binary", function ()
+	local ply, _, inputController = Made ()
+	T.eq (inputController:FollowsEngine (ply), false,    "off by default, and unbound")
+	T.eq (type (Walker.FOLLOW_ENGINE_CONVAR),  "string", "the switch's name")
+end)
+
 T.finish ()

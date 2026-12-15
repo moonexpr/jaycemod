@@ -20,7 +20,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 PROJECT = HERE.parents[2]
 RESULTS = HERE / "results"
-LEGS = ("delegate", "engine_lua", "engine_native")
+LEGS = ("delegate", "engine_walker", "engine_lua", "engine_native")
 ROUTES = ("mid", "stairs", "door", "hall_stairs", "hall_mid")
 POLL_SECONDS = 2.0
 RUN_LIMIT_SECONDS = 200.0
@@ -79,7 +79,7 @@ def summary(result: dict) -> str:
         f"stuck events {result.get('stuckEvents')}, jumps {keys.get('jump')}, "
         f"follower {result.get('followerStatus')}, updates {result.get('updates')}, "
         f"fitted {result.get('fitted')}, ticks {result.get('ticks')}, "
-        f"follower Lua calls {result.get('luaCalls')}\n    {asked}"
+        f"follower Lua calls {result.get('luaCalls')}, by engine {result.get('followedByEngine')}\n    {asked}"
     )
 
 
