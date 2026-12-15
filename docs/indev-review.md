@@ -4,6 +4,97 @@
 pins each at its `indev` commit. Each entry says what landed, where, and what was checked. Newest
 first. Checked live means dev instance 1, ctf_2fort, 8v8 (16 soldiers), never more.
 
+## 2026-12-15: the long ticks: none is the engine follower's; three causes fixed
+
+`.workbench/experiments/long-ticks/` (its README has every number and how to run it): each
+tick over 100 ms of an 8v8 war of bot players on ctf_2fort caught with what ran in it (every
+hook wrapped, the binary's entries, the engine's time between hooks), and timers in the binary
+for the search, its asks of Lua, the fit and the follower (`engine.PathTimers`, off until
+asked for). `ns_bots_follow_engine` stays 0 by default.
+
+- **The answer to "the engine follower's worst ticks are longer":** they are not its own. The
+  very long ticks came with either follower, in whichever leg first met their cause: 13.0 s
+  and 918 ms with the Lua follower, 7.2 s with the engine's. In no leg did the engine
+  follower's own work come near a long tick: over four engine legs the search's longest call
+  was 8.0 ms, the fit's 1.6 ms (0.11 to 0.16 ms a path at the mean) and one follower update's
+  37 ms (1 to 7 ms in the others; about 33 µs at the mean).
+- **What a long tick was:**
+  1. *A path search reading a hull's clearance with no verdicts*, 100 to 250 ms, several a war,
+     either follower: `engine.ComputePath` asks Lua (`navgenplus.clearance`, hull traces) for
+     each area and link its memo lacks. One search of 221 ms spent 214 in 2,642 asks; another
+     147 of 151 in 2,157. The memo was forgotten at every war's start (3), and was kept by a
+     player's collision bounds, so a bot asking while ducked filled a second one from nothing.
+  2. *A class's player model first set in play*, 2 to 7 s, once a model a server run:
+     `marine.mdl` 6.9 s, `scientist_cleansuit.mdl` 2.9 s, `engineer.mdl` 2.0 s, `cwork.mdl`
+     1.1 s, hands 120 to 180 ms; three in one tick made 13 s. This is the size of the
+     comparison's 922 ms and 695 ms, which fell 40 s or more into a war on a server whose
+     earlier wars had loaded most models: not caught again as such, so a fit, not a proof.
+  3. *The mesh bridged again at every war's start*: `WS.BridgeNavGaps` 360 to 380 ms, then its
+     sprint jumps looked for in one call, 3.0 to 3.4 s. The npc feature bridges when the set of
+     solid `func_brush`es changes and knew them by entity index; a war's start cleans the map
+     up, which makes each again under another (the map's own ids and their solidity unchanged).
+- **The fixes** (tests first, each seen failing: the classes' model list, a player's standing
+  hull, the warm-up's three, its timer and convar, the route spec's wait, the brush made again
+  by a clean-up; the timers' tests were written with their code):
+  - The combat classes' 57 models and hands are loaded as the map loads (`sv_classes.lua`,
+    `GM.CombatantModels`): the dev server's start 76 s without, 106 and 108 s with.
+  - A clearance is warmed over the whole mesh before a search reads it (`WarmUp`, `IsWarm`,
+    `WarmNext`; `navgenplus.mesh` runs it from when one is first asked for,
+    `mp_nav_clearance_ms`, 2, a tick), a bot's `RouteSpec` is nil until its body's is warm, and
+    a player's clearance is its standing hull's. After: 760 searches in a leg, the longest
+    5.7 ms, no ask of Lua in any.
+  - The solid brushes are known by the map's ids (`sv_blockers.lua`): a war's start bridges
+    nothing and forgets nothing.
+- **Before and after**, 150 s legs at 8v8, each tick's length from Tick hook to Tick hook:
+
+  | | Lua follower: worst, ticks > 100 ms | Engine follower: worst, ticks > 100 ms |
+  |---|---|---|
+  | Before, from 40 s in | 196 ms, 2; 125 ms, 2 | 181 ms, 1; 133 ms, 2 |
+  | Before, fresh server, from the war's start | 13,036 ms, 10 | 7,209 ms, 10 |
+  | After, from 40 s in, machine quiet | 80 ms, 0; 72 ms, 0; 59 ms, 0 | 82 ms, 0; 66 ms, 0; 77 ms, 0 |
+  | After, fresh server, from the war's start | not run | 504 ms, 4 |
+  | After, the next morning, machine quiet | 56 ms, 0 (probed) | 60 ms, 0; 69 ms, 0 (probed) |
+  | After, the next morning, nothing wrapped, machine loaded | 191 ms, 1; 183 ms, 9; 918 ms, 7 | 266 ms, 8; 140 ms, 4 |
+
+  The last row is the next morning with the machine's load average at 12 to 23 and another
+  agent's server (26 bots) in the same bottle until 09:53: long ticks with both followers, the
+  longest with the Lua one. Those legs wrapped nothing, so what ran in them is **not known**;
+  the binary's timers say it was not the search, the fit or the follower (above). As the load
+  fell the next three legs and an idle control had none. Fourteen busy loops on ten cores for
+  a minute gave one tick of 106 ms (7 ms of it Lua), so plain CPU contention does not explain
+  918 ms: unexplained, and the first thing to catch again with `run.py` when a second server
+  is up.
+- **Where each follower's time goes** (a probed leg each, every method wrapped, so inflated):
+  the war 182 ms/s with the Lua follower, 166 with the engine's. The Lua follower's own share
+  was small: `Steer` 23.8 to 10.7 ms/s, `WalkClear` 14.1 to 1.1, `CanWalkTo` 8.4 to 1.4; the
+  rest is the same either way (`LookAround` 83 and 75, the trees 39 and 41, the drive orders
+  18 and 18). What replaced it runs outside the war's hooks: the engine's follower 19 to 22
+  ms/s (about 660 updates a second), the fit 0.6 to 0.9, the search 1 ms/s more. So the two
+  cost about the same in all, which is why the war's share fell only by a tenth: the server
+  process's CPU was 701, 679, 678 ms/s with Lua and 692, 743, 626 with the engine's, and whole
+  ticks alike (p50 14.6 and 14.6 ms, p95 22.0 and 21.8, p99 32.8 and 33.5 at the mean of
+  three legs each).
+- **Travel:** moving, bots cover ground alike (161 to 167 units a second with either); the
+  engine follower's bots stood a little more (moving 72, 72 and 68 % of their time alive
+  against 78, 71 and 79 %). Small beside the spread between legs; not chased.
+- **The fit against retail CS:GO's placement** (`reference/cstrike15`,
+  `cs_nav_path.cpp`'s `ComputePathPositions`: the portal's closest point, 5 units into the
+  next area, a drop's top pushed 25 out and a node added at its foot, no traces): ours sweeps
+  hulls, at most 16 sideways moves a blocked level leg and, for a drop that does not fall, its
+  opening every 8 units by 11 pushes. Measured it is 0.11 to 0.16 ms a path and 1.6 ms at
+  worst, under the shared budget with its search: not a cause, so left as it is.
+- **What remains:** `Links.Bridge` is still two unbudgeted calls (0.4 s, then 3 s) once as a
+  map's mesh loads and whenever a map really switches a brush (cp_dustbowl's stages): each
+  takes callbacks a candidate, so could run as a coroutine giving way from them. A war's own
+  start: `game.CleanUpMap` 360 to 380 ms (the engine's), 480 to 690 ms in
+  `Think/ws_slow_transactions`. A Workshop weapon first given, 80 to 110 ms once a server run.
+  The loaded machine's long ticks, above.
+- **Where:** nextsoldier `98d9f91` (the timers); sandcastle `3bb3611`; superproject
+  `586c7105` (navgenplus, the tests, the experiment) and the commit carrying this entry.
+- **Checks:** `check_lua.sh --changed`: 6150 passed, 0 failed. `cargo test --workspace` in
+  `addons/nextsoldier/native`: 520 pass, the 4 pinned to an older `server.dll` fail as before;
+  `cargo xwin clippy` clean but for `memory/image.rs:252`, as before; `cargo fmt --check` clean.
+
 ## 2026-12-14: the two followers compared, 8v8 and a 12v12 stress run
 
 `ns_bots_follow_engine` 0 (Lua's `path_delegate`) against 1 (the engine's `PathFollower` on

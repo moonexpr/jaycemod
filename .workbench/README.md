@@ -57,7 +57,7 @@ Each folder holds its scripts, a README and its results (`results/`, ignored by 
 | `experiments/foundation-bench/` | are the foundation modules the hand-rolled-code epic (#12) built faster than the code they replaced, as Lua twins and as native twins? | open |
 | `experiments/hostage-survey/` | how does the AI war's hostage rescue play on each CS:S map, and where do the maps need hotfixes? | open |
 | `experiments/ingame/` | do Sandcastle's features work in game, map by map? | open |
-| `experiments/long-ticks/` | what makes a server tick run past 100 ms during an 8v8 AI war of bot players, and what makes it worse with `ns_bots_follow_engine 1`? | **answered 2026-12-14 |
+| `experiments/long-ticks/` | what makes a server tick run past 100 ms during an 8v8 AI war of bot players, and what makes it worse with `ns_bots_follow_engine 1`? | **answered 2026-12-15, but for one thing |
 | `experiments/nav-seeds/` | does seeding the nav generator at a spawn's origin, rather than at the floor under it, leave the spikes and holes seen at TF2 spawns, and does dropping the seed to the floor (`sv_nav.lua`'s `SeedGround`) remove them? | answered |
 | `experiments/navgenplus-obstacle-api/` | does GMod's Lua give NavGen+'s obstacles what phase 1 assumes (docs/navgenplus-obstacles-plan.md §3): a nav area blocked and unblocked from Lua, a block that outlasts the engine's own re-check, and a settled prop's collision convexes and sleep? | answered (2026-12-05; nav blockers 2026-12-06), GMod's Linux x64 server |
 | `experiments/ns-bench/` | where do soldiers fail to walk on real geometry? | open |
