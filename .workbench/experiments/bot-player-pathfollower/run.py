@@ -76,7 +76,8 @@ def summary(result: dict) -> str:
         f"{result.get('seconds', 0):.1f} s, {result.get('distanceLeft', 0):.0f} left, "
         f"stalls {result.get('stalls')} ({result.get('stalledSeconds', 0):.1f} s), "
         f"stuck events {result.get('stuckEvents')}, jumps {keys.get('jump')}, "
-        f"follower {result.get('followerStatus')}, updates {result.get('updates')}\n    {asked}"
+        f"follower {result.get('followerStatus')}, updates {result.get('updates')}, "
+        f"fitted {result.get('fitted')}\n    {asked}"
     )
 
 

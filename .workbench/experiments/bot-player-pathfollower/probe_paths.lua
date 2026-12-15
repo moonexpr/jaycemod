@@ -6,7 +6,7 @@ local TEAM_NAME, TEAM_INDEX = "blue", 3
 local ROUTES =
 {
 	door = { start = Vector (-1888, -1280, 257), goal = Vector (-175, -1600, 256) },
-	mid = { start = Vector (-1400, -1440, 257), goal = Vector (0, -212, 6) },
+	mid = { start = Vector (-600, -1500, 257), goal = Vector (0, -212, 6) },
 	stairs = { start = Vector (-1400, -1440, 257), goal = Vector (200, -2537, 31) }
 }
 PathProbe = { result = nil }
@@ -47,11 +47,16 @@ local function Probe (bot)
 				jumpHeight = defaults.MaxJumpHeight,
 				deathDropHeight = defaults.DeathDropHeight
 			}
-			local ok, pricedFound = pcall (nextbot2.engine.ComputePath, priced, bot, route.goal, spec)
+			nextbot2.engine.Body (bot, controller:BodyMeasures (bot))
+			local before = Path ("Follow")
+			nextbot2.engine.ComputePath (before, bot, route.goal, spec)
+			spec.fit = controller:BodyMeasures (bot)
+			local ok, pricedFound, fitted = pcall (nextbot2.engine.ComputePath, priced, bot, route.goal, spec)
 			result [name] =
 			{
 				plain = { found = plainFound, segments = Segments (plain) },
-				priced = { ok = ok, found = tostring (pricedFound), segments = ok and Segments (priced) or nil }
+				unfitted = { segments = Segments (before) },
+				priced = { ok = ok, found = tostring (pricedFound), fitted = tostring (fitted), segments = ok and Segments (priced) or nil }
 			}
 			Next ()
 		end)

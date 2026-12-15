@@ -73,10 +73,30 @@ local function UnblockAreas ()
 	return cleared
 end
 
-local function ComputePath (run, path)
+-- fitted: by NextBot2's own search, the hull's clearance priced and the path laid where the body
+-- fits (spec.fit); else by GMod's default cost, as the engine lays it.
+local function ComputePath (run, path, fitted)
 	run.path = path
 	run.unblocked = UnblockAreas ()
-	local found = path:Compute (run.bot, run.goal)
+	local found, moved
+	if fitted then
+		local controller, bot = run.controller, run.bot
+		local defaults = controller.LocomotionDefaults
+		found, moved = nextbot2.engine.ComputePath (
+			path,
+			bot,
+			run.goal,
+			{
+				clearance = nextbot2.host.current:PathClearance (bot),
+				jumpHeight = defaults.MaxJumpHeight,
+				deathDropHeight = defaults.DeathDropHeight,
+				fit = controller:BodyMeasures (bot)
+			}
+		)
+		run.fitted = moved
+	else
+		found = path:Compute (run.bot, run.goal)
+	end
 	local types, points = {}, {}
 	for i, segment in ipairs (path:GetAllSegments () or {}) do
 		types [i] = segment.type
@@ -145,7 +165,7 @@ LEGS.engine_native =
 			path,
 			{ runSpeed = controller.LocomotionDefaults.RunSpeed, interval = engine.TickInterval () }
 		)
-		ComputePath (run, path)
+		ComputePath (run, path, true)
 	end,
 	Tick = function (run)
 		if run.path:IsValid () then return end
@@ -187,6 +207,7 @@ local function FinishRun (run, now, why)
 		stuckEvents = run.stuckEvents,
 		followerStatus = run.followerStatus,
 		compute = run.compute,
+		fitted = run.fitted,
 		unblocked = run.unblocked,
 		counts = run.counts,
 		updates = run.updates,
