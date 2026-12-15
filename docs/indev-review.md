@@ -4,6 +4,76 @@
 pins each at its `indev` commit. Each entry says what landed, where, and what was checked. Newest
 first. Checked live means dev instance 1, ctf_2fort, 8v8 (16 soldiers), never more.
 
+## 2026-12-15: the war's bots follow by the engine's `PathFollower` by default
+
+`.workbench/experiments/follower-gaps/` (its README has every number and how to run it) looked
+for where the engine's follower fell short of Lua's `path_delegate`, closed what it found, and
+the two switches are now 1 by default. The Lua follower is **not** deleted: see "Blocked".
+
+- **The gaps.** None on 64 routes walked alone by the war's own bots (the engine's follower a
+  tenth faster over the 53 both finished, 864 s against 960 s). Two in 8v8 wars:
+  1. A `CLIMB_UP` onto a sliver of mesh 19 units over the floor of RED's upper spawn doorway
+     (areas 2171 and 2172, nothing under them): the follower stood bots at the threshold, four
+     at a time, 8 to 22 s each. 13 of the engine legs' 17 stuck spells and 11 of their 19
+     recoveries.
+  2. A path walked to its end was reported as a walk stalled: `OnStuck` to the trees and the
+     route planned again, 189 and 254 times a 150 s leg (Lua's 10 and 12).
+- **What landed.**
+  - `nb_locomotion/path_fit.rs`' `level`, run before the legs are fitted: a climb whose top has
+    floor within a step of its foot is laid as a walk, its top on that floor, and
+    `path_segments::write` writes it back as a segment on the ground (one int a segment, in the
+    path's own memory, as the fit's points are). The floor is looked for with a probe 16 wide
+    (`Ground::floor_below`), so a top in a jamb is still read.
+  - `engine.PathOutcome (ply)`: "arrived", "failed" or nil. The drive reads where a followed
+    path ends before each run of the follower and, when the run let it go, judges it there and
+    then (`nb_player/follow.rs`' `judge_outcome`: within 32 across the ground, within the
+    body's height). Lua cannot tell by distance at its next look: by then the drive, sent
+    nowhere, has moved the bot 50 to 100 units on.
+  - `ws_bot_soldier`'s `sv_port.lua`: a path let go is asked of the binary; arrived, the route
+    is held as one walked (`walkedFor`, read by `Holds`), failed is a walk stalled, no word
+    drops the path.
+  - `ns_bots_follow_engine` and `nb2_walker_follow_engine` default to 1
+    (`sandcastle_defaults.cfg` with the first).
+  - Not ported, because no leg showed a need: `sv_model`'s `Steer`, `StepOff` and `Avoid`,
+    retail's feelers, aim ahead and stuck monitor.
+- **Checked live** (instance 1, ctf_2fort, 8v8, 150 s legs from 40 s in):
+
+  | | Recoveries | Walks stalled | Stuck spells | Deaths by a hazard | Enlisted |
+  |---|---|---|---|---|---|
+  | Before, Lua | 5, 4 | 10, 12 | 3 (28 s), 0 | 0 | 16 |
+  | Before, engine | 9, 10 | 189, 254 | 5 (72 s), 12 (166 s) | 0 | 16 |
+  | After, Lua | 2, 5 | 19, 16 | 2 (16 s), 3 (26 s) | 0 | 16 |
+  | After, engine | 1, 1 | 0, 0 | 2 (20 s), 0 | 0 | 16 |
+
+  Ticks alike (p99 25.6 to 27.9 ms, worst 49 to 71 ms, either follower). The sweep after, 64
+  other routes once each: the engine's follower 56 arrived and 1 timed out, Lua's 53 and 6. A
+  fresh start reads both switches as 1; a 120 s war on the defaults: no recovery, no walk
+  stalled, one stuck spell (10 s); `nextbot_walker`'s three routes by both followers within
+  0.1 s of each other; no `lua_errors`.
+- **Not checked:** 12v12; any map but ctf_2fort; a ladder or a real `CLIMB_UP`; linux64 (not
+  compiled here). `path_segments`' `last_point` and the retyping `write` were written with
+  their tests, not seen failing first; the fit's `level`, the outcome and the port's and the
+  defaults' tests were.
+- **Blocked: the Lua follower's deletion.** The binary follows paths on win64 only
+  (`engine.DrivePathRefused`), so on a linux64 server `FollowsEngine` is false and the war's
+  bots walk by `path_delegate`, `StandOnRoute`, `RoundCorners`, `Steer` and `Lean`: deleting the
+  switch's 0 branch would leave them with no follower. Those modules are also read by
+  `sv_next_soldiers.lua` (`ns_soldier_add`'s bot players, no switch) and `nextbot_walker`
+  unbound, and `nav_route` by `retreat_search`. Needed first: the follower's slot and the
+  path's layout read and checked on linux64, and `sv_next_soldiers.lua` on `orders.path`.
+- **Found on the way, not fixed:** the stair of nav area 399 (RED's side, near 995 2264 165)
+  strands bots with either follower (Lua's legs ended there on 5 routes of the sweep, the
+  engine's on 3); the engine's own stuck monitor fired in no leg, so a wedged bot has only the
+  drive's crouch jump and the observer; the phantom slivers themselves are still in the mesh
+  (it was not touched; how NPC soldiers fare at that door was not looked at).
+- **Where:** nextsoldier `10b8aac`; sandcastle `bd876a7`; the superproject's commit carrying
+  this entry (tests, the experiment, CLAUDE.md, `docs/aiwar-routes-plan.md` §5).
+- **Checks:** `check_lua.sh nextsoldier war tooling`: 4638 passed; only `cfg_defaults`
+  (`cl_friendly_lower`) and `hook_names` (`CalcViewModelView`) fail, as before. `cargo test
+  --workspace` in `addons/nextsoldier/native`: 534 pass, the 4 pinned to an older `server.dll`
+  fail as before; `cargo xwin clippy` clean but for `memory/image.rs:252`, as before; `cargo fmt
+  --check` clean.
+
 ## 2026-12-15: the class models load after the world is up, one a turn
 
 Asked for in review of the entry below: the 57 class models were read with the map, which held

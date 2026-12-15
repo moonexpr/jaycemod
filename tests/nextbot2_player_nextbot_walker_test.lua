@@ -291,9 +291,10 @@ T.test ("by the engine's follower, a death ends the walk and its drive", functio
 	T.eq (Told (engine, "Undrive") [2],     ply, "its keys its own again")
 end)
 
-T.test ("the switch is off unless asked for, and nothing follows by the engine without the binary", function ()
+T.test ("the switch is on unless asked otherwise, and nothing follows by the engine without the binary", function ()
 	local ply, _, inputController = Made ()
-	T.eq (inputController:FollowsEngine (ply), false,    "off by default, and unbound")
+	T.eq (Walker.FOLLOW_ENGINE_DEFAULT,        "1",      "on by default")
+	T.eq (inputController:FollowsEngine (ply), false,    "unbound: its path delegate's")
 	T.eq (type (Walker.FOLLOW_ENGINE_CONVAR),  "string", "the switch's name")
 end)
 

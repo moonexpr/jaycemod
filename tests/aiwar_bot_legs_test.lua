@@ -22,6 +22,15 @@ local VectorMeta =
 Vec = function (x, y, z) return setmetatable ({ x = x, y = y, z = z }, VectorMeta) end
 
 local told, pipes, retreats = {}, {}, {}
+local pathOutcomes = setmetatable ({}, { __mode = "k" })
+local convarDefaults = {}
+-- The binary as the port asks it: the trees' events, how a followed path ended, and why it
+-- follows no path where it does not (DrivePathRefused, set by a test).
+local binary =
+{
+	Event = function (ent, name, ...) told [#told + 1] = { ent = ent, name = name, ... } end,
+	PathOutcome = function (ent) return pathOutcomes [ent] end
+}
 local areas = {}
 
 local function Area (id, center, hiding)
@@ -40,7 +49,10 @@ local environment = setmetatable (
 		util = { TraceHull = function () return { Hit = false } end, TraceLine = function () return { Hit = false } end },
 		MASK_PLAYERSOLID = 1,
 		FCVAR_ARCHIVE = 128,
-		CreateConVar = function () return { GetBool = function () return false end } end,
+		CreateConVar = function (name, default)
+			convarDefaults [name] = default
+			return { GetBool = function () return default ~= "0" end }
+		end,
 		IsValid = function (ent) return ent ~= nil and ent.gone ~= true end,
 		isentity = function (value) return type (value) == "table" end,
 		CurTime = function () return 1 end,
@@ -70,7 +82,7 @@ local environment = setmetatable (
 				},
 				world = nextbot2.world,
 				player = nextbot2.player,
-				engine = { Event = function (ent, name, ...) told [#told + 1] = { ent = ent, name = name, ... } end }
+				engine = binary
 			}, { __index = nextbot2 }),
 		gameplay = { movement = gameplay.movement, teams = {} }
 	}, { __index = _G })
@@ -373,6 +385,7 @@ end)
 
 T.test ("by the engine's follower, its path let go short of its goal is a walk stalled, planned anew", function ()
 	local soldier, path = NewFollower ()
+	soldier.PathOutcome = function () return "failed" end
 	soldier:Steer (1)
 	soldier:LegsHeadFor ({ x = 0, y = 1000, z = 0 }, GAIT.RUN)
 	soldier.nextPlan = math.huge
@@ -382,6 +395,43 @@ T.test ("by the engine's follower, its path let go short of its goal is a walk s
 	T.eq (soldier:FollowedPath (1),   nil,       "nothing to follow")
 	T.eq (soldier:Holds (goal),       false,     "and no route held")
 	T.eq (told [1] and told [1].name, "OnStuck", "the trees hear it")
+end)
+
+T.test ("by the engine's follower, its path let go at its end is a walk done: no stall, its route held", function ()
+	local soldier, path = NewFollower ()
+	soldier:Steer (1)
+	soldier:LegsHeadFor ({ x = 0, y = 1000, z = 0 }, GAIT.RUN)
+	soldier.nextPlan = math.huge
+	told = {}
+	-- wherever it has got to by this look, and no straight walk on to where it is sent now
+	soldier.PathOutcome = function () return "arrived" end
+	path.valid = false
+	soldier:Steer (1)
+	T.eq (soldier:FollowedPath (1), nil,  "nothing to follow")
+	T.eq (#told,                    0,    "the trees hear of no stall")
+	T.eq (soldier:Holds (goal),     true, "its route is held as one walked")
+	local elsewhere = { x = goal.x + 500, y = goal.y, z = goal.z }
+	T.eq (soldier:Holds (elsewhere), false, "for where it was planned to")
+end)
+
+T.test ("by the engine's follower, a path let go with no word of how is dropped: no stall, none held", function ()
+	local soldier, path = NewFollower ()
+	soldier.PathOutcome = function () return nil end
+	soldier:Steer (1)
+	soldier:LegsHeadFor ({ x = 0, y = 1000, z = 0 }, GAIT.RUN)
+	soldier.nextPlan = math.huge
+	told = {}
+	path.valid = false
+	soldier:Steer (1)
+	T.eq (#told,                0,     "the trees hear of no stall")
+	T.eq (soldier:Holds (goal), false, "planned again at its timer")
+end)
+
+T.test ("its path's outcome is the binary's word on the path it follows", function ()
+	local soldier = NewFollower ()
+	T.eq (soldier:PathOutcome (), nil, "under way")
+	pathOutcomes [soldier.ent] = "arrived"
+	T.eq (soldier:PathOutcome (), "arrived", "asked of its own body")
 end)
 
 T.test ("the switch turned off, a followed path is dropped for a route of its own", function ()
@@ -394,12 +444,24 @@ T.test ("the switch turned off, a followed path is dropped for a route of its ow
 	T.eq (soldier:Holds (goal),     false, "planned again at its timer")
 end)
 
-T.test ("off, as it is unless asked for, its route is its path delegate's", function ()
+T.test ("its walks are the engine's unless asked otherwise, where the binary makes its keys and follows paths", function ()
+	local soldier = NewSoldier ()
+	T.eq (convarDefaults.ns_bots_follow_engine, "1",   "the switch is on by default")
+	T.eq (soldier:FollowsEngine (),             false, "its keys made in Lua: its walks too")
+	soldier.driven = true
+	T.eq (soldier:FollowsEngine (), true, "driven")
+	binary.DrivePathRefused = "PathFollower::Update is not read"
+	local follows = soldier:FollowsEngine ()
+	binary.DrivePathRefused = nil
+	T.eq (follows, false, "a build that follows no path")
+end)
+
+T.test ("where the engine does not follow its paths, its route is its path delegate's", function ()
 	local soldier = NewSoldier ()
 	soldier.RangeTo = function () return 1000 end
 	soldier.CanWalkTo = function () return false end
 	soldier.RouteSearch = function () return function (to, _, plan) plan:Answer ({ to }, true, FakePath ()) end end
-	T.eq (soldier:FollowsEngine (), false, "off by default")
+	T.eq (soldier:FollowsEngine (), false, "not driven by the binary")
 	soldier:Steer (1)
 	T.eq (soldier.walk ~= nil,      true, "a path delegate")
 	T.eq (soldier:FollowedPath (1), nil,  "and no path sent")

@@ -516,6 +516,44 @@ a route; no crash on a map change mid-route, a bot removed mid-route, a path rec
 replaced or dropped mid-route. Not measured here: the war at 8v8 with the switch on (the A/B),
 ladders, a `CLIMB_UP` segment (no route here has one), linux64.
 
+**The switch on by default (2026-12-15).** `.workbench/experiments/follower-gaps/` looked for
+where the engine's follower fell short of Lua's: on 64 routes walked alone (the war's own bots,
+pinned) and in 8v8 wars. Its README has every number.
+
+- **On a route walked alone, nowhere.** The engine's follower finished as many routes and was a
+  tenth faster over those both finished (864 s against 960 s over 53 routes, twice each). No leg
+  needed `sv_model`'s `Steer`, `StepOff` or `Avoid`, a feeler or an aim ahead: none was ported.
+- **In the war, two gaps, both closed natively** (nextsoldier `10b8aac`, sandcastle `bd876a7`):
+  1. *A climb onto nothing.* The mesh holds two slivers 19 units over the floor of RED's upper
+     spawn doorway; the engine's path climbs onto one, and its follower takes a `CLIMB_UP` for
+     reached only once the bot's feet are a step above its foot, so it stood each bot at the
+     threshold (13 of the engine's 17 stuck spells, 11 of its 19 recoveries). The fit now
+     levels it first (`path_fit.rs`' `level`): a climb whose top has floor within a step of its
+     foot is laid as a walk and written back as a segment on the ground.
+  2. *A path walked to its end read as a stall.* The follower lets a path go at its end as on
+     failing; the port told the trees `OnStuck` and planned again either way (189 and 254 times
+     a leg against Lua's 10 and 12). The drive now judges the end in the tick the follower lets
+     go (`follow.rs`' `judge_outcome`) and `engine.PathOutcome (ply)` says "arrived" or
+     "failed"; the port holds an arrived route as one walked and calls only a failed one a
+     stall.
+- **After**, 8v8, two legs each: recoveries 1 and 1 with the engine's follower against 2 and 5
+  with Lua's; stuck spells 2 (20 s) and 0 against 2 (16 s) and 3 (26 s); walks stalled 0 and 0
+  against 19 and 16; no death by a hazard and 16 enlisted with either; ticks alike.
+- So `ns_bots_follow_engine` and `nb2_walker_follow_engine` are 1 by default.
+- **The Lua follower is not deleted, and step 3 above is blocked on it.** The binary follows
+  paths on win64 only (`engine.DrivePathRefused`: `PathFollower::Update`'s slot is read from
+  MSVC's `Path:Update`, and a path's layout is unchecked on linux64), so on a linux64 server,
+  and for a bot whose keys are made in Lua, `FollowsEngine` is false and `path_delegate`,
+  `StandOnRoute`, `RoundCorners`, `Steer` and `Lean` are what walks it. Beside the war's bots
+  they are read by `sv_next_soldiers.lua` (`ns_soldier_add`'s bot players, which have no
+  switch) and by `nextbot_walker` unbound; `nav_route` by the walker and `retreat_search`.
+  What deleting needs first: the follower's slot and the path's layout read on linux64 and
+  checked on a Linux server, and `sv_next_soldiers.lua`'s soldiers on `orders.path`.
+- **Left:** the stair of nav area 399 (RED's side, near 995 2264 165) strands bots with either
+  follower, Lua's more often; the engine's own stuck monitor fired in no leg, so a wedged bot
+  has the drive's crouch jump and the observer; other maps, ladders and a real `CLIMB_UP` are
+  unmeasured.
+
 ## 6. Where this slice sits, and what follows it
 
 - **After soldier-entities slice 3, before slice 4** (Decision D1).
