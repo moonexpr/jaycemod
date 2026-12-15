@@ -51,7 +51,7 @@ first. Checked live means dev instance 1, ctf_2fort, 8v8 (16 soldiers), never mo
     (`GetGroundNormal`), and the two taking two vectors. Same pattern as the sixteen there.
 - **Where:** nextsoldier `33a25e3` (the locomotion), `098040e` (the fit), `0d688d4`
   (`orders.path`), `b3719d7` (the walker's switch); sandcastle `152be74` (the war's switch);
-  superproject `551e91c8`, `ab452c0a`, `bb16d672` and the commit carrying this entry.
+  superproject `551e91c8`, `ab452c0a`, `bb16d672`, `a7421f39` and the commit carrying this entry.
 - **Checks:** `cargo test --workspace` in `addons/nextsoldier/native`: 515 pass (the new ones:
   the locomotion's jump and leap, the measures' parse, the fit's rule, the segments' layout
   check, the path's ownership), the 4 that pin offsets to an older `server.dll` fail as
