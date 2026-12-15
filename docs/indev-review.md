@@ -4,6 +4,83 @@
 pins each at its `indev` commit. Each entry says what landed, where, and what was checked. Newest
 first. Checked live means dev instance 1, ctf_2fort, 8v8 (16 soldiers), never more.
 
+## 2026-12-14: D3's product step: bot players on the engine's `PathFollower`, behind a switch
+
+`docs/aiwar-routes-plan.md` §5, "As built". The switches are off: the war's bots keep
+`path_delegate` until the 8v8 A/B. Nothing of the Lua follower was deleted.
+
+- **What:**
+  - NextBot2's native `PlayerLocomotion` (`nb_player/locomotion.rs`, after the SDK's): a bot
+    player's `ILocomotion` answers its moves (`Approach`, `FaceTowards`, `Jump`,
+    `JumpAcrossGap`, `ClimbUpToLedge`, kept each tick for its drive's keys), what it is
+    (`IsOnGround`, `GetGroundNormal`, the step, jump and drop heights, its speeds, whether it
+    climbs and jumps gaps) and a jump or climb under way; its `IBody` (`posture.rs`) a player's
+    hull and solid mask. The values are `Measures` (`measures.rs`), parsed once at
+    `engine.Body`. The stuck monitor stays the engine's own.
+  - `engine.ComputePath`'s `spec.fit`: the computed path laid where the body fits, natively
+    (`nb_locomotion/path_fit.rs`, `path_segments.rs`, `path_fit_bind.rs`). This is what solved
+    both of the experiment's failures (the jamb and the side drop): the engine lays a path's
+    points by the mesh alone, and the mesh joins areas along more than a body can cross. No
+    steering was ported from `sv_model`.
+  - `engine.Drive`'s `orders.path`: the engine's follower run on the bot each tick of its
+    upkeep (`nb_player/follow.rs`, `follow_bind.rs`); `engine.DriveReport`;
+    `engine.DrivePathRefused` on a build that follows none. The experiment's
+    `engine.ExperimentFollow*` entries and `experiment_override_slot` are gone.
+  - `ns_bots_follow_engine` (the war's bots: `ws_bot_soldier`'s `sv_port.lua`, `init.lua`,
+    `drive_orders.lua`) and `nb2_walker_follow_engine` (`nextbot_walker`), both 0 by default.
+- **Unsafe to look at, said plainly:**
+  - *A path's segments read and written in the path's own memory* (`path_fit_bind::fit`): a
+    slice over `m_path` by the SDK's layout (`layout.toml`'s [path]), which nothing in the
+    binary names. New pattern. It is held by `path_segments::read` before anything is written
+    (the count, each type and traverse, each length against the distance between its ends),
+    and a path that does not read as one is left alone; checked live against
+    `GetAllSegments` on win64, refused on linux64.
+  - *A followed path run by its address* (`follow_bind::update`): Lua's object, as in the
+    experiment, but owned now: kept in Lua's registry while followed, pinned on Lua's stack
+    for each call, and called only if the registry still keeps that address for that bot.
+    What is not covered: a soldier destroyed without `EntityRemoved` leaves its path in the
+    registry until that entity index's next bot follows one or the state closes (the object
+    outlives its follower; never the reverse).
+  - *A trace filter passing a list of entities* (`world::trace_ray_passing`): the existing
+    filter with a slice in place of one address, compared by address only (the engine hands a
+    static prop to a filter too).
+  - *An entity's flags and the plain `ILocomotion`'s own `IsEntityTraversable`* read and called
+    on what a trace hit (`path_fit_bind::Body::passes`): the first native call of a base
+    slot by the class's own table (`Actors::class_slot`), so no Lua actor answers it.
+  - *Three slot shapes more* (`actors_bind`): one answering a reference to a fixed vector
+    (`GetGroundNormal`), and the two taking two vectors. Same pattern as the sixteen there.
+- **Where:** nextsoldier `33a25e3` (the locomotion), `098040e` (the fit), `0d688d4`
+  (`orders.path`), `b3719d7` (the walker's switch); sandcastle `152be74` (the war's switch);
+  superproject `551e91c8`, `ab452c0a`, `bb16d672` and the commit carrying this entry.
+- **Checks:** `cargo test --workspace` in `addons/nextsoldier/native`: 515 pass (the new ones:
+  the locomotion's jump and leap, the measures' parse, the fit's rule, the segments' layout
+  check, the path's ownership), the 4 that pin offsets to an older `server.dll` fail as
+  before; `cargo xwin clippy --workspace -- -D warnings` on the Windows target clean but for
+  `memory/image.rs:252`, as before; `cargo fmt --check` clean. `check_lua.sh nextsoldier war
+  tooling`: 4628 passed, only `cfg_defaults` (`cl_friendly_lower`) and `hook_names` fail, as
+  before. Seen failing first: the locomotion's jump and leap tests, the fit's two moving
+  tests, the leash's, the walker's and the war bot's switch tests, the drive orders' path.
+  Written with their code and not seen failing: the segments' layout tests and the measures'.
+- **Measured live** (instance 1, ctf_2fort, one walker a run; the experiment's README):
+  the three routes, three of three each, `engine_walker` against `delegate`: stairs
+  11.9, 11.9, 11.9 s against 11.8, 12.0, 11.8; the spawn doorway 8.2, 8.2, 8.2 against 8.2,
+  8.2, 8.2; the doorway then the drop toward mid 16.3, 16.3, 16.3 against 16.3, 16.3, 16.3. No
+  `OnStuck`, no stall. Lua calls into the followers' files over the door route: about 2280
+  for `delegate`, none into `path_delegate`, `sv_model` or `nav_route` for the engine's (78
+  into `actors.lua`: the walker's Lua vision actor). A map change mid-route, the bot kicked
+  mid-route, its path recomputed, replaced and dropped mid-route: no crash, no `lua_errors`.
+  The war once at 8v8 bot players with `ns_bots_follow_engine` 1, two minutes: 16 driven, 9 to
+  12 following a path at each of three samples, 15 of 16 moved between samples, about 660
+  follower updates a second, no `lua_errors`; ended with its bots mid-route, no crash. That is
+  a smoke run, not the A/B: captures and stuck recoveries were not compared.
+- **What to look at:** the fit moves points wherever its sweep says a level leg is blocked: on
+  the stairs route it moved four points that the unfitted path also walked in the same time,
+  so some of its moves are not needed (a sweep along a leg that rises a little). They cost
+  nothing here; the A/B is where a bad move would show. `IsClimbPossible`'s wait for a stuck
+  bot is not ported (a climb the path asks for is made at once), ladders are not, and no route
+  measured has a `CLIMB_UP` segment or a real gap. linux64 was not compiled here (no target
+  installed): the fit and the follower refuse there by `cfg`, and the rest is the same code.
+
 ## 2026-12-14: the gate of D3, bot players on the engine's `PathFollower`: yes, with conditions
 
 The experiment `docs/aiwar-routes-plan.md` §5 asks for before any product work on D3:

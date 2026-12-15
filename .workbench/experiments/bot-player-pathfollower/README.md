@@ -6,7 +6,55 @@ drive the bot player along a computed `Path` through its `ILocomotion`'s `Approa
 players can stop steering in Lua every tick (`path_delegate`, `StandOnRoute`, `RoundCorners`,
 `Steer`, `Lean`): decision D3 of `docs/aiwar-routes-plan.md` (§5).
 
-Status: **answered 2026-12-14: yes, with conditions.** Results: `results/` (ignored by git).
+Status: **answered 2026-12-14: yes, with conditions; closed the same day by the product step**
+(below: "The product step"), which met the conditions. Its scripts stay for the A/B of the war's
+bots. Results: `results/` (ignored by git).
+
+## The product step
+
+Built on the answer (`docs/aiwar-routes-plan.md` §5, "As built"): NextBot2's native
+`PlayerLocomotion`, `engine.ComputePath`'s `spec.fit`, `engine.Drive`'s `orders.path`, and the
+switches `nb2_walker_follow_engine` (the walker's) and `ns_bots_follow_engine` (the war's
+bots'), both off by default.
+
+- **What failed, and why.** Neither failure below was the follower's. The base `IBody` answers
+  an NPC's hull (26 wide) and mask where a bot player here is 48 wide; and the engine lays a
+  path's points by the mesh alone, which on ctf_2fort joins two areas across the spawn's door
+  along 300 units of which 110 are doorway, and joins a ledge to the floor below along an edge
+  open only at one end. With the hull and mask answered, the engine's own `Avoid` got through
+  the door 1.2 s late (9.4 s); the drop still stood on floor. `spec.fit` lays the computed path
+  where the body fits (the door's two points moved 40 into the doorway, the drop's top 68
+  along its edge to where the hull falls), natively, once a path. No steering was ported.
+- **The routes**, `nextbot_walker`'s own `WalkTo`, the switch off (`delegate`) and on
+  (`engine_walker`), three runs each, seconds:
+
+  | Route | `delegate` | `engine_walker` |
+  |---|---|---|
+  | `hall_stairs` (stairs) | 11.8, 12.0, 11.8 | 11.9, 11.9, 11.9 |
+  | `door` (the spawn doorway) | 8.2, 8.2, 8.2 | 8.2, 8.2, 8.2 |
+  | `mid` (the doorway, then the drop) | 16.3, 16.3, 16.3 | 16.3, 16.3, 16.3 |
+
+  All arrived; no `OnStuck`, no stall, no jump key.
+- **Lua in the tick.** Calls into the followers' files over `door` (`run.py --count-lua`):
+  `delegate`, about 2280 over 546 ticks (`path_delegate.lua`, `sv_model.lua`, `actors.lua`);
+  `engine_walker`, none into `path_delegate.lua`, `sv_model.lua` or `nav_route.lua`, and 78
+  into `actors.lua`, which are the walker's Lua vision actor answering the engine's `IVision`
+  at the bot's update rate (its eyes, not its walk).
+- **The slots** the follower asked over the three routes (`engine_native`, its locomotion
+  audited): answered by NextBot2's `PlayerLocomotion`, `Approach`, `FaceTowards`,
+  `GetDesiredSpeed`, `GetGroundNormal`, `GetMaxJumpHeight`, `GetRunSpeed`, `GetStepHeight`,
+  `GetWalkSpeed`, `IsAbleToClimb`, `IsAbleToJumpAcrossGaps`, `IsClimbingOrJumping`,
+  `IsOnGround`, `IsRunning` (and `GetDeathDropHeight` as the path is computed); left to the
+  engine's plain `ILocomotion` as the SDK's `PlayerLocomotion` leaves them,
+  `GetTraversableSlopeLimit`, `IsEntityTraversable`, `IsStuck`, `IsUsingLadder`,
+  `SetDesiredSpeed`, `Update`. `Jump`, `JumpAcrossGap` and `ClimbUpToLedge` were never called:
+  no route here climbs.
+- **What owns the path** (`lifecycle.lua`, each three seconds into the door route): the path
+  computed again under the bot (it arrived), its orders naming a new path and the old one
+  collected (arrived), undriven and the path collected (it stood), the bot kicked; and a
+  `changelevel` with a bot mid-route. No crash, no Lua error.
+
+What follows is the experiment as it was answered, before the product step.
 
 ## The answer
 
@@ -121,6 +169,10 @@ Each plans its own route: the engine legs with `Path ("follow")` and GMod's defa
 
 ## The spike
 
+Gone: the product step replaced it (`engine.Drive`'s `orders.path`; `nb_player/locomotion.rs`,
+`follow.rs`, `follow_bind.rs`), and both of its unsafe patterns went with it (the slot written
+from outside is a slot shape of its own now; the path is owned). As it was:
+
 `addons/nextsoldier/native`, behind two entries named for what they are; nothing else calls them
 and a bot never handed a path is driven as before:
 
@@ -154,7 +206,7 @@ binary, and a component's vtable swapped for a copy (`adopt_player`).
     GMOD_PROJECT=$PWD GMOD_GAMEMODE_DIR=$PWD/addons/sandcastle/gamemodes/wetsands \
         dt gmod/srcds --instance 1 start --map ctf_2fort
     dt gmod/rcon 'mp_timelimit 0; mp_winlimit 0; mp_maxrounds 0'
-    .workbench/experiments/bot-player-pathfollower/run.py [--routes hall_stairs door] [--legs delegate engine_native_up] [--repeat 3]
+    .workbench/experiments/bot-player-pathfollower/run.py [--routes hall_stairs door mid] [--legs delegate engine_walker] [--repeat 3] [--count-lua]
 
 - `run.py`: starts each run, waits for it, writes `results/<route>-<leg>-<n>.json` (the path's
   points and segment types, the bot's track twice a second, the slot counts) and prints a line.
@@ -162,6 +214,15 @@ binary, and a component's vtable swapped for a copy (`adopt_player`).
   running: it clears the door areas' blocked marks itself and its bots are not walkers.
 - `lua_method_code.py NAME`: disassembles a Lua method of `server.dll`, how `Path:Update`'s
   call was read.
+- `probe_paths.lua`: each route's path as the engine lays it and as `spec.fit` lays it
+  (`PathProbe.Start ()`, `PathProbe.Report ()`): which points the fit moves.
+- `lifecycle.lua`: what owns a followed path, put to the test mid-route
+  (`PathLifecycle.Start (case)`, `PathLifecycle.Report ()`).
+
+The legs now: `delegate` and `engine_walker` (the walker's own `WalkTo`, its switch off and
+on), `engine_native` (`engine.Drive` called directly, its locomotion audited) and `engine_lua`
+(the follower run from Lua on the walker's Lua actor). `engine_native_up` is gone: the
+locomotion answers `GetGroundNormal`.
 
 ## What the product step would need
 

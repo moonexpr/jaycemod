@@ -450,6 +450,72 @@ So step 1 above is not enough for the switch, and the order changes:
 Until then the bots keep `path_delegate`. The spike stays as `engine.ExperimentFollowPath`,
 which nothing calls.
 
+**As built (2026-12-14).** The product step, behind a switch that is off; the bots keep
+`path_delegate` until the 8v8 A/B says otherwise. All of it is NextBot2's (`addons/nextsoldier`,
+generic: it names nothing of the war), win64 only (`engine.DrivePathRefused` and the fit's
+second answer say why on linux64).
+
+1. **NextBot2's `PlayerLocomotion`** (`native/src/nb_player/locomotion.rs`, after the SDK's
+   `NextBotPlayerLocomotion.cpp`). It answers `Approach`, `DriveTo`, `FaceTowards`, `Jump`,
+   `JumpAcrossGap`, `ClimbUpToLedge`, `IsClimbingOrJumping`, `IsClimbingUpToLedge`,
+   `IsJumpingAcrossGap`, `IsOnGround`, `GetGroundNormal`, `GetStepHeight`, `GetMaxJumpHeight`,
+   `GetDeathDropHeight`, `GetRunSpeed`, `GetWalkSpeed`, `GetDesiredSpeed`, `IsRunning`,
+   `IsAbleToClimb`, `IsAbleToJumpAcrossGaps`; its body (`posture.rs`) `GetHullWidth`,
+   `GetHullHeight`, `GetStandHullHeight`, `GetCrouchHullHeight`, `GetSolidMask`. The values are
+   its `Measures` (`measures.rs`), parsed once at `engine.Body (ply, measures)`, which Lua
+   reads from the player (`base_nextbot_player`'s `BodyMeasures`). What it is told becomes the
+   keys its drive already makes (a target, a look, a hop): the SDK presses its keys relative to
+   the view, which is what the drive does.
+   - Left to the engine's plain `ILocomotion`, as the SDK's `PlayerLocomotion` inherits them:
+     the stuck monitor (`Approach` is passed on, so `IsStuck`, `GetStuckDuration`,
+     `ClearStuckStatus` and `OnStuck` are the engine's, by TF2's rule), `GetFeet`,
+     `IsAreaTraversable`, `IsPotentiallyTraversable`, `HasPotentialGap`, `IsGap`,
+     `IsEntityTraversable`, `GetTraversableSlopeLimit`, `SetDesiredSpeed`. The drive's own
+     rule answers a stall with a crouch jump, as before.
+   - Not ported: ladders (`IsUsingLadder` is the plain one's: no), the gap jump's velocity set
+     outright, `IsClimbPossible`'s wait for a stuck bot.
+   - The slots asked, counted over the three routes with the locomotion audited (every slot an
+     actor may take): those above, and of the plain one's `GetTraversableSlopeLimit`,
+     `IsEntityTraversable`, `IsStuck`, `IsUsingLadder`, `SetDesiredSpeed`, `Update`. None is
+     left answering nothing.
+2. **The two failures were one**, and neither was the follower's. The engine lays a path's
+   points by the mesh alone (`Path::ComputeAreaCrossing`: the point of the opening nearest where
+   the path comes from; a drop's top where a hull pushed out from there first finds no floor),
+   and ctf_2fort's mesh joins areas along more than a body can cross:
+   - The door: areas 104 and 20 are joined across the doorway along 300 units of which 110 are
+     the door; the crossing was at y -1375, the doorway's edge at -1385, and a bot player here
+     is 48 wide (not the 26 of the base `IBody`, which the experiment's follower felt ahead
+     with). With the right hull and mask answered the engine's own `Avoid` got through, 1.2 s
+     late (9.4 s).
+   - The drop: the edge of area 42 is open below only around x -30 to 0; the engine's top was
+     at x -100, found "clear" by a hull that began inside the wall beyond the edge.
+   - Solved at the path, natively, once a path: `engine.ComputePath`'s `spec.fit` (a bot
+     player's measures) lays the computed path where that body fits before anything follows it
+     (`nb_locomotion/path_fit.rs`, plain values; `path_segments.rs`, the path's own memory held
+     to the SDK's layout before anything is written; `path_fit_bind.rs`, the engine's traces):
+     a level leg the hull cannot be swept along is moved sideways by the least that clears it
+     (the door's two points to y -1415), and a drop whose top has floor under it is moved along
+     its opening to where the hull falls (to x -32). No steering was ported: `sv_model`'s
+     `Steer`, `StepOff` and `Avoid` have no native twin and need none here.
+3. **`engine.Drive` takes `orders.path`**: the engine's `PathFollower::Update` is run on the
+   bot each tick of its upkeep, before its keys are made. The path is Lua's object, kept in
+   Lua's registry by the bot's entity index while it is followed, taken onto Lua's stack for
+   the length of each call and run only if it is still the one kept (`nb_player/follow.rs`,
+   `follow_bind.rs`). `engine.DriveReport (ply)` says what was followed and asked. The
+   experiment's entries are gone.
+4. **The switches**, both off by default: `ns_bots_follow_engine` (the war's bots:
+   `ws_bot_soldier`'s route is then the engine's path, fitted, sent as its orders' path; its
+   path delegate, `StandOnRoute`, `RoundCorners`, `Steer` and `Lean` are not run for it, and a
+   look only asks whether its path still holds) and `nb2_walker_follow_engine`
+   (`nextbot_walker`, for the experiment's routes). The Lua follower is not deleted: the A/B
+   decides.
+
+Measured (the experiment's README): the three routes, three of three each, within 0.1 s of
+`path_delegate`; no `OnStuck`; no Lua call into `path_delegate`, `sv_model` or `nav_route` over
+a route; no crash on a map change mid-route, a bot removed mid-route, a path recomputed,
+replaced or dropped mid-route. Not measured here: the war at 8v8 with the switch on (the A/B),
+ladders, a `CLIMB_UP` segment (no route here has one), linux64.
+
 ## 6. Where this slice sits, and what follows it
 
 - **After soldier-entities slice 3, before slice 4** (Decision D1).
