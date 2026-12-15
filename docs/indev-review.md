@@ -4,6 +4,25 @@
 pins each at its `indev` commit. Each entry says what landed, where, and what was checked. Newest
 first. Checked live means dev instance 1, ctf_2fort, 8v8 (16 soldiers), never more.
 
+## 2026-12-15: the class models load after the world is up, one a turn
+
+Asked for in review of the entry below: the 57 class models were read with the map, which held
+the server's start (and anyone joining) half a minute. They are now read from `InitPostEntity`
+on, one a turn 0.5 s apart (`GM.PrecacheSpaced` in `player_combatant.lua`, its test written
+first; `sv_classes.lua` starts it). A class spawned before its model's turn reads it then, as
+before the fix.
+
+- Checked live on a fresh start of instance 1 (ctf_2fort, no bots): up in 72 and 73 s (106 and
+  108 s with the models read at load); then 21 ticks over 100 ms in the next 47 s, 32.5 s in
+  all, the large models' 3 to 7 s each (worst 6.9 s). Not checked with a client joining.
+- Each model still stalls its own tick: GMod reads a model on the main thread. A player who
+  joins in that first minute is let in but feels it, and a war started then meets the stalls.
+- A server that hibernates while empty (`sv_hibernate_think 0`, GMod's default; the dev server
+  sets 1) runs no timers, so it would read them when its first player joins.
+- Found on the way, not fixed: the dev server's root still links `garrysmod/gamemodes/wetsands`
+  to the main checkout, so the old single-file `npc_nextsoldier.lua` there loads beside the
+  worktree's and errors at every start (`WS.WarSoldier` a nil value).
+
 ## 2026-12-15: the long ticks: none is the engine follower's; three causes fixed
 
 `.workbench/experiments/long-ticks/` (its README has every number and how to run it): each

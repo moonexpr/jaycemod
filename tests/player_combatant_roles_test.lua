@@ -227,4 +227,35 @@ T.test ("the roles' models are listed each once with the hands each wears, for t
 	T.eq (#GM.CombatantModels ({ {} }, HandsOf),       0, "a class naming no models adds none")
 end)
 
+-- Loading a model stalls the tick it is read in, so the server loads them one a turn once the
+-- world is up, with time between for players joining and the game to be served.
+T.test ("the models are loaded one a turn, in order, a spacing after the one before", function ()
+	local loaded, waits, pending = {}, {}, nil
+	local function Precache (model) loaded [#loaded + 1] = model end
+	local function After (seconds, fn)
+		waits [#waits + 1] = seconds
+		pending = fn
+	end
+	local function Turn ()
+		local fn = pending
+		pending = nil
+		fn ()
+	end
+	GM.PrecacheSpaced ({ "a.mdl", "b.mdl", "c.mdl" }, 0.5, Precache, After)
+	T.eq (#loaded, 0, "none is loaded in the tick that asks")
+	Turn ()
+	T.eq (table.concat (loaded, " "), "a.mdl", "the first, a spacing on")
+	Turn ()
+	T.eq (table.concat (loaded, " "), "a.mdl b.mdl", "then the second alone")
+	Turn ()
+	T.eq (table.concat (loaded, " "), "a.mdl b.mdl c.mdl", "then the last")
+	T.eq (pending,                    nil,                 "and no turn is asked for after it")
+	T.eq (#waits,                     3,                   "a wait a model")
+	for _, seconds in ipairs (waits) do T.eq (seconds, 0.5, "each the spacing") end
+
+	local asked = false
+	GM.PrecacheSpaced ({}, 0.5, Precache, function () asked = true end)
+	T.eq (asked, false, "no models, no turn")
+end)
+
 T.finish ()

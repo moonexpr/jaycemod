@@ -65,9 +65,12 @@ The war's start also has ticks of its own, measured and left: `game.CleanUpMap` 
 
 ## What was done
 
-- The combat classes' models and their hands are loaded as the map loads
-  (`sv_classes.lua`, `GM.CombatantModels`): 57 models, the server's start 76 s without and
-  106 and 108 s with on the dev server.
+- The combat classes' models and their hands are loaded by the server ahead of play
+  (`sv_classes.lua`, `GM.CombatantModels`): 57 models. First with the map (the server's start
+  76 s without and 106 and 108 s with on the dev server); then, so players can join meanwhile,
+  one a turn once the world is up, 0.5 s apart (`GM.PrecacheSpaced`): the start 72 and 73 s,
+  then 32.5 s of stalls over the next 47 s (21 ticks over 100 ms, the worst 6.9 s). A war
+  started in that first minute still meets them.
 - A player's clearance is its standing hull's (`navgenplus.clearance`).
 - A clearance is warmed over the whole mesh before a search reads it: `WarmUp`, `IsWarm`,
   `WarmNext`, run by `navgenplus.mesh` from when one is first asked for, `mp_nav_clearance_ms`
