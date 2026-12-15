@@ -31,8 +31,15 @@ only what comes next and what the last session knows that the plan does not say.
   ones. So the waves are `game_mvm`'s (its model and director, TF2's
   CPopulationManager), `popfile` a global library, `tf_populator` the map's side.
 
-Left of §4: the last wave and the defenders' win, a flag capture, humans under
-the caps, the team menu.
+Seen since on the new structure (instance 2, `mvm_decoy`, invaders killed by
+a test hook): the Tank delivered (BLU's round in 82 s, wave 3 again) and killed
+(its wave ended); the last wave (8) ended in 54 s, RED given the round and the
+schedule back at wave 1; an invader carrying the bomb onto the hatch gave BLU
+the round in a second (the map's own I/O, reason 4) and the wave began again.
+
+Left of §4: humans under the caps, a bot kicked for a human, the team menu
+(each needs a client on the server); and whether `game_ctf`, still active
+beside `game_mvm`, announces the bomb's capture in its own words.
 
 ## 1. Where it stands
 
