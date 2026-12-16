@@ -139,7 +139,7 @@ T.test ("the war's old folder of behaviours is gone, and nothing names it", func
 	T.eq (folder, nil, old .. " exists")
 	local roots = "addons/sandcastle addons/sandcastle_dev addons/wartactics tests .workbench/bin"
 	local names = "-e 'features.aiwar." .. "nextsoldier' -e 'features/aiwar/" .. "nextsoldier'"
-	T.eq (table.concat (Lines ("grep -rIlF " .. names .. " " .. roots), " "), "", "files naming it")
+	T.eq (table.concat (Lines ("grep -rIlF --exclude-dir=.git " .. names .. " " .. roots), " "), "", "files naming it")
 end)
 
 -- Every name the war's one module of behaviours had before it became this folder, and its type.
