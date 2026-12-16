@@ -452,8 +452,8 @@ which nothing calls.
 
 **As built (2026-12-14).** The product step, behind a switch that is off; the bots keep
 `path_delegate` until the 8v8 A/B says otherwise. All of it is NextBot2's (`addons/nextsoldier`,
-generic: it names nothing of the war), win64 only (`engine.DrivePathRefused` and the fit's
-second answer say why on linux64).
+generic: it names nothing of the war), win64 only at first; linux64 too since 2026-12-16
+(`path_follow_linux64.rs`).
 
 1. **NextBot2's `PlayerLocomotion`** (`native/src/nb_player/locomotion.rs`, after the SDK's
    `NextBotPlayerLocomotion.cpp`). It answers `Approach`, `DriveTo`, `FaceTowards`, `Jump`,
@@ -563,6 +563,8 @@ pinned) and in 8v8 wars. Its README has every number.
   (`nextbot2.player.Refused`), and the Lua follower, its switches and the unbound branches are
   deleted (`docs/indev-review.md`, "bot players need the binary"). `retreat_search` keeps its Lua
   search, its goal being unknown when it is asked.
+- **linux64 follows paths, 2026-12-16** (nextsoldier `892bddb`): `Path:Update`'s slot and the
+  path's layout are read from `server.so`, and the war was fought on a live Linux server.
 - **Left:** the stair of nav area 399 (RED's side, near 995 2264 165) strands bots with either
   follower, Lua's more often; the engine's own stuck monitor fired in no leg, so a wedged bot
   has the drive's crouch jump and the observer; other maps, ladders and a real `CLIMB_UP` are

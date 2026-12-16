@@ -46,17 +46,21 @@ class Leg:
         return cls(follow, args.team_size, args.settle, args.seconds, args.threshold_ms)
 
 
+@dataclass(frozen=True)
 class Server:
-    """Instance 1, through the gmod plugin's tools."""
+    """A dev server, through the gmod plugin's tools."""
+    instance: int = 1
 
     def _run(self, *command: str, timeout: float = 60) -> str:
-        done = subprocess.run(["dt", *command], capture_output=True, text=True, timeout=timeout, cwd=HERE)
+        done = subprocess.run(["dt", command[0], "--instance", str(self.instance), *command[1:]], capture_output=True, text=True, timeout=timeout, cwd=HERE)
         if done.returncode != 0:
             raise RuntimeError(f"dt {' '.join(command)[:120]}: {done.stdout}{done.stderr}")
         return done.stdout
 
     def lua(self, code: str) -> str:
-        lines = self._run("gmod/lua", "--timeout", "30", code).splitlines()
+        # luadev's own word on the chunk comes back too where its console does (the Linux server's)
+        lines = [line for line in self._run("gmod/lua", "--timeout", "30", code).splitlines()
+                 if line != "server_lua running on server"]
         return "\n".join(line[3:] if line.startswith("=> ") else line for line in lines)
 
     def lua_file(self, path: Path) -> str:

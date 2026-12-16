@@ -4,6 +4,66 @@
 pins each at its `indev` commit. Each entry says what landed, where, and what was checked. Newest
 first. Checked live means dev instance 1, ctf_2fort, 8v8 (16 soldiers), never more.
 
+## 2026-12-16: linux64 follows paths, checked on a live Linux server
+
+Nextsoldier `892bddb`. The refusal below (`DrivePathRefused` on linux64) is lifted: GMod's Linux
+server (4020, branch `x86-64`, 2026.04.29) was downloaded and run on the Mac under Docker.
+
+- **Read from `server.so`** (`path_follow_linux64.rs`). `Path:Update` calls `PathFollower::Update`
+  at 0xF8 of the path's vtable (win64 0xF0: Itanium has two destructor slots). The path's layout is
+  `layout.toml`'s, held to the binary before a byte of a path is read: `GetAllSegments` hands each
+  field to Lua by name, so `how`, `pos`, `ladder`, `type`, `forward`, `length`,
+  `distanceFromStart`, `m_portalCenter` and `m_portalHalfWidth` are each checked where that code
+  reads them, and the first segment (8), the stride (80) and the count (0x5008) where
+  `FirstSegment`, `NextSegment` and `IsValid` have them. Not held: `PATH_SEGMENT_MOST` (256), which
+  only fits between the first segment and the count. A test moves seven of them in a copy of the
+  binary, and each is refused.
+- **Live on linux64** (instance 5, Docker, ctf_2fort; no Lua error from the code):
+  - `nextbot_walker`: mid 16.5 s, stairs 14.2 s, door 7.1 s (win64 16.6, 14.8, 8.5).
+  - The fit moved 10, 6, 2 and 28 points of four paths. win64 moved 7, 6, 2 and 22. The stairs and
+    door paths are the same length on both to the last digit; mid (3704 against 3668) and the
+    enemy's spawn (8579 against 8347) are not, and why was not looked into.
+  - One `ns_soldier_add` bot crossed to the enemy's base and was kicked with no error.
+  - 8v8 wars of 150 s, beside win64's with the same code:
+
+  | War | Recoveries | Walks stalled | Routes failed | Stuck spells | Deaths | Moving | p99 / worst tick |
+  |---|---|---|---|---|---|---|---|
+  | linux64, 1 | 3 | 0 | 29 | 0 | 14 | 72 % at 164 u/s | 24.9 / 49 ms |
+  | linux64, 2 | 2 | 0 | 6 | 0 | 13 | 76 % at 169 u/s | 25.3 / 57 ms |
+  | win64, 3 | 1 | 0 | 15 | 0 | 20 | 75 % at 164 u/s | 25.8 / 59 ms |
+
+  (The entry below has win64's 1 and 2.)
+  Linux ran under emulation, so its ticks say nothing of a real Linux host.
+- **win64 after the deletion, the route sweep** (seed 11, 16 routes): 14 arrived, as fast as on
+  2026-12-15 (251 s against 250 s), and the same two did not, in three runs. Neither is the
+  follower's. `271>387` crosses nav areas 37 and 3576, which the war's saved hazards have closed
+  since (`ns_hazards_print`: soldiers fell there), so the search finds no way and the bot ends
+  under its goal. `304>96` starts in a spawn doorway, whose door took the bot. With the two areas
+  opened by hand inside a running war, 16 of 16 arrived; the hazards were then put back. Whether
+  37 and 3576 should stay closed is for whoever inspects them: closed, RED's upper front (area
+  387) has no way in from below for a war bot. Cleared with no war running, they were still closed
+  to the next war: not looked into.
+- **Not checked on linux64:** other maps, ladders, a climb, a long run, a real (not emulated)
+  host, a server with humans on it.
+- **The plugin's docker route on an arm64 Mac** (claude-config2 is not changed). In
+  `plugins/gmod/docker/srcds/Dockerfile`, at each of its three apt steps, replace
+
+      sed -i 's|http://|https://|g' /etc/apt/sources.list \
+   && ca=/etc/ssl/certs/ca-certificates.crt \
+   && if [ -s /run/secrets/proxy_ca ]; then ca=/run/secrets/proxy_ca; fi \
+
+  with
+
+      ca=/etc/ssl/certs/ca-certificates.crt \
+   && if [ -s /run/secrets/proxy_ca ]; then ca=/run/secrets/proxy_ca; sed -i 's|http://|https://|g' /etc/apt/sources.list; fi \
+
+  and build with `--platform linux/amd64`. The image's steamcmd is 32-bit and crashes under
+  emulation, and the plugin runs it at every start. The way round: install the server with the
+  Mac's own steamcmd (`+@sSteamCmdForcePlatformType linux ... +app_update 4020 -beta x86-64
+  validate`), copy it into the `sandcastle-srcds-gmod` volume, and add as the image's last step
+
+      RUN printf '#!/bin/sh\n[ -x /srv/gmod/srcds_run_x64 ] && exit 0\nexec /usr/bin/steamcmd "$@"\n' > /usr/local/bin/steamcmd && chmod +x /usr/local/bin/steamcmd
+
 ## 2026-12-16: bot players need the binary; the Lua follower is deleted
 
 The operator's decision on the entry below: a server without NextBot2's binary makes no bot
@@ -707,8 +767,6 @@ from the plan, §4.3.3), steps 1 to 7.
 
 ## Known and unresolved, across what is on `indev`
 
-- linux64 is not compiled here (no Docker, no linux target): the nextsoldier merge of the
-  linux64 work with the pricer design is unverified there.
 - `cargo clippy -D warnings` fails in nextbot2 files nothing here touched (`memory/image.rs`,
   `memory/elf.rs`, `nb_vision/nextbot_vision.rs`, `path_compute_linux64.rs`).
 - The war's cost moves more between runs than between versions (NPCs 24.7 to 30.9 ms/s, bots

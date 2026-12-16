@@ -244,7 +244,7 @@ function Tour.Start (seed, count)
 	local walkers, war = {}, war_director.FindDirector ()
 	for _, each in ipairs (Soldiers ()) do
 		each.ent:GodEnable ()
-		if each.ent:Team () == TOURING_TEAM and each.soldier.driven then
+		if each.ent:Team () == TOURING_TEAM then
 			walkers [#walkers + 1] = each
 			each.queue = {}
 			-- every walker as fast as the next, whatever its class
@@ -259,7 +259,7 @@ function Tour.Start (seed, count)
 			each.soldier:Pin ({ x = at.x, y = at.y, z = at.z })
 		end
 	end
-	if #walkers == 0 then return "no driven bot to tour with" end
+	if #walkers == 0 then return "no bot to tour with" end
 	-- a route is the same walker's place in the line every run
 	local routes = Tour.PickRoutes (seed, count)
 	for i, route in ipairs (routes) do

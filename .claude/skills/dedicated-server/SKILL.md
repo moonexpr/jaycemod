@@ -65,10 +65,15 @@ Before `dt gmod/srcds start --runtime docker`, build the repo's modules for
 Linux (once, and after a change to a crate): `python3 .workbench/bin/native_linux.py`
 (each crate's `target/x86_64-unknown-linux-gnu/release/`, which `gmod.toml`'s
 `[native.linux64]` links). The builder is x86-64 whatever the host: an arm64 Mac
-builds under emulation (the image takes about 20 minutes the first time). NextBot2's
-engine follows no path there yet (`nextbot2.engine.DrivePathRefused` says why: `Path:Update`
-is not read from `server.so`), so no bot player is made there (the war's,
-`nextbot_walker`, `ns_soldier_add`'s: `nextbot2.player.Refused ()`).
+builds under emulation (the image takes about 20 minutes the first time). Bot players run
+there as on win64 (checked live 2026-12-16). Without the binaries none is made, and
+`nextbot2.player.Refused ()` says why.
+
+On an arm64 Mac the plugin's own docker route needs two changes: its Dockerfile asks apt by
+https before it has a CA bundle, and its 32-bit steamcmd crashes under emulation (the 64-bit
+server itself runs). `docs/indev-review.md`, "linux64 follows paths", has the patch and the way
+round steamcmd. A fresh server with no human waits for one before its bots join
+(`tf_bot_join_after_player 0`) and idles after `sv_idle_delay` seconds, which pauses the war.
 
 ## In-game checks
 

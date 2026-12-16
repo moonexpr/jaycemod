@@ -10,7 +10,7 @@ Status: **answered 2026-12-14: yes, with conditions; closed the same day by the 
 (below: "The product step"), which met the conditions. Its scripts stay for the A/B of the war's
 bots. Results: `results/` (ignored by git).
 
-**No longer runnable as written (2026-12-16).** The Lua follower it measured against is deleted (`path_delegate`, `nav_route`, the walker's Lua walk) and `nb2_walker_follow_engine` with it: `follow.lua`'s `delegate` legs and its switch have nothing to run. Its results stand as the record of the comparison.
+**No longer runnable as written (2026-12-16).** The Lua follower it measured against is deleted (`path_delegate`, `nav_route`, the walker's Lua walk) and `nb2_walker_follow_engine` with it: `follow.lua`'s `delegate` legs and its switch have nothing to run. Its results stand as the record of the comparison. `walker_routes.lua` still runs: a `nextbot_walker` over its three routes by its own `WalkTo`, on any server (what linux64 was checked with).
 
 ## The product step
 
