@@ -43,7 +43,7 @@ T.test ("every member of the libraries' collections Wetsands reads is published"
 end)
 
 T.test ("it finds what it is to check", function ()
-	T.eq (Reads () ["nextbot2.locomotion.path_delegate"] ~= nil,   true, "the path delegate the bot players walk by")
+	T.eq (Reads () ["nextbot2.locomotion.straight_walk"] ~= nil,   true, "the straight walk the bot players judge theirs by")
 	T.eq (Reads () ["nextsoldier.behavior.group_identity"] ~= nil, true, "the legs the war's soldiers stand by")
 	T.eq (Reads () ["nextsoldier.behavior.gib_behaviors"] ~= nil,  true, "the legs' port, read from the bot class's folder")
 end)

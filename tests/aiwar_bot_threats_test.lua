@@ -46,7 +46,7 @@ local environment = setmetatable (
 			{
 				senses = { sight = {} },
 				body = { player_body = {}, noise = nextbot2.body.noise },
-				locomotion = { path_delegate = nextbot2.locomotion.path_delegate, retreat_search = {} },
+				locomotion = { straight_walk = nextbot2.locomotion.straight_walk, retreat_search = {} },
 				world = nextbot2.world,
 				player = nextbot2.player
 			}, { __index = nextbot2 }),

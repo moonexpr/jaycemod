@@ -1,7 +1,7 @@
--- nextbot2.world.navmesh_port: GMod's nav mesh as nav_route's port, over a fake navmesh.
+-- nextbot2.world.navmesh_port: GMod's nav mesh as retreat_search's port, over a fake navmesh.
 local T = dofile ("tests/harness.lua")
 local NavmeshPort = nextbot2.world.navmesh_port
-local NavRoute = nextbot2.locomotion.nav_route
+local RetreatSearch = nextbot2.locomotion.retreat_search
 
 local function Vec (x, y, z) return { x = x, y = y, z = z } end
 
@@ -33,8 +33,8 @@ end
 
 local mesh = NavmeshPort.MeshPort (navmesh, Vec, 200)
 
-T.test ("it answers every method nav_route's mesh port names", function ()
-	for _, method in ipairs (NavRoute.MESH) do T.eq (type (mesh [method]), "function", method) end
+T.test ("it answers every method retreat_search's mesh port names", function ()
+	for _, method in ipairs (RetreatSearch.MESH) do T.eq (type (mesh [method]), "function", method) end
 end)
 
 T.test ("an area under a point is found within the reach given, by id; none off the mesh", function ()

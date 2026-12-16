@@ -1,4 +1,4 @@
--- nextbot2.locomotion.retreat_search: L4D2's RetreatPathBuilder over nav_route's mesh port: the
+-- nextbot2.locomotion.retreat_search: L4D2's RetreatPathBuilder over its own mesh port: the
 -- reachable area farthest from a threat, within range, never beyond the threat, and the walk
 -- there priced by its length, its climbs and how near the threat it passes.
 local T = dofile ("tests/harness.lua")

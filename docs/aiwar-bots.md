@@ -60,9 +60,12 @@ spawn rooms, the links no body crosses, its body's clearance; the blockers and
 the doors shut to its team bind it as annotations). The search runs in the war's
 planning time (`Controller.plans`), not in the look that asked, under the budget
 every bot's searches share in a tick (`nextbot2_path_budget_ms`): refused, it
-waits a tick. The path's own segments are its points, cleaned up for its body and
-walked by `path_delegate`. No Lua runs a link, no navigator NextBot stands in for
-it, and it needs the binary's search: there is no Lua search behind it.
+waits a tick. The path is laid by the binary where its body fits (`spec.fit`) and
+followed by the engine's own `PathFollower` (`engine.Drive`'s `orders.path`); its keys
+are made natively. No Lua runs a link, lays a point or follows the path, no navigator
+NextBot stands in for it, and it needs the binary: on a server without it, or one
+whose binary follows no path, no bot player is made (`nextbot2.player.Refused`, which
+the quota prints once).
 
 Before that (2026-11-11, `docs/wartactics-engine-plan.md`) a bot asked the war's
 own asynchronous search (`MeshSearch`, the npc controller's `RequestRoute`), and

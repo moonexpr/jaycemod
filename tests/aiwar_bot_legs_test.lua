@@ -5,7 +5,6 @@
 local T = dofile ("tests/harness.lua")
 local GIB = nextsoldier.behavior.gib_behaviors
 local GAIT = GIB.GAIT
-local PathDelegate = nextbot2.locomotion.path_delegate
 
 local Vec
 local VectorMeta =
@@ -71,7 +70,7 @@ local environment = setmetatable (
 				body = { player_body = {} },
 				locomotion =
 				{
-					path_delegate = PathDelegate,
+					straight_walk = nextbot2.locomotion.straight_walk,
 					retreat_search =
 					{
 						PlanRetreat = function (mesh, from, threat, range, limits)
@@ -183,23 +182,6 @@ T.test ("resting, it walks to its spot and stands within reach of it", function 
 	soldier.ent.pos = Vec (0, 90, 0)
 	soldier:Steer (1)
 	T.eq (soldier.steer, nil, "within reach: it stands")
-end)
-
-T.test ("its walk stalled while the legs drive, the trees hear OnStuck; its orders' tells none", function ()
-	local soldier = NewSoldier ()
-	soldier.RangeTo = function () return 1000 end
-	soldier.CanWalkTo = function () return false end
-	told = {}
-	soldier.nextPlan = math.huge
-	soldier.walk = { Update = function () return PathDelegate.STUCK end }
-	soldier:Steer (1)
-	T.eq (#told, 0, "its orders' walk: nothing told")
-	soldier.walk = { Update = function () return PathDelegate.STUCK end }
-	soldier:LegsHeadFor ({ x = 0, y = 1000, z = 0 }, GAIT.RUN)
-	soldier:Steer (1)
-	T.eq (#told, 1, "told")
-	T.eq (told [1].name, "OnStuck")
-	T.eq (told [1].ent,  soldier.ent)
 end)
 
 T.test ("no route to the legs' goal, the trees hear OnMoveToFailure with no path", function ()
@@ -324,8 +306,8 @@ T.test ("its teammates are its fire team's other members, where each stands and 
 end)
 
 -------------------------------------------------------------------------------
--- By the engine's follower (ns_bots_follow_engine): its route is the engine's path itself, which
--- the binary follows; nothing of it is laid, rounded or steered in Lua.
+-- By the engine's follower: its route is the engine's path itself, which the binary follows;
+-- nothing of it is laid, rounded or steered in Lua.
 
 local function FakePath ()
 	local path = { valid = true }
@@ -339,23 +321,20 @@ local function NewFollower ()
 	local soldier, path = NewSoldier (), FakePath ()
 	soldier.RangeTo = function () return 1000 end
 	soldier.CanWalkTo = function () return false end
-	soldier.FollowsEngine = function () return true end
 	soldier.RouteSearch = function () return function (to, _, plan) plan:Answer ({ to }, true, path) end end
 	return soldier, path
 end
 
 T.test ("by the engine's follower, its route is the path itself: nothing laid, rounded or steered in Lua", function ()
-	local Locomotion = nextbot2.player.actors.Locomotion
-	local stood, rounded = Locomotion.StandOnRoute, Locomotion.RoundCorners
-	local laid = 0
-	Locomotion.StandOnRoute = function (...) laid = laid + 1 return stood (...) end
-	Locomotion.RoundCorners = function (...) laid = laid + 1 return rounded (...) end
+	local hull, line = environment.util.TraceHull, environment.util.TraceLine
+	local traced = 0
+	environment.util.TraceHull = function (...) traced = traced + 1 return hull (...) end
+	environment.util.TraceLine = function (...) traced = traced + 1 return line (...) end
 	local soldier, path = NewFollower ()
 	soldier:Steer (1)
 	soldier:Steer (1)
-	Locomotion.StandOnRoute, Locomotion.RoundCorners = stood, rounded
-	T.eq (laid,                     0,    "its route is not cleaned up in Lua")
-	T.eq (soldier.walk,             nil,  "no path delegate")
+	environment.util.TraceHull, environment.util.TraceLine = hull, line
+	T.eq (traced,                   0,    "its route is not cleaned up in Lua: nothing traced")
 	T.eq (soldier.steer,            nil,  "no point to make for")
 	T.eq (soldier:FollowedPath (1), path, "the path its orders send")
 	T.eq (soldier:Holds (goal),     true, "a whole route, kept at its timer")
@@ -397,6 +376,18 @@ T.test ("by the engine's follower, its path let go short of its goal is a walk s
 	T.eq (told [1] and told [1].name, "OnStuck", "the trees hear it")
 end)
 
+T.test ("by the engine's follower, its orders' own walk stalled tells the trees nothing: only its legs' does", function ()
+	local soldier, path = NewFollower ()
+	soldier.PathOutcome = function () return "failed" end
+	soldier:Steer (1)
+	soldier.nextPlan = math.huge
+	told = {}
+	path.valid = false
+	soldier:Steer (1)
+	T.eq (soldier:FollowedPath (1), nil, "nothing to follow")
+	T.eq (#told,                    0,   "its orders' walk: nothing told")
+end)
+
 T.test ("by the engine's follower, its path let go at its end is a walk done: no stall, its route held", function ()
 	local soldier, path = NewFollower ()
 	soldier:Steer (1)
@@ -434,37 +425,16 @@ T.test ("its path's outcome is the binary's word on the path it follows", functi
 	T.eq (soldier:PathOutcome (), "arrived", "asked of its own body")
 end)
 
-T.test ("the switch turned off, a followed path is dropped for a route of its own", function ()
-	local soldier = NewFollower ()
-	soldier:Steer (1)
-	soldier.FollowsEngine = function () return false end
-	soldier.nextPlan = math.huge
-	soldier:Steer (1)
-	T.eq (soldier:FollowedPath (1), nil,   "no path")
-	T.eq (soldier:Holds (goal),     false, "planned again at its timer")
-end)
-
-T.test ("its walks are the engine's unless asked otherwise, where the binary makes its keys and follows paths", function ()
-	local soldier = NewSoldier ()
-	T.eq (convarDefaults.ns_bots_follow_engine, "1",   "the switch is on by default")
-	T.eq (soldier:FollowsEngine (),             false, "its keys made in Lua: its walks too")
-	soldier.driven = true
-	T.eq (soldier:FollowsEngine (), true, "driven")
-	binary.DrivePathRefused = "PathFollower::Update is not read"
-	local follows = soldier:FollowsEngine ()
-	binary.DrivePathRefused = nil
-	T.eq (follows, false, "a build that follows no path")
-end)
-
-T.test ("where the engine does not follow its paths, its route is its path delegate's", function ()
-	local soldier = NewSoldier ()
-	soldier.RangeTo = function () return 1000 end
-	soldier.CanWalkTo = function () return false end
-	soldier.RouteSearch = function () return function (to, _, plan) plan:Answer ({ to }, true, FakePath ()) end end
-	T.eq (soldier:FollowsEngine (), false, "not driven by the binary")
-	soldier:Steer (1)
-	T.eq (soldier.walk ~= nil,      true, "a path delegate")
-	T.eq (soldier:FollowedPath (1), nil,  "and no path sent")
+T.test ("no switch and no follower of Lua's is left in its folder: its walks are the engine's alone", function ()
+	local folder = "addons/sandcastle/gamemodes/wetsands/entities/nextbots/ws_bot_soldier/"
+	T.eq (convarDefaults.ns_bots_follow_engine, nil, "no convar made")
+	for _, file in ipairs ({ "init.lua", "sv_port.lua", "sv_walk.lua", "sv_legs.lua", "sv_threats.lua" }) do
+		local text = assert (io.open (folder .. file)):read ("*a")
+		for _, name in ipairs ({ "follow_engine", "FollowsEngine", "path_delegate", "PathDelegate", "StandOnRoute", "RoundCorners",
+			"DriveKeys", "unbound", "player_body" }) do
+				T.eq (text:find (name, 1, true), nil, file .. ": " .. name)
+			end
+	end
 end)
 
 T.test ("its body's measures are its hull's and its route's limits", function ()

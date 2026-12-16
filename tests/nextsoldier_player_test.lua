@@ -42,6 +42,9 @@ local function FakeEngine ()
 	local engine = { inserted = {}, puppeted = {}, ended = {} }
 	function engine.Insert (bot, action, me) engine.inserted [#engine.inserted + 1] = { bot = bot, action = action, me = me } end
 	function engine.End (bot) engine.ended [#engine.ended + 1] = bot end
+	-- what a bot player's keys and walks are the engine's by (nextbot2.player.Refused asks for them)
+	function engine.Drive () end
+	function engine.ComputePath () end
 	function engine.Stack () return {} end
 	function engine.GroupStack () return {} end
 	function engine.Actor (bot, kind, puppet)
@@ -176,26 +179,41 @@ T.test ("each bot's input controller is its own: its state and its profile, read
 	T.eq (Player.InputController (b),                             controllerB, "each player's own")
 end)
 
-T.test ("with no binary, a bot is a plain bot player its input controller runs from Lua, saying why", function ()
+T.test ("with no binary no bot player is made, saying why", function ()
+	local made = 0
 	local services = Services ({ refused = "server.dll is not loaded" })
+	function services.CreateBot ()
+		made = made + 1
+		return FakePlayer ("Bot")
+	end
 	Player.Install (services)
-	local ply = Player.Create ("test_player", "Bot")
-	local inputController = Player.InputController (ply)
-	T.eq (Player.Of (ply),                             "test_player",              "made")
-	T.eq (inputController.state.unbound,               "server.dll is not loaded", "why it runs unbound")
-	T.eq (inputController.state.actors.refused ~= nil, true,                       "nothing actored")
-	services.hooks.Think ()
-	T.eq (inputController.started, 1, "its Think starts it")
-	T.eq (inputController.updated, 0, "no time yet")
-	services.now = services.now + 0.5
-	services.hooks.Think ()
-	T.eq (inputController.started, 1, "once")
-	T.near (inputController.updated, 0.5, 1e-6, "updated by the time since")
-	inputController:RunCommand (ply, "say unbound")
-	T.eq (ply.said [1].text, "unbound", "its commands still run")
-	services.hooks.EntityRemoved (ply)
-	T.eq (Player.Of (ply),              nil, "removed")
-	T.eq (Player.InputController (ply), nil, "its input controller let go")
+	local ply, why = Player.Create ("test_player", "Bot")
+	T.eq (ply, nil, "none made")
+	T.eq (made, 0, "no player asked of the game: none to be left without an input controller")
+	T.eq (why:find ("server.dll is not loaded", 1, true) ~= nil, true, "the binding's own reason")
+	T.eq (Player.Refused (), why, "what the server answers anyone who asks")
+	local stray = FakePlayer ("Stray")
+	local ok, refusal = pcall (Player.Attach, stray, "test_player")
+	T.eq (ok,                                                        false, "nor is a player made one")
+	T.eq (refusal:find ("server.dll is not loaded", 1, true) ~= nil, true,  "saying why")
+	T.eq (Player.Of (stray),                                         nil,   "left a plain player")
+end)
+
+T.test ("a binary that drives no bot player, or follows no path, makes none either", function ()
+	local undriven = FakeEngine ()
+	undriven.Drive = nil
+	Player.Install (Services (undriven))
+	local ply, why = Player.Create ("test_player", "Bot")
+	T.eq (ply,                                      nil,  "none: its keys would be no one's")
+	T.eq (why:find ("drives no bot player") ~= nil, true, "why")
+	local pathless = FakeEngine ()
+	pathless.DrivePathRefused = "PathFollower::Update is not read"
+	Player.Install (Services (pathless))
+	ply, why = Player.Create ("test_player", "Bot")
+	T.eq (ply,                                                           nil,  "none: nothing would walk it")
+	T.eq (why:find ("PathFollower::Update is not read", 1, true) ~= nil, true, "the binary's own reason")
+	Player.Install (Services (FakeEngine ()))
+	T.eq (Player.Refused (), nil, "a binary that does both refuses nothing")
 end)
 
 T.test ("bound, its Think leaves its root to the engine", function ()
@@ -203,16 +221,17 @@ T.test ("bound, its Think leaves its root to the engine", function ()
 	services.hooks.Think ()
 	services.now = services.now + 1
 	services.hooks.Think ()
-	T.eq (inputController.started,       0,   "the engine starts it")
-	T.eq (inputController.updated,       0,   "the engine updates it")
-	T.eq (inputController.state.unbound, nil, "bound")
+	T.eq (inputController.started, 0, "the engine starts it")
+	T.eq (inputController.updated, 0, "the engine updates it")
 end)
 
 T.test ("no slot for a bot makes none", function ()
 	local services = Services (FakeEngine ())
 	function services.CreateBot () return nil end
 	Player.Install (services)
-	T.eq (Player.Create ("test_player", "Bot"), nil, "none")
+	local ply, why = Player.Create ("test_player", "Bot")
+	T.eq (ply, nil,            "none")
+	T.eq (why, Player.NO_SLOT, "and why: the game's, not the binary's")
 end)
 
 T.test ("a kind the binary does not actor is driven from Lua alone and says why; the rest are actored", function ()
@@ -484,12 +503,6 @@ T.test ("a class that leaves its tree to its mode inserts none, and is debugged 
 	local _, engine, _, inputController = Made ("test_player_hosted")
 	T.eq (#engine.inserted,                   0,    "nothing inserted")
 	T.eq (inputController.state.debug ~= nil, true, "its stacks shown")
-	T.eq (inputController.state.root,         nil,  "nothing run from Lua")
-	local services = Services ({ refused = "server.dll is not loaded" })
-	Player.Install (services)
-	local unbound = Player.Create ("test_player_hosted", "Bot")
-	T.eq (Player.InputController (unbound).state.root, nil,  "unbound, nothing to run either")
-	T.eq (pcall (services.hooks.Think),                true, "its Think runs nothing")
 end)
 
 T.test ("after the game has done it, a bot hears it was hurt and that it died, and only its bots", function ()

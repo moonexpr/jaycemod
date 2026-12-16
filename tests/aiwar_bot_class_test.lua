@@ -32,6 +32,7 @@ local function FakeEngine ()
 	-- its legs' tree ended, and its keys made natively: noted in did, in order
 	function engine.EndGroup (bot) engine.did [#engine.did + 1] = "EndGroup" end
 	function engine.Drive () end
+	function engine.ComputePath () end
 	function engine.Insert (bot, action, me) engine.inserted [#engine.inserted + 1] = action end
 	function engine.End () end
 	function engine.Stack () return {} end
@@ -171,11 +172,11 @@ end
 
 -- A bot of the class, the entry the war enlisted it with (its soldier port and its orders), and
 -- its input controller.
-local function Enlisted (driven)
+local function Enlisted ()
 	local ply, inputController = Made ()
 	local entry =
 	{
-		soldier = { driven = driven, hurtBy = {}, vision = {} },
+		soldier = { hurtBy = {}, vision = {} },
 		intention = { events = {} }
 	}
 	function entry.soldier.vision:Hurt (attacker) entry.soldier.hurtBy [#entry.soldier.hurtBy + 1] = attacker end
@@ -253,38 +254,29 @@ end)
 
 T.test ("the quota makes its bots of the class, and no hook of the war's reaches a bot", function ()
 	local quota, bots = ReadFile (QUOTA), ReadFile (BOTS)
-	T.eq (quota:find ("nextbot2.player.Create (", 1, true) ~= nil,               true, "made of the class")
-	T.eq (quota:find ("player.CreateNextBot2 or player.CreateNextBot", 1, true), nil,  "not bare")
+	T.eq (quota:find ("nextbot2.player.Create (", 1, true) ~= nil, true, "made of the class")
+	T.eq (quota:find ("player.CreateNextBot", 1, true),            nil,  "not bare")
+	T.eq (quota:find ("nextbot2.player.NO_SLOT", 1, true) ~= nil,  true, "a refusal told apart from a full server")
 	for _, name in ipairs ({ "StartCommand", "PlayerSpawn", "PlayerHurt" }) do
 		T.eq (bots:find ("hook.Add (\"" .. name .. "\"", 1, true), nil, name .. " is the class's")
 	end
 end)
 
-T.test ("each tick, an undriven bot presses what its body means, a driven one is left to the engine", function ()
-	local ply, _, inputController = Enlisted (false)
-	local drove
-	function inputController:DriveKeys (me, cmd) drove = { me, cmd } end
+T.test ("each tick, an enlisted bot's command is left as the engine made it: no key is pressed in Lua", function ()
+	local ply, _, inputController = Enlisted ()
 	local cmd = FakeCmd ()
 	inputController:StartCommand (ply, cmd)
-	T.eq (cmd.cleared.buttons and cmd.cleared.movement, true, "the engine's own command cleared")
-	T.eq (drove [1] == ply and drove [2] == cmd,        true, "its keys pressed, as the player")
-
-	local driven, _, drivenController = Enlisted (true)
-	function drivenController:DriveKeys () error ("a driven bot's keys are the engine's") end
-	cmd = FakeCmd ()
-	drivenController:StartCommand (driven, cmd)
-	T.eq (next (cmd.cleared), nil, "left as the engine made it")
+	T.eq (next (cmd.cleared),        nil, "left as the engine made it")
+	T.eq (inputController.DriveKeys, nil, "and the class has no keys of its own to press")
 end)
 
 T.test ("a bot with no orders presses nothing, and bot_mimic leaves its keys to copy the host's", function ()
 	local idle, idleController = Made ()
-	function idleController:DriveKeys () error ("no orders, no keys") end
 	local cmd = FakeCmd ()
 	idleController:StartCommand (idle, cmd)
 	T.eq (cmd.cleared.buttons, true, "not enlisted: nothing pressed")
 
-	local ply, _, inputController = Enlisted (false)
-	function inputController:DriveKeys () error ("paused, no keys") end
+	local ply, _, inputController = Enlisted ()
 	war.paused = true
 	cmd = FakeCmd ()
 	inputController:StartCommand (ply, cmd)
@@ -336,7 +328,7 @@ T.test ("a new life is enlisted on the next tick, after the gamemode's own spawn
 end)
 
 T.test ("hurt, whoever hurt it is noticed and its orders hear it; hurting itself, only its orders", function ()
-	local ply, entry, inputController = Enlisted (false)
+	local ply, entry, inputController = Enlisted ()
 	local attacker = FakePlayer ("enemy")
 	inputController:OnHurt (ply, attacker, 40, 60)
 	T.eq (entry.soldier.hurtBy [1],       attacker,    "noticed whichever way it faces")
@@ -352,7 +344,7 @@ T.test ("hurt, whoever hurt it is noticed and its orders hear it; hurting itself
 end)
 
 T.test ("killed, the war hears it fell and discharges it; not enlisted, it hears nothing", function ()
-	local ply, _, inputController = Enlisted (false)
+	local ply, _, inputController = Enlisted ()
 	local attacker = FakePlayer ("enemy")
 	war.told = {}
 	inputController:OnDied (ply, "inflictor", attacker)
@@ -373,8 +365,7 @@ T.test ("killed, the war hears it fell and discharges it; not enlisted, it hears
 end)
 
 T.test ("on a map with no war director, a bot's life, keys and death tell nothing and load no feature", function ()
-	local ply, _, inputController = Enlisted (false)
-	function inputController:DriveKeys () error ("no war, no keys") end
+	local ply, _, inputController = Enlisted ()
 	registered, timers, war.told, loads = nil, {}, {}, 0
 	local cmd = FakeCmd ()
 	local ok, err = pcall (function ()
@@ -400,7 +391,7 @@ T.test ("the class reaches the war through the library's two that load nothing",
 end)
 
 T.test ("its file loaded again (dev.reload) reaches the input controllers of the bots already in the game", function ()
-	local ply, entry, inputController = Enlisted (false)
+	local ply, entry, inputController = Enlisted ()
 	local reloaded = Load ()
 	T.eq (inputController.StartCommand == reloaded.StartCommand, true,            "its new methods")
 	T.eq (inputController.StartCommand == Class.StartCommand,    false,           "not the old")
@@ -454,7 +445,7 @@ T.test ("it makes its own port: its marksmanship the difficulty's, shifted by it
 end)
 
 T.test ("armed anew, its player class dresses and arms it, and its next look picks its weapon afresh", function ()
-	local ply, entry, inputController = Enlisted (false)
+	local ply, entry, inputController = Enlisted ()
 	entry.soldier.thresholds = { 100 }
 	classRuns = {}
 	inputController:EquipKit (ply)
@@ -467,7 +458,7 @@ T.test ("armed anew, its player class dresses and arms it, and its next look pic
 end)
 
 T.test ("the debug layer's subject for it is its own: its intention's stack, its port's vision and sight", function ()
-	local ply, entry, inputController = Enlisted (false)
+	local ply, entry, inputController = Enlisted ()
 	entry.intention.Stack = function () return { "WarSoldier" } end
 	local watched
 	entry.intention.Watch = function (_, log) watched = log end
@@ -517,8 +508,6 @@ T.test ("it makes its own enlistment: its port, its intention, the entry kept an
 	T.eq (type (intention.behavior), "function", "run by the engine")
 	T.eq (legs.ply == ply and legs.soldier == soldier and legs.engine == engine, true, "its legs' port its soldier's")
 	T.eq (legs.action ~= nil, true, "at ease")
-	T.eq (type (soldier.sense.eye), "table", "its body's senses made")
-	T.eq (soldier.driven, true, "its keys the engine's")
 end)
 
 T.test ("a sniper's mission, on its member, makes it a sniper with the mission its legs' order", function ()
@@ -527,20 +516,6 @@ T.test ("a sniper's mission, on its member, makes it a sniper with the mission i
 	local entry = inputController:CreateEnlistment (ply, Directing (), 2, { team = 2, snipe = mission })
 	T.eq (entry.soldier.sniper,    true,    "a sniper")
 	T.eq (entry.soldier.legsOrder, mission, "its legs' order")
-end)
-
-T.test ("with no binary, its tree is the chart's, it has no legs, and its keys are its body's", function ()
-	local ply, inputController = Made ()
-	inputController.state.unbound = "nextbot2.engine is not bound"
-	engine.did, legs = {}, nil
-	local entry = inputController:CreateEnlistment (ply, Directing (), 2, { team = 2 })
-	T.eq (table.concat (engine.did, ", "), "Start", "started, nothing of the engine's")
-	T.eq (entry.intention.behavior,        nil,     "no engine behaviour")
-	T.eq (legs,                            nil,     "no legs")
-	T.eq (entry.soldier.driven,            false,   "its keys pressed in Lua")
-	engine.did = {}
-	inputController:EndEnlistment (ply, entry)
-	T.eq (table.concat (engine.did, ", "), "Destroy", "ended: its tree alone")
 end)
 
 T.test ("its enlistment ended, its tree is destroyed and its legs end after it", function ()
@@ -558,7 +533,7 @@ T.test ("its enlistment ended, its tree is destroyed and its legs end after it",
 end)
 
 T.test ("discharged, it has no orders until enlisted again", function ()
-	local ply, entry, inputController = Enlisted (false)
+	local ply, entry, inputController = Enlisted ()
 	T.eq (inputController:Enlistment (ply), entry, "its entry")
 	inputController:Discharged (ply)
 	T.eq (inputController:Enlistment (ply), nil, "none")

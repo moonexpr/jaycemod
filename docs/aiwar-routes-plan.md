@@ -559,6 +559,10 @@ pinned) and in 8v8 wars. Its README has every number.
   engine's follower can never cover every server. Step 3 is therefore not a clean-up but a
   decision: delete the Lua follower and with it bot players on servers without the binary, or
   keep both.
+- **Decided and done, 2026-12-16:** bot players need the binary. A server without it refuses them
+  (`nextbot2.player.Refused`), and the Lua follower, its switches and the unbound branches are
+  deleted (`docs/indev-review.md`, "bot players need the binary"). `retreat_search` keeps its Lua
+  search, its goal being unknown when it is asked.
 - **Left:** the stair of nav area 399 (RED's side, near 995 2264 165) strands bots with either
   follower, Lua's more often; the engine's own stuck monitor fired in no leg, so a wedged bot
   has the drive's crouch jump and the observer; other maps, ladders and a real `CLIMB_UP` are

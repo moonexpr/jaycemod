@@ -4,6 +4,54 @@
 pins each at its `indev` commit. Each entry says what landed, where, and what was checked. Newest
 first. Checked live means dev instance 1, ctf_2fort, 8v8 (16 soldiers), never more.
 
+## 2026-12-16: bot players need the binary; the Lua follower is deleted
+
+The operator's decision on the entry below: a server without NextBot2's binary makes no bot
+player, and nothing falls back to Lua.
+
+- **Refused, with why.** `nextbot2.player.Refused ()` answers why this server runs no bot player
+  (the engine not bound; it lacks `Insert`, `Drive` or `ComputePath`; `DrivePathRefused`), or nil.
+  `Create` returns nil and the reason, `Attach` errors with it, and the war's bot quota prints it
+  once. So `ws_bot_soldier`, `nextbot_walker` and `ns_soldier_add`'s are refused alike.
+- **Deleted:** `nextbot2.locomotion.path_delegate` and `nav_route`; the actors' `Steering`,
+  `Steer`, `StandOnRoute` and `RoundCorners`; `BotSteering.Lean`; `UpdateUnbound`, `CreateBot`'s
+  fallback to `player.CreateNextBot`, `IsBound`, `driven`, `DriveKeys`; `ns_bots_follow_engine`,
+  `nb2_walker_follow_engine` and the cfg line. What was left of the delegate, `Footing` and
+  `Trivial`, is `nextbot2.locomotion.straight_walk`.
+- **Kept, with its reader.**
+  - `retreat_search` stays in Lua: a retreat's goal is not known when it is asked, and the
+    engine's search takes one. It owns its mesh port's list now.
+  - `sv_model.lua` is untouched, as the NPC soldiers' rules. Its `Steering` and `RoundCorners`
+    have no reader left but the tests.
+  - `nextbot2.body.player_body` is read by `base_nextsoldier`, `base_nextbot_player` (`ARRIVE`)
+    and `sv_next_soldiers` (`TURN_RATE`); its `New` and `Command` appear to have no bot player left.
+- **Lua deciding at look rate, to move native with the look:** `sv_next_soldiers.lua`'s
+  `EnemyAcross`, the step aside for an enemy head-on. The engine's `Avoid` holds its line when
+  both feelers are hit alike, so two enemies meeting on 2fort's bridge stood still without it.
+- **The kick error is fixed.** Kicking a bot raised `ReleaseLegs`: "player N was not made with
+  player.CreateNextBot2", since its actions ended after it had left the binary's list. The
+  binding now tells no event of a soldier it is releasing (`binding.rs`' `releasing`).
+- **Coverage lost with the code:** Lua route planning over the mesh port, the delegate's
+  following, lead-back and stall rules, the steering wrappers, `Lean`, bot players run unbound and
+  their keys pressed from Lua, the route clean-up's time slicing, the follower's switch. The
+  tests now hold the refusals, `straight_walk`, and the orders handed to the engine; the
+  following itself is the engine's and is checked live only.
+- **Checked.** `check_lua.sh nextsoldier war features ws tooling addons`: 7110 passed, 4 failed
+  (`cfg_defaults` and `hook_names`, known, in both passes). win64 builds; `cargo test`: 534
+  passed, the 4 tests pinned to an older `server.dll` failed. Live on win64: `nextbot_walker`
+  reached mid (16.6 s), the stairs (14.8 s) and the door (8.5 s); two `ns_soldier_add` bots
+  walked to the enemy's base and back for 100 s and were kicked with no error. Two 150 s wars at
+  8v8:
+
+  | War | Recoveries | Walks stalled | Routes failed | Stuck spells | World deaths | p99 / worst tick |
+  |---|---|---|---|---|---|---|
+  | 1 | 5 | 0 | 9 | 3 (28 s) | 1 | 28.3 / 60 ms |
+  | 2 | 2 | 0 | 5 | 0 | 0 | 30.0 / 373 ms |
+
+  The same follower had 1 and 1 recoveries and 2 and 0 stuck spells the day before. War 1 is
+  worse and war 2 about level; two legs do not tell spread from a regression. The 373 ms tick is
+  not explained.
+
 ## 2026-12-16: `ns_soldier_add`'s bots on engine path orders; the Lua follower stays
 
 The last three readers of the Lua follower were to go, so it could be deleted. One went

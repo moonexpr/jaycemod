@@ -6,8 +6,6 @@ nextsoldier.locomotion.path_walker.New = function (model) return { model = model
 local goal = { x = 1000, y = 0, z = 400 }
 local position = { x = 0, y = 0, z = 0 }
 
-local PathDelegate = nextbot2.locomotion.path_delegate
-
 -- The npc controller as the bot soldier reads it: how many times the blockers have changed, and
 -- whether the mesh snapshot is ready (its spawn rooms and uncrossable links, a route spec's).
 local npcFeature = { generation = 0, ready = true }
@@ -61,7 +59,7 @@ local environment = setmetatable (
 			{
 				senses = { sight = {} },
 				body = { player_body = {} },
-				locomotion = { path_delegate = PathDelegate },
+				locomotion = { straight_walk = nextbot2.locomotion.straight_walk },
 				-- a bot's input controller, the fake each soldier's player carries (NewSoldier)
 				player = setmetatable ({ InputController = function (ply) return ply.inputController end },
 					{ __index = nextbot2.player })
@@ -89,9 +87,6 @@ environment.include = function (path)
 end
 -- the port's class as its class's folder makes it: the port, then what its other files add to it
 local BotSoldier = T.BotSoldierPort (environment, { "sv_port.lua", "sv_walk.lua", "sv_legs.lua" })
--- The realm its locomotion steers and cleans its routes up in (nextbot2.player.actors' traces
--- are the server's own): the same world as the soldier's.
-util, Vector, MASK_PLAYERSOLID = environment.util, Vec, 1
 
 -- The war's planning time as these tests' looks need it: a plan made as it is asked for.
 local AT_ONCE =
@@ -136,7 +131,9 @@ local function NewSoldier (route, found, plans)
 			MeshGoal = function (_, target) return target end,
 			RouteSpec = function () return {} end,
 			RangeTo = function () return 1000 end,
-			CanWalkTo = function () return false end
+			CanWalkTo = function () return false end,
+			-- the binary's word on a path its follower let go of: none, unless a test gives one
+			PathOutcome = function () return nil end
 		}, BotSoldier)
 	return soldier
 end
@@ -156,15 +153,16 @@ end)
 T.test ("the engine's trivial path, from where it stands straight to a far goal, is no route", function ()
 	local soldier = NewSoldier ({ position, goal })
 	soldier:Steer (1)
-	T.eq (soldier.walk,  nil, "not walked: it runs into whatever lies between")
-	T.eq (soldier.steer, nil, "waits for a route, as when none was found")
+	T.eq (soldier.followPath, nil,   "not followed: it runs into whatever lies between")
+	T.eq (soldier.following,  false, "nor is anything followed this look")
+	T.eq (soldier.steer,      nil,   "waits for a route, as when none was found")
 end)
 
 T.test ("a straight path the engine found, within one area, is a route however far", function ()
 	local soldier = NewSoldier ({ position, goal }, true)
 	soldier:Steer (1)
-	T.eq (soldier.walk ~= nil, true, "walked: a nav area has nothing in it to run into")
-	T.eq (soldier.steer,       goal, "on its way, past where it stands")
+	T.eq (soldier.followPath ~= nil, true, "followed: a nav area has nothing in it to run into")
+	T.eq (soldier.following,         true, "on its way")
 end)
 
 T.test ("a route short of its goal is planned again on a timer, whether or not its goal has moved", function ()
@@ -191,8 +189,8 @@ T.test ("a whole route to a goal where it was is kept when its timer comes, not 
 	soldier:Steer (3.1)
 	soldier.ent.GetPos = function () return { x = 195, y = 48, z = 0 } end
 	soldier:Steer (6.2)
-	T.eq (soldier.searched.count, 1,    "the one it has still gets it there")
-	T.eq (soldier.walk ~= nil,    true, "and it walks it")
+	T.eq (soldier.searched.count,    1,    "the one it has still gets it there")
+	T.eq (soldier.followPath ~= nil, true, "and it follows it")
 end)
 
 T.test ("a whole route is planned again once its goal has moved", function ()
@@ -225,15 +223,18 @@ T.test ("a goal moved within a step of where it was keeps the whole route", func
 	T.eq (soldier.searched.count, 1, "the same place to go")
 end)
 
-T.test ("a route run out short of its goal is planned again, not stood at", function ()
+T.test ("a path its follower let go of with no word of how is dropped, and planned again at its timer", function ()
 	local soldier = NewSoldier ({ { x = 200, y = 50, z = 0 }, goal })
-	soldier.walk = { Update = function () return PathDelegate.REACHED end }
+	-- a path the engine's follower has let go of: no longer valid
+	soldier.followPath = FakePath ("Follow")
 	soldier.nextPlan = 2
 	soldier:Steer (1)
-	T.eq (soldier.steer, nil, "nothing to walk to this moment")
+	T.eq (soldier.following,  false, "nothing to follow this moment")
+	T.eq (soldier.followPath, nil,   "the path dropped")
+	T.eq (soldier.steer,      nil,   "and it is sent nowhere by Lua")
 	soldier:Steer (2)
 	T.eq (soldier.searched.count, 1,    "so it has another")
-	T.eq (soldier.steer ~= nil,   true, "and goes on")
+	T.eq (soldier.following,      true, "and goes on")
 end)
 
 T.test ("its orders asking for a route brings the next one forward", function ()
@@ -247,11 +248,15 @@ T.test ("its orders asking for a route brings the next one forward", function ()
 	T.eq (soldier.nextPlan <= brought, true, "asking again does not put it off")
 end)
 
-T.test ("a found route steers to its first waypoint", function ()
+T.test ("a route is the engine's follower's to walk: a look steers at nothing", function ()
 	local waypoint = { x = 200, y = 50, z = 0 }
 	local soldier = NewSoldier ({ waypoint, goal })
 	soldier:Steer (1)
-	T.eq (soldier.steer, waypoint, "follow the computed route")
+	T.eq (soldier.steer,            nil,                   "no point of Lua's to make for")
+	T.eq (soldier.following,        true,                  "its path followed")
+	T.eq (soldier:FollowedPath (1), soldier.searched.path, "the path its orders send its drive")
+	soldier:HoldStill (5)
+	T.eq (soldier:FollowedPath (1), nil, "none while it holds still")
 end)
 
 T.test ("a nearby clear goal still uses the direct walk", function ()
@@ -404,19 +409,19 @@ T.test ("while the mesh snapshot is built there is no spec, and it plans none un
 	T.eq (unready:RouteSpec (goal), nil, "no rooms nor uncrossable links to give yet")
 	Done ()
 	local soldier = NewSoldier ({ { x = 200, y = 50, z = 0 }, goal })
-	local kept = { Update = function () return PathDelegate.MOVING end }
-	soldier.walk = kept
+	local kept = FakePath ("Follow")
+	kept.points = { position, goal }
+	soldier.followPath = kept
 	npcFeature.ready = false
 	soldier:Steer (1)
 	T.eq (soldier.searched.count, 0,    "the engine is not asked for a route it cannot price")
-	T.eq (soldier.walk,           kept, "the route it had is kept")
+	T.eq (soldier.followPath,     kept, "the path it had is kept")
 	npcFeature.ready = true
 	soldier:Steer (1.1)
 	T.eq (soldier.searched.count, 1, "planned at its next look, not a whole interval later")
 end)
 
--- A route with turns enough to clean up, and a clock every hull trace of the clean-up takes a
--- millisecond of: the war's planning time (list.schedule) is then spent within a few traces.
+-- The war's planning time (list.schedule), run a slice at a time.
 local WINDING =
 {
 	{ x = 0, y = 0, z = 0 },
@@ -433,13 +438,6 @@ local function Planning ()
 	function clock:Now () return self.at end
 	local plans = list.schedule.New (clock)
 	local soldier = NewSoldier (WINDING, true, plans)
-	local hull = environment.util.TraceHull
-	local traced = 0
-	environment.util.TraceHull = function (trace)
-		traced = traced + 1
-		clock.at = clock.at + 0.001
-		return hull (trace)
-	end
 	local function Run ()
 		local runs = 0
 		while plans:Count () > 0 do
@@ -449,101 +447,90 @@ local function Planning ()
 		end
 		return runs
 	end
-	local function Done ()
-		environment.util.TraceHull = hull
-		return traced
-	end
-	return soldier, plans, Run, Done
+	return soldier, plans, Run
 end
 
 T.test ("a look asks for its route and goes on: the route is planned in the war's planning time", function ()
-	local soldier, plans, Run, Done = Planning ()
+	local soldier, plans, Run = Planning ()
 	soldier:Steer (1)
 	T.eq (soldier.searched.count, 0,   "the look did not search")
-	T.eq (soldier.walk,           nil, "nor has it a route yet")
+	T.eq (soldier.followPath,     nil, "nor has it a route yet")
 	plans:Run (PLANNING_SLICE)
 	T.eq (soldier.searched.count, 1, "the planning time did")
 	Run ()
-	T.eq (soldier.walk ~= nil, true, "and its route is its to walk")
-	T.eq (Done () > 0,         true, "cleaned up for its body on the way")
+	T.eq (soldier.followPath ~= nil, true, "and its route is its to follow")
 end)
 
-T.test ("a plan's clean-up gives way once the planning time is spent, and goes on in the next", function ()
-	local soldier, plans, Run, Done = Planning ()
-	soldier:Steer (1)
-	plans:Run (PLANNING_SLICE)
-	T.eq (soldier.walk,   nil, "not finished in one slice")
-	T.eq (plans:Count (), 1,   "still under way")
-	Run ()
-	Done ()
-	T.eq (soldier.walk ~= nil, true, "finished in those after")
-end)
-
-T.test ("a plan takes as many slices as its clean-up needs, none of them much over", function ()
-	local soldier, plans, Run, Done = Planning ()
-	soldier:Steer (1)
-	local runs = Run ()
-	local traced = Done ()
-	T.eq (soldier.walk ~= nil, true, "finished")
-	T.eq (runs > 1,            true, "over more than one slice")
-	-- a millisecond a trace: a slice lets through the traces its time holds and the one that spends it
-	T.eq (traced <= runs * (PLANNING_SLICE / 0.001 + 1), true, "no slice ran on past its time")
-end)
-
-T.test ("it asks for one route at a time, however many looks pass while it is planned", function ()
-	local soldier, plans, Run, Done = Planning ()
-	soldier:Steer (1)
-	soldier:Steer (3.1)
-	soldier:Steer (4)
-	Run ()
-	Done ()
-	T.eq (soldier.searched.count, 1, "one search")
-end)
-
-T.test ("set down elsewhere while its route is planned, the plan is dropped and not walked", function ()
-	local soldier, plans, Run, Done = Planning ()
-	soldier:Steer (1)
-	plans:Run (PLANNING_SLICE)
-	soldier.ent.GetPos = function () return { x = 5000, y = 5000, z = 0 } end
-	soldier:Steer (1.2)
-	Run ()
-	Done ()
-	T.eq (soldier.walk, nil, "a route from where it no longer stands is no route")
-end)
-
-T.test ("a bot gone while its route is planned ends the plan quietly", function ()
-	local soldier, plans, Run, Done = Planning ()
-	soldier:Steer (1)
-	plans:Run (PLANNING_SLICE)
-	local before = Done ()
-	soldier.ent.gone = true
+T.test ("no trace is made for a route: the binary laid it where its body fits", function ()
+	local soldier, _, Run = Planning ()
+	local hull, line = environment.util.TraceHull, environment.util.TraceLine
 	local traced = 0
-	local hull = environment.util.TraceHull
 	environment.util.TraceHull = function (trace)
 		traced = traced + 1
 		return hull (trace)
 	end
+	environment.util.TraceLine = function (trace)
+		traced = traced + 1
+		return line (trace)
+	end
+	soldier:Steer (1)
 	Run ()
-	environment.util.TraceHull = hull
-	T.eq (before > 0,   true, "it was under way")
-	T.eq (traced,       0,    "nothing more is traced for a body that is not there")
-	T.eq (soldier.walk, nil,  "and no route is kept")
+	environment.util.TraceHull, environment.util.TraceLine = hull, line
+	T.eq (soldier.followPath ~= nil, true, "planned")
+	T.eq (traced,                    0,    "nothing of it cleaned up in Lua")
+end)
+
+T.test ("it asks for one route at a time, however many looks pass while it is planned", function ()
+	local soldier, _, Run = Planning ()
+	soldier:Steer (1)
+	soldier:Steer (3.1)
+	soldier:Steer (4)
+	Run ()
+	T.eq (soldier.searched.count, 1, "one search")
+end)
+
+T.test ("set down elsewhere while its route is planned, the plan is dropped and not walked", function ()
+	local soldier, plans, Run = Planning ()
+	soldier.searched.refused = true
+	soldier:Steer (1)
+	plans:Run (PLANNING_SLICE)
+	soldier.ent.GetPos = function () return { x = 5000, y = 5000, z = 0 } end
+	soldier:Steer (1.2)
+	soldier.searched.refused = false
+	tick = tick + 1
+	Run ()
+	T.eq (soldier.followPath, nil, "a route from where it no longer stands is no route")
+end)
+
+T.test ("a bot gone while its route is planned ends the plan quietly", function ()
+	local soldier, plans, Run = Planning ()
+	-- its search waits its turn (the tick's budget refused it), and its bot goes meanwhile
+	soldier.searched.refused = true
+	soldier:Steer (1)
+	plans:Run (PLANNING_SLICE)
+	T.eq (plans:Count (), 1, "it was under way")
+	soldier.ent.gone = true
+	soldier.searched.refused = false
+	tick = tick + 1
+	Run ()
+	T.eq (soldier.searched.count, 0,   "nothing is searched for a body that is not there")
+	T.eq (soldier.followPath,     nil, "and no route is kept")
 end)
 
 -- The war ending kicks its bots between ticks, and the plans they asked for are still queued.
-T.test ("a bot gone before its plan's first turn ends the plan untraced", function ()
-	local soldier, plans, Run, Done = Planning ()
+T.test ("a bot gone before its plan's first turn ends the plan unsearched", function ()
+	local soldier, plans, Run = Planning ()
 	soldier:Steer (1)
 	soldier.ent.gone = true
 	Run ()
-	T.eq (Done (),        0,   "nothing is traced for a body that is not there")
-	T.eq (soldier.walk,   nil, "no route is kept")
-	T.eq (soldier.plan,   nil, "and the plan is over")
-	T.eq (plans:Count (), 0,   "its task gone")
+	T.eq (soldier.searched.count, 0,   "nothing is searched for a body that is not there")
+	T.eq (soldier.followPath,     nil, "no route is kept")
+	T.eq (soldier.plan,           nil, "and the plan is over")
+	T.eq (plans:Count (),         0,   "its task gone")
 end)
 
 T.test ("a plan that fails is raised where the plans are run, and its bot asks again", function ()
-	local soldier, plans, Run, Done = Planning ()
+	local soldier, plans, Run = Planning ()
 	local controller = soldier.ent.inputController
 	local computePath = controller.ComputePath
 	controller.ComputePath = function () error ("the search broke") end
@@ -554,9 +541,8 @@ T.test ("a plan that fails is raised where the plans are run, and its bot asks a
 	controller.ComputePath = computePath
 	soldier:Steer (10)
 	Run ()
-	Done ()
-	T.eq (soldier.searched.count, 1,    "it asked again")
-	T.eq (soldier.walk ~= nil,    true, "and has its route")
+	T.eq (soldier.searched.count,    1,    "it asked again")
+	T.eq (soldier.followPath ~= nil, true, "and has its route")
 end)
 
 -- The search itself: the engine's own, on the bot player (its input controller's ComputePath),
@@ -577,15 +563,15 @@ T.test ("its route is one search of the engine's on the bot itself, laid as the 
 	end
 	soldier:Steer (1)
 	local searched = soldier.searched
-	T.eq (searched.count,      1,           "one search")
-	T.eq (searched.me,         soldier.ent, "on the bot player itself: no other body stands in for it")
-	T.eq (searched.spec,       spec,        "priced by its spec: its walker, its body's clearance")
-	T.eq (spec.askedFor,       goal,        "made for this goal")
-	T.eq (searched.spec.cost,  nil,         "no Lua a link")
-	T.eq (searched.goal.x,     goal.x,      "to its goal")
-	T.eq (searched.path.kind,  "Follow",    "a path follower of its own")
-	T.eq (soldier.walk ~= nil, true,        "the path's points are its route")
-	T.eq (soldier.steer,       waypoint,    "walked from the first")
+	T.eq (searched.count,     1,             "one search")
+	T.eq (searched.me,        soldier.ent,   "on the bot player itself: no other body stands in for it")
+	T.eq (searched.spec,      spec,          "priced by its spec: its walker, its body's clearance")
+	T.eq (spec.askedFor,      goal,          "made for this goal")
+	T.eq (searched.spec.cost, nil,           "no Lua a link")
+	T.eq (searched.goal.x,    goal.x,        "to its goal")
+	T.eq (searched.path.kind, "Follow",      "a path follower of its own")
+	T.eq (soldier.followPath, searched.path, "that path is its route")
+	T.eq (soldier.following,  true,          "followed from the first")
 	soldier:Steer (10)
 	T.eq (soldier.searched.path, searched.path, "the same follower holds each of its searches")
 end)
@@ -598,8 +584,8 @@ T.test ("the war's own route search is never asked for a bot's route", function 
 	local soldier = NewSoldier ({ { x = 200, y = 50, z = 0 }, goal }, true)
 	soldier:Steer (1)
 	environment.WS.Feature = feature
-	T.eq (soldier.searched.count, 1,    "the engine's search answered")
-	T.eq (soldier.walk ~= nil,    true, "with its route")
+	T.eq (soldier.searched.count,    1,    "the engine's search answered")
+	T.eq (soldier.followPath ~= nil, true, "with its route")
 end)
 
 T.test ("a search the tick's budget refuses waits a tick and asks again, the look not held", function ()
@@ -608,23 +594,25 @@ T.test ("a search the tick's budget refuses waits a tick and asks again, the loo
 	soldier.searched.refused = true
 	soldier:Steer (1)
 	plans:Run (PLANNING_SLICE)
-	T.eq (soldier.walk,   nil, "no route yet")
-	T.eq (plans:Count (), 1,   "its search waits")
+	T.eq (soldier.followPath, nil, "no route yet")
+	T.eq (plans:Count (),     1,   "its search waits")
 	soldier.searched.refused = false
 	plans:Run (PLANNING_SLICE)
 	T.eq (soldier.searched.count, 0, "not asked again in the tick that refused it")
 	tick = tick + 1
 	while plans:Count () > 0 do plans:Run (PLANNING_SLICE) end
-	T.eq (soldier.searched.count, 1,    "asked in the next")
-	T.eq (soldier.walk ~= nil,    true, "and its route is its to walk")
+	T.eq (soldier.searched.count,    1,    "asked in the next")
+	T.eq (soldier.followPath ~= nil, true, "and its route is its to follow")
 end)
 
 T.test ("a search that finds no way leaves it no route, and it asks again in its turn", function ()
 	local soldier = NewSoldier (nil, false)
-	soldier.walk = { Update = function () return PathDelegate.REACHED end }
+	local had = FakePath ("Follow")
+	had.points = { position, goal }
+	soldier.followPath = had
 	soldier:Steer (1)
-	T.eq (soldier.walk, nil, "no route")
-	T.eq (soldier.plan, nil, "free to ask")
+	T.eq (soldier.followPath, nil, "no route")
+	T.eq (soldier.plan,       nil, "free to ask")
 	soldier:Steer (10)
 	T.eq (soldier.searched.count, 2, "asked again")
 end)
@@ -645,7 +633,7 @@ T.test ("a search that never gets its turn is given up, and its late answer is n
 	tick = tick + 1
 	while plans:Count () > 0 do plans:Run (PLANNING_SLICE) end
 	T.eq (soldier.searched.count, 0,   "a plan given up searches nothing")
-	T.eq (soldier.walk,           nil, "and leaves no route")
+	T.eq (soldier.followPath,     nil, "and leaves no route")
 end)
 
 T.test ("no source of the war's names the navigator or the searches the engine's replaced", function ()

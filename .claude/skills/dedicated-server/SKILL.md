@@ -67,8 +67,8 @@ Linux (once, and after a change to a crate): `python3 .workbench/bin/native_linu
 `[native.linux64]` links). The builder is x86-64 whatever the host: an arm64 Mac
 builds under emulation (the image takes about 20 minutes the first time). NextBot2's
 engine follows no path there yet (`nextbot2.engine.DrivePathRefused` says why: `Path:Update`
-is not read from `server.so`), so the war's bots walk by the Lua follower and
-`ns_soldier_add` adds none.
+is not read from `server.so`), so no bot player is made there (the war's,
+`nextbot_walker`, `ns_soldier_add`'s: `nextbot2.player.Refused ()`).
 
 ## In-game checks
 

@@ -269,7 +269,8 @@ function Tour.Start (seed, count)
 	Tour.run =
 	{
 		phase = "touring",
-		follow = GetConVar ("ns_bots_follow_engine"):GetInt (),
+		-- the switch is gone (the engine's follower is the only one): 1 where there is none to read
+		follow = GetConVar ("ns_bots_follow_engine") and GetConVar ("ns_bots_follow_engine"):GetInt () or 1,
 		routes = #routes,
 		walkers = walkers,
 		legs = {}

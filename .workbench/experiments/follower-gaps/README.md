@@ -9,6 +9,8 @@ both closed, after which the engine's follower is level with or ahead of Lua's o
 taken here, and the switch is on by default. Nothing of `sv_model`'s steering was ported: no leg
 showed a need for it. Results: `results/` (ignored by git).
 
+**Its `--follow 0` legs no longer mean anything (2026-12-16).** The Lua follower and `ns_bots_follow_engine` are deleted: every leg is the engine's follower (`tour.lua` and `war_watch.lua` record `follow = 1` where there is no switch to read). `run.py war --follow 1` and `tour --follow 1` still run, and are what the deletion was checked with.
+
 ## How to run it
 
 The dev server (instance 1) up on ctf_2fort, from the repo's root:

@@ -185,6 +185,17 @@ T.test ("a class loaded again reaches its live bots' input controllers (Refresh)
 	end
 	local tree = Tree ({ [path] = Class (1) })
 	Player.LoadFolders (tree, { FolderName = "none" })
+	-- a server whose binary makes bot players: none is attached where it does not (Refused)
+	Player.Install (
+		{
+			CreateBot = function () return {} end,
+			Engine = { Insert = function () end, Drive = function () end, ComputePath = function () end },
+			Now = function () return 0 end,
+			Angle = function () return {} end,
+			RunConCommand = function () return false end,
+			AddHook = function () end
+		}
+	)
 	local ply = Player.Attach ({}, name)
 	local inputController = Player.InputController (ply)
 	T.eq (inputController:Answer (), 1, "as made")

@@ -10,6 +10,8 @@ recorded; after the fixes no tick ran past 100 ms in six legs on a quiet machine
 answered: the long ticks of the next morning's legs on a loaded machine ("The loaded machine"
 below). Results: `results/` (ignored by git).
 
+**Its `--follow 0` legs no longer mean anything (2026-12-16).** `ns_bots_follow_engine` is gone with the Lua follower: every leg is the engine's follower, and the rcon line setting the switch is an unknown command the server ignores.
+
 ## How to run it
 
 The dev server (instance 1) up on its map, from the repo's root:

@@ -144,11 +144,12 @@ T.test ("the shared path generator rejects areas and openings the agent's collis
 		"priced by the engine's search, the verdict asked natively")
 end)
 
-T.test ("a war's bot player follows and steers as a NextSoldier does, on NextSoldier's own", function ()
-	T.eq (botSoldier:find ("PathDelegate.New (points, self:PathWalker ())", 1, true) ~= nil, true, "its path delegate")
-	T.eq (botSoldier:find ("Locomotion:StandOnRoute (", 1, true) ~= nil, true, "its route's points where its body fits")
-	T.eq (botSoldier:find ("Locomotion:Steer (", 1, true) ~= nil, true, "off a ledge and off a jamb")
-	T.eq (botSoldier:find ("BotSteering.Lean (", 1, true) ~= nil, true, "leaned by its group's push")
+T.test ("a war's bot player's path is the engine's to lay and follow: nothing of it is followed in Lua", function ()
+	T.eq (botSoldier:find ("fit = self:BodyMeasures ()", 1, true) ~= nil,              true, "laid by the binary where its body fits")
+	T.eq (botSoldier:find ("self.followPath = route and path or nil", 1, true) ~= nil, true, "the path itself its route")
+	for _, gone in ipairs ({ "PathDelegate", "StandOnRoute", "RoundCorners", "Locomotion:Steer", "BotSteering.Lean" }) do
+		T.eq (botSoldier:find (gone, 1, true), nil, gone .. " is gone")
+	end
 end)
 
 T.test ("what a head logged reaches the overlay beside the behaviour's lines", function ()
