@@ -25,6 +25,7 @@ function brush:EntIndex () return 7 end
 function brush:MapCreationID () return 1668 end
 function brush:WorldSpaceCenter () return Vec (300, 0, 50) end
 function brush:BoundingRadius () return 90 end
+local brushes = { brush }  -- the map's func_brush entities as they stand
 local rebuilds = 0
 
 local under, beside = Area (1), Area (2)
@@ -38,7 +39,7 @@ local environment = setmetatable (
 		{
 			FindByClass = function (class)
 				if class == "func_door*" then return { door } end
-				if class == "func_brush" then return { brush } end
+				if class == "func_brush" then return brushes end
 				return {}
 			end
 		},
@@ -113,6 +114,26 @@ T.test ("a brush made again by a map clean-up, as solid as before, has nothing m
 	controller:RefreshBlockers (1010)
 	T.eq (rebuilds, settled, "the map's same brush under another entity index")
 	function brush:EntIndex () return 7 end
+end)
+
+-- A brush a script spawned has no map id (-1, every one of them), so it is known by its index.
+T.test ("a script's brush in another's place is a switch; the same one standing is none", function ()
+	local function Spawned (index)
+		return setmetatable (
+			{
+				EntIndex = function () return index end,
+				MapCreationID = function () return -1 end
+			}, { __index = brush })
+	end
+	brushes = { brush, Spawned (500) }
+	controller:RefreshBlockers (2000)
+	local settled = rebuilds
+	controller:RefreshBlockers (2010)
+	T.eq (rebuilds, settled, "the same one standing")
+	brushes = { brush, Spawned (501) }
+	controller:RefreshBlockers (2020)
+	T.eq (rebuilds, settled + 1, "another in its place")
+	brushes = { brush }
 end)
 
 T.test ("a map's first look at its brushes changes nothing", function ()
