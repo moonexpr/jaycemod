@@ -118,6 +118,8 @@ local function WalkerLeg (followEngine)
 	return
 	{
 		Begin = function (run)
+			-- the switch as the leg found it, put back when the leg is over (Finish)
+			run.switchWas = GetConVar (WALKER_SWITCH):GetBool ()
 			GetConVar (WALKER_SWITCH):SetBool (followEngine)
 			run.unblocked = UnblockAreas ()
 			local goal = { x = run.goal.x, y = run.goal.y, z = run.goal.z }
@@ -134,7 +136,7 @@ local function WalkerLeg (followEngine)
 		Finish = function (run)
 			local report = nextbot2.engine.DriveReport (run.bot)
 			if report then run.updates = report.updates end
-			GetConVar (WALKER_SWITCH):SetBool (false)
+			GetConVar (WALKER_SWITCH):SetBool (run.switchWas)
 		end
 	}
 end

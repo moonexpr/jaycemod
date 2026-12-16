@@ -5,8 +5,8 @@ import subprocess
 from pathlib import Path
 
 import native_linux
-from native_linux import DOCKERFILE_DIR, IMAGE, LINUX_NATIVE_BINARIES, LINUX_TARGET, REPO, TARGETS, build_command, \
-    builds, crates, ensure_image
+from native_linux import DOCKERFILE_DIR, IMAGE, LINUX_NATIVE_BINARIES, LINUX_TARGET, PLATFORM, REPO, TARGETS, \
+    build_command, builds, crates, ensure_image
 from srcds_docker import CONTAINER_CA, Egress
 
 
@@ -61,7 +61,7 @@ def test_the_builder_can_link_a_32_bit_module():
     builder = (DOCKERFILE_DIR / "Dockerfile").read_text()
     assert "gcc-multilib" in builder, "the 32-bit C runtime the i686 linker needs"
     assert "rustup target add i686-unknown-linux-gnu" in builder
-    assert IMAGE.endswith(":3"), "the tag goes up with the Dockerfile"
+    assert IMAGE.endswith(":4"), "the tag goes up with the Dockerfile"
 
 
 def test_a_workspace_with_several_modules_is_built_once_for_all_of_them():
@@ -103,7 +103,8 @@ def test_the_image_is_built_only_when_docker_lacks_it():
         return subprocess.CompletedProcess(command, 1 if command[1:3] == ["image", "inspect"] else 0)
 
     ensure_image(run)
-    assert calls == [["docker", "image", "inspect", IMAGE], ["docker", "build", "-t", IMAGE, str(DOCKERFILE_DIR)]]
+    assert calls == [["docker", "image", "inspect", IMAGE],
+                     ["docker", "build", "--platform", PLATFORM, "-t", IMAGE, str(DOCKERFILE_DIR)]]
 
 
 def test_the_dockerfile_is_where_the_image_is_built_from():
@@ -139,7 +140,8 @@ def test_behind_a_proxy_the_image_is_built_through_it():
         return subprocess.CompletedProcess(command, 1 if command[1:3] == ["image", "inspect"] else 0)
 
     ensure_image(run, CLOUD)
-    assert calls[1] == ["docker", "build", "-t", IMAGE] + CLOUD.build_args() + [str(DOCKERFILE_DIR)]
+    assert calls[1] == ["docker", "build", "--platform", PLATFORM, "-t", IMAGE] + CLOUD.build_args() \
+        + [str(DOCKERFILE_DIR)]
 
 
 # a fresh crate's crates.io dependency fetched and built in IMAGE with these options alone, in a
@@ -155,3 +157,23 @@ def test_behind_a_proxy_cargo_fetches_through_it_trusting_its_ca():
 def test_with_no_proxy_the_build_takes_nothing_of_it():
     command = build_command(REPO / "native/ws_profile", 0, 0)
     assert "--network" not in command and not any(arg.startswith("SSL_CERT_FILE") for arg in command)
+
+
+# On an arm64 host (the operator's Mac) ----------------------------------------------------
+# docker's default there is an arm64 image, whose gcc links no x86 module and has no
+# gcc-multilib: the builder is x86-64 wherever it is built and run.
+
+def test_the_builder_is_x86_64_whatever_the_host():
+    assert PLATFORM == "linux/amd64"
+    command = build_command(REPO / "native/ws_profile", 501, 20)
+    assert command[command.index("--platform") + 1] == PLATFORM
+    assert command.index("--platform") < command.index(IMAGE), "docker's option, not cargo's"
+
+
+# a fresh ubuntu image has no CA bundle, so apt cannot ask by https before it has installed one:
+# by https only behind a proxy, whose CA comes with the build
+def test_with_no_proxy_apt_asks_as_the_image_does():
+    builder = (DOCKERFILE_DIR / "Dockerfile").read_text()
+    rewrite = builder.index("sed -i 's|http://|https://|g'")
+    assert "if [ -s /run/secrets/proxy_ca ]" in builder[:rewrite].rsplit("RUN", 1)[1], \
+        "sources go to https only where the proxy's CA is given"

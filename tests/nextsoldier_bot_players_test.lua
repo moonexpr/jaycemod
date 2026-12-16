@@ -30,6 +30,7 @@ local refreshed = 0
 local function FakePath (kind)
 	local path = { kind = kind, points = nil }
 	function path:IsValid () return self.points ~= nil end
+	function path:GetCurrentGoal () return self.points and { pos = self.points [2] } or nil end
 	function path:GetAllSegments ()
 		local segments = {}
 		for i, pos in ipairs (self.points or {}) do segments [i] = { pos = pos } end
@@ -43,12 +44,22 @@ local function ValidPlayer ()
 	function ply:Team () return 3 end
 	function ply:EntIndex () return 7 end
 	function ply:GetHull () return Vec (-24, -24, 0), Vec (24, 24, 82) end
+	function ply:GetHullDuck () return Vec (-24, -24, 0), Vec (24, 24, 62) end
+	function ply:GetRunSpeed () return 300 end
+	function ply:Alive () return false end
 	function ply:GetClass () return "player" end
 	return ply
 end
+-- what the binary was told: each bot's standing orders (engine.Drive) and its body's measures
+-- (engine.Body), in the order they came
+local driven, measured = {}, {}
 local added
 local hooks = {}
+-- the timers it made, by name: { seconds, repetitions, run }
+local timers = {}
 local givenGroup
+-- whom its legs' actions are told (group_identity.Give's me)
+local legsActor
 local inserted, ended = {}, {}
 -- what its ctfbot tree was built with (InitialAction's options)
 local treeOptions
@@ -73,6 +84,8 @@ local environment = setmetatable (
 		util = { TraceHull = function (trace) swept = trace return { Hit = false } end, TraceLine = function () return { Hit = true } end },
 		navmesh = { GetNearestNavArea = function () return nil end },
 		hook = { Add = function (name, _, run) hooks [name] = run end },
+		timer = { Create = function (name, seconds, repetitions, run) timers [name] = { seconds, repetitions, run } end },
+		engine = { TickInterval = function () return 0.015 end },
 		concommand = { Add = function () end },
 		player = { CreateNextBot2 = function () return added end },
 		wartactics = { scenarios = {} },
@@ -113,7 +126,9 @@ local environment = setmetatable (
 					Insert = function (ent) inserted [#inserted + 1] = ent end,
 					End = function (ent) ended [#ended + 1] = ent end,
 					EndGroup = function (ent) ended [#ended + 1] = ent end,
-					Stack = function () return { { name = "TacticalMonitor", depth = 1 } } end
+					Stack = function () return { { name = "TacticalMonitor", depth = 1 } } end,
+					Drive = function (ent, orders) driven [#driven + 1] = { ent = ent, orders = orders } end,
+					Body = function (ent, measures) measured [#measured + 1] = { ent = ent, measures = measures } end
 				}
 			}, { __index = nextbot2 }),
 		nextsoldier = setmetatable (
@@ -122,7 +137,13 @@ local environment = setmetatable (
 				engine = { TacticalMonitor = function (config) return config end },
 				behavior =
 				{
-					group_identity = { Give = function (ent) givenGroup = ent return true end },
+					group_identity =
+					{
+						Give = function (ent, _, _, me)
+							givenGroup, legsActor = ent, me
+							return true
+						end
+					},
 					ctfbot =
 					{
 						Compile = function () return {} end,
@@ -136,9 +157,9 @@ local environment = setmetatable (
 	}, { __index = _G })
 
 setfenv (assert (loadfile (T.ROOT .. "sv_next_soldiers.lua")), environment) ()
--- The realm its locomotion steers in (nextbot2.player.actors' Steer traces the server's own):
--- the same world as the soldier's.
-util, Vector, MASK_PLAYERSOLID = environment.util, Vec, 1
+
+-- The orders the binary was last sent.
+local function Orders () return driven [#driven].orders end
 
 local function New ()
 	added = ValidPlayer ()
@@ -227,15 +248,15 @@ T.test ("a search the tick's budget refuses is asked again at its next steer, it
 	local soldier = New ()
 	soldier:FollowPath (Vec (5000, 0, 0))
 	soldier:Steer (1)
-	local walked, count = soldier.walk, search.count
+	local followed, count = soldier.followPath, search.count
+	T.eq (followed ~= nil, true, "a path to follow")
 	search.refused = true
 	soldier.followedAt = 3
 	soldier:Steer (3.1)
-	T.eq (soldier.walk, walked, "the route it has is kept")
+	T.eq (soldier.followPath, followed, "the path it has is kept")
 	search.refused = false
 	soldier:Steer (3.2)
-	T.eq (search.count,           count + 1, "asked again, not a whole interval later")
-	T.eq (soldier.walk ~= walked, true,      "and its new route is its to walk")
+	T.eq (search.count, count + 1, "asked again, not a whole interval later")
 end)
 
 T.test ("no route is planned until the mesh is ready", function ()
@@ -244,75 +265,6 @@ T.test ("no route is planned until the mesh is ready", function ()
 	soldier:FollowPath (Vec (5000, 0, 0))
 	soldier:Steer (1)
 	T.eq (planned, nil, "a route without its price would walk into what TF2's refuses")
-end)
-
-T.test ("a route's drop right below it is stepped off, past the ledge, not stood over", function ()
-	ready, planned = true, nil
-	local soldier = New ()
-	local ledge = 30
-	environment.util.TraceHull = function (trace)
-		-- the floor ends at the ledge, and the landing lies far below it
-		if trace.start.z == trace.endpos.z then return { Hit = false } end
-		if trace.start.x + trace.mins.x < ledge then return { Hit = true, HitPos = trace.start } end
-		if trace.endpos.z < -100 then return { Hit = true, HitPos = Vec (trace.start.x, trace.start.y, -188) } end
-		return { Hit = false }
-	end
-	-- its route's next point the landing, just beyond it and far below
-	Route ({ Vec (0, 0, 0), Vec (20, 0, -188) })
-	soldier:FollowPath (Vec (5000, 0, 0))
-	soldier:Steer (1)
-	T.eq (soldier.steer.z,               0,    "a point on its own level")
-	T.eq (soldier.steer.x - 24 >= ledge, true, "its whole body past the edge")
-end)
-
-T.test ("a jamb beside its way veers its steering away", function ()
-	ready, planned = true, nil
-	local soldier = New ()
-	environment.util.TraceHull = function (trace)
-		-- going +x, its left is +y: a wall along that side
-		return { Hit = trace.start.y > 0 }
-	end
-	Route ({ Vec (0, 0, 0), Vec (250, 0, 0), Vec (500, 0, 0) })
-	soldier:FollowPath (Vec (5000, 0, 0))
-	soldier:Steer (1)
-	T.eq (soldier.steer.y < 0, true, "toward the open side")
-end)
-
--- A pillar at x = 100 on the route's line: a floor everywhere, no wall but it.
-local function BesidePillar (gap)
-	environment.util.TraceHull = function (trace)
-		local at = trace.start
-		-- the engine reads a box only from Vectors: anything else sweeps a point
-		local half = getmetatable (trace.mins) == Meta and 24 or 0
-		return { Hit = trace.start.x == trace.endpos.x and trace.start.y == trace.endpos.y
-			and math.abs (at.x - 100) < half and math.abs (at.y) < half }
-	end
-	environment.util.TraceLine = function (trace)
-		if trace.start.z ~= trace.endpos.z then return { Hit = not gap } end
-		return { Hit = false }
-	end
-end
-
-T.test ("a route's point its body does not fit on is walked to where it does", function ()
-	ready, planned = true, nil
-	BesidePillar (false)
-	Route ({ Vec (0, 0, 0), Vec (100, 0, 0), Vec (500, 0, 0) })
-	local soldier = New ()
-	soldier:FollowPath (Vec (5000, 0, 0))
-	soldier:Steer (1)
-	local point = soldier.route [2]
-	T.eq (math.abs (point.x - 100) >= 24 or math.abs (point.y) >= 24, true, "clear of the pillar")
-end)
-
-T.test ("nor is a point moved off the floor to fit", function ()
-	ready, planned = true, nil
-	BesidePillar (true)
-	Route ({ Vec (0, 0, 0), Vec (100, 0, 0), Vec (500, 0, 0) })
-	local soldier = New ()
-	soldier:FollowPath (Vec (5000, 0, 0))
-	soldier:Steer (1)
-	T.eq (soldier.route [2].x, 100, "no floor anywhere near: left as planned")
-	T.eq (soldier.route [2].y, 0,   "left as planned")
 end)
 
 T.test ("the debug layer shows a bot player's engine stack", function ()
@@ -324,51 +276,185 @@ T.test ("the debug layer shows a bot player's engine stack", function ()
 	T.eq (frames [1].name, "TacticalMonitor", "what the engine runs")
 end)
 
--- A command as Drive writes it: what the engine's move reads.
-local function Command ()
-	local cmd = {}
-	function cmd:SetViewAngles (angles) self.view = angles end
-	function cmd:SetForwardMove (speed) self.forward = speed end
-	function cmd:SetSideMove (speed) self.side = speed end
-	function cmd:SetButtons (buttons) self.buttons = buttons end
+T.test ("its orders name the path the engine's follower walks, laid where its body fits", function ()
+	ready, planned, driven, measured = true, nil, {}, {}
+	Route ({ Vec (0, 0, 0), Vec (100, 0, 0), Vec (500, 0, 0) })
+	local soldier = New ()
+	soldier:FollowPath (Vec (5000, 0, 0))
+	soldier:Look (1)
+	local orders = Orders ()
+	T.eq (driven [#driven].ent, soldier.ent, "the bot player's own orders")
+	T.eq (orders.path,          search.path, "the path it searched for, the engine's to follow")
+	T.eq (orders.target,        nil,         "sent to no point of Lua's")
+	T.eq (orders.speed,         300,         "at its run")
+	T.eq (orders.now,           1,           "the game's time")
+	T.eq (orders.interval,      0.015,       "and a tick's length")
+	T.eq (type (orders.pan),    "table",     "how its eyes pan along its way")
+	local fit = planned.fit
+	T.eq (fit ~= nil,            true, "the path is laid where its body fits")
+	T.eq (fit.hullWidth,         48,   "its own hull's width")
+	T.eq (fit.standHeight,       82,   "standing")
+	T.eq (fit.crouchHeight,      62,   "and crouched")
+	T.eq (fit.stepHeight,        18,   "a stair's step")
+	T.eq (fit.deathDropHeight,   300,  "the fall it survives")
+	T.eq (fit.solidMask,         1,    "what stops a player")
+	T.eq (#measured,             1,    "its measures given the binary once")
+	T.eq (measured [1].measures, fit,  "the same its path is fitted to")
+	soldier.followedAt = 3
+	soldier:Look (3.1)
+	T.eq (#measured, 1, "not again at its next orders")
+end)
+
+T.test ("a goal near in a clear line is walked straight at, not along its path", function ()
+	ready, planned, driven = true, nil, {}
+	Route ({ Vec (0, 0, 0), Vec (100, 0, 0), Vec (200, 0, 0) }, true)
+	local soldier = New ()
+	soldier:FollowPath (Vec (200, 0, 0))
+	soldier:Look (1)
+	local orders = Orders ()
+	T.eq (orders.path,     nil, "no path followed")
+	T.eq (orders.target.x, 200, "sent to its goal")
+end)
+
+T.test ("a path its follower let go of is dropped: nothing is followed until its next plan", function ()
+	ready, planned, driven = true, nil, {}
+	Route ({ Vec (0, 0, 0), Vec (100, 0, 0), Vec (500, 0, 0) })
+	local soldier = New ()
+	soldier:FollowPath (Vec (5000, 0, 0))
+	soldier:Look (1)
+	T.eq (Orders ().path ~= nil, true, "followed")
+	-- the engine's follower invalidates a path at its end and on failing
+	search.path.points = nil
+	soldier.followedAt = 1.1
+	soldier:Look (1.2)
+	T.eq (Orders ().path,     nil, "none followed")
+	T.eq (Orders ().target,   nil, "and sent nowhere meanwhile")
+	T.eq (soldier.followPath, nil, "dropped")
+end)
+
+T.test ("not asked to follow for a while, it follows nothing", function ()
+	ready, planned, driven = true, nil, {}
+	Route ({ Vec (0, 0, 0), Vec (100, 0, 0), Vec (500, 0, 0) })
+	local soldier = New ()
+	soldier:FollowPath (Vec (5000, 0, 0))
+	soldier:Look (1)
+	T.eq (Orders ().path ~= nil, true, "followed")
+	soldier:Look (9)
+	T.eq (Orders ().path,     nil, "its orders name no path")
+	T.eq (soldier.followPath, nil, "and it keeps none")
+end)
+
+-- A body across its way, 40 ahead of it along +x: what a sweep ahead of it hits.
+local function BodyAhead (team)
+	local body = {}
+	function body:IsPlayer () return true end
+	function body:Team () return team end
+	local sweep = environment.util.TraceHull
+	environment.util.TraceHull = function (trace)
+		swept = trace
+		if trace.endpos.x > trace.start.x and trace.endpos.x - trace.start.x < 100 then return { Hit = true, Entity = body } end
+		return { Hit = false }
+	end
+	return function () environment.util.TraceHull = sweep end
+end
+
+T.test ("an enemy's body across its way is stepped round to its right, then its path taken up again", function ()
+	ready, planned, driven = true, nil, {}
+	Route ({ Vec (0, 0, 0), Vec (300, 0, 0), Vec (900, 0, 0) })
+	local soldier = New ()
+	local restore = BodyAhead (2)
+	soldier:FollowPath (Vec (5000, 0, 0))
+	soldier:Look (1)
+	local orders = Orders ()
+	T.eq (orders.path,         nil,  "not along its path, into the body")
+	T.eq (orders.target.y < 0, true, "to the right of its way (+x): toward -y")
+	T.eq (orders.target.x > 0, true, "and on past it")
+	restore ()
+	soldier.followedAt = 1.1
+	soldier:Look (1.2)
+	T.eq (Orders ().target ~= nil, true, "its step aside is finished, not dropped at the next look")
+	soldier.followedAt = 3
+	soldier:Look (3.1)
+	T.eq (Orders ().path ~= nil, true, "then its path again")
+	T.eq (Orders ().target,      nil,  "and no point")
+end)
+
+T.test ("a teammate across its way is walked through: no step aside", function ()
+	ready, planned, driven = true, nil, {}
+	Route ({ Vec (0, 0, 0), Vec (300, 0, 0), Vec (900, 0, 0) })
+	local soldier = New ()
+	local restore = BodyAhead (3)
+	soldier:FollowPath (Vec (5000, 0, 0))
+	soldier:Look (1)
+	T.eq (Orders ().path ~= nil, true, "its path, as with no one there")
+	restore ()
+end)
+
+T.test ("no soldier is added where the binary follows no path", function ()
+	local engine = environment.nextbot2.engine
+	engine.DrivePathRefused = "PathFollower::Update is not read"
+	added = ValidPlayer ()
+	T.eq (environment.WS.AddNextSoldier (3, "bot"), nil, "none added: nothing would walk it")
+	engine.DrivePathRefused = nil
+	local drive = engine.Drive
+	engine.Drive = nil
+	T.eq (environment.WS.AddNextSoldier (3, "bot"), nil, "nor where it drives no bot player")
+	engine.Drive = drive
+end)
+
+T.test ("its orders are sent on a timer, to the living", function ()
+	ready, planned, driven = true, nil, {}
+	local soldier = New ()
+	function soldier.ent:Alive () return true end
+	local looks = timers.ws_next_soldiers
+	T.eq (looks ~= nil,  true, "one timer for them all")
+	T.eq (looks [1] > 0, true, "at think intervals, not each tick")
+	T.eq (looks [2],     0,    "for as long as the map runs")
+	soldier:FollowPath (Vec (5000, 0, 0))
+	looks [3] ()
+	T.eq (#driven > 0, true, "its orders sent")
+	local count = #driven
+	function soldier.ent:Alive () return false end
+	looks [3] ()
+	T.eq (#driven, count, "none to the dead")
+end)
+
+-- A command as the engine hands it to StartCommand: the keys its drive made.
+local function Command (buttons)
+	local cmd = { buttons = buttons, touched = false }
+	function cmd:GetButtons () return self.buttons end
+	function cmd:SetButtons (set) self.buttons, self.touched = set, true end
+	function cmd:ClearButtons () self.buttons, self.touched = 0, true end
+	function cmd:ClearMovement () self.touched = true end
+	function cmd:SetViewAngles () self.touched = true end
 	return cmd
 end
 
--- A soldier told to walk +y, with its eyes along +x.
-local function Driven ()
+T.test ("its keys are its drive's: only a swing of its wrench adds one", function ()
+	ready, planned, driven = true, nil, {}
+	environment.bit = { bor = function (a, b) return a + b end }
+	environment.IN_ATTACK = 1
 	local soldier = New ()
 	local ply = soldier.ent
-	function ply:EyeAngles () return { p = 3, y = 0, r = 0 } end
+	function ply:Alive () return true end
 	function ply:EyePos () return Vec (0, 0, 64) end
-	function ply:GetVelocity () return { Length2D = function () return 0 end, z = 0 } end
-	function ply:OnGround () return true end
-	function ply:GetRunSpeed () return 300 end
-	function ply:SetEyeAngles () self.eyesSet = true end
-	soldier.nextSteer = 100
-	soldier.steer = { x = 0, y = 500, z = 0 }
-	return soldier
-end
-
-T.test ("its feet go their way whatever its eyes look at", function ()
-	environment.Angle = function (p, y, r) return { p = p, y = y, r = r } end
-	environment.engine = { TickInterval = function () return 0.015 end }
-	environment.bit = { bor = function (a, b) return a + b end }
-	local soldier = Driven ()
-	local cmd = Command ()
-	soldier.head = true
-	soldier:Drive (cmd)
-	T.eq (cmd.view.y,                     0,    "looking where its head was left looking")
-	T.eq (math.abs (cmd.forward) < 0.001, true, "not forward: its way is off to the side")
-	T.eq (cmd.side < -299,                true, "to its left, a negative side move")
-	T.eq (soldier.ent.eyesSet,            nil,  "its eyes are the head's to set")
-end)
-
-T.test ("with no head its eyes go where it walks, as they did", function ()
-	local soldier = Driven ()
-	local cmd = Command ()
-	soldier:Drive (cmd)
-	T.eq (cmd.view.y,  90,  "along its way")
-	T.eq (cmd.forward, 300, "forward")
+	local wrench = {}
+	function ply:GetWeapon () return wrench end
+	function ply:GetActiveWeapon () return wrench end
+	local cmd = Command (4)
+	hooks.StartCommand (ply, cmd)
+	T.eq (cmd.touched, false, "its command is left as its drive made it")
+	soldier.tending = { WorldSpaceCenter = function () return Vec (50, 0, 40) end }
+	soldier:SwingAt ()
+	hooks.StartCommand (ply, cmd)
+	T.eq (cmd.buttons, 5, "its attack key beside its drive's keys")
+	soldier:FollowPath (Vec (5000, 0, 0))
+	soldier:Look (1)
+	T.eq (Orders ().look.x,       50,   "its eyes on the building it swings at")
+	T.eq (Orders ().lookPriority, true, "over wherever its way looks")
+	local other = Command (4)
+	hooks.StartCommand ({}, other)
+	T.eq (other.touched, false, "another player's command is none of its")
 end)
 
 T.test ("a soldier's head is given its config as it is added", function ()
@@ -376,7 +462,6 @@ T.test ("a soldier's head is given its config as it is added", function ()
 	environment.nextbot2.engine.Look = function (_, config) given = config end
 	local convar = environment.GetConVar
 	environment.GetConVar = function () return { GetFloat = function () return 0.5 end } end
-	environment.engine = { TickInterval = function () return 0.015 end }
 	local soldier = New ()
 	T.eq (soldier.head,           true,         "its head is Rust's")
 	T.eq (given.interval,         0.015,        "ticked at the server's rate")
@@ -419,7 +504,7 @@ T.test ("a straight path the engine found, within one area, is a route however f
 	local soldier = New ()
 	soldier:FollowPath (Vec (5000, 0, 0))
 	soldier:Steer (1)
-	T.eq (soldier.walk ~= nil, true, "walked")
+	T.eq (soldier.followPath ~= nil, true, "followed")
 end)
 
 T.test ("one it did not find is no route", function ()
@@ -428,7 +513,7 @@ T.test ("one it did not find is no route", function ()
 	local soldier = New ()
 	soldier:FollowPath (Vec (5000, 0, 0))
 	soldier:Steer (1)
-	T.eq (soldier.walk, nil, "not walked: it runs into whatever lies between")
+	T.eq (soldier.followPath, nil, "not followed: it runs into whatever lies between")
 end)
 
 T.test ("it makes no navigator: nothing of it names one", function ()
@@ -438,13 +523,26 @@ T.test ("it makes no navigator: nothing of it names one", function ()
 	end
 end)
 
+T.test ("nothing of it follows a path in Lua", function ()
+	local text = assert (io.open (T.ROOT .. "sv_next_soldiers.lua")):read ("*a")
+	for _, name in ipairs ({ "PathDelegate.New", "StandOnRoute", "RoundCorners", "Locomotion", "BotSteering.Lean", "body:Command",
+		"SetForwardMove" }) do
+			T.eq (text:find (name, 1, true), nil, name)
+		end
+end)
+
 T.test ("each life it is given its trees afresh, its orders and its group's beside them", function ()
 	givenGroup, inserted, ended = nil, {}, {}
 	local soldier = New ()
 	T.eq (givenGroup, nil, "none before it spawns")
 	environment.timer = { Simple = function () end }
 	hooks.PlayerSpawn (soldier.ent)
-	T.eq (givenGroup,   soldier.ent, "its group's, on it")
+	T.eq (givenGroup, soldier.ent, "its group's, on it")
+	T.eq (legsActor,  soldier,     "its legs' actions told the soldier, which answers them")
+	soldier.nextPlan = 50
+	legsActor:LegsRepath ()
+	T.eq (soldier.nextPlan <= 1, true, "stuck, its legs ask its route afresh: planned at its next look")
+	legsActor:LegsRelease ()
 	T.eq (inserted [1], soldier.ent, "and its orders")
 	T.eq (#ended,       2,           "what an earlier life left ended first, both trees")
 	ended = {}

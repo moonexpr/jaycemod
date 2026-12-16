@@ -25,6 +25,7 @@ HERE = Path(__file__).resolve().parent
 RESULTS = HERE / "results"
 MOST_BOTS = 24
 MOST_STRESS_SECONDS = 180
+FOLLOW_DEFAULT = 1  # ns_bots_follow_engine as sandcastle_defaults.cfg has it: what a leg leaves behind
 WINDOW_WAIT, WINDOW_WAITS = 5, 12
 
 
@@ -69,7 +70,8 @@ def end_war(server: Server) -> None:
     server.rcon("mp_aiwar_end")
     server.rcon("tf_bot_quota 0")
     server.lua("for _, bot in ipairs (player.GetBots ()) do bot:Kick ('leg over') end")
-    server.rcon("ns_bots_follow_engine 0")
+    # back to its default (sandcastle_defaults.cfg: the engine's follower), not the leg's
+    server.rcon(f"ns_bots_follow_engine {FOLLOW_DEFAULT}")
     server.lua("if nextbot2.engine.PathTimers then nextbot2.engine.PathTimers (false) end")
 
 

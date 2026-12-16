@@ -549,6 +549,16 @@ pinned) and in 8v8 wars. Its README has every number.
   switch) and by `nextbot_walker` unbound; `nav_route` by the walker and `retreat_search`.
   What deleting needs first: the follower's slot and the path's layout read on linux64 and
   checked on a Linux server, and `sv_next_soldiers.lua`'s soldiers on `orders.path`.
+- **The three readers, 2026-12-16** (`docs/indev-review.md`'s entry of that day). One is gone:
+  `sv_next_soldiers.lua`'s bots are on `orders.path` (an enemy's body across their way stepped
+  round at a look, which the engine's `Avoid` does not do head-on). Two stay. linux64 compiles
+  with `native_linux.py` but `Path:Update` and the path's layout are still unread there: no
+  Linux server ran on the machine the work was done on, so the refusal stands. And an unbound
+  bot player is a real case (no binary: a 32-bit server, which `[native.linux32]` builds
+  foundation alone for; a binding refused), for the walker and the war's bots alike, so the
+  engine's follower can never cover every server. Step 3 is therefore not a clean-up but a
+  decision: delete the Lua follower and with it bot players on servers without the binary, or
+  keep both.
 - **Left:** the stair of nav area 399 (RED's side, near 995 2264 165) strands bots with either
   follower, Lua's more often; the engine's own stuck monitor fired in no leg, so a wedged bot
   has the drive's crouch jump and the observer; other maps, ladders and a real `CLIMB_UP` are

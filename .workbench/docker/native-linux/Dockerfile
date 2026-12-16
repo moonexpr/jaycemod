@@ -5,19 +5,22 @@
 # Raise IMAGE's tag in native_linux.py with every change to this file.
 #
 # Docker Hub refuses unauthenticated pulls from a shared address (a cloud
-# session's: 429), so the base comes from Google's mirror of it. apt and rustup
-# ask by https: a cloud session's proxy refuses plain http. Built behind such a
-# proxy (srcds_docker.Egress), the proxy's CA comes as the secret proxy_ca,
-# trusted for those steps alone and kept out of the image (readable by all: apt
-# fetches as its own user, _apt).
+# session's: 429), so the base comes from Google's mirror of it. Built behind a
+# cloud session's proxy (srcds_docker.Egress), which refuses plain http, apt
+# asks by https and the proxy's CA comes as the secret proxy_ca, trusted for
+# those steps alone and kept out of the image (readable by all: apt fetches as
+# its own user, _apt). With no proxy apt asks as the image does: a fresh ubuntu
+# has no CA bundle to ask by https with. The image is x86-64 whatever the host
+# (native_linux.py's PLATFORM).
 FROM mirror.gcr.io/library/ubuntu:22.04
 
 RUN --mount=type=secret,id=proxy_ca,required=false,mode=0444 \
-    sed -i 's|http://|https://|g' /etc/apt/sources.list \
- && ca=/etc/ssl/certs/ca-certificates.crt \
- && if [ -s /run/secrets/proxy_ca ]; then ca=/run/secrets/proxy_ca; fi \
- && apt-get -o Acquire::https::CAInfo="$ca" update \
- && apt-get -o Acquire::https::CAInfo="$ca" install -y --no-install-recommends ca-certificates curl gcc gcc-multilib libc6-dev \
+    if [ -s /run/secrets/proxy_ca ]; then \
+        sed -i 's|http://|https://|g' /etc/apt/sources.list \
+     && echo 'Acquire::https::CAInfo "/run/secrets/proxy_ca";' > /etc/apt/apt.conf.d/99proxy-ca; fi \
+ && apt-get update \
+ && apt-get install -y --no-install-recommends ca-certificates curl gcc gcc-multilib libc6-dev \
+ && rm -f /etc/apt/apt.conf.d/99proxy-ca \
  && rm -rf /var/lib/apt/lists/*
 
 # rustup's toolchain, readable by the operator native_linux.py runs cargo as

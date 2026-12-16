@@ -4,6 +4,89 @@
 pins each at its `indev` commit. Each entry says what landed, where, and what was checked. Newest
 first. Checked live means dev instance 1, ctf_2fort, 8v8 (16 soldiers), never more.
 
+## 2026-12-16: `ns_soldier_add`'s bots on engine path orders; the Lua follower stays
+
+The last three readers of the Lua follower were to go, so it could be deleted. One went
+(`sv_next_soldiers.lua`); the other two stay, and so does the follower. **Nothing was deleted.**
+
+- **linux64: compiles, does not follow.** The whole native workspace builds for
+  `x86_64-unknown-linux-gnu` with the project's own tool (`native_linux.py`: `ws_profile`,
+  foundation, and NextSoldier's workspace, `libnextbot2.so` and `libnextsoldier.so`), once the
+  builder was fixed for this Mac (below). Path following there is as it was: `Path:Update` is
+  not read from `server.so`, a path's layout is unchecked, and `engine.DrivePathRefused` and
+  `engine.FitPathRefused` say so. No Linux server ran here, so nothing was read or checked:
+  - this machine holds no linux64 `server.so` (GMod's Linux server was never downloaded to it);
+  - the gmod plugin's server image does not build on an arm64 host (its Dockerfile asks apt by
+    https before the image has a CA bundle, and its Ubuntu stages build arm64): it built once
+    from a patched copy, as x86-64, with the plugin untouched;
+  - Docker Desktop was quit under the builds three times (an orderly quit in its own log, not
+    this session's doing), each time taking the images with it. It was not started a fourth
+    time. The build cache this left (2.7 GB) is pruned and Docker is closed again.
+- **The builder** (`.workbench/docker/native-linux`, image tag `:4`): x86-64 whatever the host
+  (`native_linux.PLATFORM`, on `docker build` and `docker run`: an arm64 host built an arm64
+  image, whose gcc links no x86 module), and apt asks by https only where a proxy's CA is given
+  (a fresh ubuntu has none to ask by https with).
+- **`sv_next_soldiers.lua` on `orders.path`.** `ns_soldier_add`'s bots walk as the war's do:
+  their route is the engine's search on the bot, laid where its body fits (`spec.fit`), followed
+  by the engine's `PathFollower` (`engine.Drive`'s `orders.path`), their keys made natively.
+  Orders go out from one timer, every 0.1 s (`Soldier:Look`); `StartCommand` only adds the
+  attack key while a wrench swings. Gone from the file: the path delegate, `StandOnRoute`,
+  `RoundCorners`, `Locomotion:Steer`, `BotSteering.Lean`, `player_body`'s command. It still
+  reads `path_delegate`'s `Footing` and `Trivial` (plain geometry). No soldier is added where
+  the binary follows no path (`DrivePathRefused`: linux64 today), and the command says why:
+  there they walked by the Lua follower before, and now cannot be added.
+  - *Two things the engine's follower brought out, both fixed in the file.* Two bots of
+    opposite teams meeting head-on on ctf_2fort's bridge stood against each other for good
+    (the engine's `Avoid` holds its line when both its feelers stop at a body square across
+    them; Lua's follower got them past): an enemy player's body across its way is now stepped
+    round to the right for 0.6 s (`EnemyAcross`), decided at a look. And the engine's stuck
+    monitor now tells their legs `OnStuck`, which called `LegsRepath` on the player they were
+    given as their actor (a Lua error twice a second while stuck): the legs are told the soldier,
+    which answers `LegsRepath` and `LegsRelease`.
+- **`nextbot_walker` unbound is a real case; its Lua branch stays.** With no binary a bot player
+  is a plain one run from Lua (`nextbot2.player`'s `CreateBot` falls back to
+  `player.CreateNextBot`, `base_nextbot_player`'s `UpdateUnbound`), and `gmod.toml`'s
+  `[native.linux32]` links foundation alone ("NextBot2's engine binds no 32-bit server"). So on
+  a 32-bit server, and wherever the binding refuses (a GMod update that moves a layout), the
+  walker and the war's bots (`ws_bot_soldier`'s `IsBound`, `DriveKeys`) walk by `nav_route`,
+  `path_delegate`, `StandOnRoute`, `RoundCorners`, `Steer` and `Lean`.
+- **Blocked: the deletion**, on two counts. linux64 does not follow (above). And if it did, the
+  engine's follower still would not cover every server: an unbound bot has no engine to follow
+  by. Deleting the Lua follower means dropping bot players on servers without the binary, which
+  is the operator's call, not a clean-up.
+- **The closed experiments.** `long-ticks`' `end_war` put `ns_bots_follow_engine` to 0 and
+  `bot-player-pathfollower`'s walker legs put `nb2_walker_follow_engine` to false as they
+  finished; they now put back the default and what the leg found. Both stay runnable: both
+  followers still exist.
+- **Checked live** (instance 1, ctf_2fort, win64, no new native build, the file run again with
+  `dev.run`), one BLU and one RED `ns_soldier_add` bot:
+
+  | | Lua follower (before) | Engine, no step aside | Engine, as landed |
+  |---|---|---|---|
+  | Met on the bridge at 16 s | passed | stood 25 s and on, hopping | passed |
+  | Reached the enemy's intel | RED only; BLU stranded on the stair of area 399 from 36 s | neither | both, by 56 s |
+  | Home with the flag | not seen in 65 s | no | both, by 110 s |
+  | Lua errors | none while walking | `LegsRepath`, 51 in 25 s | none while walking |
+
+  One bot alone by the engine's follower: bridge, stair 399, intel and back, no stop.
+- **Not checked:** linux64, anything (compiled only); a wrench swing by a driven bot (the attack
+  key added in `StartCommand` is tested in LuaJIT, not seen in game: no building was up); more
+  than two of these bots; any map but ctf_2fort; an 8v8 war (nothing the war's bots run
+  changed); the step aside against a human or an NPC soldier (players' bodies only).
+  `LegsRepath`/`LegsRelease`'s test was written after the code; the others were seen failing
+  first.
+- **Found on the way, not fixed:** removing one of these bots (a kick) raises `player N was not
+  made with player.CreateNextBot2` from `nextbot2/behavior/action.lua`'s `ReleaseLegs` (an
+  action's `OnEnd` after the engine has let the player go), once a bot, as before this change.
+  `test_native_linux.py`'s two linux32 tests fail in this worktree: its local `gmod.toml`
+  (skip-worktree) has no `[native.linux32]`.
+- **Where:** sandcastle `55a12b5`; the superproject's commit carrying this entry (tests,
+  the builder, the experiments, `docs/aiwar-routes-plan.md` §5).
+- **Checks:** `check_lua.sh nextsoldier tooling` (what `--changed` picked): 2506 passed; only
+  `cfg_defaults` (`cl_friendly_lower`) and `hook_names` (`CalcViewModelView`) fail, as before.
+  `pytest .workbench/tests/test_native_linux.py`: 18 pass, the two linux32 ones fail as above.
+  No Rust changed.
+
 ## 2026-12-15: the war's bots follow by the engine's `PathFollower` by default
 
 `.workbench/experiments/follower-gaps/` (its README has every number and how to run it) looked

@@ -33,7 +33,10 @@ NATIVE = Project.load(REPO).native
 # the modules the server links, built for Linux: name in its lua/bin -> the build's output
 LINUX_NATIVE_BINARIES = NATIVE.get("linux64", {})
 DOCKERFILE_DIR = REPO / ".workbench" / "docker" / "native-linux"
-IMAGE = "sandcastle-native-linux:3"  # its tag goes up with every change to the Dockerfile
+IMAGE = "sandcastle-native-linux:4"  # its tag goes up with every change to the Dockerfile
+# the builder is x86-64 whatever the host: an arm64 one (the operator's Mac) would else build and run an
+# arm64 image, whose gcc links no x86 module
+PLATFORM = "linux/amd64"
 CARGO_HOME = REPO / ".workbench" / "artifacts" / "docker" / "cargo"
 
 
@@ -57,7 +60,7 @@ def build_command(crate: Path, uid: int, gid: int, egress: Egress = Egress(),
                   target: str = LINUX_TARGET) -> List[str]:
     """cargo's build of crate for target in IMAGE; behind a proxy (egress) through it, trusting its CA
     (cargo's curl reads the SSL_CERT_FILE egress sets)."""
-    return ["docker", "run", "--rm", "--user", f"{uid}:{gid}", "-e", f"CARGO_HOME={CARGO_HOME}"] \
+    return ["docker", "run", "--rm", "--platform", PLATFORM, "--user", f"{uid}:{gid}", "-e", f"CARGO_HOME={CARGO_HOME}"] \
         + egress.run_args() + ["-v", f"{REPO}:{REPO}", "-w", str(crate), IMAGE,
                                "cargo", "build", "--release", "--workspace", "--target", target]
 
@@ -69,7 +72,7 @@ def ensure_image(run: Run = subprocess.run, egress: Egress = Egress()) -> None:
     """Builds IMAGE from DOCKERFILE_DIR when docker does not have it, through egress's proxy."""
     inspected = run(["docker", "image", "inspect", IMAGE], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     if inspected.returncode != 0:
-        run(["docker", "build", "-t", IMAGE] + egress.build_args() + [str(DOCKERFILE_DIR)], check=True)
+        run(["docker", "build", "--platform", PLATFORM, "-t", IMAGE] + egress.build_args() + [str(DOCKERFILE_DIR)], check=True)
 
 
 def main() -> int:

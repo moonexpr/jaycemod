@@ -64,8 +64,11 @@ errands on a server leased from the plugin's `InstanceManager`.
 Before `dt gmod/srcds start --runtime docker`, build the repo's modules for
 Linux (once, and after a change to a crate): `python3 .workbench/bin/native_linux.py`
 (each crate's `target/x86_64-unknown-linux-gnu/release/`, which `gmod.toml`'s
-`[native.linux64]` links). NextSoldier's engine binding does not run there yet
-(`nextbot2.engine.refused` says why: it reads win64's `server.dll`).
+`[native.linux64]` links). The builder is x86-64 whatever the host: an arm64 Mac
+builds under emulation (the image takes about 20 minutes the first time). NextBot2's
+engine follows no path there yet (`nextbot2.engine.DrivePathRefused` says why: `Path:Update`
+is not read from `server.so`), so the war's bots walk by the Lua follower and
+`ns_soldier_add` adds none.
 
 ## In-game checks
 
