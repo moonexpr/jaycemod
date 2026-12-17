@@ -586,7 +586,7 @@ end)
 
 T.test ("it faces its enemy, else whom it inspects, else its way; alarmed by an enemy", function ()
 	local flight = FakeFlight ()
-	LoadScanner (flight).Components.locomotion.make (FakeBot ())
+	LoadScanner (flight).NextBotOverrideComponents.locomotion.make (FakeBot ())
 	local config, bot = flight.made [1].config, FakeBot ()
 	T.eq (config.look (bot), nil, "nothing to face: its way")
 	T.eq (config.alarmed (bot), false)
@@ -600,7 +600,7 @@ end)
 
 T.test ("a flyer refused refuses the spawn, saying why", function ()
 	local flight = { New = function () error ("CLuaLocomotion is not in server.dll") end }
-	local ok, why = pcall (LoadScanner (flight).Components.locomotion.make, FakeBot ())
+	local ok, why = pcall (LoadScanner (flight).NextBotOverrideComponents.locomotion.make, FakeBot ())
 	T.eq (ok, false)
 	T.eq (tostring (why):find ("CLuaLocomotion is not in server.dll", 1, true) ~= nil, true, tostring (why))
 end)
