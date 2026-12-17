@@ -42,13 +42,14 @@
 | `bin/tf2_server_content.py` | Extract the TF2 models a dedicated GMod server needs, for the in-game harness. |
 | `bin/vendor_source_sdk.sh` | Copies the Source SDK 2013 files foundation's crate builds against from a local clone |
 
-## Experiments (20)
+## Experiments (21)
 
 Each folder holds its scripts, a README and its results (`results/`, ignored by git).
 
 | Experiment | Question | Status |
 |---|---|---|
 | `experiments/aiwar-bench/` | what does a change cost or gain the AI war, measured on the same fight: native foundation against the Lua twins, NPC soldiers against bot players, before against after, and how much the soldiers actually fight. | open |
+| `experiments/blockers-out/` | Do the binary's traces stop at what the engine's do, what does GMod tell Lua of a door, a brush or a nav area's blocked flag changing, and do NextBot2's own closures agree with the npc feature's blockers they replace? | ? |
 | `experiments/bot-player-pathfollower/` | does the engine's `PathFollower::Update`, called on a CLuaNextBotPlayer's INextBot, drive the bot player along a computed `Path` through its `ILocomotion`'s `Approach` and `FaceTowards`, once those slots are answered natively? | **answered 2026-12-14: yes, with conditions; closed the same day by the product step** |
 | `experiments/clearance-native/` | Does NextBot2's binary find the same areas and links a hull fits as the Lua measurer it replaces, over a whole mesh, and what does it cost? | ** answered 2026-12-16: the same, every one, and ten times faster |
 | `experiments/dev-3house/` | do squads carry out room operations (muster, stage, assault, clear, evacuate) on a small known map, a stage at a time, and how do armed assaults on a held building go? | open |

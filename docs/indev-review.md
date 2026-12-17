@@ -4,6 +4,25 @@
 pins each at its `indev` commit. Each entry says what landed, where, and what was checked. Newest
 first. Checked live means dev instance 1, ctf_2fort, 8v8 (16 soldiers), never more.
 
+## 2026-12-16: a bot's sight, a flyer's way and a path's fit stop at doors and brushes
+
+Nextsoldier. The question the clearance work left open (its "Found, not changed").
+
+- **It was wrong everywhere, not at one spot.** The filters of these three traces answered a virtual the
+  SDK does not name (+0x10) yes, which adds a list to what the engine searches (`or ebx, 8`) and has it
+  find no entity at all. On ctf_2fort a line through each of 29 solid `func_brush`es, 4 doors and 4 props
+  stopped `util.TraceLine` and went through in the binary: a bot saw through a shut door. Static props
+  and the world stopped it, as they do either way.
+- **Now** the filters answer no, as the clearance's did (`engine/world.rs`), and all of them stop.
+- **Bodies still hide no one.** A bot's sight passes every body its world holds
+  (`EngineWorld::line_clear`), as NextBot's own filter passes every combat character: with the entities
+  found again, a teammate in the way would otherwise have hidden the enemy behind him.
+- **Checked:** the binary's 580 tests run as win64 under CrossOver (the new one seen failing). Live: no
+  door, brush or prop missed; standing bots' sight against `util.TraceLine` in a war, 145 lines alike and
+  2 apart (a dropped `tf_ammo_pack` each). A 150 s war: 0 recoveries, 7 failed routes, p99 27.5 ms (before:
+  2 and 2, 16 and 7, 28.6 and 27.1). Not checked: a flyer's way round a door.
+- **Scripts:** `.workbench/experiments/blockers-out/`.
+
 ## 2026-12-16: where a hull fits the mesh is measured and kept in the binary
 
 Nextsoldier `22a58ad`, sandcastle `b79057c`. A bot player's path search (`engine.ComputePath`)
