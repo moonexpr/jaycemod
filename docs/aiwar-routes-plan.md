@@ -54,7 +54,7 @@ its main).
   names nothing of NextSoldier.
 - **Callers.** `SoldierPathSpec`, `BotSoldier:RouteSpec ()` and `ns_soldier_add`'s bots build
   their spec's two fields with `PathWalker.New`; `aiwar_route_parity` reads them through
-  `NativePathSpec`.
+  `GetNativePathSpec`.
 
 Still open from the same review ("if it is not pure arithmetic or general modelling, move it out"
 of foundation): the strategies themselves (`wetsands.path` and its parts, `Walker.price`) are
@@ -259,7 +259,7 @@ As built, item 3:
      uncrossable link, clearance, the walker's step, then bound, links and the annotation's
      factor.
    - Enlisted NPCs set `ent.PathSpec = Controller:SoldierPathSpec (team, bot)`, and their
-     `NativePathSpec` gives `engine.ComputePath` that spec. `PricedInLua` and the `Calculator`
+     `GetNativePathSpec` gives `engine.ComputePath` that spec. `PricedInLua` and the `Calculator`
      leave every NPC link.
 2. **Blockers publish themselves as annotations.**
    - The war's 1 Hz `RefreshBlockers` calls `ApplyNavAnnotations` (the operator's name for
@@ -272,7 +272,7 @@ As built, item 3:
    - Each note binds every NextBot2 bot of its team (D4).
    - Doors the war notes shut drop `ws_shut:<entindex>`. Their "seen open" check moves from the
      per-compute `ShutAreas` to the 1 Hz refresh.
-   - `SoldierPathSpec` stops merging closures. The base's `PricedAnnotations` hands them to
+   - `SoldierPathSpec` stops merging closures. The base's `GetPricedAnnotations` hands them to
      the search, and `ClosedFor` stays only for navsearch's whole-mesh readers (lanes, gates).
    - Tests (`npc_door_flags_test`, war group, over a fake annotator):
      - a door shut to RED yields one note binding RED;
@@ -347,7 +347,7 @@ As built, item 3:
   generic: `Path.SharedBudget ()` and `Path.ComputeBudgeted (path, bot, goal, spec)`
   (`nextbot2_path_budget_ms` moved from base_nextbot2's locomotion to `Path`, so NPCs and bot
   players spend one budget), `base_nextbot_player`'s `ComputePath (me, path, goal, spec)` and
-  `PricedAnnotations (me)` ("through the base"), and `info_annotator`'s `BriefPathCost (bot)`.
+  `GetPricedAnnotations (me)` ("through the base"), and `info_annotator`'s `BriefPathCost (bot)`.
   The war calls its bot's input controller; a watched search is reported as `OnPathComputed`.
 - **`RouteSpec (goal)`** takes the goal, for the search's `bound`.
 - **No Lua search behind it.** Without the binary's `engine.ComputePath`,
@@ -463,7 +463,7 @@ generic: it names nothing of the war), win64 only at first; linux64 too since 20
    `IsAbleToClimb`, `IsAbleToJumpAcrossGaps`; its body (`posture.rs`) `GetHullWidth`,
    `GetHullHeight`, `GetStandHullHeight`, `GetCrouchHullHeight`, `GetSolidMask`. The values are
    its `Measures` (`measures.rs`), parsed once at `engine.Body (ply, measures)`, which Lua
-   reads from the player (`base_nextbot_player`'s `BodyMeasures`). What it is told becomes the
+   reads from the player (`base_nextbot_player`'s `GetBodyMeasures`). What it is told becomes the
    keys its drive already makes (a target, a look, a hop): the SDK presses its keys relative to
    the view, which is what the drive does.
    - Left to the engine's plain `ILocomotion`, as the SDK's `PlayerLocomotion` inherits them:
@@ -575,7 +575,7 @@ pinned) and in 8v8 wars. Its README has every number.
 - **After soldier-entities slice 3, before slice 4** (Decision D1).
   - Slice 3 moves `A/sv_soldier.lua` into `trait_soldier.lua`, which step 4.1 edits. Starting
     after it avoids a merge on that file.
-  - Parts 1 and 2 touch `npc_nextsoldier/locomotion/sv_locomotion.lua` (`NativePathSpec`,
+  - Parts 1 and 2 touch `npc_nextsoldier/locomotion/sv_locomotion.lua` (`GetNativePathSpec`,
     `GetPathGenerator`), `A/sv_enlist.lua`, `A/sv_obstacles.lua` and
     `G/features/npc/sv_blockers.lua`. They do not touch the soldier port's methods.
   - Part 3 shrinks the bot port (`A/sv_bot_soldier.lua`, `A/sv_bot_walk.lua`), which slice 5

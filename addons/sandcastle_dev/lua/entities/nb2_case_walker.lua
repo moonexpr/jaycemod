@@ -31,7 +31,7 @@ function ENT:Initialize ()
 	self.walk = { points = {}, next = 1 }
 end
 
-function ENT:InitialAction () return Walk:New () end
+function ENT:GetInitialAction () return Walk:New () end
 
 -- The case's Drive: the points it walks to, in order.
 function ENT:WalkPoints (points)

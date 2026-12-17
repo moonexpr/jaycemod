@@ -87,7 +87,7 @@ T.test ("its relations methods ask its vision", function ()
 	T.eq (calls [3] [1] .. " " .. calls [3] [2], "Join tf2", "joined")
 	T.eq (calls [4] [1] .. " " .. calls [4] [2], "Leave tf2", "left")
 	bot.vision.answer = { D_HT, 7 }
-	local disposition, priority = bot:Disposition (other)
+	local disposition, priority = bot:GetDisposition (other)
 	T.eq (disposition,            D_HT,      "its vision's disposition")
 	T.eq (priority,               7,         "and priority")
 	T.eq (bot:GetFactions () [1], "combine", "its vision's factions")

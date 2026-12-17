@@ -38,8 +38,8 @@ local WAR_SOLDIER_METHODS =
 	"Gear", "ArmFor", "OnWeaponChange", "OnAnimEvent", "OnLandOnGround", "NoticeNoise", "CustomInitialize",
 	"SteerSelf", "ShowHeldPath", "HoldFeet", "OnIdle", "OnChaseEnemy", "OnAvoidEnemy", "OnIdleEnemy",
 	"OnRangeAttack", "OnMeleeAttack", "OnTraceAttack", "OnTakeDamage", "OnSpotted", "OnLost", "OnNewEnemy",
-	"OnLastEnemy", "OnNavAreaChanged", "GetGroundEntity", "RepathNow", "GetPathGenerator", "NativePathSpec",
-	"OnComputePath", "ShouldRun", "WarKit", "TakeStance", "PlaysJump", "OnUpdateAnimation", "OnDealtDamage",
+	"OnLastEnemy", "OnNavAreaChanged", "GetGroundEntity", "RepathNow", "GetPathGenerator", "GetNativePathSpec",
+	"GetLinkCost", "ShouldRun", "WarKit", "TakeStance", "ShouldPlayJump", "GetAnimation", "OnDealtDamage",
 	"ClientRagdoll", "CannedDeath", "BurstDeath", "OnDeath"
 }
 
@@ -498,11 +498,11 @@ T.test ("reloaded, the port's class is kept and refilled: a live port takes the 
 	T.eq (war:Enlistment (body).soldier,                                     port, "the same port")
 end)
 
--- base_nextbot2's own spec of its path's cost (its locomotion's PathCostSpec, not loaded here), as
+-- base_nextbot2's own spec of its path's cost (its locomotion's GetPathCostSpec, not loaded here), as
 -- the war's spec is laid over it, its annotations what bind the body where no cost prices its own:
 -- run with it on the base class, then without.
 local function OverBaseSpec (run)
-	rawset (classes.base_nextbot2, "PathCostSpec", function (self, cost, bound, links)
+	rawset (classes.base_nextbot2, "GetPathCostSpec", function (self, cost, bound, links)
 		return
 		{
 			bound = bound,
@@ -512,19 +512,19 @@ local function OverBaseSpec (run)
 			jumpHeight = 64,
 			deathDropHeight = 200,
 			extra = function () return 0 end,
-			annotations = not cost and self:PricedAnnotations () or nil
+			annotations = not cost and self:GetPricedAnnotations () or nil
 		}
 	end)
 	local ok, why = pcall (run)
-	rawset (classes.base_nextbot2, "PathCostSpec", nil)
+	rawset (classes.base_nextbot2, "GetPathCostSpec", nil)
 	assert (ok, why)
 end
 
 -- A soldier enlisted in war on team, told what the world's annotator briefs it, as base_nextbot2's
--- PricedAnnotations tells one (nil where nothing binds it).
+-- GetPricedAnnotations tells one (nil where nothing binds it).
 local function Enlisted (war, world, team)
 	local body = SoldierBody ()
-	function body:PricedAnnotations ()
+	function body:GetPricedAnnotations ()
 		local told = world.annotator:BriefBot ({ class = self:GetClass (), ent = self, player = false, team = team })
 		if next (told.closed) == nil and next (told.factors) == nil then return nil end
 		return told
@@ -542,7 +542,7 @@ end
 T.test ("enlisted, its native path spec is its war's walker: HL2 at the soldier's limits, and no cost", function ()
 	OverBaseSpec (function ()
 		local body, war, npcs = EnlistedSoldier (3)
-		local spec = body:NativePathSpec (500, 64)
+		local spec = body:GetNativePathSpec (500, 64)
 		T.eq (spec ~= nil, true, "a spec")
 		local model = HL2Path.WalkerModel (HL2Path.SOLDIER_LIMITS, war:Enlistment (body).soldier:Bot ())
 		local walked = spec.pricer.model
@@ -565,7 +565,7 @@ T.test ("enlisted while the mesh snapshot is built, it has no path: no native sp
 	OverBaseSpec (function ()
 		local body, _, npcs = EnlistedSoldier (3)
 		npcs.ready = false
-		T.eq (body:NativePathSpec (500, 64), nil, "no spec")
+		T.eq (body:GetNativePathSpec (500, 64), nil, "no spec")
 		local cost = body:GetPathGenerator (nil, 500, 64)
 		T.eq (cost ({}, nil), 0,  "the first area")
 		T.eq (cost ({}, {}),  -1, "a move")
@@ -579,8 +579,8 @@ T.test ("its spec's closures are the annotations binding it, the base's to hand 
 		local origin = Vector (0, 0, 0)
 		world.annotator:Drop ({ kind = "no_pass", pos = origin, radius = 1, areas = { 50 }, filter = { teams = { 3 } } })
 		world.annotator:Drop ({ kind = "avoid_pass", pos = origin, radius = 1, areas = { 51 }, factor = 8 })
-		local spec = body:NativePathSpec ()
-		T.eq (spec.annotations, body:PricedAnnotations (), "the told itself, no copy")
+		local spec = body:GetNativePathSpec ()
+		T.eq (spec.annotations, body:GetPricedAnnotations (), "the told itself, no copy")
 		T.eq (spec.annotations.closed [50],  true)
 		T.eq (spec.annotations.factors [51], 8)
 		T.eq (npcs.refreshed [#npcs.refreshed], 7, "the blockers asked to be fresh before it is briefed")
@@ -606,23 +606,23 @@ T.test ("a door noted shut to a team drops a note binding that team, which a spe
 		local war, _, npcs, world = FakeWar ()
 		local body, other = Enlisted (war, world, 3), Enlisted (war, world, 2)
 		local door = ShutDoor (npcs)
-		T.eq (body:NativePathSpec ().annotations, nil, "before")
+		T.eq (body:GetNativePathSpec ().annotations, nil, "before")
 		war.doors:NoteShut (door, 3)
 		local notes = world.annotator.set:Notes ()
 		T.eq (#notes, 1)
 		T.eq (notes [1].name, "ws_shut:44", "named for the door")
 		T.eq (notes [1].kind, "no_pass")
-		local closed = body:NativePathSpec ().annotations.closed
+		local closed = body:GetNativePathSpec ().annotations.closed
 		T.eq (closed [30], true, "the door's areas")
 		T.eq (closed [31], true)
-		T.eq (other:NativePathSpec ().annotations, nil, "not the other team's")
+		T.eq (other:GetNativePathSpec ().annotations, nil, "not the other team's")
 		local version = world.annotator.set:Version ()
 		war.doors:NoteShut (door, 3)
 		T.eq (world.annotator.set:Version (), version, "noted again: nothing dropped")
 		war.doors:NoteShut (door, 2)
-		T.eq (#world.annotator.set:Notes (),                   1,    "shut to the other team too: still one note")
-		T.eq (other:NativePathSpec ().annotations.closed [30], true, "binding both")
-		T.eq (body:NativePathSpec ().annotations.closed [30], true)
+		T.eq (#world.annotator.set:Notes (),                      1,    "shut to the other team too: still one note")
+		T.eq (other:GetNativePathSpec ().annotations.closed [30], true, "binding both")
+		T.eq (body:GetNativePathSpec ().annotations.closed [30], true)
 	end)
 end)
 
@@ -632,14 +632,14 @@ T.test ("a door noted shut and seen open since is forgotten at the next look, an
 		local body = Enlisted (war, world, 3)
 		local door = ShutDoor (npcs)
 		war.doors:NoteShut (door, 3)
-		T.eq (body:NativePathSpec ().annotations.closed [30], true, "looked at, still shut")
+		T.eq (body:GetNativePathSpec ().annotations.closed [30], true, "looked at, still shut")
 		door.toggle = TS_AT_TOP
-		T.eq (body:NativePathSpec ().annotations.closed [30], true, "not looked at again every compute")
+		T.eq (body:GetNativePathSpec ().annotations.closed [30], true, "not looked at again every compute")
 		world.now = world.now + 1
-		T.eq (body:NativePathSpec ().annotations,  nil,   "seen open")
-		T.eq (#world.annotator.set:Notes (),       0,     "its note removed")
-		T.eq (war.doors:Noted (door),              nil,   "forgotten")
-		T.eq (war.doors:ShutIn (FakeArea (30), 3), false, "for the bot players' routes too")
+		T.eq (body:GetNativePathSpec ().annotations, nil,   "seen open")
+		T.eq (#world.annotator.set:Notes (),         0,     "its note removed")
+		T.eq (war.doors:Noted (door),                nil,   "forgotten")
+		T.eq (war.doors:ShutIn (FakeArea (30), 3),   false, "for the bot players' routes too")
 	end)
 end)
 

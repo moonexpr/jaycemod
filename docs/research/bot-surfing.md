@@ -25,7 +25,7 @@ Surfing is the engine's player movement doing what it always does. It isn't a mo
 So a surfing bot has to be a **bot player**. Only players run `CGameMovement`. NextBot2's
 `CLuaNextBot` NPCs move through `ILocomotion`, which has no air control, no clipping slide
 and no ramps. They could only fake a surf, as a scripted motion along a curve we integrate
-ourselves (as `StartClimb` does for a vault). It would look like surfing without being it.
+ourselves (as `PerformClimb` does for a vault). It would look like surfing without being it.
 
 ## The strongest objection: replay, don't plan
 

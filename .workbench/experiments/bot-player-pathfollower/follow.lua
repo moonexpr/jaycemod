@@ -93,7 +93,7 @@ local function ComputePath (run, path, fitted)
 				clearance = nextbot2.host.current:PathClearance (bot),
 				jumpHeight = defaults.MaxJumpHeight,
 				deathDropHeight = defaults.DeathDropHeight,
-				fit = controller:BodyMeasures (bot)
+				fit = controller:GetBodyMeasures (bot)
 			}
 		)
 		run.fitted = moved
@@ -183,7 +183,7 @@ LEGS.engine_native =
 		-- its keys are its drive's: the class's Lua command would clear them each tick
 		controller.StartCommand = function () end
 		local path = Path ("follow")
-		nextbot2.engine.Body (bot, controller:BodyMeasures (bot))
+		nextbot2.engine.Body (bot, controller:GetBodyMeasures (bot))
 		ComputePath (run, path, true)
 		nextbot2.engine.Drive (
 			bot,

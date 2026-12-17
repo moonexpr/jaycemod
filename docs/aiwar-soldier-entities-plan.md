@@ -336,7 +336,7 @@ class goes in the brain, not the player, and it lives in its own folder.)*
    Done, from the engine's source (no dev server was reachable): on a bot player
    `engine.Insert` sets the action as the Behavior's root, and refuses a second
    only while the first runs; once `engine.End` has ended it, the next replaces
-   it. So the class has no root (`RootAction` returns none, which
+   it. So the class has no root (`GetRootAction` returns none, which
    `base_nextbot_player` now allows) and the war's End/Insert each life, which
    ran live on ctf_2fort, stands unchanged.
 2. **Register the class** on `base_nextbot_player`. Its root derives from
@@ -382,7 +382,7 @@ from the class, each bot holds its own state, and §3.1 and §3.2.6 pass.
 
 ### 3.3 What was built (2026-12-09)
 
-- **nextbot2.player** (`addons/nextsoldier`): a class whose `RootAction` returns
+- **nextbot2.player** (`addons/nextsoldier`): a class whose `GetRootAction` returns
   none inserts no root. `OnHurt` (from `PlayerHurt`) and `OnDied` (from
   `PlayerDeath`) tell a bot what the game has done. `OnInjured`
   (`EntityTakeDamage`) and `OnKilled` (`DoPlayerDeath`) come too early for the
@@ -469,9 +469,9 @@ for word, apart from the comments that still say DrGBase.
 | `cl_init.lua` | `include ("shared.lua")` alone | (new: clients need the precache and `NSPlayer`) |
 | `init.lua` | `AddCSLuaFile`s, includes in order (`behavior/sv_orders.lua`, `body/sv_body.lua`, `vision/sv_vision.lua`, `locomotion/sv_locomotion.lua`, `sv_port.lua`). Also `Profile`, `OnProfile`, `CustomInitialize`, `OnDeath` (the war's half first, then today's body), and the new `SoldierPort`, `Enlisted`, `Discharged` and `Enlistment` (below) | `npc_nextsoldier.lua:48-69`; `sh_war_soldier.lua`'s `CustomInitialize`, `OnDeath` |
 | `behavior/sv_orders.lua` | The bridge to the orders, `Trace`, `Show`, `Ask`, `Answered` and `Tell`, published to the later parts as `ENT.warOrders`. `OnRangeAttack`, `OnMeleeAttack`, `OnTakeDamage`, `ShouldRun` | `sh_war_soldier.lua:44-56, 367-452, 529-537` |
-| `body/sv_body.lua` | Voice (`Say`, `TakeVoice`, `PainFeedback`), steps (`PlayStep`, `Gear`, `CustomThink`), `OnAnimEvent`, `OnLandOnGround`, `NoticeNoise`, arms (`ArmFor`, `OnWeaponChange`, `WarKit`), `OnTraceAttack`, stance and animation (`TakeStance`, `PlaysJump`, `OnUpdateAnimation`), `OnDealtDamage`, deaths (`ClientRagdoll`, `CannedDeath`, `BurstDeath`) | `sh_war_soldier.lua` |
+| `body/sv_body.lua` | Voice (`Say`, `TakeVoice`, `PainFeedback`), steps (`PlayStep`, `Gear`, `CustomThink`), `OnAnimEvent`, `OnLandOnGround`, `NoticeNoise`, arms (`ArmFor`, `OnWeaponChange`, `WarKit`), `OnTraceAttack`, stance and animation (`TakeStance`, `ShouldPlayJump`, `GetAnimation`), `OnDealtDamage`, deaths (`ClientRagdoll`, `CannedDeath`, `BurstDeath`) | `sh_war_soldier.lua` |
 | `vision/sv_vision.lua` | `OnSpotted`, `OnLost`, `OnNewEnemy`, `OnLastEnemy` | `sh_war_soldier.lua:454-470` |
-| `locomotion/sv_locomotion.lua` | Its `LocomotionDefaults` (`ClimbLedges`, `ClimbLedgesMaxHeight`, `DeathDropHeight`), the rappel (`OnLeaveGround`, `RappelBegin`, `RappelRun`, `RappelEnd`, `Rappel`), steering (`SteerSelf`, `ShowHeldPath`, `HoldFeet`, `OnIdle`, `OnChaseEnemy`, `OnAvoidEnemy`, `OnIdleEnemy`), `OnNavAreaChanged`, `GetGroundEntity`, `RepathNow`, `GetPathGenerator`, `NativePathSpec`, `OnComputePath` | `sh_war_soldier.lua` |
+| `locomotion/sv_locomotion.lua` | Its `LocomotionDefaults` (`ClimbLedges`, `ClimbLedgesMaxHeight`, `DeathDropHeight`), the rappel (`OnLeaveGround`, `RappelBegin`, `RappelRun`, `RappelEnd`, `Rappel`), steering (`SteerSelf`, `ShowHeldPath`, `HoldFeet`, `OnIdle`, `OnChaseEnemy`, `OnAvoidEnemy`, `OnIdleEnemy`), `OnNavAreaChanged`, `GetGroundEntity`, `RepathNow`, `GetPathGenerator`, `GetNativePathSpec`, `GetLinkCost` | `sh_war_soldier.lua` |
 | `sv_port.lua` | The NPC's half of the soldier port, made by `SoldierPort`: the 24 methods the bot port overrides (`New`, `LookAt`, `HoldStill`, `Scope`, `Sit`, `IsAlive`, `DoorToOpen`, `HasEnemy`, `CanWalkTo`, `PlansRoutes`, `MoveTo`, `Watch`, `Release`, `Sweep`, `Blocker`, `Heading`, `Hop`, `Repath`, `Enemy`, `BlockerKind`, `EnemyHealth`, `EnemyPosition`, `Pose`, `Unpose`) and the constants only they use (`HOP_*`, `SEATS_PER_CART`, `SEAT_*`, `CartParts`) | `A/sv_soldier.lua` |
 
 The port goes at the folder's root rather than in `behavior/`. The port is how

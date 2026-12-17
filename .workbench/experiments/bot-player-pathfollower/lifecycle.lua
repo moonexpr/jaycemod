@@ -31,7 +31,7 @@ local function Compute (bot, path)
 			clearance = nextbot2.host.current:PathClearance (bot),
 			jumpHeight = defaults.MaxJumpHeight,
 			deathDropHeight = defaults.DeathDropHeight,
-			fit = controller:BodyMeasures (bot)
+			fit = controller:GetBodyMeasures (bot)
 		}
 	)
 end
@@ -82,7 +82,7 @@ local function Walk (bot, case)
 	bot:SetPos (START)
 	timer.Simple (1, function ()
 		if not IsValid (bot) then return end
-		nextbot2.engine.Body (bot, controller:BodyMeasures (bot))
+		nextbot2.engine.Body (bot, controller:GetBodyMeasures (bot))
 		run.found = Compute (bot, run.path)
 		nextbot2.engine.Drive (bot, Orders (bot, run.path))
 		-- the orders' table is the only thing in Lua that named the path, but for run.path

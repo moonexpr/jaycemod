@@ -438,7 +438,7 @@ T.test ("no switch and no follower of Lua's is left in its folder: its walks are
 end)
 
 T.test ("its body's measures are its hull's and its route's limits", function ()
-	local measures = NewSoldier ():BodyMeasures ()
+	local measures = NewSoldier ():GetBodyMeasures ()
 	T.eq (measures.hullWidth, 48, "its hull")
 	T.eq (measures.standHeight,  82)
 	T.eq (measures.crouchHeight, 62)
