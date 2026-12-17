@@ -359,6 +359,21 @@ T.test ("not asked to follow for a while, it follows nothing", function ()
 	T.eq (soldier.followPath, nil, "and it keeps none")
 end)
 
+T.test ("told to stop, it follows nothing at once, before its lapse would", function ()
+	ready, planned, driven = true, nil, {}
+	Route ({ Vec (0, 0, 0), Vec (100, 0, 0), Vec (500, 0, 0) })
+	local soldier = New ()
+	soldier:FollowPath (Vec (5000, 0, 0))
+	soldier:Look (1)
+	T.eq (Orders ().path ~= nil, true, "followed")
+	soldier:StopMoving ()
+	T.eq (soldier.goal,       nil, "its goal let go")
+	T.eq (soldier.followPath, nil, "and its path")
+	soldier:Look (1.1)
+	T.eq (Orders ().path,   nil, "its orders name no path, its lapse not yet run")
+	T.eq (Orders ().target, nil, "and send it nowhere")
+end)
+
 -- A body across its way, 40 ahead of it along +x: what a sweep ahead of it hits.
 local function BodyAhead (team)
 	local body = {}
