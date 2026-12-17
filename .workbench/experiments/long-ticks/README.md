@@ -73,10 +73,10 @@ The war's start also has ticks of its own, measured and left: `game.CleanUpMap` 
   one a turn once the world is up, 0.5 s apart (`GM.PrecacheSpaced`): the start 72 and 73 s,
   then 32.5 s of stalls over the next 47 s (21 ticks over 100 ms, the worst 6.9 s). A war
   started in that first minute still meets them.
-- A player's clearance is its standing hull's (`navgenplus.clearance`).
-- A clearance is warmed over the whole mesh before a search reads it: `WarmUp`, `IsWarm`,
-  `WarmNext`, run by `navgenplus.mesh` from when one is first asked for, `mp_nav_clearance_ms`
-  (2) a tick; a bot's `RouteSpec` is nil until its body's is warm, as while the mesh's snapshot
+- A player's clearance is its standing hull's.
+- A clearance is warmed over the whole mesh before a search reads it, in Lua then and since
+  2026-12-16 in NextBot2's binary (`nextbot2.locomotion.clearance`, `nextbot2_clearance_ms`, 2 a
+  tick), which a search reads with no Lua; a bot's `RouteSpec` is nil until its body's is warm, as while the mesh's snapshot
   is built.
 - The solid brushes are known by the map's ids (`sv_blockers.lua`), so a clean-up changes
   nothing.

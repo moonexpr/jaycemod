@@ -933,9 +933,25 @@ T.test ("once the map has loaded, a seam a walker crosses is linked both ways", 
 	local s = load ({ areas = 2, navAreas = { a, b } })
 	s.hooks.InitPostEntity ()
 	Sweep (s)
-	T.eq (a:IsConnected (b),         true,                           "one way")
-	T.eq (b:IsConnected (a),         true,                           "and back")
-	T.eq (table.concat (s.ran, ","), "NavGenPlusLinked,NavLinked", "routes planned before are told the mesh changed")
+	T.eq (a:IsConnected (b),         true,                                             "one way")
+	T.eq (b:IsConnected (a),         true,                                             "and back")
+	T.eq (table.concat (s.ran, ","), "NavGenPlusRelinking,NavGenPlusLinked,NavLinked", "routes planned before are told the mesh changed")
+end)
+
+-- A bridging is asked for as the mesh loads, after a generation, and as a solid brush is switched
+-- or made (the npc controller's blockers): a verdict measured against the brush that was must not
+-- outlive it (cp_dustbowl's second stage had no route through a gate opened since).
+T.test ("what the bodies' hulls were measured for is forgotten as the mesh is bridged, its links read again", function ()
+	local a, b = TwoAcrossASeam ()
+	local s = load ({ areas = 2, navAreas = { a, b } })
+	local clearance, heard = nextbot2.locomotion.clearance, {}
+	local forget, reread = clearance.ForgetVerdicts, clearance.RereadMesh
+	clearance.ForgetVerdicts = function () heard [#heard + 1] = "forget " .. tostring (a:IsConnected (b)) end
+	clearance.RereadMesh = function () heard [#heard + 1] = "reread " .. tostring (a:IsConnected (b)) end
+	s.hooks.InitPostEntity ()
+	Sweep (s)
+	clearance.ForgetVerdicts, clearance.RereadMesh = forget, reread
+	T.eq (table.concat (heard, ","), "forget false,reread true")
 end)
 
 T.test ("the mesh loads after the map's entities: the sweep waits for it", function ()
@@ -955,8 +971,8 @@ T.test ("a seam the walker cannot cross, or with no floor under it, stays open",
 	local s = load ({ areas = 2, navAreas = { a, b }, trace = function () return { Hit = true } end })
 	s.hooks.InitPostEntity ()
 	Sweep (s)
-	T.eq (a:IsConnected (b) or b:IsConnected (a), false, "a wall")
-	T.eq (#s.ran,                                 0,     "nothing linked, nothing changed")
+	T.eq (a:IsConnected (b) or b:IsConnected (a), false,                 "a wall")
+	T.eq (table.concat (s.ran, ","),              "NavGenPlusRelinking", "nothing linked: no route is told")
 	-- a drop: nothing is ever hit, not even a floor
 	a, b = TwoAcrossASeam ()
 	s = load ({ areas = 2, navAreas = { a, b }, trace = function () return { Hit = false } end })

@@ -258,6 +258,7 @@ local NEXTBOT2 =
 	["extensions/navmesh"]        = "nextbot2",
 	["extensions/path"]           = "nextbot2",
 	["extensions/pursuit"]        = "nextbot2",
+	["locomotion/clearance"]      = "nextbot2",
 	["locomotion/straight_walk"]  = "nextbot2",
 	["locomotion/flight"]         = "nextbot2",
 	["locomotion/retreat_search"] = "nextbot2"

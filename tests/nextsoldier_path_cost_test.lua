@@ -41,23 +41,13 @@ local function Ladder (length)
 	return { IsValid = function () return true end, GetLength = function () return length end }
 end
 
--- A hull's clearance: its memo tables and Area/Link, which fill them and count their calls.
+-- A hull's clearance, answering as nextbot2.engine.HullClearance's handle does.
 local function Clearance (areaFits, linkFits)
-	local clearance = { areas = {}, links = {}, asked = 0 }
-	function clearance:Area (area)
-		self.asked = self.asked + 1
-		local fits = areaFits [area.id] ~= false
-		self.areas [area.id] = fits
-		return fits
-	end
-	function clearance:Link (from, to)
-		self.asked = self.asked + 1
-		local fits = not (linkFits [from.id] and linkFits [from.id] [to.id] == false)
-		self.links [from.id] = self.links [from.id] or {}
-		self.links [from.id] [to.id] = fits
-		return fits
-	end
-	return clearance
+	return
+	{
+		Area = function (_, area) return areaFits [area.id] ~= false end,
+		Link = function (_, from, to) return not (linkFits [from.id] and linkFits [from.id] [to.id] == false) end
+	}
 end
 
 -- The laid sprint jumps as navmesh.GetSprintLinks keeps them: links [from] [to] = true, from
@@ -372,15 +362,6 @@ T.test ("annotations are the base rule's: a spec whose strategy prices its own i
 	ok, why = pcall (Locomotion.PricedInLua, spec)
 	T.eq (ok,                                                       false, "its twin")
 	T.eq (tostring (why):find ("spec.annotations", 1, true) ~= nil, true,  tostring (why))
-end)
-
-T.test ("the native asks no Lua for a clearance already known", function ()
-	local clearance = Clearance ({}, {})
-	local cost = Native.New (Spec ({ clearance = clearance }))
-	T.eq (cost (A, B), 150)
-	T.eq (clearance.asked, 2, "the area and the link, asked once")
-	T.eq (cost (A, B), 150)
-	T.eq (clearance.asked, 2, "then read from its memo")
 end)
 
 T.test ("the native asks a bot once a link whether it makes a sprint jump", function ()

@@ -22,7 +22,9 @@ local swept, planned, ready
 -- The engine's search as NextBot2 answers it (Path.ComputeBudgeted, a fake): how many it made, the
 -- points it lays on the path, whether it found the goal, and whether the tick's budget refuses it.
 local search = { count = 0, points = { Vec (0, 0, 0), Vec (100, 0, 0) }, found = nil, refused = false }
-local clearance = {}
+-- warm: whether its body is measured over the whole mesh
+local warm = true
+local clearance = { IsWarm = function () return warm end }
 local rooms, uncrossable = { [5] = 2 }, { [1] = { [2] = true } }
 -- what the annotations binding the bot price its path by, and who was briefed
 local priced, briefed = { closed = { [9] = true }, factors = {} }, nil
@@ -303,6 +305,19 @@ T.test ("its orders name the path the engine's follower walks, laid where its bo
 	soldier.followedAt = 3
 	soldier:Look (3.1)
 	T.eq (#measured, 1, "not again at its next orders")
+end)
+
+T.test ("no path is searched for while its body is measured over the mesh", function ()
+	ready, planned, warm = true, nil, false
+	local soldier = New ()
+	soldier:FollowPath (Vec (5000, 0, 0))
+	soldier:Steer (1)
+	T.eq (planned, nil, "what is not measured yet is taken to fit")
+	warm = true
+	soldier = New ()
+	soldier:FollowPath (Vec (5000, 0, 0))
+	soldier:Steer (1)
+	T.eq (planned ~= nil, true, "measured, it is")
 end)
 
 T.test ("a goal near in a clear line is walked straight at, not along its path", function ()

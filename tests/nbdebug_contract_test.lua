@@ -10,7 +10,6 @@ local COMMANDS = ROOT .. "sv_nbdebug.lua"
 local NEXTSOLDIER = { T.ADDON_TREES.nextsoldier .. "entities/base_nextbot2", T.ADDON_TREES.nextsoldier .. "entities/base_nextsoldier" }
 -- the war's soldier, a folder entity, read whole
 local WAR_SOLDIER = { ROOT .. "../entities/entities/npc_nextsoldier" }
-local NAV_CLEARANCE = T.ADDON_TREES.navgenplus .. "navgenplus/clearance.lua"
 local NAV = ROOT .. "sv_nav.lua"
 -- the path cost's Lua twin (base_nextbot2's locomotion model, PricedInLua), beside the native one
 local LOCOMOTION = T.ADDON_TREES.nextsoldier .. "entities/base_nextbot2/locomotion/sv_model.lua"
@@ -46,7 +45,7 @@ local shared = T.RealmSource ("nbdebug", "sh")
 local aiwar = T.RealmSource ("aiwar", "sv")
 local nextsoldier, warSoldier = ReadFile (NEXTSOLDIER), ReadFile (WAR_SOLDIER)
 local locomotion = ReadFile (LOCOMOTION)
-local navClearance, nav, botSoldier = ReadFile (NAV_CLEARANCE), ReadFile (NAV), ReadFile (BOT_SOLDIER)
+local nav, botSoldier = ReadFile (NAV), ReadFile (BOT_SOLDIER)
 local botPlayer = ReadFile (BOT_PLAYER)
 
 -- What the nbdebug controller fires, and the AI war's overlay.
@@ -122,11 +121,6 @@ T.test ("bot player path searches report to the PATH layer", function ()
 end)
 
 T.test ("the shared path generator rejects areas and openings the agent's collision hull cannot fit", function ()
-	T.eq (navClearance:find ("entity:GetCollisionBounds ()", 1, true) ~= nil, true, "reads any entity's current hull")
-	T.eq (navClearance:find ("function Clearance:Area (area)", 1, true) ~= nil, true, "tests destination clearance")
-	T.eq (navClearance:find ("function Clearance:Link (from, to)", 1, true) ~= nil, true, "tests crossing clearance")
-	T.eq (navClearance:find ("NavGaps.FitLines (", 1, true) ~= nil, true, "checks possible crossings along an opening")
-	T.eq (navClearance:find ("endpos = to", 1, true) ~= nil, true, "sweeps along the crossing direction")
 	T.eq (nav:find ("function WS.NavHullClearance (entity, mask, climb)", 1, true) ~= nil, true, "navigation-layer API")
 	T.eq (nextsoldier:find ("Host.current:PathClearance(self)", 1, true) ~= nil, true, "NextBot uses the shared primitive")
 	T.eq (nextsoldier:find ("if self.NativePathCost and native and native.Direct then return native.New(spec) end", 1, true) ~= nil, true, "the native cost first")

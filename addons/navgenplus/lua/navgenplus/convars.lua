@@ -4,7 +4,6 @@
 --   DOOR_WAIT    mp_nav_door_wait    seconds a generation waits for the map's doors to settle
 --   LOAD_WAIT    mp_nav_load_wait    seconds the repairs wait for the mesh after the map loads
 --   BATCH        mp_nav_batch        seams and sprint jumps swept a tick
---   CLEARANCE_MS mp_nav_clearance_ms ms a tick a hull's clearance is measured over the mesh
 --   SPRINT_RUN   mp_nav_sprint_run   the run sprint jumps are reckoned at (a fast class's)
 --   SPRINT_DROP  mp_nav_sprint_drop  the farthest a sprint jump lands below its ledge
 --   REPAIR       mp_nav_repair       whether the mesh is repaired as it loads
@@ -27,8 +26,6 @@ Convars.LOAD_WAIT = Range ("load_wait", "60",
 	"Seconds the navigation mesh's repairs wait for it to load after the map's entities (a map without one never has it)", 1, 600)
 Convars.BATCH = Range ("batch", "64",
 	"Seams and sprint jumps between navigation areas swept a tick, as the mesh is bridged; fewer keeps the tick shorter", 1, 4096)
-Convars.CLEARANCE_MS = Range ("clearance_ms", "2",
-	"Milliseconds a tick spent measuring where a body's hull fits the navigation mesh, from when the first such body asks until the mesh is measured for it; its routes wait for that", 0.1, 100)
 Convars.SPRINT_RUN = Range ("sprint_run", "300",
 	"The run, in units a second, a sprint jump across a gap in the navigation mesh is reckoned at; each bot then keeps only those its own run and jump carry", 1, 2000)
 Convars.SPRINT_DROP = Range ("sprint_drop", "200",
@@ -38,4 +35,4 @@ Convars.REPAIR = Switch ("repair", "1",
 Convars.SMOOTH = Switch ("smooth", "1",
 	"1: the repairs smooth the navigation mesh once for each nav file saved (spiked corners put back, areas grown to the walls, holes filled, slivers merged); 0: leave its areas as they are")
 
-Convars.ALL = { Convars.DOOR_WAIT, Convars.LOAD_WAIT, Convars.BATCH, Convars.CLEARANCE_MS, Convars.SPRINT_RUN, Convars.SPRINT_DROP, Convars.REPAIR, Convars.SMOOTH }
+Convars.ALL = { Convars.DOOR_WAIT, Convars.LOAD_WAIT, Convars.BATCH, Convars.SPRINT_RUN, Convars.SPRINT_DROP, Convars.REPAIR, Convars.SMOOTH }

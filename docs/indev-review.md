@@ -4,6 +4,60 @@
 pins each at its `indev` commit. Each entry says what landed, where, and what was checked. Newest
 first. Checked live means dev instance 1, ctf_2fort, 8v8 (16 soldiers), never more.
 
+## 2026-12-16: where a hull fits the mesh is measured and kept in the binary
+
+Nextsoldier `22a58ad`, sandcastle `b79057c`. A bot player's path search (`engine.ComputePath`)
+calls nothing in Lua now.
+
+- **What it asked Lua before.** For every area and link it weighed, the hull's clearance: a raw
+  read of the measurer's Lua tables, and where one had no verdict a call into
+  `navgenplus.clearance`'s `Area` or `Link`, several traces each. The tables were warmed ahead by
+  a Lua timer, so most searches made no call, but a cold one did. What is left in Lua is an NPC's
+  alone: a `base_nextbot2` class that sprint jumps is asked once a laid jump whether it makes it
+  (`spec.sprintJump`), and no bot player's spec has one.
+- **Now** (`nb_locomotion/clearance.rs`, `clearance_bind.rs`): the mesh is copied out of the
+  engine, each area and link swept by the engine's own traces against the world and its still
+  brushes (`func_brush`, `func_wall`), and the verdicts kept in the binary, one memo a hull. Lua
+  configures it: `nextbot2.locomotion.clearance`'s `OfBody (entity, mask[, climb])`, and
+  `nextbot2_clearance_ms` (2) a tick, in place of `mp_nav_clearance_ms`.
+- **A search never measures.** An area or link with no verdict yet is taken to fit, and is
+  measured first in the next tick. The war's bots, and now `ns_soldier_add`'s, wait for their hull
+  to be measured over the mesh before they search (about 0.4 s); `nextbot_walker` does not.
+- **What drops the verdicts:** `nextbot2.locomotion.clearance.ForgetVerdicts ()`, the one call.
+  Wetsands makes it on NavGen+'s new hook `NavGenPlusRelinking`, which `Bridge` runs before it lays
+  a link: as the mesh loads, after a generation, and when `RefreshBlockers` sees the solid brushes
+  change. `RereadMesh ()`, on `NavGenPlusLinked`, reads new links and keeps the verdicts of what is
+  as it was. The mesh is also read again when its areas are more or fewer, and within a second of
+  a search meeting a link it lacks. Whatever hears of a brush changing after `sv_blockers.lua`
+  calls `ForgetVerdicts` itself.
+- **Deleted:** the Lua measurer and its warm-up (`navgenplus.clearance`'s `New`, `WarmUp`,
+  `WarmNext`, `Clear`; `navgenplus.mesh.HullClearance`). **Kept:** its `FitsLines`, which NavGen+
+  judges the links it lays by, and NavGen+ stands on foundation alone.
+- **Without the binary** an NPC's paths are priced as the mesh has them, no hull measured. A bot
+  player is refused, with `engine.HullClearanceRefused`'s reason.
+- **The same verdicts** as the Lua measurer, over the whole mesh, six bodies each
+  (`.workbench/experiments/clearance-native/`): ctf_2fort 902 areas and 4,293 links, cp_dustbowl
+  2,086 and 10,245, none differing. The war bot's hull took 45 ms against 459, and 87 against 884.
+- **Live** (ctf_2fort): after a map start a war bot's hull was measured in 25 ticks (0.37 s). A
+  `func_brush` made across an area had it refused once refreshed, and admitted again once disabled.
+  Wars of 150 s, 8v8:
+
+  | War | Recoveries | Walks stalled | Routes failed | Stuck spells | Moving | p99 / worst tick |
+  |---|---|---|---|---|---|---|
+  | before, 1 | 3 | 0 | 9 | 0 | 67 % | 25.5 / 849 ms |
+  | before, 2 | 3 | 0 | 20 | 3 (30 s) | 79 % | 28.2 / 73 ms |
+  | after, 1 | 4 | 1 | 12 | 3 (32 s) | 72 % | 26.0 / 67 ms |
+  | after, 2 | 1 | 0 | 1 | 1 (14 s) | 76 % | 26.2 / 51 ms |
+
+- **linux64** compiles and its tests hold the new reads to `server.so`; it was not linked into a
+  module nor run on a Linux server.
+- **Found, not changed:** the filters the binary's other traces use (a bot's sight, a flyer's way,
+  a path's fit) answer the engine's third question (+0x10) yes. At the one spot tried on
+  ctf_2fort such a trace went through a solid `func_brush`; the clearance's filter answers no, and
+  stops there. Whether sight and the fit pass through brushes and doors elsewhere wants a look.
+- **Club Random** gives its own host a Lua table as `PathClearance`. Once it takes this NextSoldier,
+  that must be `nil`, which means the same: `engine.ComputePath` refuses a table, saying so.
+
 ## 2026-12-16: linux64 follows paths, checked on a live Linux server
 
 Nextsoldier `892bddb`. The refusal below (`DrivePathRefused` on linux64) is lifted: GMod's Linux

@@ -212,6 +212,12 @@ T.test ("a binary that drives no bot player, or follows no path, makes none eith
 	ply, why = Player.Create ("test_player", "Bot")
 	T.eq (ply,                                                           nil,  "none: nothing would walk it")
 	T.eq (why:find ("PathFollower::Update is not read", 1, true) ~= nil, true, "the binary's own reason")
+	local unmeasured = FakeEngine ()
+	unmeasured.HullClearanceRefused = "a nav area's corners are not read"
+	Player.Install (Services (unmeasured))
+	ply, why = Player.Create ("test_player", "Bot")
+	T.eq (ply, nil, "none: its paths would lead where it does not fit")
+	T.eq (why:find ("a nav area's corners are not read", 1, true) ~= nil, true, "the binary's own reason")
 	Player.Install (Services (FakeEngine ()))
 	T.eq (Player.Refused (), nil, "a binary that does both refuses nothing")
 end)

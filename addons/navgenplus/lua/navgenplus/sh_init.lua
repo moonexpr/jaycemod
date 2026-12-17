@@ -12,7 +12,7 @@
 -- The planners, pure Lua on plain tables, which a harness runs without GMod:
 --   gaps       the seams between areas and the sprint jumps across gaps: where to cross, what fits
 --   stairs     a map's slanted player clips read as stairs, and the ramp replacing a broken flight
---   clearance  whether an agent's hull fits an area and crosses a link, traced and kept
+--   clearance  whether an agent's hull fits somewhere along an opening, traced
 --   cells      grids of floor cells: sampled, flooded, cut into the largest rectangles on their
 --              planes
 --   obstruction  an area's free floor against the props on it: its components, each link's,

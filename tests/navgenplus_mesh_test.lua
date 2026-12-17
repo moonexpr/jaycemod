@@ -126,7 +126,7 @@ local function load (t)
 			hook =
 			{
 				Add = function (event, _, fn) s.hooks [event] = fn end,
-				Run = function () end
+				Run = function (event) if s.Heard then s.Heard (event) end end
 			},
 			-- a named timer is run by hand (s.timers); a timer.Simple runs in Frame, once due
 			timer =
@@ -604,21 +604,18 @@ T.test ("a seam linked one way is linked back across a door or a spawn room's vi
 	end
 end)
 
--- A search that reads a hull's clearance with no verdicts has each traced in its own tick: the
--- mesh's face warms one from when it is first asked for, in ticks of its own.
-T.test ("a hull's clearance is warmed tick by tick from when it is first asked for", function ()
-	local s = load ({ areas = { Sliver (1, 0, 50), Sliver (2, 50, 100) } })
-	local agent = { GetCollisionBounds = function () return V (-16, -16, 0), V (16, 16, 72) end }
-	local clearance = navgenplus.mesh.HullClearance (agent, 2)
-	T.eq (clearance:IsWarm (),                  false, "nothing is measured in the call that asks")
-	T.eq (s.timers.navgenplus_clearance ~= nil, true,  "a timer warms it")
-	for _ = 1, 10 do
-		if s.timers.navgenplus_clearance then s.timers.navgenplus_clearance () end
-	end
-	T.eq (clearance:IsWarm (), true)
-	T.eq (s.timers.navgenplus_clearance,            nil,       "the timer is gone once it is warm")
-	T.eq (navgenplus.mesh.HullClearance (agent, 2), clearance, "the same one asked for again")
-	T.eq (s.timers.navgenplus_clearance,            nil,       "and a warm one starts no timer")
+-- Who keeps what it measured of the mesh (NextBot2's hulls' clearances) hears the links are being
+-- laid again before one is, and that some were once they are.
+T.test ("a bridging tells its listeners before it changes a link, and again once it has", function ()
+	local room, outside = Flat (1, 0, 0, 100, 100), Flat (2, 100, 0, 200, 100)
+	outside:ConnectTo (room)
+	local s = load ({ areas = { room, outside }, floor = function () return true end })
+	local heard = {}
+	s.Heard = function (event) heard [#heard + 1] = event .. " " .. tostring (room:IsConnected (outside)) end
+	navgenplus.mesh.Bridge ()
+	T.eq (heard [1], navgenplus.mesh.RELINKING .. " false", "before a link is laid")
+	while s.timers.navgenplus_gaps do s.timers.navgenplus_gaps () end
+	T.eq (heard [2], navgenplus.mesh.LINKED .. " true", "once one is")
 end)
 
 T.finish ()

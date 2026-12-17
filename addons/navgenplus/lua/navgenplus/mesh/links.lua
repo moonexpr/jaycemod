@@ -16,9 +16,10 @@
 --     along a rail (a bullet passes it, a player does not) refuses the drop past it the nav mesh
 --     links, and a wall's end refuses the link the mesh draws past it beside a doorway. Kept
 --     for the mesh, by link and by hull (cleared as the gaps are bridged anew)
---   Bridge() -> sweeps the seams and the sprint jumps afresh, forgetting what was kept
---   LINKED, GAP_TIMER, SPRINT_TIMER
-local Clearance, NavGaps = navgenplus.clearance, navgenplus.gaps
+--   Bridge() -> sweeps the seams and the sprint jumps afresh, forgetting what was kept; the hook
+--     RELINKING (NavGenPlusRelinking) runs first, for who keeps what it measured of the mesh
+--   RELINKING, LINKED, GAP_TIMER, SPRINT_TIMER
+local NavGaps = navgenplus.gaps
 local Convars = navgenplus.convars
 local Walker = navgenplus.mesh.walker
 local PairMap = world.pairmap
@@ -28,6 +29,7 @@ local format = string.format
 local Links = {}
 navgenplus.mesh.links = Links
 
+Links.RELINKING = "NavGenPlusRelinking"
 Links.LINKED = "NavGenPlusLinked"
 Links.GAP_TIMER = "navgenplus_gaps"
 Links.SPRINT_TIMER = "navgenplus_sprints"
@@ -156,7 +158,7 @@ function Links.Bridge ()
 	navmesh.ClearSprintJumps ()
 	crossable:Clear ()
 	crossableByHull = {}
-	Clearance.Clear ()
+	hook.Run (Links.RELINKING)
 	if not Walker.Usable () then return end
 	local byId, areas = Snapshot ()
 	local candidates = NavGaps.Candidates (areas,
