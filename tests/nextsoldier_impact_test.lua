@@ -27,4 +27,33 @@ T.test ("recovered, it has its gait back", function ()
 	T.eq (Locomotion.Recovering (500, 11, 10.1),   500)
 end)
 
+-- Its fall is the locomotion's own to notice: the fastest it fell since it left the ground, and
+-- the speed it lands at once it is on it again. No class tells a bot that it fell.
+T.test ("a fall keeps the fastest it fell, and lands at that speed", function ()
+	local fall, impact = Locomotion.Fall (0, false, 120)
+	T.eq (fall,   120, "falling")
+	T.eq (impact, nil, "not landed")
+	fall, impact = Locomotion.Fall (fall, false, 400)
+	T.eq (fall, 400, "faster")
+	fall, impact = Locomotion.Fall (fall, false, 250)
+	T.eq (fall, 400, "the fastest kept, slowed by a rope or not")
+	fall, impact = Locomotion.Fall (fall, true, 0)
+	T.eq (fall,   0,   "landed: its fall begins again")
+	T.eq (impact, 400, "at the fastest it fell")
+end)
+
+T.test ("standing, or rising, is no fall and no landing", function ()
+	local fall, impact = Locomotion.Fall (0, true, 0)
+	T.eq (fall,   0,   "on the ground")
+	T.eq (impact, nil, "nothing landed")
+	fall, impact = Locomotion.Fall (0, false, -300)
+	T.eq (fall, 0, "going up is no fall")
+end)
+
+T.test ("a landing is hard from the speed a player's view is punched at", function ()
+	local Noise = nextbot2.body.noise
+	T.eq (Locomotion.LandsHard (Noise.HARD_LANDING_SPEED),     true,  "at it")
+	T.eq (Locomotion.LandsHard (Noise.HARD_LANDING_SPEED - 1), false, "under it")
+end)
+
 T.finish ()

@@ -277,7 +277,11 @@ T.test ("a hard landing slows the body while it recovers", function ()
 	local base = BaseCode ()
 	local war = SoldierCode ()
 	T.eq (base:find ("self:Recovering(gait, now)", 1, true) ~= nil, true, "its speed each tick")
-	T.eq (war:find ("if Noise.HardLanding (fall) then self:HardLanding () end", 1, true) ~= nil, true, "on a hard landing")
+	-- its locomotion notices the fall itself and tells the class by a hook; no class tells the bot
+	T.eq (base:find ("Model.Fall(", 1, true) ~= nil,           true, "its fall kept each tick")
+	T.eq (base:find ("function ENT:OnFallImpact%s*%(") ~= nil, true, "its class told of a hard landing")
+	T.eq (base:find ("function ENT:HardLanding%s*%("),         nil,  "no HardLanding for a class to call")
+	T.eq (war:find (":HardLanding%s*%("),                      nil,  "nor does the war's soldier call one")
 end)
 
 T.finish ()
