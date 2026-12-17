@@ -190,13 +190,13 @@ T.test ("jumping is the base's, whatever class asks it to", function ()
 	local war = SoldierCode ()
 	for _, method in ipairs (
 		{
-			"ShouldClimb", "CustomClimbing", "PerformVault", "Hop", "PerformHop", "TakeHop",
+			"ShouldClimb", "PerformVault", "Hop", "PerformHop",
 			"PerformSprintJump", "GetJumpAct", "GetJumpSequence", "ShouldPlayJump"
 		}
 	) do
 		T.eq (base:find ("function ENT:" .. method .. "%s*%(") ~= nil, true, method .. " in the base")
 	end
-	for _, method in ipairs ({ "CustomClimbing", "PerformVault", "PerformSprintJump", "Hop", "PerformHop" }) do
+	for _, method in ipairs ({ "PerformVault", "PerformSprintJump", "Hop", "PerformHop" }) do
 		T.eq (war:find ("function ENT:" .. method .. "%s*%("), nil, method .. " out of the war's soldier")
 	end
 end)

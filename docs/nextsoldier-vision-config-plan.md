@@ -78,7 +78,7 @@ say so to the Rust side and the contract changes; do not work around it in Lua.
   `Behavior.Relations`; `ENT:GetDisposition`, `GetFactions`, `AddEntityRelationship`,
   `SetFactionRelationship`, `JoinFaction`, `LeaveFaction` forward to the vision; `FactionsOf`
   goes.
-- `base_nextbot2/vision/sv_vision.lua` (`SetupVision`): `hostility = "relations"`,
+- `base_nextbot2/vision/sv_vision.lua` (its `Setup`): `hostility = "relations"`,
   `defaultDisposition = DefaultRelationship`, `allyDisposition = D_LI`, for the classes that
   use relations.
 - Factions of non-soldiers, pushed where they change: players in WetSands' host

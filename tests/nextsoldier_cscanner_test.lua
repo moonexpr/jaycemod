@@ -52,6 +52,9 @@ local YES, NO = Action.ANSWER_YES, Action.ANSWER_NO
 -- what it looks at (degrees), whether it sees whom it inspects, whether its enemy wears the suit;
 -- what it was told to fly to, whom it photographed, pre-flashed and flashed are the test's to read.
 -- Ask goes to the machine running it, as a bot's intention would.
+-- The time the scanner's file reads (CurTime).
+local scannerNow = 0
+
 local function Fake ()
 	local me =
 	{
@@ -507,7 +510,8 @@ local function LoadScanner (flight)
 			SERVER             = true,
 			HULL_TINY_CENTERED = HULL_TINY_CENTERED,
 			nextbot2           = setmetatable ({ locomotion = { flight = flight or FakeFlight () } }, { __index = nextbot2 }),
-			BaseClass          = { VisionPace = function (self, now) self.paced = now end },
+			BaseClass          = { Think = function (self) self.thought = true end },
+			CurTime            = function () return scannerNow end,
 			D_HT               = 1,
 			D_NU               = 4,
 			D_LI               = 3,
@@ -562,7 +566,6 @@ end)
 T.test ("its locomotion is NextBot2's flyer, by HL2's scanner's measures", function ()
 	local flight = FakeFlight ()
 	local ENT = LoadScanner (flight)
-	T.eq (rawget (ENT, "Think"),           nil, "no think of its own: the base updates its locomotion")
 	T.eq (rawget (ENT, "PhysicsSimulate"), nil, "no motion controller that never runs")
 	local bot = FakeBot ()
 	local loco = ENT.Components.locomotion.make (bot)
@@ -649,8 +652,9 @@ T.test ("its vision regards each as HL2's scanner does, by class", function ()
 			npcs [#npcs + 1], expect [npc] = npc, group [2]
 		end
 	end
-	bot:VisionPace (10)
-	T.eq (bot.paced,               10,       "its base's pace kept")
+	scannerNow = 10
+	bot:Think ()
+	T.eq (bot.thought,             true,     "its base's think kept")
 	T.eq (bot.relations [ply] [1], env.D_HT, "a player")
 	for npc, disposition in pairs (expect) do
 		T.eq (bot.relations [npc] [1], disposition, "class " .. npc.class)
@@ -660,11 +664,14 @@ end)
 T.test ("ai_ignoreplayers turned is taken up within a second", function ()
 	local ply = Person ()
 	local bot, env = Relating ({ ply }, {})
-	bot:VisionPace (10)
+	scannerNow = 10
+	bot:Think ()
 	env.ignorePlayers = true
-	bot:VisionPace (10.5)
+	scannerNow = 10.5
+	bot:Think ()
 	T.eq (bot.relations [ply] [1], env.D_HT, "not before its interval")
-	bot:VisionPace (11)
+	scannerNow = 11
+	bot:Think ()
 	T.eq (bot.relations [ply] [1], env.D_NU, "neutral once it looks again")
 end)
 
