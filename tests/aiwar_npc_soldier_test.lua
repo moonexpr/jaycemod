@@ -302,8 +302,12 @@ local function Union (...)
 end
 
 local SHARED = Methods (WETSANDS .. "gamemode/includes/trait_soldier.lua", "Soldier")
+-- the bot's port: its class's folder, over nextsoldier_bot's, whose parts it applies first
+local BOT_BASE = "addons/nextsoldier/lua/nextbots/nextsoldier_bot/"
 local BOT = Union (Methods (BOT_FOLDER .. "sv_port.lua", "[%w_]+"), Methods (BOT_FOLDER .. "sv_walk.lua", "[%w_]+"),
-	Methods (BOT_FOLDER .. "sv_legs.lua", "[%w_]+"), Methods (BOT_FOLDER .. "sv_threats.lua", "[%w_]+"))
+	Methods (BOT_FOLDER .. "sv_legs.lua", "[%w_]+"), Methods (BOT_FOLDER .. "sv_threats.lua", "[%w_]+"),
+	Methods (BOT_BASE .. "sv_port.lua", "[%w_]+"), Methods (BOT_BASE .. "sv_walk.lua", "[%w_]+"),
+	Methods (BOT_BASE .. "sv_legs.lua", "[%w_]+"), Methods (BOT_BASE .. "sv_threats.lua", "[%w_]+"))
 local NPC = Methods (FOLDER .. "sv_port.lua", "Port")
 
 T.test ("the port splits: the NPC's half holds only what the bot port has its own of", function ()
