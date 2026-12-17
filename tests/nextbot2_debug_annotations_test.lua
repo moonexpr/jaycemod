@@ -126,6 +126,41 @@ T.test ("at most MAX_BRIEFED_AREAS areas are yielded, the nearest", function ()
 	T.eq (drawn.areas [Debug.MAX_BRIEFED_AREAS].id, Debug.MAX_BRIEFED_AREAS)
 end)
 
+T.test ("an area under two briefs is yielded once, its briefs in order and its colour the first's", function ()
+	local set = Set ()
+	set:Drop ({ kind = "no_pass", pos = { x = 5 }, radius = 100 },                0)
+	set:Drop ({ kind = "avoid_pass", pos = { x = 6 }, radius = 100, factor = 4 }, 0)
+	set:SetParts ({ [5] = { links = {} }, [6] = { links = {} } }, function () return 1 end)
+	local drawn = Debug.Annotations (set, SOLDIER, ORIGIN, 500, CenterOf, 0)
+	local seen = {}
+	for _, area in ipairs (drawn.areas) do seen [area.id] = (seen [area.id] or 0) + 1 end
+	T.eq (seen [5], 1, "closed and judged: once")
+	T.eq (seen [6], 1, "factored and judged: once")
+	for _, area in ipairs (drawn.areas) do
+		if area.id == 5 then
+			T.eq (area.brief,                      Debug.BRIEF_CLOSED)
+			T.eq (table.concat (area.briefs, " "), "closed parts")
+			T.eq (Debug.BriefLabel (area),         "#5 closed, parts")
+		end
+		if area.id == 6 then
+			T.eq (area.brief,              Debug.BRIEF_FACTOR)
+			T.eq (area.factor,             4)
+			T.eq (Debug.BriefLabel (area), "#6 x4, parts")
+		end
+	end
+end)
+
+T.test ("at most MAX_NOTES notes are yielded, the nearest", function ()
+	local set = Set ()
+	for i = 1, Debug.MAX_NOTES + 5 do
+		set:Drop ({ kind = "no_pass", pos = { x = i, y = 0, z = 0 }, radius = 1, name = i }, 0)
+	end
+	local drawn = Debug.Annotations (set, SOLDIER, ORIGIN, 100000, CenterOf, 0)
+	T.eq (#drawn.notes,                       Debug.MAX_NOTES)
+	T.eq (drawn.notes [1].name,               1)
+	T.eq (drawn.notes [Debug.MAX_NOTES].name, Debug.MAX_NOTES)
+end)
+
 T.test ("a note's label says its kind, factor, radius, name, whom it binds and its life", function ()
 	T.eq (
 		Debug.NoteLabel ({ kind = "avoid_pass", factor = 8, radius = 200, name = "lane", bound = "every bot", binds = true, life = 4 }),
@@ -138,10 +173,11 @@ T.test ("a note's label says its kind, factor, radius, name, whom it binds and i
 end)
 
 T.test ("a briefed area's label says why it is drawn", function ()
-	T.eq (Debug.BriefLabel ({ id = 3, brief = Debug.BRIEF_CLOSED }),               "#3 closed")
-	T.eq (Debug.BriefLabel ({ id = 4, brief = Debug.BRIEF_FACTOR, factor = 8 }),   "#4 x8")
-	T.eq (Debug.BriefLabel ({ id = 5, brief = Debug.BRIEF_FACTOR, factor = 0.5 }), "#5 x0.5")
-	T.eq (Debug.BriefLabel ({ id = 6, brief = Debug.BRIEF_PARTS }),                "#6 parts")
+	local function Area (id, brief, factor) return { id = id, brief = brief, briefs = { brief }, factor = factor } end
+	T.eq (Debug.BriefLabel (Area (3, Debug.BRIEF_CLOSED)),      "#3 closed")
+	T.eq (Debug.BriefLabel (Area (4, Debug.BRIEF_FACTOR, 8)),   "#4 x8")
+	T.eq (Debug.BriefLabel (Area (5, Debug.BRIEF_FACTOR, 0.5)), "#5 x0.5")
+	T.eq (Debug.BriefLabel (Area (6, Debug.BRIEF_PARTS)),       "#6 parts")
 end)
 
 T.test ("NOTES is a layer drawn for the selected bot alone, and N alone still names NAV", function ()
