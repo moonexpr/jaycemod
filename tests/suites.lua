@@ -157,7 +157,7 @@ return
 		},
 		sources =
 		{
-			"tests/harness.lua", "tests/suites.lua", "tests/fixtures/", "addons/sandcastle_dev/", "addons/ulx_luadev/", ".workbench/bin/", ".workbench/server_lua/", ".workbench/gmod.toml",
+			"tests/harness.lua", "tests/witness.lua", "tests/suites.lua", "tests/fixtures/", "addons/sandcastle_dev/", "addons/ulx_luadev/", ".workbench/bin/", ".workbench/server_lua/", ".workbench/gmod.toml",
 			"addons/sandcastle/cfg/", G .. "cl_init.lua", S .. "cl_init.lua"
 		}
 	}

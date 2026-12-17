@@ -188,11 +188,12 @@ end
 T.test ("its class is on NextBot2's base, its tree left to the war and its components to the engine", function ()
 	local before = #engine.inserted
 	local ply = Made ()
-	T.eq (Player.Of (ply),        NAME,              "a bot of it")
-	T.eq (#engine.inserted,       before,            "no root of its own: the war inserts each life's tree")
-	T.eq (next (engine.puppeted), nil,               "its components the engine's own")
-	T.eq (rawget (Class, "Base"), Player.ROOT_CLASS, "on base_nextbot_player")
-	T.eq (Class.Folder,           ROOT .. NAME,      "from WetSands' nextbots/")
+	T.eq (Player.Of (ply), NAME, "a bot of it")
+	T.eq (#engine.inserted, before, "no root of its own: the war inserts each life's tree")
+	T.eq (next (engine.puppeted), nil, "its components the engine's own")
+	T.eq (rawget (Class, "Base"), "nextsoldier_bot", "on NextSoldier's soldier bot")
+	T.eq (rawget (Player.Get ("nextsoldier_bot"), "Base"), Player.ROOT_CLASS, "itself on base_nextbot_player")
+	T.eq (Class.Folder, ROOT .. NAME, "from WetSands' nextbots/")
 end)
 
 -- The folder's files: init.lua, and the bot's half of the soldier port it includes by lines written
