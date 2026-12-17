@@ -3,7 +3,8 @@
 -- Each body defines every name of it, a bot player's method takes the entity's parameters with me
 -- first, and both answer alike in the cases set up here, over fakes of the engine, the player and
 -- the vision. The move intents are the kept move on both (nextbot2.locomotion.move); the per-update
--- calls are the locomotion component's alone (state.loco's Follow, Chase, Precise).
+-- calls are the locomotion component's alone (state.loco's Follow, Chase, Precise). Each lays a
+-- move's path in the move's pursuit mode, to the tolerance the move names (how.tolerance).
 local T = dofile ("tests/harness.lua")
 local Contract = nextbot2.contract
 local Port = core.port
@@ -22,6 +23,7 @@ function VecMeta:Distance (other)
 	return math.sqrt (dx * dx + dy * dy + dz * dz)
 end
 function VecMeta:Length2DSqr () return self.x * self.x + self.y * self.y end
+function VecMeta.__add (a, b) return Vec (a.x + b.x, a.y + b.y, a.z + b.z) end
 
 -- An entity of the game: a body somewhere.
 local function Thing (pos)
@@ -66,7 +68,12 @@ nextbot2.host.Install (
 	}
 )
 
-local CONVAR = { GetBool = function () return true end, GetFloat = function () return 600 end }
+local CONVAR =
+{
+	GetBool = function () return true end,
+	GetFloat = function () return 600 end,
+	GetInt = function () return 0 end
+}
 local metas = {}
 local ENV = setmetatable (
 	{
@@ -297,6 +304,185 @@ T.test ("both arrive by one rule: the native locomotion's is the move's", functi
 	local npc = Npc (Vec (0, 0, 0))
 	npc.state.loco.Arrived = function (_, goal, within) return goal == GOAL and within == 48 end
 	T.eq (npc:HasArrivedAt (GOAL, 48), true, "the entity asks its locomotion")
+end)
+
+-------------------------------------------------------------------------------
+-- How near a kept move counts, and a precise goal: each body lays its move's path in the move's
+-- pursuit mode (nextbot2.extensions.pursuit), to the move's own tolerance where it names one
+-- (how.tolerance), and lists it among its paths (GetPaths). NextBot2's Path
+-- (nextbot2/extensions/path.lua) runs whole over a fake of GMod's PathFollower, and the entity's
+-- locomotion is its own (sv_locomotion.lua's Loco); the engine's search (the binary's
+-- nextbot2.engine.ComputePath) is faked, and finds a way.
+
+local Pursuit = nextbot2.extensions.pursuit
+
+-- GMod's PathFollower, as far as a path is laid and followed: how it was calibrated, valid once
+-- a search has found a way along it, no segments, never moving its bot.
+local function FakeFollower (kind)
+	local follower = { kind = kind, valid = false }
+	function follower:SetGoalTolerance (tolerance) self.tolerance = tolerance end
+	function follower:SetMinLookAheadDistance (lookahead) self.lookahead = lookahead end
+	function follower:IsValid () return self.valid end
+	function follower:GetAge () return 0 end
+	function follower:GetAllSegments () return {} end
+	function follower:GetPositionOnPath () return Vec (0, 0, 0) end
+	function follower:Update () end
+	return follower
+end
+
+-- NextBot2's Path, its file run over the fake follower, its budget's convar the entity's fake.
+local function LoadPath ()
+	local env = setmetatable ({ Path = FakeFollower }, { __index = ENV })
+	setfenv (assert (loadfile (T.ADDON_TREES.nextbot2 .. "nextbot2/extensions/path.lua")), env) ()
+	return env.Path
+end
+
+-- The entity's locomotion (sv_locomotion.lua's Loco), its file run as the entity's init includes it.
+local Loco = T.NextBotLoader (setmetatable ({ ENT = {} }, { __index = ENV }))
+	.Include ("entities/base_nextbot2/locomotion/sv_locomotion.lua")
+
+-- GMod's engine locomotion (CLuaLocomotion), as an entity's reads it while it lays and follows a
+-- path: standing, never stuck.
+local function EntityEngine ()
+	local profile = ENT.LocomotionDefaults
+	return
+	{
+		GetVelocity = function () return Vec (0, 0, 0) end,
+		GetStepHeight = function () return 18 end,
+		GetJumpHeight = function () return profile.MaxJumpHeight end,
+		GetDeathDropHeight = function () return profile.DeathDropHeight end,
+		IsStuck = function () return false end
+	}
+end
+
+-- Each body made to lay its moves, as { who, Ask (intent, ...), Tick () }: its locomotion's tick
+-- (the entity's Loco:Step, the bot player's UpdateMove) lays the move it was asked.
+local function LayingBodies ()
+	local npc = Npc (Vec (0, 0, 0))
+	-- a class that takes no sprint jumps and passes beside no tops, so its search's spec reads
+	-- nothing more of the mesh
+	npc.LocomotionDefaults = setmetatable ({ SprintJumps = false, PassBeside = false },
+		{ __index = ENT.LocomotionDefaults })
+	npc.loco = EntityEngine ()
+	function npc:EntIndex () return 1 end
+	function npc:GetCollisionBounds () return Vec (-16, -16, 0), Vec (16, 16, 72) end
+	function npc:GetAnnotations () return nil end
+	function npc:AttendAs () end
+	npc.state.jumps = {}
+	npc.state.battery = { Draw = function () end }
+	npc.state.loco = Loco.New (npc)
+	local inputController, ply = Bot (Vec (0, 0, 0))
+	inputController.NewPath = function () return Path ("follow") end
+	inputController.GetBodyMeasures = function () return {} end
+	inputController.GetPricedAnnotations = function () return nil end
+	inputController.state.life = {}
+	inputController.state.loco = {}
+	return
+	{
+		{
+			"the entity",
+			function (name, ...) return npc [name] (npc, ...) end,
+			function () npc.state.loco:Step (0) end
+		},
+		{
+			"the bot player",
+			function (name, ...) return inputController [name] (inputController, ply, ...) end,
+			function () inputController:UpdateMove (ply) end
+		}
+	}
+end
+
+-- The path a body keeps for its move: the one its paths list as its locomotion's.
+local function KeptPath (Ask)
+	for _, entry in ipairs (Ask ("GetPaths")) do
+		if entry.owner == "locomotion" then return entry.path end
+	end
+end
+
+-- fn (bodies) run with NextBot2's Path over the fake follower, the engine's search finding a way,
+-- the navmesh finding each goal and a bot player's services installed: the engine's follower
+-- driven, never letting a path go. All put back after. (GMod's Vector, CurTime, SysTime,
+-- engine.TickCount and engine.TickInterval are what both read as they lay a path.)
+local function WithLaying (fn)
+	local saved =
+	{
+		Path = Path,
+		binary = nextbot2.engine,
+		navmesh = navmesh,
+		engine = engine,
+		CurTime = CurTime,
+		SysTime = SysTime,
+		Vector = Vector,
+		current = Player.current
+	}
+	Path = LoadPath ()
+	nextbot2.engine =
+	{
+		ComputePath = function (follower)
+			follower.valid = true
+			return true
+		end
+	}
+	navmesh = { GetNearestNavArea = function () return {} end, GetSprintLinks = function () return {} end }
+	engine = setmetatable (
+		{
+			TickCount = function () return 1 end,
+			TickInterval = function () return 1 / 66 end
+		}, { __index = engine })
+	CurTime, SysTime, Vector = function () return 0 end, function () return 0 end, Vec
+	Player.current =
+	{
+		Engine =
+		{
+			Body = function () end,
+			Drive = function () end,
+			Undrive = function () end,
+			PathOutcome = function () return nil end
+		},
+		Now = function () return 0 end
+	}
+	local ok, why = pcall (fn, LayingBodies ())
+	Path, nextbot2.engine, navmesh, engine = saved.Path, saved.binary, saved.navmesh, saved.engine
+	CurTime, SysTime, Vector, Player.current = saved.CurTime, saved.SysTime, saved.Vector, saved.current
+	if not ok then error (why, 0) end
+end
+
+T.test ("both lay a move's path to the tolerance it names, in its own mode", function ()
+	WithLaying (function (bodies)
+		for _, kind in ipairs ({ "FollowPath", "PrecisePath" }) do
+			local mode = Pursuit.Mode (kind == "FollowPath" and "follow" or "precise")
+			for _, body in ipairs (bodies) do
+				local who, Ask, Tick = body [1], body [2], body [3]
+				Ask (kind, GOAL, { tolerance = 7 })
+				Tick ()
+				local kept = KeptPath (Ask)
+				T.eq (kept and kept.tolerance, 7,              who .. ", " .. kind .. ": the move's tolerance")
+				T.eq (kept and kept.lookahead, mode.lookahead, who .. ", " .. kind .. ": its mode's lookahead")
+				Ask ("StopMoving")
+			end
+		end
+	end)
+end)
+
+T.test ("both lay a precise goal's path to the precise mode, and a follow after it to the follow mode", function ()
+	WithLaying (function (bodies)
+		local precise, follow = Pursuit.Mode ("precise"), Pursuit.Mode ("follow")
+		T.eq (precise.tolerance ~= follow.tolerance, true, "the modes' tolerances tell them apart")
+		T.eq (precise.lookahead ~= follow.lookahead, true, "and their lookaheads")
+		for _, body in ipairs (bodies) do
+			local who, Ask, Tick = body [1], body [2], body [3]
+			Ask ("PrecisePath", GOAL)
+			Tick ()
+			local kept = KeptPath (Ask)
+			T.eq (kept and kept.tolerance, precise.tolerance, who .. ": the precise mode's tolerance")
+			T.eq (kept and kept.lookahead, precise.lookahead, who .. ": its lookahead")
+			Ask ("FollowPath", GOAL)
+			Tick ()
+			kept = KeptPath (Ask)
+			T.eq (kept and kept.tolerance, follow.tolerance, who .. ": then the follow mode's tolerance")
+			T.eq (kept and kept.lookahead, follow.lookahead, who .. ": and its lookahead")
+		end
+	end)
 end)
 
 -------------------------------------------------------------------------------
