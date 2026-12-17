@@ -159,6 +159,67 @@ T.test ("a bot an entity filter names is told apart from the rest of its audienc
 	T.eq (set:BriefBot (twin).closed [1],    nil,  "not its twin")
 end)
 
+-- the names of the notes found, in the order found
+local function Names (notes)
+	local names = {}
+	for i, note in ipairs (notes) do names [i] = note.name end
+	return table.concat (names, ", ")
+end
+
+T.test ("FindAt finds the notes whose radius reaches within its own of a point, nearest first", function ()
+	local set = Set ()
+	set:Drop ({ kind = "no_pass", pos = { x = 0, y = 0, z = 0 }, radius = 100, name = "under" },     0)
+	set:Drop ({ kind = "avoid_pass", pos = { x = 150, y = 0, z = 0 }, radius = 100, name = "near" }, 0)
+	set:Drop ({ kind = "must_pass", pos = { x = 300, y = 0, z = 0 }, radius = 100, name = "far" },   0)
+	local at = { x = 40, y = 0, z = 0 }
+	T.eq (Names (set:FindAt (at, nil, 10)), "under, near", "within 10 of 40: the first's 100 and the second's 100 reach")
+	T.eq (Names (set:FindAt (at, nil, 200)), "under, near, far", "within 200: all three, nearest centre first")
+	T.eq (Names (set:FindAt ({ x = 500, y = 0, z = 0 }, nil, 10)), "", "none reaches")
+end)
+
+T.test ("FindAt's radius is FIND_RADIUS when none is given", function ()
+	local set = Set ()
+	T.eq (Annotations.FIND_RADIUS, 32, "32 units")
+	set:Drop ({ kind = "no_pass", pos = { x = 0, y = 0, z = 0 }, radius = 100, name = "edge" }, 0)
+	T.eq (Names (set:FindAt ({ x = 130, y = 0, z = 0 })), "edge", "130 away: its 100 and 32 reach")
+	T.eq (Names (set:FindAt ({ x = 140, y = 0, z = 0 })), "",     "140 away: they do not")
+end)
+
+T.test ("FindAt measures in three dimensions", function ()
+	local set = Set ()
+	set:Drop ({ kind = "no_pass", pos = { x = 0, y = 0, z = 0 }, radius = 100, name = "floor" }, 0)
+	T.eq (Names (set:FindAt ({ x = 0, y = 0, z = 500 }, nil, 32)), "", "a storey above is not at it")
+end)
+
+T.test ("FindAt with an audience finds only the notes binding it; with none, every note", function ()
+	local set = Set ()
+	local origin = { x = 0, y = 0, z = 0 }
+	set:Drop ({ kind = "no_pass", pos = origin, radius = 100, name = "all" },                                    0)
+	set:Drop ({ kind = "no_pass", pos = origin, radius = 100, name = "red", filter = { teams = { 2 } } },        0)
+	set:Drop ({ kind = "no_pass", pos = origin, radius = 100, name = "bot", filter = { entities = { "bot" } } }, 0)
+	T.eq (Names (set:FindAt (origin, SOLDIER)), "all, red", "a soldier of team 2")
+	T.eq (Names (set:FindAt (origin, BOT)), "all, bot", "the bot its entity filter names")
+	T.eq (Names (set:FindAt (origin)), "all, red, bot", "no audience: every note, in drop order at one distance")
+end)
+
+T.test ("FindAt with an audience finds nothing in a disabled set, which binds no bot", function ()
+	local set = Set ()
+	local origin = { x = 0, y = 0, z = 0 }
+	set:Drop ({ kind = "no_pass", pos = origin, radius = 100, name = "held" }, 0)
+	set:SetEnabled (false)
+	T.eq (Names (set:FindAt (origin, SOLDIER)), "",     "binds nobody")
+	T.eq (Names (set:FindAt (origin)),          "held", "still held, for whoever looks")
+end)
+
+T.test ("FindAt hands back a fresh list: changing it changes no note", function ()
+	local set = Set ()
+	local origin = { x = 0, y = 0, z = 0 }
+	set:Drop ({ kind = "no_pass", pos = origin, radius = 100, name = "kept" }, 0)
+	local found = set:FindAt (origin)
+	found [1] = nil
+	T.eq (Names (set:FindAt (origin)), "kept", "the set is untouched")
+end)
+
 T.test ("a drop that is not one is refused as it is made", function ()
 	local set = Set ()
 	local function Refused (spec, why)
