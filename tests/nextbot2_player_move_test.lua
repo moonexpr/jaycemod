@@ -34,7 +34,19 @@ local function FakeEngine ()
 	function fake.Actor () return {} end
 	function fake.ComputePath () end
 	function fake.Body (ply, measures) Tell ("Body", ply, measures) end
-	function fake.Drive (ply, orders) Tell ("Drive", ply, orders) end
+	-- refusing orders as the binary reads them (native/src/nb_player/drive_bind.rs, orders_at): its
+	-- time, tick and speed, and a pan
+	function fake.Drive (ply, orders)
+		for _, name in ipairs ({ "now", "interval", "speed" }) do
+			if type (orders [name]) ~= "number" then error ("the orders' " .. name .. " is not a number", 2) end
+		end
+		local pan = orders.pan
+		if pan == nil then error ("the orders have no pan", 2) end
+		for _, name in ipairs ({ "frequency", "damping", "pursuit" }) do
+			if type (pan [name]) ~= "number" then error ("the orders' pan has no " .. name, 2) end
+		end
+		Tell ("Drive", ply, orders)
+	end
 	function fake.Undrive (ply) Tell ("Undrive", ply) end
 	function fake.PathOutcome () return fake.outcome end
 	function fake.Event (ply, name, ...)
