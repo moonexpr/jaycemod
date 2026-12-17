@@ -1,7 +1,7 @@
--- nextbot2.world.annotations: the ephemeral nav annotations info_annotator holds
+-- nav_notes: the ephemeral nav annotations info_annotator holds
 -- (addons/nextsoldier/docs/nav-annotations-plan.md): what binds a bot, as one told.
 local T = dofile ("tests/harness.lua")
-local Annotations = nextbot2.world.annotations
+local Annotations = nav_notes
 
 -- the areas a drop covers: an area per 100 units of radius, numbered from the drop's x
 local finds = 0

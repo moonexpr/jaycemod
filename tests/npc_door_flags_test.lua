@@ -52,10 +52,10 @@ local environment = setmetatable (
 		}
 	}, { __index = _G })
 
--- An info_annotator as the blockers meet it: the real annotations (nextbot2.world.annotations),
+-- An info_annotator as the blockers meet it: the real annotations (nav_notes),
 -- its areas always given, never found.
 local function Annotator ()
-	local set = nextbot2.world.annotations.New ({ areasNear = function () error ("a closure's areas are given") end })
+	local set = nav_notes.New ({ areasNear = function () error ("a closure's areas are given") end })
 	local annotator = { set = set }
 	function annotator:Drop (spec) return set:Drop (spec, 0) end
 	function annotator:BriefBot (who) return set:BriefBot (who) end

@@ -587,7 +587,7 @@ end)
 -- bot shares, bound by the annotations that bind it.
 local function WithPathWorld (run)
 	local world = { computed = {}, answer = true, reports = {}, told = nil }
-	local saved = { Path = Path, hook = hook, Annotator = nextbot2.world.Annotator, host = nextbot2.host.current,
+	local saved = { Path = Path, hook = hook, Annotator = nav_notes.Annotator, host = nextbot2.host.current,
 		SysTime = SysTime, CurTime = CurTime, IsValid = IsValid }
 	Path =
 	{
@@ -599,7 +599,7 @@ local function WithPathWorld (run)
 	hook = { Run = function (name, ent, report) world.reports [#world.reports + 1] = { name = name, ent = ent, report = report } end }
 	SysTime, CurTime = function () return 0 end, function () return 5 end
 	IsValid = function (value) return value ~= nil end
-	nextbot2.world.Annotator = function ()
+	nav_notes.Annotator = function ()
 		return { BriefPathCost = function (_, bot)
 			world.briefed = bot
 			return world.told
@@ -618,7 +618,7 @@ local function WithPathWorld (run)
 	}
 	local ok, why = pcall (run, world)
 	Path, hook, SysTime, CurTime, IsValid = saved.Path, saved.hook, saved.SysTime, saved.CurTime, saved.IsValid
-	nextbot2.world.Annotator, nextbot2.host.current = saved.Annotator, saved.host
+	nav_notes.Annotator, nextbot2.host.current = saved.Annotator, saved.host
 	if not ok then error (why, 0) end
 end
 
