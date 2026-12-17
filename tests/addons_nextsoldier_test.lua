@@ -161,7 +161,7 @@ T.test ("the collections are the addon's only exports, each file a part at its p
 		table.sort (keys)
 		return table.concat (keys, ",")
 	end
-	T.eq (Keys (nextbot2),    "behavior,body,bots,components,debug,extensions,host,locomotion,player,senses,world")
+	T.eq (Keys (nextbot2),    "behavior,body,bots,components,contract,debug,extensions,host,locomotion,player,senses,world")
 	T.eq (Keys (nextsoldier), "behavior,body,host,locomotion,squad")
 	T.eq (nextbot2.world.doors,             package.loaded ["nextbot2.world.doors"], "a part is its module")
 	T.eq (type (nextbot2.world.BrushSweep), "function", "a single export is a function of its collection")
@@ -182,6 +182,33 @@ T.test ("a host is held to the port before a soldier reads it", function ()
 	T.eq (#NextBotHost.NEXTBOT:Methods (), 6, "Movement, PathClearance, PathDebug, Marksmanship, SolidMask, TeamOf")
 	T.eq (Host.Install (nextbot),          nextbot, "a soldier's library takes a plain NextBot's host")
 	T.eq (pcall (Host.Soldier),            false, "a soldier asks for the rest, and is refused naming it")
+	NextBotHost.current, Host.soldier = kept, keptSoldier
+end)
+
+T.test ("a soldier's host says where the nearest health and the nearest ammo are", function ()
+	local Host, NextBotHost = nextsoldier.host, nextbot2.host
+	local kept, keptSoldier = NextBotHost.current, Host.soldier
+	local soldiers = table.concat (Host.SOLDIER:Methods (), ",")
+	T.eq (soldiers, "PlayerFactions,FactionEnemy,GazeUpdate,NearestHealth,NearestAmmo", "what a soldier needs over a NextBot")
+	for _, method in ipairs (Host.SOLDIER:Methods ()) do
+		T.eq (pcall (Host.PORT.Check, Host.PORT, { [method] = function () end }), false, method .. " alone is not the port")
+	end
+	-- a host from before the two: every other method of the port
+	for _, lacking in ipairs ({ "NearestHealth", "NearestAmmo" }) do
+		local host = {}
+		for _, method in ipairs (Host.PORT:Methods ()) do
+			if method ~= lacking then host [method] = function () end end
+		end
+		T.eq (pcall (Host.PORT.Check, Host.PORT, host), false, "the port refuses a host without " .. lacking)
+		local whole = {}
+		for _, method in ipairs (Host.PORT:Methods ()) do whole [method] = function () end end
+		Host.Install (whole)
+		local ok, why = pcall (Host.Install, host)
+		T.eq (ok, false, "Install refuses a soldier's host without " .. lacking)
+		T.eq (tostring (why):find (lacking, 1, true) ~= nil, true, "the refusal names " .. lacking)
+		T.eq (NextBotHost.current, whole, "and leaves the host before it installed, NextBot2's too")
+		T.eq (Host.Soldier (), whole, "and a soldier's")
+	end
 	NextBotHost.current, Host.soldier = kept, keptSoldier
 end)
 

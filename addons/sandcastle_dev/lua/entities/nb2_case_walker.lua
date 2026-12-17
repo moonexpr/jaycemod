@@ -1,7 +1,7 @@
 -- nb2_case_walker: the bot an info_test_case drives on a plain NextBot2 (no NextSoldier): a
 -- base_nextbot2 class that walks the points it is given, in order, by its locomotion alone
--- (FollowPath); never moved by hand, so what stops it is what the case is to find. The dev
--- workbench's test kit.
+-- (a step of its locomotion's Follow per update); never moved by hand, so what stops it is what
+-- the case is to find. The dev workbench's test kit.
 AddCSLuaFile ()
 DEFINE_BASECLASS ("base_nextbot2")
 
@@ -42,5 +42,5 @@ function ENT:UpdateWalk ()
 	local walk = self.walk
 	local point = walk and walk.points [walk.next]
 	if not point or not self:IsAlive () then return end
-	if self:FollowPath (point, REACH) == "reached" then walk.next = walk.next + 1 end
+	if self.state.loco:Follow (point, REACH, CurTime ()) == "reached" then walk.next = walk.next + 1 end
 end

@@ -18,6 +18,7 @@ local function Me (fields)
 	function me:FlagCaptureZone () return self.zone end
 	function me:FlagToFetch () return self.fetch end
 	function me:FollowPath (goal) self.walked [#self.walked + 1] = goal return "moving" end
+	function me:StopMoving () self.stopped = (self.stopped or 0) + 1 end
 	function me:Now () return self.now end
 	function me:RoundMode () return self.mode end
 	function me:BuildingToTend () return self.tend end
@@ -102,6 +103,24 @@ T.test ("a building to tend out of reach is walked to, one within it swung at", 
 	Named (CTFBot.TendBuildings:New ():Update (near), Action.CONTINUE)
 	T.eq (near.swung [1], SENTRY, "swung at")
 	T.eq (#near.walked,   0,      "stood at")
+end)
+
+-- Its walk is the move it keeps (the core contract's FollowPath): let go once nothing is left to
+-- walk to, and as the action that asked it is buried or ends, so nothing it asked walks on.
+T.test ("a walk is let go within reach, with nothing to fetch, and as its action is covered or ends", function ()
+	local near = Me ({ tend = SENTRY, reach = true })
+	CTFBot.TendBuildings:New ():Update (near)
+	T.eq (near.stopped, 1, "stood at what it tends")
+	local idle = Me ({ age = 30 })
+	CTFBot.FetchFlag:New ():Update (idle)
+	T.eq (idle.stopped, 1, "nothing to fetch")
+	for _, class in ipairs ({ CTFBot.TendBuildings, CTFBot.FetchFlag, CTFBot.DeliverFlag }) do
+		local me, action = Me (), class:New ()
+		Named (action:OnSuspend (me, CTFBot.Taunt:New ()), Action.CONTINUE)
+		T.eq (me.stopped, 1, class.name .. ": covered")
+		action:OnEnd (me)
+		T.eq (me.stopped, 2, class.name .. ": ended")
+	end
 end)
 
 T.test ("tending is done when every building is whole", function ()
