@@ -21,10 +21,10 @@ local function World (count, teams, routes)
 		local ent = { index = 100 + i, team = team }
 		function ent:GetClass () return "npc_nextsoldier" end
 		function ent:EntIndex () return self.index end
-		function ent:PathCostSpec (cost, bound, links)
+		function ent:GetPathCostSpec (cost, bound, links)
 			return { cost = cost, clearance = "the hull's", bound = bound, links = links }
 		end
-		function ent:NativePathSpec (bound, links) return { pricer = "the war's", bound = bound, links = links } end
+		function ent:GetNativePathSpec (bound, links) return { pricer = "the war's", bound = bound, links = links } end
 		world.soldiers [ent] = true
 		world.entries [ent] = { soldier = { team = team, Bot = function () return { team = team } end } }
 	end

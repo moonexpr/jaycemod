@@ -28,7 +28,7 @@ end
 local function Describe (ent, soldier, goal, fitted)
 	local spec = soldier:RouteSpec (goal)
 	if not spec then return "no spec yet" end
-	spec.fit = fitted and soldier:BodyMeasures () or nil
+	spec.fit = fitted and soldier:GetBodyMeasures () or nil
 	local path = Path ("Follow")
 	local found, moved = nextbot2.player.InputController (ent):ComputePath (ent, path, Vector (goal.x, goal.y, goal.z), spec)
 	local segments = path:GetAllSegments () or {}

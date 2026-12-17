@@ -129,7 +129,7 @@ T.test ("the shared path generator rejects areas and openings the agent's collis
 	T.eq (locomotion:find ("if fits == false then return -1 end", 1, true) ~= nil, true, "default generator rejects an unfit area")
 	T.eq (locomotion:find ("local rise = fromArea:ComputeAdjacentConnectionHeightChange (area)", 1, true) ~= nil
 		and locomotion:find ("if not Walkable (rise, limits) then", 1, true) ~= nil, true, "default generator rejects a rise beyond the body's jump")
-	T.eq (warSoldier:find ("Base ().PathCostSpec (self, nil, bound, links)", 1, true) ~= nil, true,
+	T.eq (warSoldier:find ("Base ().GetPathCostSpec (self, nil, bound, links)", 1, true) ~= nil, true,
 		"combat costs are laid over the shared spec, its hull's clearance among it")
 	T.eq (botSoldier:find ("WS.NavHullClearance (self.ent, WS.ClipMasks ().brushes)", 1, true) ~= nil, true, "bot players use their player hull")
 	T.eq (botSoldier:find ("clearance = self:Body ()", 1, true) ~= nil, true,
@@ -139,7 +139,7 @@ T.test ("the shared path generator rejects areas and openings the agent's collis
 end)
 
 T.test ("a war's bot player's path is the engine's to lay and follow: nothing of it is followed in Lua", function ()
-	T.eq (botSoldier:find ("fit = self:BodyMeasures ()", 1, true) ~= nil,              true, "laid by the binary where its body fits")
+	T.eq (botSoldier:find ("fit = self:GetBodyMeasures ()", 1, true) ~= nil,           true, "laid by the binary where its body fits")
 	T.eq (botSoldier:find ("self.followPath = route and path or nil", 1, true) ~= nil, true, "the path itself its route")
 	for _, gone in ipairs ({ "PathDelegate", "StandOnRoute", "RoundCorners", "Locomotion:Steer", "BotSteering.Lean" }) do
 		T.eq (botSoldier:find (gone, 1, true), nil, gone .. " is gone")

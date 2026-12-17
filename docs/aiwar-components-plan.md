@@ -77,7 +77,7 @@ Counts are call sites in `addons/wartactics/`, NextSoldier's `behavior/` and
 | `Position` (36), `RangeTo` (27) | `ILocomotion::GetFeet`, `INextBot::GetRangeTo` | Locomotion / INextBot |
 | `MoveTo` (25), `Release` (17), `Hold` (8), `Stand` (4), `Repath`, `RequestRoute`, `RouteResult`, `RouteStale`, `PlansRoutes`, `Unfollow` | `engine.ComputePath` + `PathFollower::Update`; `ILocomotion::Stop`; `Path::GetAge`/`IsValid` | Locomotion + Path |
 | `CanWalkTo` (3), `Detour` (1), `PassBlocker` (1), `DoorToOpen` (2) | `IsPotentiallyTraversable`, `PathFollower::Avoid`, `IsEntityTraversable`, `ShouldCollideWith` | Locomotion |
-| `Hop` (1) | `ILocomotion::Jump`, `JumpAcrossGap`, `ClimbUpToLedge` | Locomotion |
+| `Hop` (1) | `ILocomotion::PerformJump`, `JumpAcrossGap`, `ClimbUpToLedge` | Locomotion |
 | `Pose` (4), `Unpose` (5), `Sit`, `IsSeated` (2), `Gesture` (4) | `IBody::SetDesiredPosture`, `GetActualPosture`, `StartActivity` | Body |
 | `HurtSince` (2) | `OnInjured` event / the vision's `Hurt` | Vision / events |
 | `Health`, `MaxHealth`, `IsAlive`, `IsDisarmed`, `IsBurning`, `Now` | the entity's and the game's | stays |

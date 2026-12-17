@@ -11,6 +11,7 @@ VectorMeta.__index = VectorMeta
 local function Vector (x, y, z) return setmetatable ({ x = x or 0, y = y or 0, z = z or 0 }, VectorMeta) end
 VectorMeta.__sub = function (a, b) return Vector (a.x - b.x, a.y - b.y, a.z - b.z) end
 VectorMeta.__add = function (a, b) return Vector (a.x + b.x, a.y + b.y, a.z + b.z) end
+VectorMeta.__mul = function (a, k) return Vector (a.x * k, a.y * k, a.z * k) end
 function VectorMeta:Length2D () return math.sqrt (self.x * self.x + self.y * self.y) end
 function VectorMeta:LengthSqr () return self.x * self.x + self.y * self.y + self.z * self.z end
 function VectorMeta:Normalize ()
@@ -73,7 +74,7 @@ local function Bot (ENT, Jumps, at)
 	function bot:IsExhausted () return self.exhausted end
 	function bot:SpendBattery (name) asked.spent [#asked.spent + 1] = name end
 	function bot:FaceTowards (p) asked.faced [#asked.faced + 1] = p end
-	function bot:StartClimb (climb) asked.climbs [#asked.climbs + 1] = climb end
+	function bot:PerformClimb (climb) asked.climbs [#asked.climbs + 1] = climb end
 	return bot, asked
 end
 
@@ -166,6 +167,28 @@ T.test ("the bot has no other word on vaults or sprint jumps: they are the modul
 	for _, name in ipairs ({ "PlanVault", "PushVault", "VaultPath", "SprintTold", "SprintJumpOf", "SprintPathGoal" }) do
 		T.eq (type (Jumps [name]), "function", name .. " is the module's")
 	end
+end)
+
+T.test ("a hop is made the way it is told, and says so", function ()
+	local ENT, Jumps = Load (World ())
+	local bot, asked = Bot (ENT, Jumps, Vector (0, 0, 0))
+	bot.LocomotionDefaults.ClimbLedgesMaxHeight = 64
+	local pushed
+	bot.loco.SetVelocity = function (_, velocity) pushed = velocity end
+	local hopped, why = bot:PerformHop (Vector (1, 0, 0))
+	T.eq (hopped,                        true, "accepted")
+	T.eq (why,                           nil,  "with nothing to say")
+	T.eq (asked.jumps,                   1,    "its locomotion jumped")
+	T.eq (pushed.x > 0 and pushed.z > 0, true, "pushed along and up")
+end)
+
+T.test ("a hop no way at all is refused, saying why", function ()
+	local ENT, Jumps = Load (World ())
+	local bot, asked = Bot (ENT, Jumps, Vector (0, 0, 0))
+	local hopped, why = bot:PerformHop (Vector (0, 0, 0))
+	T.eq (hopped,      false,    "rejected")
+	T.eq (type (why),  "string", "and why")
+	T.eq (asked.jumps, 0,        "no jump made")
 end)
 
 T.finish ()

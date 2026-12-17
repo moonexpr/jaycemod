@@ -95,7 +95,7 @@ local function Trace (name, case)
 		goal and TYPES [goal.type] or "-", goal and IsValid (goal.area) and goal.area:GetID () or "-",
 		goal and string.format ("%.0f", (p - goal.pos):Length2D ()) or "-",
 		"beside", tostring (loco and loco.traits and loco.traits.beside), "climbing", tostring (bot:IsClimbing ()),
-		"top", tostring (pillarTop and bot.BesideTops and (bot:BesideTops () or {}) [pillarTop]))
+		"top", tostring (pillarTop and bot.BesideTops and (bot:GetBesideTops () or {}) [pillarTop]))
 end
 
 hook.Add ("NextBot2DebugStep", "nb2_plain_bench", function (bot, component, kind, detail)

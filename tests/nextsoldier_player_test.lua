@@ -109,7 +109,7 @@ Player.Register ("test_player",
 	}
 )
 local TestClass = Player.Get ("test_player")
-function TestClass:InitialAction (me) return { name = "TestFirst", me = me } end
+function TestClass:GetInitialAction (me) return { name = "TestFirst", me = me } end
 
 T.test ("the services are held to their port", function ()
 	T.eq (pcall (Player.Install, {}), false, "a table lacking them is refused")
@@ -275,8 +275,8 @@ T.test ("its root sets its pace each update: its run, held to its walk while its
 	local ply, engine, _, inputController = Made ("test_player")
 	local root = engine.inserted [1].action
 	root:Update (ply, 0.1)
-	T.eq (inputController.state.loco.pace,                                                  300,  "its run")
-	T.eq (inputController:Battery ():Level (10) < inputController.BatteryDefaults.Capacity, true, "a sprint is paid for")
+	T.eq (inputController.state.loco.pace,                                                     300,  "its run")
+	T.eq (inputController:GetBattery ():Level (10) < inputController.BatteryDefaults.Capacity, true, "a sprint is paid for")
 	inputController:SpendBattery (ply, inputController.BatteryDefaults.Capacity)
 	T.eq (inputController:IsExhausted (ply), true, "spent")
 	root:Update (ply, 0.1)
@@ -522,7 +522,7 @@ end)
 
 -- A class whose mode inserts each life's tree itself (engine.End, then Insert): it has no root.
 local Hosted = Player.Register ("test_player_hosted", { Base = "base_nextbot_player" })
-function Hosted:RootAction (me) end
+function Hosted:GetRootAction (me) end
 
 T.test ("a class that leaves its tree to its mode inserts none, and is debugged all the same", function ()
 	local _, engine, _, inputController = Made ("test_player_hosted")
@@ -574,11 +574,11 @@ end)
 
 T.test ("its default hooks are base_nextbot2's", function ()
 	local base = Player.Get ("base_nextbot_player")
-	for _, name in ipairs ({ "SetupProfile", "OnProfile", "RootAction", "InitialAction", "Reset", "IsAlive", "IsDead",
-		"OnInjured", "OnKilled", "OnDeath", "OnRemove", "BehaveStart", "BehaveUpdate", "CalcDesiredSpeed", "Think",
-		"BodyUpdate", "DebugStack", "DebugWatch", "DebugBehaviorChanged", "Battery", "IsExhausted",
+	for _, name in ipairs ({ "SetupProfile", "OnProfile", "GetRootAction", "GetInitialAction", "Reset", "IsAlive", "IsDead",
+		"OnInjured", "OnKilled", "OnDeath", "OnRemove", "BehaveStart", "BehaveUpdate", "GetDesiredSpeed", "Think",
+		"BodyUpdate", "DebugStack", "DebugWatch", "DebugBehaviorChanged", "GetBattery", "IsExhausted",
 		"SpendBattery", "RewardBattery", "OnNewEnemy", "OnEnemyChange", "OnLastEnemy",
-		"OnSpotted", "OnLost", "OnComputePath", "OnUpdateAnimation", "OnHurt", "OnDied" }) do
+		"OnSpotted", "OnLost", "GetLinkCost", "GetAnimation", "OnHurt", "OnDied" }) do
 			T.eq (type (base [name]), "function", name)
 		end
 end)
@@ -651,9 +651,9 @@ T.test ("the annotations binding it close and price its search", function ()
 		local ply, _, _, inputController = Made ("test_player")
 		world.told = { closed = { [7] = true }, factors = {} }
 		inputController:ComputePath (ply, FakePath ({}), Vec (1, 2, 3), {})
-		T.eq (world.briefed,                           ply,        "briefed as itself: its class, its team, a player")
-		T.eq (world.computed [1].annotations,          world.told, "handed the search")
-		T.eq (inputController:PricedAnnotations (ply), world.told, "and its to read")
+		T.eq (world.briefed,                              ply, "briefed as itself: its class, its team, a player")
+		T.eq (world.computed [1].annotations,             world.told, "handed the search")
+		T.eq (inputController:GetPricedAnnotations (ply), world.told, "and its to read")
 	end)
 end)
 

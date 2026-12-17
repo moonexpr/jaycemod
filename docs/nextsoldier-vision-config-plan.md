@@ -75,7 +75,7 @@ say so to the Rust side and the contract changes; do not work around it in Lua.
 
 - `base_nextsoldier/sv_intention.lua`: `Intention.New` joins its factions and sets its faction
   enemies on the vision (`vision:Join`, `vision:SetFactionRelation`) in place of
-  `Behavior.Relations`; `ENT:Disposition`, `GetFactions`, `AddEntityRelationship`,
+  `Behavior.Relations`; `ENT:GetDisposition`, `GetFactions`, `AddEntityRelationship`,
   `SetFactionRelationship`, `JoinFaction`, `LeaveFaction` forward to the vision; `FactionsOf`
   goes.
 - `base_nextbot2/vision/sv_vision.lua` (`SetupVision`): `hostility = "relations"`,

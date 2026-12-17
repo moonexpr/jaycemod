@@ -12,7 +12,7 @@
 --        the soldier's limits, the team's closed areas and the doors noted shut to it, the spawn
 --        rooms, the uncrossable links: made here, as the npc controller made it): what an
 --        enlisted soldier's GetPathGenerator made before its spec was a walker's
---   new  nextbot2.engine.ComputePath with the soldier's NativePathSpec (its strategy's walker,
+--   new  nextbot2.engine.ComputePath with the soldier's GetNativePathSpec (its strategy's walker,
 --        registered by nextsoldier.engine.CreatePathWalker, as the spec's pricer)
 -- Neither search is bounded, so each route is whole. The report: how many compared and alike,
 -- each team's soldier and count, and for each difference the goal, both routes as area ids and
@@ -88,7 +88,7 @@ local function OldGenerator (war, ent, team)
 		{ closed = closed, marks = npcs:SpawnRooms (), uncrossable = npcs.navUncrossable })
 	local model = HL2Path.WalkerModel (HL2Path.SOLDIER_LIMITS, war:Enlistment (ent).soldier:Bot ())
 	local cost = NavSearch.Calculator (known, PathWalker.NewPricer (model))
-	return Locomotion.PricedInLua (ent:PathCostSpec (cost, nil, nil))
+	return Locomotion.PricedInLua (ent:GetPathCostSpec (cost, nil, nil))
 end
 
 -- One goal's routes by both pricings: { old, new, oldFound, newFound }.
@@ -101,7 +101,7 @@ end
 
 -- A team's soldier compared over its goals, added to the report.
 local function CompareTeam (report, war, team, ent, goals)
-	local generator, spec = OldGenerator (war, ent, team), ent:NativePathSpec (nil, nil)
+	local generator, spec = OldGenerator (war, ent, team), ent:GetNativePathSpec (nil, nil)
 	if not generator or not spec then
 		report.missing [#report.missing + 1] = { team = team, why = "the mesh snapshot is not built yet" }
 		return

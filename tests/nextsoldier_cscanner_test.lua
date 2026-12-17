@@ -544,8 +544,8 @@ end
 
 T.test ("nextbot_cscanner gives its actions every method of their port", function ()
 	local ENT = LoadScanner ()
-	T.eq (ENT.Base,                 "base_nextbot2")
-	T.eq (type (ENT.InitialAction), "function")
+	T.eq (ENT.Base,                    "base_nextbot2")
+	T.eq (type (ENT.GetInitialAction), "function")
 	-- the native body's frame takes a crouch inside the hull (Frame::new): a flyer never crouches,
 	-- but a player's 36 over a centred hull 4 high refuses it as it spawns (the live smoke run's)
 	local _, maxs = ENT:_Hull ()
@@ -624,10 +624,10 @@ local function Relating (players, npcs)
 end
 
 -- CLuaNextBotVision never calls into Lua: whom it hates is its relations', which the scanner
--- sets as HL2's classes say. Its Disposition is its base's, the vision's answer.
-T.test ("whom it fights is its vision's: it leaves Disposition to it", function ()
+-- sets as HL2's classes say. Its GetDisposition is its base's, the vision's answer.
+T.test ("whom it fights is its vision's: it leaves GetDisposition to it", function ()
 	local ENT = LoadScanner ()
-	T.eq (rawget (ENT, "Disposition"), nil)
+	T.eq (rawget (ENT, "GetDisposition"), nil)
 end)
 
 -- hl2_gamerules.cpp's InitDefaultAIRelationships, CLASS_SCANNER's row. A citizen in GMod is

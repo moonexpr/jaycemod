@@ -71,7 +71,7 @@ local MEASURES = { stepHeight = 18, hullWidth = 32 }
 -- The path, the measures and the clearance the fakes give every walker made in these tests.
 local class = Player.Get (Walker.NAME)
 class.NewPath = function () return FakePath () end
-class.BodyMeasures = function () return MEASURES end
+class.GetBodyMeasures = function () return MEASURES end
 class.PathClearance = function () return "clearance" end
 
 -- A walker, its services, its input controller and the engine it asks.
