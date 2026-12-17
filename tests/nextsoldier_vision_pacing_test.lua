@@ -16,7 +16,8 @@ end
 -- it loads.
 local changed, pvs = {}, true
 
--- vision/sv_vision.lua loaded over its own ENT.
+-- vision/sv_vision.lua loaded over its own ENT; Parts is what it returns, its plumbing.
+local Parts
 local function Load ()
 	local ENT = {}
 	local cvars = { AddChangeCallback = function (name, fn) changed [name] = fn end }
@@ -24,7 +25,7 @@ local function Load ()
 	local env = setmetatable (
 		{ ENT = ENT, CreateConVar = function () return convar end, FCVAR_ARCHIVE = 128, cvars = cvars },
 		{ __index = _G })
-	setfenv (assert (loadfile ("addons/nextsoldier/lua/entities/base_nextbot2/vision/sv_vision.lua")), env) ()
+	Parts = setfenv (assert (loadfile ("addons/nextsoldier/lua/entities/base_nextbot2/vision/sv_vision.lua")), env) ()
 	return ENT
 end
 
@@ -46,7 +47,7 @@ end
 T.test ("its urgency is set from its scan factors and its battery", function ()
 	local ENT = Load ()
 	local bot = Bot (ENT, { hurry = 1, violence = 0.5, adherence = 0.25, exhausted = true })
-	bot:VisionPace (10)
+	Parts.Pace (bot, 10)
 	local urgency = bot.vision.urgency
 	T.eq (urgency and urgency.hurry,     1,    "its hurry")
 	T.eq (urgency and urgency.violence,  0.5,  "its mode's violence")
@@ -57,7 +58,7 @@ end)
 T.test ("each look its vision took costs its battery, by how quick it was", function ()
 	local ENT = Load ()
 	local bot = Bot (ENT, { curve = 2, events = { { kind = "OnLooked", interval = 0.2, quickness = 0.5 } } })
-	bot:DrainVision ()
+	Parts.Drain (bot)
 	T.eq (#bot.spent,        1,          "one look, one cost")
 	T.eq (bot.spent [1] [1], "ScanCost", "a scan's")
 	T.eq (bot.spent [1] [2], 0.25,       "its quickness by its curve")
@@ -71,7 +72,7 @@ T.test ("its vision is made to be paced by what it is set", function ()
 	nextbot2.host.current = { Marksmanship = function () return { track = { alpha = 1 } } end }
 	local bot = Bot (ENT, {})
 	bot.NextBotDefaults = {}
-	local ok, err = pcall (bot.SetupVision, bot)
+	local ok, err = pcall (Parts.Setup, bot)
 	nextbot2.engine, nextbot2.host.current = engine, host
 	T.eq (ok and "made" or err, "made",      "made")
 	T.eq (made.hostility,       "relations", "hostile by its relations")
@@ -109,10 +110,10 @@ T.test ("the threat its orders keep to is pinned once a think; none, and it is l
 	nextbot2.engine = { Query = function (_, name) return name == "ThreatToKeep" and answer or nil end }
 	local saved = { isentity = isentity, IsValid = IsValid }
 	isentity, IsValid = function (v) return v == target end, function (v) return v == target end
-	bot:VisionPin ()
+	Parts.Pin (bot)
 	local kept = pinned
 	answer = 0 -- ANSWER_UNDEFINED
-	bot:VisionPin ()
+	Parts.Pin (bot)
 	nextbot2.engine, isentity, IsValid = engine, saved.isentity, saved.IsValid
 	T.eq (kept,   target, "its orders' threat")
 	T.eq (pinned, nil,    "none: let go")

@@ -19,6 +19,7 @@ local function Vision ()
 end
 
 -- The file loaded over its own ENT, with a host whose soldiers hate their faction's enemy.
+local Parts
 local function Load ()
 	local ENT = {}
 	local convar = { GetBool = function () return true end }
@@ -36,7 +37,7 @@ local function Load ()
 	end
 	local ok, Intention = pcall (function ()
 		local entities = "addons/nextsoldier/lua/entities/"
-		setfenv (assert (loadfile (entities .. "base_nextbot2/vision/sv_vision.lua")), env) ()
+		Parts = setfenv (assert (loadfile (entities .. "base_nextbot2/vision/sv_vision.lua")), env) ()
 		return setfenv (assert (loadfile (entities .. "base_nextsoldier/sv_intention.lua")), env) ()
 	end)
 	local function Restore () Host.Soldier = soldier end
@@ -101,7 +102,7 @@ T.test ("its vision is made hostile by its own relations: neutral by default, li
 	nextbot2.host.current = { Marksmanship = function () return { track = { alpha = 1 } } end }
 	local bot = Bot (ENT)
 	bot.Sight = { fieldOfView = 120 }
-	local ok, err = pcall (bot.SetupVision, bot)
+	local ok, err = pcall (Parts.Setup, bot)
 	nextbot2.engine, nextbot2.host.current = engine, host
 	Restore ()
 	T.eq (ok and "made" or err,    "made",      "made")
