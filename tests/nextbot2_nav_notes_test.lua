@@ -191,7 +191,7 @@ T.test ("FindAt measures in three dimensions", function ()
 	T.eq (Names (set:FindAt ({ x = 0, y = 0, z = 500 }, 32)), "", "a storey above is not at it")
 end)
 
-T.test ("FindAt finds every note held; For keeps those binding an audience", function ()
+T.test ("FindAt finds every note held; Filter keeps those binding an audience", function ()
 	local set = Set ()
 	local origin = { x = 0, y = 0, z = 0 }
 	set:Drop ({ kind = "no_pass", pos = origin, radius = 100, name = "all" },                                    0)
@@ -199,21 +199,21 @@ T.test ("FindAt finds every note held; For keeps those binding an audience", fun
 	set:Drop ({ kind = "no_pass", pos = origin, radius = 100, name = "bot", filter = { entities = { "bot" } } }, 0)
 	local found = set:FindAt (origin)
 	T.eq (Names (found),                   "all, red, bot", "every note, in drop order at one distance")
-	T.eq (Names (found:For (SOLDIER)), "all, red",      "a soldier of team 2")
-	T.eq (Names (found:For (BOT)),     "all, bot",      "the bot its entity filter names")
+	T.eq (Names (found:Filter (SOLDIER)), "all, red",      "a soldier of team 2")
+	T.eq (Names (found:Filter (BOT)),     "all, bot",      "the bot its entity filter names")
 	T.eq (Names (found),                   "all, red, bot", "filtering leaves what it filtered whole")
 end)
 
-T.test ("For finds nothing in a disabled set, which binds no bot", function ()
+T.test ("Filter finds nothing in a disabled set, which binds no bot", function ()
 	local set = Set ()
 	local origin = { x = 0, y = 0, z = 0 }
 	set:Drop ({ kind = "no_pass", pos = origin, radius = 100, name = "held" }, 0)
 	set:SetEnabled (false)
-	T.eq (Names (set:FindAt (origin):For (SOLDIER)), "",     "binds nobody")
+	T.eq (Names (set:FindAt (origin):Filter (SOLDIER)), "",     "binds nobody")
 	T.eq (Names (set:FindAt (origin)),                   "held", "still held, for whoever looks")
 end)
 
-T.test ("For reads an audience through the set's audienceOf port", function ()
+T.test ("Filter reads an audience through the set's audienceOf port", function ()
 	local set = Annotations.New (
 		{
 			areasNear  = Find,
@@ -222,8 +222,8 @@ T.test ("For reads an audience through the set's audienceOf port", function ()
 	)
 	local origin = { x = 0, y = 0, z = 0 }
 	set:Drop ({ kind = "no_pass", pos = origin, radius = 100, name = "ours", filter = { classes = { "ours" } } }, 0)
-	T.eq (Names (set:FindAt (origin):For ({ kind = "ours" })),   "ours", "a bot of the class")
-	T.eq (Names (set:FindAt (origin):For ({ kind = "theirs" })), "",     "a bot of another")
+	T.eq (Names (set:FindAt (origin):Filter ({ kind = "ours" })),   "ours", "a bot of the class")
+	T.eq (Names (set:FindAt (origin):Filter ({ kind = "theirs" })), "",     "a bot of another")
 end)
 
 T.test ("Where keeps the notes a predicate keeps, and filters chain", function ()
@@ -234,8 +234,8 @@ T.test ("Where keeps the notes a predicate keeps, and filters chain", function (
 	set:Drop ({ kind = "must_pass", pos = origin, radius = 100, name = "red", filter = { teams = { 2 } } }, 0)
 	local function Must (note) return note.kind == "must_pass" end
 	T.eq (Names (set:FindAt (origin):Where (Must)),               "gate, red", "the must_pass notes")
-	T.eq (Names (set:FindAt (origin):Where (Must):For (BOT)), "gate",      "and of them, those binding a bot")
-	T.eq (Names (set:FindAt (origin):For (BOT):Where (Must)), "gate",      "in either order")
+	T.eq (Names (set:FindAt (origin):Where (Must):Filter (BOT)), "gate",      "and of them, those binding a bot")
+	T.eq (Names (set:FindAt (origin):Filter (BOT):Where (Must)), "gate",      "in either order")
 end)
 
 T.test ("the notes found iterate again from the start, and loops over them nest", function ()
