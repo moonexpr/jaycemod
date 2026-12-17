@@ -76,10 +76,10 @@ end
 
 T.test ("a map without one is given one, and every caller gets that one", function ()
 	local world = World ()
-	local annotator = world.env.nextbot2.world.Annotator ()
+	local annotator = world.env.nav_notes.Annotator ()
 	T.eq (#world.made,                           1,                "made once")
 	T.eq (world.made [1].class,                  "info_annotator", "of its class")
-	T.eq (world.env.nextbot2.world.Annotator (), annotator,        "the same thereafter")
+	T.eq (world.env.nav_notes.Annotator (), annotator,        "the same thereafter")
 end)
 
 T.test ("a map's own annotator is the one, with its keyvalues", function ()
@@ -88,7 +88,7 @@ T.test ("a map's own annotator is the one, with its keyvalues", function ()
 	placed:KeyValue ("avoidfactor",  "5")
 	placed:KeyValue ("preferfactor", "3")
 	placed:Spawn ()
-	T.eq (world.env.nextbot2.world.Annotator (), placed, "the map's")
+	T.eq (world.env.nav_notes.Annotator (), placed, "the map's")
 	T.eq (#world.made,                           0,      "none made")
 	placed:Drop ({ kind = "avoid_pass", pos = { x = 1 }, radius = 100 })
 	T.eq (placed:BriefBot (Bot ("npc_x", 2, false)).factors [1], 5, "its avoid factor the default")
@@ -109,7 +109,7 @@ end)
 
 T.test ("a bot is told by its class, its team and whether it is a player", function ()
 	local world = World ()
-	local annotator = world.env.nextbot2.world.Annotator ()
+	local annotator = world.env.nav_notes.Annotator ()
 	annotator:Drop ({ kind = "no_pass", pos = { x = 1 }, radius = 100, filter = { teams = { 3 } } })
 	annotator:Drop ({ kind = "no_pass", pos = { x = 2 }, radius = 100, filter = { players = true } })
 	local bot = Bot ("player", 3, true)
@@ -129,7 +129,7 @@ T.test ("a bot's team is the host's to say, asked as a method of the host", func
 	function host:TeamOf (ent) return self.teams [ent:GetClass ()] end
 	local saved = nextbot2.host.current
 	nextbot2.host.current = host
-	local annotator = world.env.nextbot2.world.Annotator ()
+	local annotator = world.env.nav_notes.Annotator ()
 	annotator:Drop ({ kind = "no_pass", pos = { x = 1 }, radius = 100, filter = { teams = { 3 } } })
 	local ok, told = pcall (annotator.BriefBot, annotator, Bot ("npc_x", 2, false))
 	nextbot2.host.current = saved
@@ -148,7 +148,7 @@ end)
 
 T.test ("a drop fires OnDropped and an expiry OnExpired, each with the annotation's name", function ()
 	local world = World ()
-	local annotator = world.env.nextbot2.world.Annotator ()
+	local annotator = world.env.nav_notes.Annotator ()
 	annotator:Drop ({ kind = "no_pass", pos = { x = 1 }, radius = 100, life = 5, name = "smoke" })
 	T.eq (world.fired [1] [1], "OnDropped", "dropped")
 	T.eq (world.fired [1] [2], "smoke",     "its name")
@@ -164,7 +164,7 @@ end)
 
 T.test ("the map drops one at a named entity, every bot bound, and removes it by name", function ()
 	local world = World ()
-	local annotator = world.env.nextbot2.world.Annotator ()
+	local annotator = world.env.nav_notes.Annotator ()
 	world.named.lane_north = { GetPos = function () return { x = 20, y = 0, z = 0 } end }
 	annotator:AcceptInput ("Drop", nil, nil, "avoid_pass lane_north 200 30")
 	local told = annotator:BriefBot (Bot ("npc_x", 2, false))
@@ -179,7 +179,7 @@ end)
 
 T.test ("a map's Drop naming no entity, or not one, drops nothing and says so", function ()
 	local world = World ()
-	local annotator = world.env.nextbot2.world.Annotator ()
+	local annotator = world.env.nav_notes.Annotator ()
 	local said
 	world.env.ErrorNoHalt = function (text) said = text end
 	annotator:AcceptInput ("Drop", nil, nil, "no_pass nowhere 100")
@@ -194,17 +194,17 @@ end)
 
 T.test ("after a cleanup, a made annotator is made again", function ()
 	local world = World ()
-	local first = world.env.nextbot2.world.Annotator ()
+	local first = world.env.nav_notes.Annotator ()
 	first:Remove ()
 	world.hooks.PostCleanupMap ()
-	local again = world.env.nextbot2.world.Annotator ()
+	local again = world.env.nav_notes.Annotator ()
 	T.eq (again ~= first, true, "a new one")
 	T.eq (#world.made,    2,    "made again")
 end)
 
 T.test ("what prices a bot's path is its closed areas and factors, or nothing where none binds it", function ()
 	local world = World ()
-	local annotator = world.env.nextbot2.world.Annotator ()
+	local annotator = world.env.nav_notes.Annotator ()
 	local bot = Bot ("player", 3, true)
 	T.eq (annotator:BriefPathCost (bot), nil, "no annotation: nothing for a spec to carry")
 	annotator:Drop ({ kind = "must_pass", pos = { x = 9 }, radius = 100 })

@@ -106,12 +106,13 @@ for _, init in ipairs ({ T.NEXTBOT2_INIT, T.NEXTSOLDIER_INIT }) do
 	end)
 end
 
-T.test ("NextBot2's registry of actions is the server's: neither sent nor required on a client", function ()
+T.test ("NextBot2's global libraries are the server's: neither sent nor required on a client", function ()
 	local server, client = Run (T.NEXTBOT2_INIT, true, false), Run (T.NEXTBOT2_INIT, false, true)
-	T.eq (L (server.required), "action_registry", "the server requires it")
-	T.eq (L (client.required), "",                "a client does not")
+	T.eq (L (server.required), "action_registry, nav_notes", "the server requires them")
+	T.eq (L (client.required), "",                           "a client does not")
 	for _, path in ipairs (server.sent) do
 		T.eq (path:find ("action_registry", 1, true), nil, "not sent: " .. path)
+		T.eq (path:find ("nav_notes", 1, true),       nil, "not sent: " .. path)
 	end
 end)
 

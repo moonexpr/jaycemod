@@ -137,7 +137,7 @@ goal itself. Both bodies answer true (`E/npc_nextsoldier/sv_port.lua:148`,
 | `engine.ComputePath (path, bot, goal, spec)` (`NB/native/src/nb_locomotion/path_compute_bind.rs`, `1687dc4`) | The engine's own search, priced by our `IPathCost` in Rust. It reads area fields directly, takes the rise as the engine computes it, and reads the clearance memo and sprint links raw. Lua runs only on a memo miss. It accepts a CLuaNextBot and a NextBot player (`:407-419`, `PLAYER_INEXTBOT_OFFSET`). It refuses a spec with `cost` or `extra` |
 | `nextbot2.locomotion.path_cost.New (spec)` and `PricedInLua` | The same price as a callable, and its Lua twin, held move by move (`tests/nextsoldier_path_cost_test.lua`) |
 | `spec.annotations` | `{ closed, factors }` read raw for each link: a closed area is refused, and a step into a factored area is scaled (nav-annotations §4b) |
-| `info_annotator`, `nextbot2.world.annotations` | `Drop{ kind, pos, radius, areas?, filter{ classes, entities, players, teams }, life?, name? }`, `Remove`, `RemoveByName`, `BriefBot (who)`. One told per audience and version |
+| `info_annotator`, `nav_notes` | `Drop{ kind, pos, radius, areas?, filter{ classes, entities, players, teams }, life?, name? }`, `Remove`, `RemoveByName`, `BriefBot (who)`. One told per audience and version |
 | `must_pass` and `func_nav_prerequisite` | `Loco:Leg` and `NextWaypoint` (base_nextbot2 only) |
 | `nextbot2_path_budget_ms`, `Path.NewBudget` | What path computes may spend in one tick together |
 | `nav_route`, `retreat_search` | Lua planners over `navmesh_port`, for walkers that are not NextBots: `nextbot_walker`, and the legs' retreat (`NB/lua/nextsoldier/behavior/gib_behaviors.lua:49`) |
