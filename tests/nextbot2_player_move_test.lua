@@ -45,18 +45,28 @@ end
 
 -- The search: found, or nil (the tick's budget spent); each search recorded.
 local search = { answer = true, asked = {} }
+local Pursuit = nextbot2.extensions.pursuit
 Path =
 {
 	ComputeBudgeted = function (path, bot, goal, spec)
 		search.asked [#search.asked + 1] = { path = path, goal = goal, spec = spec }
 		path.valid = search.answer == true
 		return search.answer
+	end,
+	Mode = Pursuit.Mode,
+	-- nextbot2.extensions.path's, onto the fake follower
+	Calibrate = function (path, mode, tolerance)
+		path:SetMinLookAheadDistance (mode.lookahead)
+		path:SetGoalTolerance (tolerance or mode.tolerance)
+		return path
 	end
 }
 
 local function FakePath ()
 	local path = { valid = false }
 	function path:IsValid () return self.valid end
+	function path:SetGoalTolerance (tolerance) self.tolerance = tolerance end
+	function path:SetMinLookAheadDistance (lookahead) self.lookahead = lookahead end
 	return path
 end
 
@@ -250,6 +260,33 @@ end)
 T.test ("PrecisePath keeps a precise move", function ()
 	local ply, bot = Made ()
 	T.eq (bot:PrecisePath (ply, GOAL).kind, Move.PRECISE, "precise")
+end)
+
+T.test ("a precise move's path is laid to the precise mode's tolerance and lookahead", function ()
+	local ply, bot, services = Made ()
+	bot:PrecisePath (ply, GOAL)
+	Tick (services)
+	local path = Last (services.Engine.told, "Drive") [3].path
+	T.eq (path.tolerance, Pursuit.Mode ("precise").tolerance, "its tolerance")
+	T.eq (path.lookahead, Pursuit.Mode ("precise").lookahead, "its lookahead")
+end)
+
+T.test ("a move's own tolerance is the one its path is laid to", function ()
+	local ply, bot, services = Made ()
+	bot:PrecisePath (ply, GOAL, { tolerance = 2 })
+	Tick (services)
+	T.eq (Last (services.Engine.told, "Drive") [3].path.tolerance, 2, "the move's")
+end)
+
+T.test ("a follow after a precise move lays the one kept path to the follow mode again", function ()
+	local ply, bot, services = Made ()
+	bot:PrecisePath (ply, GOAL)
+	Tick (services)
+	bot:FollowPath (ply, { x = 0, y = 500, z = 0 })
+	Tick (services)
+	local path = Last (services.Engine.told, "Drive") [3].path
+	T.eq (path.tolerance, Pursuit.Mode ("follow").tolerance, "follow's tolerance")
+	T.eq (path.lookahead, Pursuit.Mode ("follow").lookahead, "follow's lookahead")
 end)
 
 T.test ("a death ends its move quietly", function ()
