@@ -123,23 +123,23 @@ T.test ("a bot is told by its class, its team and whether it is a player", funct
 	T.eq (annotator:BriefBot (Bot ("npc_x", 2, false)).closed [1], nil,  "another team")
 end)
 
-T.test ("nav_notes.FindAt finds the map's notes at a point, for a bot, an audience, or anyone", function ()
+T.test ("nav_notes.FindAt finds the map's notes at a point; Binding takes a bot or an audience", function ()
 	local world = World ()
 	local annotator = world.env.nav_notes.Annotator ()
 	local origin = { x = 0, y = 0, z = 0 }
 	annotator:Drop ({ kind = "no_pass", pos = origin, radius = 100, name = "blu", filter = { teams = { 3 } } })
 	annotator:Drop ({ kind = "no_pass", pos = origin, radius = 100, name = "all" })
-	local function Names (notes)
+	local function Names (found)
 		local names = {}
-		for i, note in ipairs (notes) do names [i] = note.name end
+		for note in found do names [#names + 1] = note.name end
 		return table.concat (names, ", ")
 	end
-	local FindAt = world.env.nav_notes.FindAt
-	T.eq (Names (FindAt (origin, Bot ("npc_x", 3, false))), "blu, all", "a bot of team 3, read as BriefBot reads it")
-	T.eq (Names (FindAt (origin, Bot ("npc_x", 2, false))), "all", "a bot of another team")
-	T.eq (Names (FindAt (origin, { class = "npc_x", team = 3 })), "blu, all", "an audience given as a filter reads one")
-	T.eq (Names (FindAt (origin)), "blu, all", "anyone: every note")
-	T.eq (Names (FindAt ({ x = 500, y = 0, z = 0 }, nil, 10)), "", "nowhere near")
+	local found = world.env.nav_notes.FindAt (origin)
+	T.eq (Names (found), "blu, all", "anyone: every note")
+	T.eq (Names (found:Binding (Bot ("npc_x", 3, false))), "blu, all", "a bot of team 3, read as BriefBot reads it")
+	T.eq (Names (found:Binding (Bot ("npc_x", 2, false))), "all", "a bot of another team")
+	T.eq (Names (found:Binding ({ class = "npc_x", team = 3 })), "blu, all", "an audience given as a filter reads one")
+	T.eq (Names (world.env.nav_notes.FindAt ({ x = 500, y = 0, z = 0 }, 10)), "", "nowhere near")
 end)
 
 -- The mode's host says the team a bot fights for, as the port's other methods are called: a method
