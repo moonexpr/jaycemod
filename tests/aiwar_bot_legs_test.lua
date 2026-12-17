@@ -71,6 +71,7 @@ local environment = setmetatable (
 				locomotion =
 				{
 					straight_walk = nextbot2.locomotion.straight_walk,
+					move = nextbot2.locomotion.move,
 					retreat_search =
 					{
 						PlanRetreat = function (mesh, from, threat, range, limits)

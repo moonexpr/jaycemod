@@ -161,7 +161,7 @@ T.test ("the collections are the addon's only exports, each file a part at its p
 		table.sort (keys)
 		return table.concat (keys, ",")
 	end
-	T.eq (Keys (nextbot2),    "behavior,body,bots,components,debug,extensions,host,locomotion,player,senses,world")
+	T.eq (Keys (nextbot2),    "behavior,body,bots,components,contract,debug,extensions,host,locomotion,player,senses,world")
 	T.eq (Keys (nextsoldier), "behavior,body,host,locomotion,squad")
 	T.eq (nextbot2.world.doors,             package.loaded ["nextbot2.world.doors"], "a part is its module")
 	T.eq (type (nextbot2.world.BrushSweep), "function", "a single export is a function of its collection")
