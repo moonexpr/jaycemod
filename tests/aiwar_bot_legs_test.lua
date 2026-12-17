@@ -197,7 +197,8 @@ T.test ("no route to the legs' goal, the trees hear OnMoveToFailure with no path
 	soldier:Steer (1)
 	T.eq (#told, 1, "told")
 	T.eq (told [1].name, "OnMoveToFailure")
-	T.eq (told [1] [1], GIB.FAIL_NO_PATH_EXISTS, "why")
+	T.eq (told [1] [1], nil,                     "no move of its locomotion's: its path's place, nil")
+	T.eq (told [1] [2], GIB.FAIL_NO_PATH_EXISTS, "why")
 end)
 
 local function Pipe (team, x, radius)
