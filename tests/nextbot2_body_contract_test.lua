@@ -343,7 +343,7 @@ local Loco = T.NextBotLoader (setmetatable ({ ENT = {} }, { __index = ENV }))
 
 -- GMod's engine locomotion (CLuaLocomotion), as an entity's reads it while it lays and follows a
 -- path: standing, never stuck.
-local function EntityEngine ()
+local function FakeEntityEngine ()
 	local profile = ENT.LocomotionDefaults
 	return
 	{
@@ -357,13 +357,13 @@ end
 
 -- Each body made to lay its moves, as { who, Ask (intent, ...), Tick () }: its locomotion's tick
 -- (the entity's Loco:Step, the bot player's UpdateMove) lays the move it was asked.
-local function LayingBodies ()
+local function MakeLayingBodies ()
 	local npc = Npc (Vec (0, 0, 0))
 	-- a class that takes no sprint jumps and passes beside no tops, so its search's spec reads
 	-- nothing more of the mesh
 	npc.LocomotionDefaults = setmetatable ({ SprintJumps = false, PassBeside = false },
 		{ __index = ENT.LocomotionDefaults })
-	npc.loco = EntityEngine ()
+	npc.loco = FakeEntityEngine ()
 	function npc:EntIndex () return 1 end
 	function npc:GetCollisionBounds () return Vec (-16, -16, 0), Vec (16, 16, 72) end
 	function npc:GetAnnotations () return nil end
@@ -393,7 +393,7 @@ local function LayingBodies ()
 end
 
 -- The path a body keeps for its move: the one its paths list as its locomotion's.
-local function KeptPath (Ask)
+local function FindKeptPath (Ask)
 	for _, entry in ipairs (Ask ("GetPaths")) do
 		if entry.owner == "locomotion" then return entry.path end
 	end
@@ -403,7 +403,7 @@ end
 -- the navmesh finding each goal and a bot player's services installed: the engine's follower
 -- driven, never letting a path go. All put back after. (GMod's Vector, CurTime, SysTime,
 -- engine.TickCount and engine.TickInterval are what both read as they lay a path.)
-local function WithLaying (fn)
+local function RunWithLaying (fn)
 	local saved =
 	{
 		Path = Path,
@@ -441,21 +441,21 @@ local function WithLaying (fn)
 		},
 		Now = function () return 0 end
 	}
-	local ok, why = pcall (fn, LayingBodies ())
+	local ok, why = pcall (fn, MakeLayingBodies ())
 	Path, nextbot2.engine, navmesh, engine = saved.Path, saved.binary, saved.navmesh, saved.engine
 	CurTime, SysTime, Vector, Player.current = saved.CurTime, saved.SysTime, saved.Vector, saved.current
 	if not ok then error (why, 0) end
 end
 
 T.test ("both lay a move's path to the tolerance it names, in its own mode", function ()
-	WithLaying (function (bodies)
+	RunWithLaying (function (bodies)
 		for _, kind in ipairs ({ "FollowPath", "PrecisePath" }) do
 			local mode = Pursuit.Mode (kind == "FollowPath" and "follow" or "precise")
 			for _, body in ipairs (bodies) do
 				local who, Ask, Tick = body [1], body [2], body [3]
 				Ask (kind, GOAL, { tolerance = 7 })
 				Tick ()
-				local kept = KeptPath (Ask)
+				local kept = FindKeptPath (Ask)
 				T.eq (kept and kept.tolerance, 7,              who .. ", " .. kind .. ": the move's tolerance")
 				T.eq (kept and kept.lookahead, mode.lookahead, who .. ", " .. kind .. ": its mode's lookahead")
 				Ask ("StopMoving")
@@ -465,7 +465,7 @@ T.test ("both lay a move's path to the tolerance it names, in its own mode", fun
 end)
 
 T.test ("both lay a precise goal's path to the precise mode, and a follow after it to the follow mode", function ()
-	WithLaying (function (bodies)
+	RunWithLaying (function (bodies)
 		local precise, follow = Pursuit.Mode ("precise"), Pursuit.Mode ("follow")
 		T.eq (precise.tolerance ~= follow.tolerance, true, "the modes' tolerances tell them apart")
 		T.eq (precise.lookahead ~= follow.lookahead, true, "and their lookaheads")
@@ -473,12 +473,12 @@ T.test ("both lay a precise goal's path to the precise mode, and a follow after 
 			local who, Ask, Tick = body [1], body [2], body [3]
 			Ask ("PrecisePath", GOAL)
 			Tick ()
-			local kept = KeptPath (Ask)
+			local kept = FindKeptPath (Ask)
 			T.eq (kept and kept.tolerance, precise.tolerance, who .. ": the precise mode's tolerance")
 			T.eq (kept and kept.lookahead, precise.lookahead, who .. ": its lookahead")
 			Ask ("FollowPath", GOAL)
 			Tick ()
-			kept = KeptPath (Ask)
+			kept = FindKeptPath (Ask)
 			T.eq (kept and kept.tolerance, follow.tolerance, who .. ": then the follow mode's tolerance")
 			T.eq (kept and kept.lookahead, follow.lookahead, who .. ": and its lookahead")
 		end
