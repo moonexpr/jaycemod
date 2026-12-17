@@ -113,7 +113,44 @@ T.test ("AttendTo and Track are one awareness: a tracked key is known until it l
 	T.eq (attention:IsAwareOf (8, THREAT), false, "tracked again, it takes Track's lifetime")
 end)
 
-T.test ("LookRequest: the focus as look takes it, a point with one of look's priorities and the reason", function ()
+T.test ("awareness that lapsed starts again, whatever was asked of the head in between", function ()
+	for _, asked in ipairs ({ "nothing", "Focus", "LookRequest" }) do
+		local attention = Attention.New ()
+		attention:Track (0, FRIEND, 0, 0, 0, LOW, 1)
+		if asked ~= "nothing" then attention [asked] (attention, 3) end
+		attention:AttendTo (5, FRIEND, 0, 0, 0, SIGNIFICANCE.BORING, "back")
+		T.eq (attention:AwareFor (6, FRIEND), 1, "attended to again after a lapse, " .. asked .. " asked between")
+		attention:Track (7, STRANGER, 0, 0, 0, LOW, 1)
+		if asked ~= "nothing" then attention [asked] (attention, 8) end
+		attention:Track (9, STRANGER, 0, 0, 0, LOW, 5)
+		T.eq (attention:AwareFor (11, STRANGER), 2, "tracked again after a lapse, " .. asked .. " asked between")
+	end
+end)
+
+T.test ("a focus that lapsed and is asked again waits its turn, as one asked for the first time", function ()
+	for _, asked in ipairs ({ "nothing", "Focus" }) do
+		local attention = Attention.New ()
+		attention:Track (0, FRIEND, 0, 0, 0, LOW, 1)
+		T.eq (attention:Focus (0), FRIEND)
+		attention:Track (0, STRANGER, 0, 0, 0, LOW, 10)
+		if asked ~= "nothing" then attention [asked] (attention, 3) end
+		attention:Track (5, FRIEND, 0, 0, 0, LOW, 1)
+		T.eq (attention:Focus (5), STRANGER, "the stranger waited longest, " .. asked .. " asked between")
+	end
+end)
+
+T.test ("LookRequest: a reason comes back byte for byte, text or not", function ()
+	local attention = Attention.New ()
+	local reason = "a\255b\0c"
+	attention:AttendTo (0, FRIEND, 0, 0, 0, SIGNIFICANCE.BORING, reason)
+	local handed = select (5, attention:LookRequest (0))
+	T.eq (#handed, 5, "no byte added or lost")
+	T.eq (handed, reason)
+	attention:AttendTo (0, FRIEND, 0, 0, 0, SIGNIFICANCE.BORING, "")
+	T.eq (select (5, attention:LookRequest (0)), "", "an empty reason is still one")
+end)
+
+T.test ("LookRequest: the focus as look takes it,a point with one of look's priorities and the reason", function ()
 	local attention = Attention.New ()
 	T.eq (attention:LookRequest (0), nil, "nothing to look at")
 	local priorities =
