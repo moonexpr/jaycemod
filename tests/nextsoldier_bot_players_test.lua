@@ -111,17 +111,17 @@ local environment = setmetatable (
 				}
 			end
 		},
+		nav_notes = setmetatable (
+			{
+				Annotator = function ()
+					return { BriefPathCost = function (_, bot)
+						briefed = bot
+						return priced
+					end }
+				end
+			}, { __index = nav_notes }),
 		nextbot2 = setmetatable (
 			{
-				world = setmetatable (
-					{
-						Annotator = function ()
-							return { BriefPathCost = function (_, bot)
-								briefed = bot
-								return priced
-							end }
-						end
-					}, { __index = nextbot2.world }),
 				engine =
 				{
 					CreateBotPlayer = function () return added end,

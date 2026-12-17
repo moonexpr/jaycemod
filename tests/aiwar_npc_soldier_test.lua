@@ -430,11 +430,7 @@ local function FakeWar ()
 			Vector = Vector,
 			IsValid = function (value) return value ~= nil end,
 			CurTime = function () return world.now end,
-			nextbot2 = setmetatable (
-				{
-					world = setmetatable (
-						{ Annotator = function () return world.annotator end }, { __index = nextbot2.world })
-				}, { __index = nextbot2 })
+			nav_notes = setmetatable ({ Annotator = function () return world.annotator end }, { __index = nav_notes })
 		}, { __index = _G })
 	local function Part (name, ...) return setfenv (assert (loadfile (AIWAR .. name .. ".lua")), env) (...) end
 	Part ("sv_enlist", controller, Map)

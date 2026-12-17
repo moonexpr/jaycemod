@@ -62,12 +62,9 @@ local function Annotator ()
 	return annotator
 end
 
--- nextbot2.world with an annotator in it, as info_annotator's file puts one there.
+-- nav_notes with an annotator in it, as info_annotator's file puts one there.
 local annotator = Annotator ()
-environment.nextbot2 = setmetatable (
-	{
-		world = setmetatable ({ Annotator = function () return annotator end }, { __index = nextbot2.world })
-	}, { __index = nextbot2 })
+environment.nav_notes = setmetatable ({ Annotator = function () return annotator end }, { __index = nav_notes })
 environment.navmesh.GetAllNavAreas = function () return {} end
 function door:EntIndex () return 12 end
 function door:WorldSpaceCenter () return Vec (50, 8, 50) end
@@ -205,10 +202,10 @@ local function BlockerWorld ()
 										if world.shutTo and state.closed then return world.shutTo end
 										return nextbot2.world.doors.BlockedTeam (state)
 									end
-								}, { __index = nextbot2.world.doors }),
-							Annotator = function () return world.annotator end
+								}, { __index = nextbot2.world.doors })
 						}, { __index = nextbot2.world })
-				}, { __index = nextbot2 })
+				}, { __index = nextbot2 }),
+			nav_notes = setmetatable ({ Annotator = function () return world.annotator end }, { __index = nav_notes })
 		}, { __index = environment })
 	local blockers = { nextBlockerRefresh = 0, navDisabled = {}, navBlocked = {}, blockerGeneration = 0 }
 	blockers.blockerLog, blockers.closedFor, blockers.engineClosedFor = {}, {}, {}
