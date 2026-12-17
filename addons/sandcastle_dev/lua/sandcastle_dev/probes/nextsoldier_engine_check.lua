@@ -249,7 +249,7 @@ local InnerP =
 	OnInjured = function () Note ("P Inner injured") return { type = CHANGE_TO, action = Action ("Hurt", HurtP), reason = "ow", priority = 2 } end,
 	ShouldHurry = function () return NO end
 }
-NSEngineSoldier = player.CreateNextBot2 ("NSEngineSoldier")
+NSEngineSoldier = nextbot2.engine.CreateBotPlayer ("NSEngineSoldier")
 -- A dead body runs no actions: once a game is on, a new player unassigned to a team dies
 -- and stays so, and every soldier_ check after this one fails for that reason.
 E.Insert (NSEngineSoldier, Action ("Outer",
@@ -276,7 +276,7 @@ E.InsertGroup (NSEngineSoldier, KINDS.NextLegs (
 timer.Simple (3, function () E.Event (NSEngineSoldier, "OnThing", "both") end)
 -- A paced soldier's main tree runs only when told, and its group's tree goes on.
 local pacedUpdates, pacedGroup, pacedAlive = 0, 0, nil
-NSEnginePaced = player.CreateNextBot2 ("NSEnginePaced")
+NSEnginePaced = nextbot2.engine.CreateBotPlayer ("NSEnginePaced")
 E.Insert (NSEnginePaced, Action ("PacedMain", { Update = function () pacedUpdates = pacedUpdates + 1 return { type = CONTINUE } end }))
 E.InsertGroup (NSEnginePaced, KINDS.NextLegs (
 	{

@@ -89,7 +89,6 @@ local environment = setmetatable (
 		timer = { Create = function (name, seconds, repetitions, run) timers [name] = { seconds, repetitions, run } end },
 		engine = { TickInterval = function () return 0.015 end },
 		concommand = { Add = function () end },
-		player = { CreateNextBot2 = function () return added end },
 		wartactics = { scenarios = {} },
 		WS =
 		{
@@ -125,6 +124,7 @@ local environment = setmetatable (
 					}, { __index = nextbot2.world }),
 				engine =
 				{
+					CreateBotPlayer = function () return added end,
 					Insert = function (ent) inserted [#inserted + 1] = ent end,
 					End = function (ent) ended [#ended + 1] = ent end,
 					EndGroup = function (ent) ended [#ended + 1] = ent end,

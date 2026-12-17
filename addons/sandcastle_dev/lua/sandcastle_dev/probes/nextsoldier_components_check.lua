@@ -82,7 +82,7 @@ if not here then return "no two nav areas in sight of each other on " .. game.Ge
 local a, b = Spawn (here), Spawn (there)
 a:SetAngles ((there - here):Angle ())
 b:SetAngles ((here - there):Angle ())
-local soldier = player.CreateNextBot2 ("NextSoldierComponentsCheck")
+local soldier = nextbot2.engine.CreateBotPlayer ("NextSoldierComponentsCheck")
 
 -- what each object is
 for _, bot in ipairs ({ a, soldier }) do
