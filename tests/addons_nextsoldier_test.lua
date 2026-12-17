@@ -190,15 +190,32 @@ T.test ("jumping is the base's, whatever class asks it to", function ()
 	local war = SoldierCode ()
 	for _, method in ipairs (
 		{
-			"OnStartClimbing", "CustomClimbing", "VaultPlan", "VaultRun", "Vault", "Hop", "HopPlain", "TakeHop",
-			"SprintPathGoal", "JumpAct", "JumpSequence", "PlaysJump"
+			"OnStartClimbing", "CustomClimbing", "PerformVault", "Hop", "HopPlain", "TakeHop",
+			"PerformSprintJump", "JumpAct", "JumpSequence", "PlaysJump"
 		}
 	) do
 		T.eq (base:find ("function ENT:" .. method .. "%s*%(") ~= nil, true, method .. " in the base")
 	end
-	for _, method in ipairs ({ "CustomClimbing", "VaultPlan", "VaultRun", "Vault", "Hop", "HopPlain" }) do
+	for _, method in ipairs ({ "CustomClimbing", "PerformVault", "PerformSprintJump", "Hop", "HopPlain" }) do
 		T.eq (war:find ("function ENT:" .. method .. "%s*%("), nil, method .. " out of the war's soldier")
 	end
+end)
+
+-- A bot's one word on vaulting is PerformVault (a direction or a plan), and on a sprint jump
+-- PerformSprintJump (a point or a nav area): planning one, a vault's push across each tick, the
+-- vault of what holds up a path, a path's own sprint jumps and its verdicts on the laid ones are
+-- its locomotion's, under the hood.
+T.test ("a vault is PerformVault and a sprint jump PerformSprintJump; the rest is the locomotion's own", function ()
+	local base = BaseCode ()
+	local war = SoldierCode ()
+	for _, method in ipairs (
+		{ "Vault", "VaultPlan", "VaultRun", "VaultPush", "SprintLimits", "SprintTold", "SprintJumpOf", "SprintPathGoal" }
+	) do
+		T.eq (base:find ("function ENT:" .. method .. "%s*%("), nil, method .. " is no method of the bot")
+		T.eq (base:find (":" .. method .. "%s*%("),             nil, method .. " is called on no bot")
+		T.eq (war:find (":" .. method .. "%s*%("),              nil, method .. " is not the war's soldier's to call")
+	end
+	T.eq (war:find ("\"vaulted\""), nil, "the war's soldier reports no vault of its own")
 end)
 
 T.test ("the response rules are merged into the addon", function ()
