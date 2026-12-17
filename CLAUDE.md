@@ -385,8 +385,8 @@ as a pricer, its handle a path spec's `pricer`, the walker NextBot2's to free, o
 (`FoundationMeshPricers001`), its handle `graph.meshsearch`'s pricer, foundation's to free, once. `nextbot2/sh_init.lua` requires the first, `nextsoldier/sh_init.lua` the
 second (`addons/nextsoldier/docs/nextbot2-split-plan.md` §4, §8).
 Its entities are folder entities: `base_nextbot2` (`lua/entities/base_nextbot2/`), a NextBot
-base on the binary's engine (its root an action of ours, `ENT.Behavior`; its legs `ENT.Legs`;
-locomotion, vision, body, a battery), and `base_nextsoldier` on it, the soldier; and
+base on the binary's engine (its root an action of ours, `ENT.Behavior`; no legs of its own, which a bot
+equips itself with `engine.InsertGroup`; locomotion, vision, body, a battery), and `base_nextsoldier` on it, the soldier; and
 `nextbot_cscanner` (`lua/entities/nextbot_cscanner/`: `shared.lua`, `init.lua`, and `behavior.lua`,
 its actions: the `Scanner` family, whose responders `ShouldFollow`, `ShouldEvacuate` and
 `ShouldAttack` each of `ScannerPatrol`, `ScannerFollow`, `ScannerAttack` and `ScannerEvacuate`
@@ -394,7 +394,8 @@ answers itself, under a `ScannerMonitor` that asks them and suspends for the mos
 city scanner on `base_nextbot2`, the test subject of NextBot2's aerial locomotion and routes:
 its locomotion is NextBot2's flyer (`nextbot2.locomotion.flight`) by HL2's scanner's measures.
 Jumping is
-`base_nextbot2`'s (`Hop(p)` commands one; a path's climbs, gaps and laid sprint jumps ask for
+`base_nextbot2`'s (`Hop(p)`, `PerformVault(dir | plan)` and `PerformSprintJump(point | area)` command one,
+the last two answering false and why where none can be made; a path's climbs, gaps and laid sprint jumps ask for
 one when the class sets `ClimbLedges`/`SprintJumps`), so any class on it can. The actions an
 engine runs are registered by name in `action_registry` (`lua/includes/modules/`, a global
 as `player_manager` is: `Register(name, class, base)`, `Get`, `New`, `Exists`, `GetAll`,
