@@ -104,14 +104,19 @@ local function BaseCode ()
 	return table.concat (parts, "\n")
 end
 
-T.test ("NextSoldier reads nothing of the gamemode, whose host hands it what it needs", function ()
-	for _, path in ipairs (Lines ("find " .. ADDON .. "lua/nextsoldier " .. ADDON .. "lua/entities -name '*.lua'")) do
+-- Its modules, its entities and its bot player classes (lua/nextbots/: nextsoldier_bot among them).
+T.test ("NextSoldier reads nothing of the gamemode or wartactics, whose host hands it what it needs", function ()
+	local paths = Lines ("find " .. ADDON .. "lua/nextsoldier " .. ADDON .. "lua/entities " .. ADDON ..
+		"lua/nextbots -name '*.lua'")
+	T.eq (#paths > 0, true, "the files were found")
+	for _, path in ipairs (paths) do
 		local code = Code (path)
-		T.eq (code:find ("%f[%w_]WS%f[^%w_]"),       nil, path .. " reads WS")
-		T.eq (code:find ("%f[%w_]GAMEMODE%f[^%w_]"), nil, path .. " reads GAMEMODE")
+		T.eq (code:find ("%f[%w_]WS%f[^%w_]"),         nil, path .. " reads WS")
+		T.eq (code:find ("%f[%w_]GAMEMODE%f[^%w_]"),   nil, path .. " reads GAMEMODE")
+		T.eq (code:find ("%f[%w_]wartactics%f[^%w_]"), nil, path .. " reads wartactics")
 		for _, used in ipairs (T.Uses (code)) do
-			T.eq (used:match ("^games%.") or used:match ("^features%.") or used:match ("^includes%."), nil,
-				path .. " reads " .. used)
+			T.eq (used:match ("^games%.") or used:match ("^features%.") or used:match ("^includes%.")
+				or used:match ("^wartactics%."), nil, path .. " reads " .. used)
 		end
 	end
 end)
