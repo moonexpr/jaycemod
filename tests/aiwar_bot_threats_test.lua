@@ -44,7 +44,7 @@ local environment = setmetatable (
 		navmesh = { GetNearestNavArea = function () return nil end, Find = function () return {} end },
 		nextbot2 = setmetatable (
 			{
-				senses = { sight = {} },
+				vision = {},
 				body = { player_body = {}, noise = nextbot2.body.noise },
 				locomotion = { straight_walk = nextbot2.locomotion.straight_walk, move = nextbot2.locomotion.move, retreat_search = {} },
 				world = nextbot2.world,

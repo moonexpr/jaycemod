@@ -322,7 +322,7 @@ A component slot that moves in a GMod update refuses only `Components` (the reas
 `engine.componentsRefused`), never the rest of the binding.
 
 **Not yet.** The AI war's bot players see through the binary's CLuaNextBotVision, as
-`base_nextbot2`'s NextBots do (`nextbot2.senses.sight`), not through `actor.vision`, the
+`base_nextbot2`'s NextBots do (`nextbot2.vision`), not through `actor.vision`, the
 engine's own IVision, which reads no enemy's motion for the war's aim. `GetPrimaryKnownThreat` takes its enemies
 from the engine's `IsEnemy` (teams), not a soldier's relations. A head's `AimHeadTowards` at an
 entity looks at where its eyes are when asked, not as it moves.

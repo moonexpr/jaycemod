@@ -681,10 +681,10 @@ end)
 -- before it recognizes: one glimpse between two looks, and it never fights at all.
 T.test ("it looks as HL2's scanner does: always at its quickest, its cone, no reaction delay", function ()
 	local ENT = LoadScanner ()
-	T.eq (ENT.Sight.reaction, 0,    "it recognizes whom it sees at once")
-	T.eq (ENT.Sight.range,    2048, "CAI_Senses' look distance")
-	T.eq (math.abs (ENT.Sight.fieldOfView - 2 * math.deg (math.acos (0.2))) < 1e-9, true,
-		"a dot of 0.2 from its facing: " .. tostring (ENT.Sight.fieldOfView))
+	T.eq (ENT.Vision.reaction, 0,    "it recognizes whom it sees at once")
+	T.eq (ENT.Vision.range,    2048, "CAI_Senses' look distance")
+	T.eq (math.abs (ENT.Vision.fieldOfView - 2 * math.deg (math.acos (0.2))) < 1e-9, true,
+		"a dot of 0.2 from its facing: " .. tostring (ENT.Vision.fieldOfView))
 	local hurry, stress, adherence = ENT.ShouldWorry ({}, 10)
 	T.eq (hurry, 1, "it looks as often as a vision can")
 	T.eq (stress,  0)

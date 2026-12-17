@@ -1,6 +1,6 @@
 -- What of NextBot2 and NextSoldier a client is sent and runs. Clients simulate no NextBot's input controller:
 -- they draw bots, hear their steps and show the nb2_* debug view, so they are sent only the
--- modules their own files read, and the rest (actions, senses, squads, orders, the registry of
+-- modules their own files read, and the rest (actions, vision, squads, orders, the registry of
 -- actions) stays on the server, where it cannot be read or tampered with. Each loader is run in
 -- each realm over fakes that record what it sends, includes and requires, as GMod would.
 local T = dofile ("tests/harness.lua")

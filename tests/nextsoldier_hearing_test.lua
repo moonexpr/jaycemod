@@ -1,7 +1,7 @@
--- Hearing gunfire (nextbot2.senses): where a soldier who hears a
+-- Hearing gunfire (nextbot2.vision): where a soldier who hears a
 -- shot turns to look, so its own sight can find the shooter or the fight.
 local T = dofile ("tests/harness.lua")
-local Senses = nextbot2.senses
+local Vision = nextbot2.vision
 
 local function P (x, y, z) return { x = x, y = y, z = z or 0 } end
 
@@ -13,22 +13,22 @@ local RED, BLUE = 2, 3
 
 T.test ("an enemy's shot in earshot: look at the shooter", function ()
 	local shot = { team = BLUE, pos = P (1000, 0), dir = P (-1, 0) }
-	Near (Senses.HeardLookAt ({ team = RED, pos = P (0, 0) }, shot), P (1000, 0), "the shooter")
+	Near (Vision.HeardLookAt ({ team = RED, pos = P (0, 0) }, shot), P (1000, 0), "the shooter")
 end)
 
 T.test ("an ally's shot in earshot: look where it fires, toward the fight", function ()
 	local shot = { team = RED, pos = P (500, 0), dir = P (0, 1) }
-	Near (Senses.HeardLookAt ({ team = RED, pos = P (0, 0) }, shot), P (500, Senses.HEARING_AIM_REACH), "along its aim")
+	Near (Vision.HeardLookAt ({ team = RED, pos = P (0, 0) }, shot), P (500, Vision.HEARING_AIM_REACH), "along its aim")
 end)
 
 T.test ("a shot out of earshot is not heard", function ()
-	local shot = { team = BLUE, pos = P (Senses.HEARING_RANGE + 1, 0), dir = P (-1, 0) }
-	T.eq (Senses.HeardLookAt ({ team = RED, pos = P (0, 0) }, shot), nil)
+	local shot = { team = BLUE, pos = P (Vision.HEARING_RANGE + 1, 0), dir = P (-1, 0) }
+	T.eq (Vision.HeardLookAt ({ team = RED, pos = P (0, 0) }, shot), nil)
 end)
 
 T.test ("a shot from no side (no team) is looked at like an enemy's", function ()
 	local shot = { pos = P (300, 300), dir = P (1, 0) }
-	Near (Senses.HeardLookAt ({ team = RED, pos = P (0, 0) }, shot), P (300, 300), "the shooter")
+	Near (Vision.HeardLookAt ({ team = RED, pos = P (0, 0) }, shot), P (300, 300), "the shooter")
 end)
 
 T.finish ()
