@@ -152,8 +152,8 @@ local function FakePlayer (pos)
 	return ply
 end
 
-local function Bot (pos)
-	local inputController = setmetatable ({ Routes = { [Move.DEFAULT_ROUTE] = true } }, { __index = class })
+local function Bot (pos, of)
+	local inputController = setmetatable ({ Routes = { [Move.DEFAULT_ROUTE] = true } }, { __index = of or class })
 	inputController.state =
 	{
 		body = {},
@@ -580,6 +580,99 @@ T.test ("with no enemy and nothing in sight, both answer alike", function ()
 		T.eq (Ask ("HasEnemy"),                   false, who .. ": none")
 		T.eq (Ask ("CanSeeEntity", Thing (GOAL)), false, who .. ": nothing in sight")
 	end
+end)
+
+-- A bot player's vision is its class's choice (B2): one declaring its sight is given one at spawn
+-- through nextbot2.senses.sight.Vision, here a fake recording what it was asked; one declaring none
+-- is given none. GMod's IsValid, and the engine's Event and Now its Reset reads, are faked too.
+local function WithSpawning (fn)
+	local Sight = nextbot2.senses.sight
+	local saved = { Vision = Sight.Vision, current = Player.current, IsValid = IsValid }
+	local made = {}
+	Sight.Vision = function (bot, settings)
+		local vision = FakeVision ()
+		vision.resets = 0
+		function vision:Reset () self.resets = self.resets + 1 end
+		made [#made + 1] = { bot = bot, settings = settings, vision = vision }
+		return vision
+	end
+	Player.current = { Engine = { Event = function () end, Undrive = function () end }, Now = function () return 0 end }
+	IsValid = function (value) return value ~= nil and value.gone ~= true end
+	local ok, why = pcall (fn, made)
+	Sight.Vision, Player.current, IsValid = saved.Vision, saved.current, saved.IsValid
+	if not ok then error (why, 0) end
+end
+
+local SEEING = setmetatable ({ Sight = { range = 500, fieldOfView = 120 } }, { __index = class })
+
+T.test ("a bot player whose class declares no sight is given no vision, and pays nothing", function ()
+	WithSpawning (function (made)
+		for _, of in ipairs ({ class, Player.Get ("nextbot_walker") }) do
+			local inputController, ply = Bot (Vec (0, 0, 0), of)
+			inputController:OnSpawn (ply)
+			T.eq (#made,                                            0,     "no vision made")
+			T.eq (rawget (inputController, "vision"),               nil,   "none kept")
+			T.eq (inputController:GetEnemy (ply),                   nil,   "no enemy")
+			T.eq (inputController:HasEnemy (ply),                   false, "none")
+			T.eq (inputController:CanSeeEntity (ply, Thing (GOAL)), false, "nothing in sight")
+		end
+	end)
+end)
+
+T.test ("a bot player whose class declares its sight is given a vision at spawn, by its settings", function ()
+	WithSpawning (function (made)
+		local inputController, ply = Bot (Vec (0, 0, 0), SEEING)
+		inputController:JoinFaction (ply, "combine")
+		inputController:OnSpawn (ply)
+		T.eq (#made,                                        1,               "one vision made")
+		T.eq (made [1].bot,                                 ply,             "for the player")
+		T.eq (inputController.vision,                       made [1].vision, "kept on its input controller")
+		T.eq (made [1].settings.range,                      500,             "the class's range")
+		T.eq (made [1].settings.fieldOfView,                120,             "the class's field of view")
+		T.eq (made [1].settings.hostility,                  "relations",     "hostile by its relations")
+		T.eq (made [1].settings.allyDisposition,            D_LI,            "liking an ally")
+		T.eq (made [1].settings.defaultDisposition,         D_NU,            "neutral by default")
+		T.eq (table.concat (made [1].vision.factions, " "), "combine",       "in the factions it joined")
+	end)
+end)
+
+T.test ("a bot player's vision is made once, and forgets what it knew each life after", function ()
+	WithSpawning (function (made)
+		local inputController, ply = Bot (Vec (0, 0, 0), SEEING)
+		inputController:OnSpawn (ply)
+		inputController:OnSpawn (ply)
+		T.eq (#made,                  1, "made once")
+		T.eq (made [1].vision.resets, 1, "reset on the second life")
+	end)
+end)
+
+T.test ("with a vision, a bot player's enemy and sight are its vision's", function ()
+	WithSpawning (function (made)
+		local inputController, ply = Bot (Vec (0, 0, 0), SEEING)
+		inputController:OnSpawn (ply)
+		local vision, enemy, other = made [1].vision, Thing (GOAL), Thing (GOAL)
+		function vision:Enemy () return enemy end
+		function vision:Visible (ent) return ent == enemy end
+		T.eq (inputController:GetEnemy (ply),            enemy, "its vision's enemy")
+		T.eq (inputController:HasEnemy (ply),            true,  "has one")
+		T.eq (inputController:CanSeeEntity (ply, enemy), true,  "sees it")
+		T.eq (inputController:CanSeeEntity (ply, other), false, "not another")
+		enemy.gone = true
+		T.eq (inputController:GetEnemy (ply), nil,   "an enemy gone is none")
+		T.eq (inputController:HasEnemy (ply), false, "and it has none")
+	end)
+end)
+
+T.test ("with a vision, the factions a bot player joins and leaves are its vision's too", function ()
+	WithSpawning (function (made)
+		local inputController, ply = Bot (Vec (0, 0, 0), SEEING)
+		inputController:OnSpawn (ply)
+		local vision = made [1].vision
+		inputController:JoinFaction (ply, "medics")
+		T.eq (table.concat (vision.factions, " "), "medics", "joined")
+		inputController:LeaveFaction (ply, "medics")
+		T.eq (#vision.factions, 0, "left")
+	end)
 end)
 
 T.test ("both join and leave factions, and like whoever shares one", function ()
