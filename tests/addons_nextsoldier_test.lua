@@ -223,10 +223,10 @@ end)
 T.test ("a bot's questions of its vision are CanSeeEntity, CanRecallEntity and PredictEntityMotion", function ()
 	local base = BaseCode ()
 	local war = SoldierCode ()
-	for _, method in ipairs ({ "CanSeeEntity", "CanRecallEntity", "PredictEntityMotion", "DistanceTo" }) do
+	for _, method in ipairs ({ "CanSeeEntity", "CanRecallEntity", "PredictEntityMotion", "DistanceTo", "GetEyePoint" }) do
 		T.eq (base:find ("function ENT:" .. method .. "%s*%(") ~= nil, true, method .. " in the base")
 	end
-	for _, method in ipairs ({ "Sees", "Recognizes", "EstimateOf", "GetRangeTo" }) do
+	for _, method in ipairs ({ "Sees", "Recognizes", "EstimateOf", "GetRangeTo", "SightEyes" }) do
 		T.eq (base:find ("function ENT:" .. method .. "%s*%("), nil, method .. " is no method of the bot")
 		T.eq (base:find (":" .. method .. "%s*%("),             nil, method .. " is called on no bot")
 		T.eq (war:find (":" .. method .. "%s*%("),              nil, method .. " is not the war's soldier's to call")
