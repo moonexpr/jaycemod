@@ -297,13 +297,26 @@ T.test ("batteries off (the default), its run is never held to its walk however 
 	T.eq (root:ShouldRetreat (ply) == nextbot2.behavior.action.ANSWER_YES, false, "no retreat for want of charge")
 end)
 
-T.test ("its legs, when it names them, go in beside its behaviour", function ()
-	Player.Register ("test_legged", { Base = "test_player", Legs = "TestPlayerRoot" })
+-- A bot player has no legs of its own: the responder a class equips (GetResponder), the tree
+-- beside its behaviour, goes in when it answers one, and a Legs field names nothing.
+T.test ("the responder its class equips goes in beside its behaviour; none by default", function ()
+	local responder = { name = "TestResponder" }
+	Player.Register ("test_equipped", { Base = "test_player", GetResponder = function (self, me) return responder end })
 	local grouped
-	local ply = Made ("test_legged", { InsertGroup = function (bot, action, me) grouped = { bot = bot, action = action, me = me } end })
-	T.eq (grouped and grouped.bot, ply,              "inserted on it")
-	T.eq (grouped.me,              ply,              "handing its actions the player")
-	T.eq (grouped.action.name,     "TestPlayerRoot", "the legs it names")
+	local function Group (bot, action, me) grouped = { bot = bot, action = action, me = me } end
+	local ply = Made ("test_equipped", { InsertGroup = Group })
+	T.eq (grouped and grouped.bot, ply,       "inserted on it")
+	T.eq (grouped.me,              ply,       "handing its actions the player")
+	T.eq (grouped.action,          responder, "the responder it answered")
+	grouped = nil
+	Made ("test_player", { InsertGroup = Group })
+	T.eq (grouped, nil, "the base equips none")
+	Player.Register ("test_legged", { Base = "test_player", Legs = "TestPlayerRoot" })
+	Made ("test_legged", { InsertGroup = Group })
+	T.eq (grouped, nil, "a Legs field names nothing")
+	local base = Player.Get ("base_nextbot_player")
+	T.eq (base.LegsAction,          nil,        "no LegsAction")
+	T.eq (type (base.GetResponder), "function", "GetResponder in its place")
 end)
 
 T.test ("its root starts the bot, updates it and contains its first action, handed the player", function ()

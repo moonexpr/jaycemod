@@ -394,7 +394,8 @@ answers itself, under a `ScannerMonitor` that asks them and suspends for the mos
 city scanner on `base_nextbot2`, the test subject of NextBot2's aerial locomotion and routes:
 its locomotion is NextBot2's flyer (`nextbot2.locomotion.flight`) by HL2's scanner's measures.
 Jumping is
-`base_nextbot2`'s (`Hop(p)` commands one; a path's climbs, gaps and laid sprint jumps ask for
+`base_nextbot2`'s (`Hop(p)`, `PerformVault(dir | plan)` and `PerformSprintJump(point | area)` command one,
+the last two answering false and why where none can be made; a path's climbs, gaps and laid sprint jumps ask for
 one when the class sets `ClimbLedges`/`SprintJumps`), so any class on it can. The actions an
 engine runs are registered by name in `action_registry` (`lua/includes/modules/`, a global
 as `player_manager` is: `Register(name, class, base)`, `Get`, `New`, `Exists`, `GetAll`,
