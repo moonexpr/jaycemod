@@ -49,6 +49,9 @@ calls nothing in Lua now.
   | after, 1 | 4 | 1 | 12 | 3 (32 s) | 72 % | 26.0 / 67 ms |
   | after, 2 | 1 | 0 | 1 | 1 (14 s) | 76 % | 26.2 / 51 ms |
 
+  All four ran with nav areas 37 and 3576 closed as hazards. Both were opened for good in instance
+  1's save later that day (42 stays closed), so a later war's failed routes do not compare with these.
+
 - **linux64** compiles and its tests hold the new reads to `server.so`; it was not linked into a
   module nor run on a Linux server.
 - **Found, not changed:** the filters the binary's other traces use (a bot's sight, a flyer's way,
