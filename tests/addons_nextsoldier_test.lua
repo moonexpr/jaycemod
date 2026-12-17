@@ -218,6 +218,21 @@ T.test ("a vault is PerformVault and a sprint jump PerformSprintJump; the rest i
 	T.eq (war:find ("\"vaulted\""), nil, "the war's soldier reports no vault of its own")
 end)
 
+-- What a bot's vision answers of another is named for what is asked: whether it can see it, whether
+-- it can recall it, where it predicts it will be; its distance to a point or an entity is DistanceTo.
+T.test ("a bot's questions of its vision are CanSeeEntity, CanRecallEntity and PredictEntityMotion", function ()
+	local base = BaseCode ()
+	local war = SoldierCode ()
+	for _, method in ipairs ({ "CanSeeEntity", "CanRecallEntity", "PredictEntityMotion", "DistanceTo" }) do
+		T.eq (base:find ("function ENT:" .. method .. "%s*%(") ~= nil, true, method .. " in the base")
+	end
+	for _, method in ipairs ({ "Sees", "Recognizes", "EstimateOf", "GetRangeTo" }) do
+		T.eq (base:find ("function ENT:" .. method .. "%s*%("), nil, method .. " is no method of the bot")
+		T.eq (base:find (":" .. method .. "%s*%("),             nil, method .. " is called on no bot")
+		T.eq (war:find (":" .. method .. "%s*%("),              nil, method .. " is not the war's soldier's to call")
+	end
+end)
+
 T.test ("the response rules are merged into the addon", function ()
 	for _, path in ipairs (RESPONSE_RULES) do T.eq (Exists (ADDON .. path), true, path) end
 	T.eq (#Lines ("ls addons/responserules/ 2>/dev/null"), 0, "addons/responserules/ is gone")

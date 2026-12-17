@@ -87,7 +87,7 @@ local function Fake ()
 		return self.target
 	end
 	function me:Release () self.target, self.targetPos = nil, nil end
-	function me:Sees (who) return self.sees end
+	function me:CanSeeEntity (who) return self.sees end
 	function me:Enemy () return self.enemy end
 	function me:EnemyPosition () return self.enemyPos end
 	function me:EnemyInSuit () return self.suited end
@@ -802,8 +802,8 @@ end)
 T.test ("it sees whom it inspects by its own eyes", function ()
 	local bot = Inspecting ({})
 	function bot:Visible (who) return who == "seen" end
-	T.eq (bot:Sees ("seen"),   true)
-	T.eq (bot:Sees ("hidden"), false)
+	T.eq (bot:CanSeeEntity ("seen"),   true)
+	T.eq (bot:CanSeeEntity ("hidden"), false)
 end)
 
 T.finish ()
