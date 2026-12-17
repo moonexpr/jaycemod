@@ -59,7 +59,7 @@ local environment = setmetatable (
 			{
 				senses = { sight = {} },
 				body = { player_body = {} },
-				locomotion = { straight_walk = nextbot2.locomotion.straight_walk },
+				locomotion = { straight_walk = nextbot2.locomotion.straight_walk, move = nextbot2.locomotion.move },
 				-- a bot's input controller, the fake each soldier's player carries (NewSoldier)
 				player = setmetatable ({ InputController = function (ply) return ply.inputController end },
 					{ __index = nextbot2.player })

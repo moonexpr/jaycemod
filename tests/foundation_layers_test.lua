@@ -219,6 +219,7 @@ local NEXTBOTS =
 local NEXTBOT2 =
 {
 	["host"]                      = "nextbot2",
+	["contract"]                  = "nextbot2",
 	["world"]                     = "nextbot2",
 	["world/doors"]               = "nextbot2",
 	["world/portal"]              = "nextbot2",
