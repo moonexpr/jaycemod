@@ -568,7 +568,7 @@ T.test ("its locomotion is NextBot2's flyer, by HL2's scanner's measures", funct
 	local ENT = LoadScanner (flight)
 	T.eq (rawget (ENT, "PhysicsSimulate"), nil, "no motion controller that never runs")
 	local bot = FakeBot ()
-	local loco = ENT.Components.locomotion.make (bot)
+	local loco = ENT.NextBotOverrideComponents.locomotion.make (bot)
 	T.eq (loco.operator, bot)
 	T.eq (#flight.made,  1)
 	local config = flight.made [1].config
