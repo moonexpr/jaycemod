@@ -323,6 +323,7 @@ local function FakeFollower (kind)
 	function follower:SetGoalTolerance (tolerance) self.tolerance = tolerance end
 	function follower:SetMinLookAheadDistance (lookahead) self.lookahead = lookahead end
 	function follower:IsValid () return self.valid end
+	function follower:Invalidate () self.valid = false end
 	function follower:GetAge () return 0 end
 	function follower:GetAllSegments () return {} end
 	function follower:GetPositionOnPath () return Vec (0, 0, 0) end
@@ -342,8 +343,8 @@ local Loco = T.NextBotLoader (setmetatable ({ ENT = {} }, { __index = ENV }))
 	.Include ("entities/base_nextbot2/locomotion/sv_locomotion.lua")
 
 -- GMod's engine locomotion (CLuaLocomotion), as an entity's reads it while it lays and follows a
--- path: standing, never stuck.
-local function FakeEntityEngine ()
+-- path: standing, stuck while the world says so (world.stuck), until told to clear it.
+local function FakeEntityEngine (world)
 	local profile = ENT.LocomotionDefaults
 	return
 	{
@@ -351,27 +352,34 @@ local function FakeEntityEngine ()
 		GetStepHeight = function () return 18 end,
 		GetJumpHeight = function () return profile.MaxJumpHeight end,
 		GetDeathDropHeight = function () return profile.DeathDropHeight end,
-		IsStuck = function () return false end
+		IsStuck = function () return world.stuck end,
+		ClearStuck = function () world.stuck = false end
 	}
 end
 
--- Each body made to lay its moves, as { who, Ask (intent, ...), Tick () }: its locomotion's tick
--- (the entity's Loco:Step, the bot player's UpdateMove) lays the move it was asked.
-local function MakeLayingBodies ()
+-- Each body made to lay its moves, as { who, Ask (intent, ...), Tick (), told }: its locomotion's
+-- tick (the entity's Loco:Step, the bot player's UpdateMove) lays the move it was asked, and told
+-- lists what its behaviours heard of it, { event, move, reason }s.
+local function MakeLayingBodies (world)
 	local npc = Npc (Vec (0, 0, 0))
 	-- a class that takes no sprint jumps and passes beside no tops, so its search's spec reads
 	-- nothing more of the mesh
 	npc.LocomotionDefaults = setmetatable ({ SprintJumps = false, PassBeside = false },
 		{ __index = ENT.LocomotionDefaults })
-	npc.loco = FakeEntityEngine ()
+	npc.loco = FakeEntityEngine (world)
 	function npc:EntIndex () return 1 end
 	function npc:GetCollisionBounds () return Vec (-16, -16, 0), Vec (16, 16, 72) end
 	function npc:GetAnnotations () return nil end
 	function npc:AttendAs () end
+	function npc:DebugStep () end
 	npc.state.jumps = {}
 	npc.state.battery = { Draw = function () end }
 	npc.state.loco = Loco.New (npc)
+	-- the entity's behaviours hear its move settle through the engine's Event
+	world.heard [npc] = npc.told
 	local inputController, ply = Bot (Vec (0, 0, 0))
+	local botTold = {}
+	inputController.state.mover = Move.Mover (function (...) botTold [#botTold + 1] = { ... } end, inputController.Routes)
 	inputController.NewPath = function () return Path ("follow") end
 	inputController.GetBodyMeasures = function () return {} end
 	inputController.GetPricedAnnotations = function () return nil end
@@ -382,12 +390,14 @@ local function MakeLayingBodies ()
 		{
 			"the entity",
 			function (name, ...) return npc [name] (npc, ...) end,
-			function () npc.state.loco:Step (0) end
+			function () npc.state.loco:Step (0) end,
+			npc.told
 		},
 		{
 			"the bot player",
 			function (name, ...) return inputController [name] (inputController, ply, ...) end,
-			function () inputController:UpdateMove (ply) end
+			function () inputController:UpdateMove (ply) end,
+			botTold
 		}
 	}
 end
@@ -399,11 +409,14 @@ local function FindKeptPath (Ask)
 	end
 end
 
--- fn (bodies) run with NextBot2's Path over the fake follower, the engine's search finding a way,
--- the navmesh finding each goal and a bot player's services installed: the engine's follower
--- driven, never letting a path go. All put back after. (GMod's Vector, CurTime, SysTime,
--- engine.TickCount and engine.TickInterval are what both read as they lay a path.)
+-- fn (bodies, world) run with NextBot2's Path over the fake follower, the navmesh finding each goal
+-- and a bot player's services installed. The world says what the engine answers, and a case may
+-- change it: whether its search finds a way (found), whether an entity's engine locomotion is
+-- stuck (stuck), and how the engine's follower let a bot player's path go (outcome, nil: never).
+-- All put back after. (GMod's Vector, CurTime, SysTime, engine.TickCount and engine.TickInterval
+-- are what both read as they lay a path.)
 local function RunWithLaying (fn)
+	local world = { found = true, stuck = false, outcome = nil, heard = {} }
 	local saved =
 	{
 		Path = Path,
@@ -419,8 +432,12 @@ local function RunWithLaying (fn)
 	nextbot2.engine =
 	{
 		ComputePath = function (follower)
-			follower.valid = true
-			return true
+			follower.valid = world.found
+			return world.found
+		end,
+		Event = function (bot, ...)
+			local heard = world.heard [bot]
+			if heard then heard [#heard + 1] = { ... } end
 		end
 	}
 	navmesh = { GetNearestNavArea = function () return {} end, GetSprintLinks = function () return {} end }
@@ -437,11 +454,11 @@ local function RunWithLaying (fn)
 			Body = function () end,
 			Drive = function () end,
 			Undrive = function () end,
-			PathOutcome = function () return nil end
+			PathOutcome = function () return world.outcome end
 		},
 		Now = function () return 0 end
 	}
-	local ok, why = pcall (fn, MakeLayingBodies ())
+	local ok, why = pcall (fn, MakeLayingBodies (world), world)
 	Path, nextbot2.engine, navmesh, engine = saved.Path, saved.binary, saved.navmesh, saved.engine
 	CurTime, SysTime, Vector, Player.current = saved.CurTime, saved.SysTime, saved.Vector, saved.current
 	if not ok then error (why, 0) end
@@ -483,6 +500,74 @@ T.test ("both lay a precise goal's path to the precise mode, and a follow after 
 			T.eq (kept and kept.lookahead, follow.lookahead, who .. ": and its lookahead")
 		end
 	end)
+end)
+
+-------------------------------------------------------------------------------
+-- Why a kept move failed: each body tells its behaviours the reason the engine gives
+-- (nextbot2.locomotion.move's FAIL_*), no way there or stuck on the way
+
+-- The reasons its behaviours heard a move fail for, in order.
+local function FailureReasons (told)
+	local reasons = {}
+	for _, heard in ipairs (told) do
+		if heard [1] == Move.FAILURE then reasons [#reasons + 1] = heard [3] end
+	end
+	return table.concat (reasons, " ")
+end
+
+T.test ("both report a goal the engine's search finds no way to as FAIL_NO_PATH_EXISTS", function ()
+	RunWithLaying (function (bodies, world)
+		world.found = false
+		for _, body in ipairs (bodies) do
+			local who, Ask, Tick, told = body [1], body [2], body [3], body [4]
+			local move = Ask ("FollowPath", GOAL)
+			Tick ()
+			T.eq (FailureReasons (told),     tostring (Move.FAIL_NO_PATH_EXISTS), who .. ": no way there")
+			T.eq (told [1] and told [1] [2], move,                                who .. ": told with its move")
+			T.eq (Ask ("GetMove"),           nil,                                 who .. ": the move let go")
+		end
+	end)
+end)
+
+T.test ("both report a move the engine says is stuck as FAIL_STUCK", function ()
+	RunWithLaying (function (bodies, world)
+		for _, body in ipairs (bodies) do
+			local who, Ask, Tick, told = body [1], body [2], body [3], body [4]
+			local move = Ask ("FollowPath", GOAL)
+			Tick ()
+			T.eq (#told, 0, who .. ": under way, nothing told")
+			-- the entity's engine locomotion stuck (IsStuck); the engine's follower letting a bot
+			-- player's path go short of its end
+			world.stuck, world.outcome = true, "failed"
+			Tick ()
+			world.stuck, world.outcome = false, nil
+			T.eq (FailureReasons (told),     tostring (Move.FAIL_STUCK), who .. ": stuck on the way")
+			T.eq (told [1] and told [1] [2], move,                       who .. ": told with its move")
+			T.eq (Ask ("GetMove"),           nil,                        who .. ": the move let go")
+		end
+	end)
+end)
+
+T.test ("the contract's reasons are the two the bodies report, and no other", function ()
+	T.eq (Move.FAIL_NO_PATH_EXISTS, 0,   "no way there")
+	T.eq (Move.FAIL_STUCK,          1,   "stuck on the way")
+	T.eq (Move.FAIL_FELL_OFF,       nil, "fallen off, which neither body reports, is no reason")
+	local reasons = {}
+	for key in pairs (Move) do
+		if key:match ("^FAIL_") then reasons [#reasons + 1] = key end
+	end
+	T.eq (Sorted (reasons), "FAIL_NO_PATH_EXISTS FAIL_STUCK", "every FAIL_ the module exports")
+end)
+
+-- What nothing called on a bot player: GMod's CLuaBehaviour calls BehaveStart and BehaveUpdate on
+-- an entity, never on a bot player's input controller, and no search prices a bot player's links
+-- by GetLinkCost (its path's cost is its spec, GetPathSpec).
+T.test ("a bot player has no GetLinkCost, BehaveStart or BehaveUpdate", function ()
+	local source = assert (io.open (T.ADDON_TREES.nextbot2 .. "nextbots/base_nextbot_player.lua")):read ("*a")
+	for _, name in ipairs ({ "GetLinkCost", "BehaveStart", "BehaveUpdate" }) do
+		T.eq (class [name],                                          nil,   name .. ": not on the class")
+		T.eq (source:find ("function BOT:" .. name, 1, true) ~= nil, false, name .. ": not defined")
+	end
 end)
 
 -------------------------------------------------------------------------------
