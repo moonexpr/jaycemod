@@ -223,6 +223,7 @@ local NEXTBOT2 =
 	["world/doors"]               = "nextbot2",
 	["world/portal"]              = "nextbot2",
 	["world/navmesh_port"]        = "nextbot2",
+	["world/travel"]              = "nextbot2",
 	["player"]                    = "nextbot2",
 	["player/commands"]           = "nextbot2",
 	["player/usercmd"]            = "nextbot2",
