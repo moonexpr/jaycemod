@@ -328,6 +328,16 @@ if T.NATIVE then
 	end
 end
 
+-- The type witness (tests/witness.lua): WS_WITNESS names the file of the calls reference_tool.py
+-- --witness writes, which check_lua.sh hands every test. Each call into an export of a contracted
+-- section of NextSoldier's reference is held to its tags; T.test fails the test it was made in,
+-- T.finish fails the run for one made outside any test and prints each function witnessed as
+-- `WITNESS <name>`, which check_lua.sh counts. Set but empty, or unset: no witness.
+T.WITNESS = os.getenv ("WS_WITNESS")
+if T.WITNESS and T.WITNESS ~= "" then T.witness = dofile ("tests/witness.lua").New (dofile (T.WITNESS)) end
+-- reports made outside any test (as the harness or a test file loads), failed by T.finish
+local strayReports = {}
+
 -- GMod's libraries as NextSoldier calls them while it loads (sh_init.lua runs its server files
 -- here, as the server does), present only while it loads, so no other test finds them: what
 -- it hooks, receives, adds as a console command and extends is kept for a test to read.
@@ -409,6 +419,7 @@ do
 					}, { __index = _G, __newindex = _G }))
 				WhileLoading (init)
 			end
+			if T.witness then T.witness:Watch (_G) end
 		end
 		RunIndex (path)
 	end
@@ -651,7 +662,12 @@ function T.WarDirector ()
 end
 
 function T.test (name, fn)
+	if T.witness then
+		for _, report in ipairs (T.witness:Take ()) do strayReports [#strayReports + 1] = report end
+	end
 	local ok, err = pcall (fn)
+	local reports = T.witness and T.witness:Take () or {}
+	if ok and #reports > 0 then ok, err = false, table.concat (reports, "; ") end
 	if ok then
 		T.passed = T.passed + 1
 	else
@@ -682,6 +698,14 @@ function T.near (actual, expected, epsilon, what)
 end
 
 function T.finish ()
+	if T.witness then
+		for _, report in ipairs (T.witness:Take ()) do strayReports [#strayReports + 1] = report end
+		for _, report in ipairs (strayReports) do
+			T.failed = T.failed + 1
+			print ("FAIL " .. (T.NATIVE and "[native] " or "") .. "outside any test: " .. report)
+		end
+		for _, name in ipairs (T.witness:Witnessed ()) do print ("WITNESS " .. name) end
+	end
 	print (string.format ("%d passed, %d failed", T.passed, T.failed))
 	os.exit (T.failed == 0 and 0 or 1)
 end
@@ -689,5 +713,8 @@ end
 -- Sandcastle's keyvalues, included after foundation has loaded, as a server with both does: the
 -- global is foundation's reader.
 dofile ("addons/sandcastle/gamemodes/sandcastle/gamemode/includes/modules/keyvalues.lua")
+
+-- what was published after NextSoldier loaded, witnessed too
+if T.witness then T.witness:Watch (_G) end
 
 return T

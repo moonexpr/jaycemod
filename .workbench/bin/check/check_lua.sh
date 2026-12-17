@@ -2,7 +2,9 @@
 # Check groups of the test suites (tests/suites.lua, one group a major
 # system): compile the groups' Lua files with LuaJIT, then run their tests
 # under LuaJIT and again with the native twins (WS_NATIVE=1), and print the
-# summed totals; nonzero if any file fails to compile or any test fails.
+# summed totals and how many contracted functions the type witness saw
+# called (tests/witness.lua); nonzero if any file fails to compile or any
+# test fails.
 #
 #   check_lua.sh GROUP...    the named groups
 #   check_lua.sh --changed   the groups the changes touch (uncommitted,
@@ -38,6 +40,12 @@ files=$(luajit "$SUITES" files $groups) || exit 2
 tests=$(luajit "$SUITES" tests $groups) || exit 2
 echo "groups: $(echo $groups)"
 status=0
+# the type witness (tests/witness.lua): the calls of NextSoldier's contracted reference sections,
+# written by its reference_tool.py for this run alone, which the harness holds every call into them to
+witness=$(mktemp) || exit 2
+trap 'rm -f "$witness"' EXIT
+contracted=$(python3 addons/nextsoldier/.workbench/bin/reference_tool.py --witness "$witness") || status=1
+export WS_WITNESS="$witness"
 count=0
 for f in $files; do
 	count=$((count + 1))
@@ -53,4 +61,7 @@ echo "$out" | grep -E '^FAIL'
 # a test file without its summary (it died, or never called T.finish) is missing from the totals: name it
 echo "$out" | awk '/^== / { if (file && !summed) print "NO SUMMARY " file; file = substr($0, 4); summed = 0 } / passed, / { summed = 1 } END { if (file && !summed) print "NO SUMMARY " file }'
 echo "$out" | awk '/passed/ { p += $1; f += $3 } END { print "TOTAL " p " passed, " f " failed" }'
+# each function the witness saw called, in either pass, once
+echo "$out" | awk -v of="$(echo "$contracted" | awk '{ print $(NF - 1) }')" '/^WITNESS / { if (!($2 in seen)) { seen[$2] = 1; n++ } }
+	END { print "WITNESSED " n + 0 " functions of the " of " contracted" }'
 exit $status
