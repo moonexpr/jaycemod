@@ -3,7 +3,7 @@
 -- ws_bot_soldier, which now derives from it. Its class is on base_nextbot_player and answers
 -- nextbot2.contract's CORE; its port answers nextsoldier.behavior.PORT, walks on the kept move,
 -- judges threats on the vision its class opts into (BOT.Sight) and is armed by the player's own
--- class; and nothing of it reads WetSands, the war's features or games. Over the real
+-- class; and nothing of it reads WetSands, the war's features, games or wartactics. Over the real
 -- nextbot2.player, the class as the harness loads it, and fakes of the engine and the player.
 local T = dofile ("tests/harness.lua")
 local Player = nextbot2.player
@@ -292,11 +292,12 @@ T.test ("enlisted, hurt tells its vision and its orders; not enlisted, it presse
 	T.eq (inputController:Enlistment (ply), nil, "discharged: none")
 end)
 
-T.test ("nothing of it reads WetSands, the war's features or games: foundation, NextBot2, NextSoldier", function ()
+T.test ("it reads nothing of WetSands, features, games or wartactics: foundation, NextBot2, NextSoldier", function ()
 	for _, file in ipairs ({ "init.lua", unpack (PARTS) }) do
 		local code = ReadFile (FOLDER .. file):gsub ("%-%-[^\n]*", "")
 		for _, pattern in ipairs ({ "%f[%w_]WS%f[^%w_]", "%f[%w_]GAMEMODE%f[^%w_]", "war_director", "%f[%w_]npc%.",
-			"%f[%w_]system%.", "%f[%w_]gameplay%.", "%f[%w_]features%.", "%f[%w_]games%.", "wetsands", "trait_" }) do
+			"%f[%w_]system%.", "%f[%w_]gameplay%.", "%f[%w_]features%.", "%f[%w_]games%.", "wetsands", "trait_",
+			"%f[%w_]wartactics%f[^%w_]" }) do
 				T.eq (code:find (pattern), nil, file .. " reads " .. pattern)
 			end
 		for _, used in ipairs (T.Uses (code)) do
