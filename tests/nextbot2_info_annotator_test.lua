@@ -123,7 +123,7 @@ T.test ("a bot is told by its class, its team and whether it is a player", funct
 	T.eq (annotator:BriefBot (Bot ("npc_x", 2, false)).closed [1], nil,  "another team")
 end)
 
-T.test ("nav_notes.FindAt finds the map's notes at a point; For takes a bot or an audience", function ()
+T.test ("nav_notes.FindAt finds the map's notes at a point; Filter takes a bot or an audience", function ()
 	local world = World ()
 	local annotator = world.env.nav_notes.Annotator ()
 	local origin = { x = 0, y = 0, z = 0 }
@@ -136,9 +136,9 @@ T.test ("nav_notes.FindAt finds the map's notes at a point; For takes a bot or a
 	end
 	local found = world.env.nav_notes.FindAt (origin)
 	T.eq (Names (found), "blu, all", "anyone: every note")
-	T.eq (Names (found:For (Bot ("npc_x", 3, false))), "blu, all", "a bot of team 3, read as BriefBot reads it")
-	T.eq (Names (found:For (Bot ("npc_x", 2, false))), "all", "a bot of another team")
-	T.eq (Names (found:For ({ class = "npc_x", team = 3 })), "blu, all", "an audience given as a filter reads one")
+	T.eq (Names (found:Filter (Bot ("npc_x", 3, false))), "blu, all", "a bot of team 3, read as BriefBot reads it")
+	T.eq (Names (found:Filter (Bot ("npc_x", 2, false))), "all", "a bot of another team")
+	T.eq (Names (found:Filter ({ class = "npc_x", team = 3 })), "blu, all", "an audience given as a filter reads one")
 	T.eq (Names (world.env.nav_notes.FindAt ({ x = 500, y = 0, z = 0 }, 10)), "", "nowhere near")
 end)
 
