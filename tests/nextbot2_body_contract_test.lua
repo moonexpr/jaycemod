@@ -356,4 +356,29 @@ T.test ("every vision reads the factions a bot player is in from the bot player"
 	T.eq (ok and table.concat (factions, " "), "medics", "its own")
 end)
 
+-- The per-update form answered a step ("reached", "moving"...), so a caller compared it; the kept
+-- move answers the move, a table, which nothing compares. Every Lua file the game loads (the
+-- addons, the server's own) is read, so a caller in a tree no one thought of is found too.
+T.test ("no caller anywhere still compares a body's move intent's answer as a step", function ()
+	local list = assert (io.popen ("find -L addons .workbench/server_lua -name '*.lua' 2>/dev/null | sort"))
+	local found = {}
+	for path in list:lines () do
+		local file = io.open (path, "r")
+		if file then
+			local number = 0
+			for line in file:lines () do
+				number = number + 1
+				for _, intent in ipairs ({ "FollowPath", "ChasePath", "PrecisePath" }) do
+					if line:match (":" .. intent .. "%s*%b()%s*[=~]=") then
+						found [#found + 1] = path .. ":" .. number
+					end
+				end
+			end
+			file:close ()
+		end
+	end
+	list:close ()
+	T.eq (table.concat (found, " "), "", "callers of the per-update form (use state.loco's Follow, Chase, Precise)")
+end)
+
 T.finish ()
