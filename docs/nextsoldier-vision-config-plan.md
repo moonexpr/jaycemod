@@ -102,7 +102,7 @@ say so to the Rust side and the contract changes; do not work around it in Lua.
 
 **Step 5, urgency.**
 
-- `base_nextbot2/vision/sv_vision.lua` and `base_nextsoldier/init.lua` (`ScanFactors`):
+- `base_nextbot2/vision/sv_vision.lua` and `base_nextsoldier/init.lua` (`ShouldWorry`):
   `vision:SetUrgency{...}` where hurry, violence, adherence or exhaustion change (once a think
   if they cannot be followed by change: still no call inside a look); `OnLooked` in the events
   loop spends the battery (`SpendBattery("ScanCost", quickness ^ ScanCurve)`), in place of

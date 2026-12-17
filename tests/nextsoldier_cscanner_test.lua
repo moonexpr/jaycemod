@@ -678,7 +678,7 @@ T.test ("it looks as HL2's scanner does: always at its quickest, its cone, no re
 	T.eq (ENT.Sight.range,    2048, "CAI_Senses' look distance")
 	T.eq (math.abs (ENT.Sight.fieldOfView - 2 * math.deg (math.acos (0.2))) < 1e-9, true,
 		"a dot of 0.2 from its facing: " .. tostring (ENT.Sight.fieldOfView))
-	local hurry, violence, adherence = ENT.ScanFactors ({}, 10)
+	local hurry, violence, adherence = ENT.ShouldWorry ({}, 10)
 	T.eq (hurry, 1, "it looks as often as a vision can")
 	T.eq (violence,  0)
 	T.eq (adherence, 1)

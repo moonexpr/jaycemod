@@ -1,5 +1,5 @@
 -- How often a base_nextbot2 looks is its vision's to decide, in Rust (pacing = "set"): its class
--- sets the urgency it looks with (vision:SetUrgency, its ScanFactors and its battery) once a
+-- sets the urgency it looks with (vision:SetUrgency, its ShouldWorry and its battery) once a
 -- think, never asked during a look, and each look's cost comes back among its vision's events
 -- (OnLooked), which its battery spends on (vision/sv_vision.lua).
 local T = dofile ("tests/harness.lua")
@@ -37,7 +37,7 @@ local function Bot (ENT, fields)
 			BatteryDefaults = { ScanCurve = fields.curve or 1 },
 			state = { attention = {} }
 		}, { __index = ENT })
-	function bot:ScanFactors () return fields.hurry or 0, fields.violence or 0, fields.adherence or 1 end
+	function bot:ShouldWorry () return fields.hurry or 0, fields.violence or 0, fields.adherence or 1 end
 	function bot:IsExhausted () return fields.exhausted == true end
 	function bot:SpendBattery (kind, amount) self.spent [#self.spent + 1] = { kind, amount } end
 	return bot

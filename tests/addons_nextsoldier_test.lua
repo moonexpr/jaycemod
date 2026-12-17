@@ -233,6 +233,18 @@ T.test ("a bot's questions of its vision are CanSeeEntity, CanRecallEntity and P
 	end
 end)
 
+-- How violent its mode reckons the fight about it is OnShock, and what sets how often it looks
+-- (its hurry, that violence, its adherence) ShouldWorry.
+T.test ("a bot's looks are paced by ShouldWorry, over its mode's OnShock", function ()
+	local base = BaseCode ()
+	for _, method in ipairs ({ "OnShock", "ShouldWorry" }) do
+		T.eq (base:find ("function ENT:" .. method .. "%s*%(") ~= nil, true, method .. " in the base")
+	end
+	for _, method in ipairs ({ "ScenarioViolence", "ScanFactors" }) do
+		T.eq (base:find (method, 1, true), nil, method .. " is named nowhere in the base")
+	end
+end)
+
 T.test ("the response rules are merged into the addon", function ()
 	for _, path in ipairs (RESPONSE_RULES) do T.eq (Exists (ADDON .. path), true, path) end
 	T.eq (#Lines ("ls addons/responserules/ 2>/dev/null"), 0, "addons/responserules/ is gone")
