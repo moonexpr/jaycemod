@@ -205,12 +205,18 @@ local NEXTSOLDIER =
 	["squad/behaviors/member"]      = "nextsoldier"
 }
 
--- NextBot2's bot player classes, its addon's nextbots/ (nextbot2.player.LoadFolders): NextBot2's
--- own, reading nothing above it.
+-- The bot player classes in the addon's nextbots/ (nextbot2.player.LoadFolders): NextBot2's own,
+-- reading nothing above it, and nextsoldier_bot, NextSoldier's soldier as a bot player, on NextBot2
+-- and NextSoldier.
 local NEXTBOTS =
 {
-	["base_nextbot_player"] = "nextbot2",
-	["nextbot_walker/init"] = "nextbot2"
+	["base_nextbot_player"]        = "nextbot2",
+	["nextbot_walker/init"]        = "nextbot2",
+	["nextsoldier_bot/init"]       = "nextsoldier",
+	["nextsoldier_bot/sv_port"]    = "nextsoldier",
+	["nextsoldier_bot/sv_walk"]    = "nextsoldier",
+	["nextsoldier_bot/sv_legs"]    = "nextsoldier",
+	["nextsoldier_bot/sv_threats"] = "nextsoldier"
 }
 
 -- nextbot2/'s modules: NextBot2, the NextBot base NextSoldier stands on
