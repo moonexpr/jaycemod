@@ -897,7 +897,8 @@ T.test ("every legs action answers being stuck and a move's failure: a fresh rou
 	Registry.Register ("LegsLoiter2", {}, "Legs")
 	local loiter = Registry.New ("LegsLoiter2")
 	T.eq (loiter:OnStuck (me).type, Action.SUSTAIN, "a new legs action answers through Legs")
-	T.eq (loiter:OnMoveToFailure (me, GIB.FAIL_FELL_OFF).type, Action.CONTINUE)
+	T.eq (loiter:OnMoveToFailure (me, GIB.FAIL_STUCK).type, Action.CONTINUE)
+	T.eq (GIB.FAIL_FELL_OFF, nil, "no reason a body reports")
 end)
 
 T.test ("resumed, a legs action asks a fresh route; ended, it lets the body go", function ()

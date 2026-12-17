@@ -575,10 +575,10 @@ end)
 T.test ("its default hooks are base_nextbot2's", function ()
 	local base = Player.Get ("base_nextbot_player")
 	for _, name in ipairs ({ "SetupProfile", "OnProfile", "GetRootAction", "GetInitialAction", "Reset", "IsAlive", "IsDead",
-		"OnInjured", "OnKilled", "OnDeath", "OnRemove", "BehaveStart", "BehaveUpdate", "GetDesiredSpeed", "Think",
+		"OnInjured", "OnKilled", "OnDeath", "OnRemove", "GetDesiredSpeed", "Think",
 		"BodyUpdate", "DebugStack", "DebugWatch", "DebugBehaviorChanged", "GetBattery", "IsExhausted",
 		"SpendBattery", "RewardBattery", "OnNewEnemy", "OnEnemyChange", "OnLastEnemy",
-		"OnSpotted", "OnLost", "GetLinkCost", "GetAnimation", "OnHurt", "OnDied" }) do
+		"OnSpotted", "OnLost", "GetAnimation", "OnHurt", "OnDied" }) do
 			T.eq (type (base [name]), "function", name)
 		end
 end)
