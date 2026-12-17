@@ -29,7 +29,7 @@ local function Load ()
 	return ENT
 end
 
--- A bot whose hurry, violence and adherence are given, its battery spent as told.
+-- A bot whose hurry, stress and adherence are given, its battery spent as told.
 local function Bot (ENT, fields)
 	local bot = setmetatable (
 		{
@@ -38,7 +38,7 @@ local function Bot (ENT, fields)
 			BatteryDefaults = { ScanCurve = fields.curve or 1 },
 			state = { attention = {} }
 		}, { __index = ENT })
-	function bot:ShouldWorry () return fields.hurry or 0, fields.violence or 0, fields.adherence or 1 end
+	function bot:ShouldWorry () return fields.hurry or 0, fields.stress or 0, fields.adherence or 1 end
 	function bot:IsExhausted () return fields.exhausted == true end
 	function bot:SpendBattery (kind, amount) self.spent [#self.spent + 1] = { kind, amount } end
 	return bot
@@ -46,11 +46,11 @@ end
 
 T.test ("its urgency is set from its scan factors and its battery", function ()
 	local ENT = Load ()
-	local bot = Bot (ENT, { hurry = 1, violence = 0.5, adherence = 0.25, exhausted = true })
+	local bot = Bot (ENT, { hurry = 1, stress = 0.5, adherence = 0.25, exhausted = true })
 	Parts.Pace (bot, 10)
 	local urgency = bot.vision.urgency
 	T.eq (urgency and urgency.hurry,     1,    "its hurry")
-	T.eq (urgency and urgency.violence,  0.5,  "its mode's violence")
+	T.eq (urgency and urgency.stress,  0.5,  "its mode's stress")
 	T.eq (urgency and urgency.adherence, 0.25, "its adherence")
 	T.eq (urgency and urgency.exhausted, true, "its battery spent")
 end)

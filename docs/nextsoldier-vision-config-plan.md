@@ -54,7 +54,7 @@ argument is parsed where it comes in; a bad one is a Lua error naming it.
 | 2 | `track`, `cullByPVS` (`world` and `opinion` until steps 6 and after); `reaction`, `memory` (seconds, 0 or more), `range` (units, more than 0), `noticeNear` (units, 0 or more), `fieldOfView` (degrees, more than 0 up to 360). Absent is the base's; any other key is refused | | `Settings::with` dropping what sight cannot be |
 | 3 | `hostility = "relations"`; `defaultDisposition`, `allyDisposition` (D_ numbers; D_NU and D_LI when absent) | `vision:SetRelation(ent, D_x \| nil[, priority])`, `vision:SetFactionRelation(faction, D_x \| nil[, priority])` (a whole priority, 0 when absent; nil clears), `vision:Join(faction)`, `vision:Leave(faction)`, `vision:Factions()` (sorted), `vision:Disposition(ent)` → D_x, priority; `engine.SetFactions(ent, { faction, ... } \| nil)` | `opinion.Disposition`, `Dispositions`, `FactionsOf` |
 | 4 | `threats = "ranked"` | `vision:Pin(ent \| nil)`: the threat its orders keep to. The worse of two is the pinned, then the higher relation priority, then the nearer (one with no body is the farthest) | `opinion.MoreDangerous`, `SelectMoreDangerousThreat`'s "keep this one" |
-| 5 | `pacing = "set"` | `vision:SetUrgency{ hurry, violence, adherence[, exhausted] }` (finite numbers, held to 0..1 where read; at ease until set); `vision:Events()` starts with `{ kind = "OnLooked", interval, quickness }` for each look taken | `opinion.Urgency`, `opinion.Looked` |
+| 5 | `pacing = "set"` | `vision:SetUrgency{ hurry, stress, adherence[, exhausted] }` (finite numbers, held to 0..1 where read; at ease until set); `vision:Events()` starts with `{ kind = "OnLooked", interval, quickness }` for each look taken | `opinion.Urgency`, `opinion.Looked` |
 | 6 | `opinion` refused; `hostility` is `"relations"` or `"teams"` only; `threats`, `pacing` keys go (ranked and set always) | | the `opinion` port, `LuaOpinion` |
 
 Rules the Rust keeps, so Lua need not:
@@ -103,7 +103,7 @@ say so to the Rust side and the contract changes; do not work around it in Lua.
 **Step 5, urgency.**
 
 - `base_nextbot2/vision/sv_vision.lua` and `base_nextsoldier/init.lua` (`ShouldWorry`):
-  `vision:SetUrgency{...}` where hurry, violence, adherence or exhaustion change (once a think
+  `vision:SetUrgency{...}` where hurry, stress, adherence or exhaustion change (once a think
   if they cannot be followed by change: still no call inside a look); `OnLooked` in the events
   loop spends the battery (`SpendBattery("ScanCost", quickness ^ ScanCurve)`), in place of
   `NativeOpinion.Looked`.
