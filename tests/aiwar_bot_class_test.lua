@@ -106,7 +106,7 @@ local environment = setmetatable (
 		-- its vision and its body, as the engine and NextBot2 would make them
 		nextbot2 = setmetatable (
 			{
-				senses = { sight = { Vision = function (_, host) return { host = host, SetUrgency = function () end } end } },
+				vision = { Vision = function (_, host) return { host = host, SetUrgency = function () end } end },
 				body = setmetatable ({ player_body = { New = function () return {} end } }, { __index = nextbot2.body })
 			}, { __index = nextbot2 }),
 		-- the soldier's tree as the class makes one: what Npc.New was handed, its Start and Destroy

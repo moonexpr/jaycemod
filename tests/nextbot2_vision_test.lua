@@ -1,10 +1,22 @@
--- nextbot2.senses.sight: the bodies every bot's vision may look at, kept as they come and go
--- and told to Rust (engine.SightKeep) with their team. What the engine marks no one's target
--- (FL_NOTARGET: a hidden helper body, a NextBot that only stands in for another) is no body
--- to look at, so its mode is never asked its team.
+-- nextbot2.vision, after NextBot's IVision: everything a bot perceives, gunfire heard included
+-- (HeardLookAt), the vision itself (Vision) and the factions every vision reads (Factions). The
+-- bodies every bot's vision may look at are kept as they come and go and told to Rust
+-- (engine.SightKeep) with their team. What the engine marks no one's target (FL_NOTARGET: a
+-- hidden helper body, a NextBot that only stands in for another) is no body to look at, so its
+-- mode is never asked its team.
 local T = dofile ("tests/harness.lua")
 
 local FLAGS = { FL_NOTARGET = 32 }
+
+T.test ("nextbot2.vision publishes the vision, the factions and hearing, and no senses collection is left", function ()
+	for _, name in ipairs ({ "Vision", "Factions", "HeardLookAt" }) do
+		T.eq (type (nextbot2.vision [name]), "function", name)
+	end
+	T.eq (nextbot2.vision.HEARING_RANGE,     3000, "how far a shot is heard")
+	T.eq (nextbot2.vision.HEARING_AIM_REACH, 1000, "how far along an ally's aim it looks")
+	T.eq (rawget (nextbot2, "senses"),       nil,  "no senses")
+	T.eq (nextbot2.vision.sight,             nil,  "no part sight: it is the module itself")
+end)
 
 local Vec
 local Meta = { __sub = function (a, b) return Vec (a.x - b.x, a.y - b.y, a.z - b.z) end }
@@ -22,7 +34,7 @@ local function Body (kind, flags)
 	return body
 end
 
--- sight loaded again over a world holding nothing yet, its timers run at once, Rust's roster
+-- vision loaded again over a world holding nothing yet, its timers run at once, Rust's roster
 -- the list kept, each team asked of a host that knows only those given one, the factions
 -- each is in as the one book every vision reads (engine.SetFactions) holds them.
 local kept, asked, book = {}, {}, {}
@@ -45,7 +57,7 @@ local function Load ()
 		end,
 		PlayerFactions = function () return { "red" } end
 	}
-	T.WhileLoading (function () T.Include ("nextbot2/senses/sight.lua") end)
+	T.WhileLoading (function () T.Include ("nextbot2/vision.lua") end)
 	return function ()
 		timer, IsValid, FL_NOTARGET = saved.timer, saved.IsValid, saved.FL_NOTARGET
 		nextbot2.engine, nextbot2.host.current = saved.engine, saved.host
@@ -53,7 +65,7 @@ local function Load ()
 end
 
 local function Create (ent)
-	T.Hooks.OnEntityCreated ["nextbot2.senses.sight"] (ent)
+	T.Hooks.OnEntityCreated ["nextbot2.vision"] (ent)
 end
 
 T.test ("a player, an NPC and a NextBot are each kept as they appear, with their team", function ()
@@ -115,8 +127,8 @@ T.test ("a vision is made of every key its host's sight gives, so Rust refuses o
 	local restore = Load ()
 	local made
 	nextbot2.engine.NextBotVision = function (bot, host) made = host return "vision" end
-	local Sight = nextbot2.senses.sight
-	local ok = pcall (Sight.Vision, "bot", { range = 100, defaultDisposition = 1, colour = 2 })
+	local Vision = nextbot2.vision
+	local ok = pcall (Vision.Vision, "bot", { range = 100, defaultDisposition = 1, colour = 2 })
 	restore ()
 	T.eq (ok,                      true, "made")
 	T.eq (made.range,              100,  "range")

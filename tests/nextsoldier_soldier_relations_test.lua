@@ -101,7 +101,7 @@ T.test ("its vision is made hostile by its own relations: neutral by default, li
 	nextbot2.engine = { NextBotVision = function (_, given) made = given return Vision () end }
 	nextbot2.host.current = { Marksmanship = function () return { track = { alpha = 1 } } end }
 	local bot = Bot (ENT)
-	bot.Sight = { fieldOfView = 120 }
+	bot.Vision = { fieldOfView = 120 }
 	local ok, err = pcall (Parts.Setup, bot)
 	nextbot2.engine, nextbot2.host.current = engine, host
 	Restore ()

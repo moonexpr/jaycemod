@@ -57,7 +57,7 @@ local environment = setmetatable (
 		},
 		nextbot2 = setmetatable (
 			{
-				senses = { sight = {} },
+				vision = {},
 				body = { player_body = {} },
 				locomotion = { straight_walk = nextbot2.locomotion.straight_walk, move = nextbot2.locomotion.move },
 				-- a bot's input controller, the fake each soldier's player carries (NewSoldier)
@@ -655,13 +655,13 @@ end)
 
 T.test ("its vision is paced as it is set, always in a hurry, never asking the war during a look", function ()
 	local made, set
-	environment.nextbot2.senses.sight.Vision = function (_, host)
+	environment.nextbot2.vision.Vision = function (_, host)
 		made = host
 		return { SetUrgency = function (_, urgency) set = urgency end }
 	end
 	environment.nextbot2.body.player_body.New = function () return {} end
 	BotSoldier.New ({}, {}, 2, { track = {}, reaction = 0 }, system.personalities.EVEN_PROFILE)
-	environment.nextbot2.senses.sight.Vision, environment.nextbot2.body.player_body.New = nil, nil
+	environment.nextbot2.vision.Vision, environment.nextbot2.body.player_body.New = nil, nil
 	T.eq (made and made.hostility, "teams", "hostile by the teams")
 	T.eq (made and made.opinion,   nil,     "no opinion: the vision never calls into Lua")
 	T.eq (set and set.hurry,       1,       "in a hurry")
@@ -671,7 +671,7 @@ end)
 -- Its vision as a bot of these skills' Awareness is made.
 local function VisionFor (awareness)
 	local made
-	environment.nextbot2.senses.sight.Vision = function (_, host)
+	environment.nextbot2.vision.Vision = function (_, host)
 		made = host
 		return { SetUrgency = function () end }
 	end
@@ -682,7 +682,7 @@ local function VisionFor (awareness)
 		reflexes = even, tracking = even, awareness = awareness, composure = even, evasion = even, teamwork = even
 	}
 	local soldier = BotSoldier.New ({}, {}, 2, { track = {}, reaction = 0 }, { skills = skills, tempers = {} })
-	environment.nextbot2.senses.sight.Vision, environment.nextbot2.body.player_body.New = nil, nil
+	environment.nextbot2.vision.Vision, environment.nextbot2.body.player_body.New = nil, nil
 	return made, soldier
 end
 

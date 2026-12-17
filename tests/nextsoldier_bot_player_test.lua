@@ -2,7 +2,7 @@
 -- nextbots/ (a folder: init.lua and the port's parts it includes), lifted from WetSands'
 -- ws_bot_soldier, which now derives from it. Its class is on base_nextbot_player and answers
 -- nextbot2.contract's CORE; its port answers nextsoldier.behavior.PORT, walks on the kept move,
--- judges threats on the vision its class opts into (BOT.Sight) and is armed by the player's own
+-- judges threats on the vision its class opts into (BOT.Vision) and is armed by the player's own
 -- class; and nothing of it reads WetSands, the war's features, games or wartactics. Over the real
 -- nextbot2.player, the class as the harness loads it, and fakes of the engine and the player.
 local T = dofile ("tests/harness.lua")
@@ -107,9 +107,9 @@ nextsoldier.host.Install (nextsoldier.host.DEFAULT)
 
 -- Its vision as the base makes one for a class that declares its sight: a fake recording its
 -- settings, what it was told and what it answers.
-local Sight = nextbot2.senses.sight
+local Vision = nextbot2.vision
 local visions = {}
-Sight.Vision = function (bot, settings)
+Vision.Vision = function (bot, settings)
 	local vision = { bot = bot, settings = settings, recognized = {}, visible = {}, hurtBy = {}, factions = {} }
 	function vision:Reset () end
 	function vision:Join (faction) self.factions [#self.factions + 1] = faction end
@@ -161,15 +161,15 @@ T.test ("it answers nextbot2.contract's CORE, as every bot player does", functio
 	T.eq (pcall (Contract.CORE.Check, Contract.CORE, Class), true, "every CORE method")
 end)
 
-T.test ("it opts into a vision (BOT.Sight), a soldier's: given one at spawn", function ()
-	T.eq (type (rawget (Class, "Sight")), "table", "its own sight")
+T.test ("it opts into a vision (BOT.Vision), a soldier's: given one at spawn", function ()
+	T.eq (type (rawget (Class, "Vision")), "table", "its own sight")
 	local before = #visions
 	local ply, inputController = Made ()
-	T.eq (#visions,                                before + 1,              "one vision made")
-	T.eq (inputController.vision,                  visions [#visions],      "kept on its input controller")
-	T.eq (visions [#visions].bot,                  ply,                     "for the player")
-	T.eq (visions [#visions].settings.range,       Class.Sight.range,       "its range")
-	T.eq (visions [#visions].settings.fieldOfView, Class.Sight.fieldOfView, "its field of view")
+	T.eq (#visions,                                before + 1,               "one vision made")
+	T.eq (inputController.vision,                  visions [#visions],       "kept on its input controller")
+	T.eq (visions [#visions].bot,                  ply,                      "for the player")
+	T.eq (visions [#visions].settings.range,       Class.Vision.range,       "its range")
+	T.eq (visions [#visions].settings.fieldOfView, Class.Vision.fieldOfView, "its field of view")
 end)
 
 T.test ("its port class answers the soldier port, nextsoldier.behavior.PORT", function ()
@@ -189,7 +189,7 @@ T.test ("its port is made over the player, its team, the vision it opted into an
 	T.eq (soldier.team, 3, "its team")
 	T.eq (soldier.vision, inputController.vision, "the vision its class opted into")
 	T.eq (soldier.skill.pan, nextbot2.host.current:Marksmanship ().pan, "the host's marksmanship")
-	T.eq (soldier.reaction, Class.Sight.reaction, "its reaction, its sight's")
+	T.eq (soldier.reaction, Class.Vision.reaction, "its reaction, its sight's")
 	T.eq (soldier:IsAlive (), true, "alive")
 	T.eq (soldier:Now (), 10, "the game's time")
 	T.eq (soldier:Health (), 100, "its health")

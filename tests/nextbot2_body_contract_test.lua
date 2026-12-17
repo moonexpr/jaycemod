@@ -168,7 +168,7 @@ end
 T.test ("the core contract is a port over the names both bodies answer", function ()
 	T.eq (Port.Is (Contract.CORE),             true,           "a port")
 	T.eq (Sorted (Contract.CORE:Methods ()),   Sorted (NAMES), "every name, and none besides")
-	T.eq (table.concat (Contract.FIELDS, " "), "Sight",        "the class field both read")
+	T.eq (table.concat (Contract.FIELDS, " "), "Vision",       "the class field both read")
 end)
 
 T.test ("base_nextbot2 and base_nextbot_player each answer every name of it", function ()
@@ -583,13 +583,13 @@ T.test ("with no enemy and nothing in sight, both answer alike", function ()
 end)
 
 -- A bot player's vision is its class's choice (B2): one declaring its sight is given one at spawn
--- through nextbot2.senses.sight.Vision, here a fake recording what it was asked; one declaring none
+-- through nextbot2.vision.Vision, here a fake recording what it was asked; one declaring none
 -- is given none. GMod's IsValid, and the engine's Event and Now its Reset reads, are faked too.
 local function WithSpawning (fn)
-	local Sight = nextbot2.senses.sight
-	local saved = { Vision = Sight.Vision, current = Player.current, IsValid = IsValid }
+	local Vision = nextbot2.vision
+	local saved = { Vision = Vision.Vision, current = Player.current, IsValid = IsValid }
 	local made = {}
-	Sight.Vision = function (bot, settings)
+	Vision.Vision = function (bot, settings)
 		local vision = FakeVision ()
 		vision.resets = 0
 		function vision:Reset () self.resets = self.resets + 1 end
@@ -599,11 +599,11 @@ local function WithSpawning (fn)
 	Player.current = { Engine = { Event = function () end, Undrive = function () end }, Now = function () return 0 end }
 	IsValid = function (value) return value ~= nil and value.gone ~= true end
 	local ok, why = pcall (fn, made)
-	Sight.Vision, Player.current, IsValid = saved.Vision, saved.current, saved.IsValid
+	Vision.Vision, Player.current, IsValid = saved.Vision, saved.current, saved.IsValid
 	if not ok then error (why, 0) end
 end
 
-local SEEING = setmetatable ({ Sight = { range = 500, fieldOfView = 120 } }, { __index = class })
+local SEEING = setmetatable ({ Vision = { range = 500, fieldOfView = 120 } }, { __index = class })
 
 T.test ("a bot player whose class declares no sight is given no vision, and pays nothing", function ()
 	WithSpawning (function (made)
@@ -714,7 +714,7 @@ T.test ("every vision reads the factions a bot player is in from the bot player"
 	inputController:JoinFaction (ply, "medics")
 	local of = Player.InputController
 	Player.InputController = function (p) if p == ply then return inputController end return of (p) end
-	local ok, factions = pcall (nextbot2.senses.sight.Factions, ply)
+	local ok, factions = pcall (nextbot2.vision.Factions, ply)
 	Player.InputController = of
 	T.eq (ok,                                  true,     "answered: " .. tostring (factions))
 	T.eq (ok and table.concat (factions, " "), "medics", "its own")
