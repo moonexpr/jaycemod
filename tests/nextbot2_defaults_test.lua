@@ -58,4 +58,15 @@ T.test ("the soldier, the path follower and the case walker take the base's way 
 	T.eq (walker:match ("PassBeside%s*="),  nil, "nor going round of its own")
 end)
 
+-- Legs are a responder a bot equips (engine.InsertGroup, as NextSoldier's group_identity.Give
+-- does), not a part of every NextBot2: the base names none, makes none and inserts none.
+T.test ("the base NextBot2 has no legs of its own", function ()
+	local code = Code (ENTITIES .. "base_nextbot2/init.lua")
+	T.eq (code:match ("ENT%.Legs"),         nil, "no legs named by its class")
+	T.eq (code:match ("LegsAction"),        nil, "no hook making them")
+	T.eq (code:match ("InsertGroup"),       nil, "none inserted at its spawn")
+	T.eq (code:match ("self%.Legs"),        nil, "no component needed for them")
+	T.eq (Shared ("base_nextbot2").Legs,    nil, "nor in what clients share")
+end)
+
 T.finish ()
