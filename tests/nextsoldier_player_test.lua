@@ -31,6 +31,10 @@ local function FakePlayer (name)
 	function ply:IsOnGround () return self.onGround end
 	function ply:Crouching () return self.crouching end
 	function ply:GetVelocity () return Vec (3, 4, 0) end
+	-- its hulls and step, which its base's searches give the engine as its body's measures
+	function ply:GetHull () return Vec (-16, -16, 0), Vec (16, 16, 72) end
+	function ply:GetHullDuck () return Vec (-16, -16, 0), Vec (16, 16, 36) end
+	function ply:GetStepSize () return 18 end
 	function ply:Say (text, team) self.said [#self.said + 1] = { text = text, team = team or false } end
 	function ply:Kill () self.alive = false end
 	function ply:SelectWeapon (class) self.selected [#self.selected + 1] = class end
@@ -45,6 +49,7 @@ local function FakeEngine ()
 	-- what a bot player's keys and walks are the engine's by (nextbot2.player.Refused asks for them)
 	function engine.Drive () end
 	function engine.ComputePath () end
+	function engine.SetBodyMeasures () end
 	-- no drive left it on a ladder
 	function engine.LettingGoOfLadder () return false end
 	function engine.Stack () return {} end
