@@ -9,7 +9,7 @@ own files are named by each item.
 
 Already adopted, left alone: the two trees, the legs' modes (stationary,
 patrol, wander, evacuate, stay close, regroup), the fall back on heavy
-casualties, behaviour throttling (`engine.Pace`), route scatter
+casualties, behaviour throttling (`engine.SetManualUpdate`), route scatter
 (`wetsands.path.scatter`), reaction time and memory in the vision
 (`nb_vision/known.rs`).
 

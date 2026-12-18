@@ -64,7 +64,7 @@ function report.Report ()
 		{
 			stacks = report.stacks, flag = report.flag, captured = report.captured, taunted = report.taunted,
 			from = report.from, at = report.at, start_distance = report.start_distance, distance = report.distance,
-			travelled = report.travelled, seconds = report.seconds, live = E.Live (), hurry = IsValid (bot) and E.ShouldHurry (bot)
+			travelled = report.travelled, seconds = report.seconds, live = E.GetActionCount (), hurry = IsValid (bot) and E.ShouldHurry (bot)
 		}
 	)
 end

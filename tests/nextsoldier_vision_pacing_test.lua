@@ -68,7 +68,7 @@ T.test ("its vision is made to be paced by what it is set", function ()
 	local ENT = Load ()
 	local made
 	local engine, host = nextbot2.engine, nextbot2.host.current
-	nextbot2.engine = { NextBotVision = function (_, given) made = given return Vision () end }
+	nextbot2.engine = { SetupVision = function (_, given) made = given return Vision () end }
 	nextbot2.host.current = { Marksmanship = function () return { track = { alpha = 1 } } end }
 	local bot = Bot (ENT, {})
 	bot.NextBotDefaults = {}

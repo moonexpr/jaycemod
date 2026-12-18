@@ -76,7 +76,7 @@ def end_war(server: Server) -> None:
     server.lua("for _, bot in ipairs (player.GetBots ()) do bot:Kick ('leg over') end")
     # back to its default (sandcastle_defaults.cfg: the engine's follower), not the leg's
     server.rcon(f"ns_bots_follow_engine {FOLLOW_DEFAULT}")
-    server.lua("if nextbot2.engine.PathTimers then nextbot2.engine.PathTimers (false) end")
+    server.lua("if nextbot2.engine.FreePathClocks then nextbot2.engine.FreePathClocks (false) end")
 
 
 def window(server: Server) -> dict:

@@ -1,7 +1,7 @@
 -- nextbot2.vision, after NextBot's IVision: everything a bot perceives, gunfire heard included
 -- (HeardLookAt), the vision itself (Vision) and the factions every vision reads (Factions). The
 -- bodies every bot's vision may look at are kept as they come and go and told to Rust
--- (engine.SightKeep) with their team. What the engine marks no one's target (FL_NOTARGET: a
+-- (engine.AddVisibleBody) with their team. What the engine marks no one's target (FL_NOTARGET: a
 -- hidden helper body, a NextBot that only stands in for another) is no body to look at, so its
 -- mode is never asked its team.
 local T = dofile ("tests/harness.lua")
@@ -46,7 +46,7 @@ local function Load ()
 	FL_NOTARGET = FLAGS.FL_NOTARGET
 	nextbot2.engine =
 	{
-		SightKeep = function (ent) kept [#kept + 1] = ent end,
+		AddVisibleBody = function (ent) kept [#kept + 1] = ent end,
 		SetFactions = function (ent, factions) book [ent] = factions end
 	}
 	nextbot2.host.current =
@@ -126,7 +126,7 @@ end)
 T.test ("a vision is made of every key its host's sight gives, so Rust refuses one it does not know", function ()
 	local restore = Load ()
 	local made
-	nextbot2.engine.NextBotVision = function (bot, host) made = host return "vision" end
+	nextbot2.engine.SetupVision = function (bot, host) made = host return "vision" end
 	local Vision = nextbot2.vision
 	local ok = pcall (Vision.Vision, "bot", { range = 100, defaultDisposition = 1, colour = 2 })
 	restore ()

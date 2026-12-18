@@ -44,7 +44,7 @@ function P.Stop ()
 	timer.Remove (SAMPLE_TIMER)
 	timer.Remove (WINDOW_TIMER)
 	run.elapsed = SysTime () - run.started
-	run.path = nextbot2.engine.PathTimers and nextbot2.engine.PathTimers (false) or nil
+	run.path = nextbot2.engine.FreePathClocks and nextbot2.engine.FreePathClocks (false) or nil
 	run.done = true
 end
 
@@ -58,7 +58,7 @@ function P.Start (seconds)
 		travel = { alive = 0, ground = 0, moving = 0, movingGround = 0, deaths = 0 }
 	}
 	P.run = run
-	if nextbot2.engine.PathTimers then nextbot2.engine.PathTimers (true) end
+	if nextbot2.engine.FreePathClocks then nextbot2.engine.FreePathClocks (true) end
 	local last, lengths, count = SysTime (), run.lengths, 0
 	hook.Add ("Tick", TICK_HOOK, function ()
 		local now = SysTime ()

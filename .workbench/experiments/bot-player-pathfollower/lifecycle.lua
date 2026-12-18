@@ -65,7 +65,7 @@ function CASES.replace (bot, run)
 end
 
 function CASES.undrive (bot, run)
-	run.undriven = nextbot2.engine.Undrive (bot)
+	run.undriven = nextbot2.engine.StopDriving (bot)
 	run.path = nil
 	collectgarbage ()
 	collectgarbage ()
@@ -82,7 +82,7 @@ local function Walk (bot, case)
 	bot:SetPos (START)
 	timer.Simple (1, function ()
 		if not IsValid (bot) then return end
-		nextbot2.engine.Body (bot, controller:GetBodyMeasures (bot))
+		nextbot2.engine.SetBodyMeasures (bot, controller:GetBodyMeasures (bot))
 		run.found = Compute (bot, run.path)
 		nextbot2.engine.Drive (bot, Orders (bot, run.path))
 		-- the orders' table is the only thing in Lua that named the path, but for run.path

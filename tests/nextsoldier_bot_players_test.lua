@@ -53,7 +53,7 @@ local function ValidPlayer ()
 	return ply
 end
 -- what the binary was told: each bot's standing orders (engine.Drive) and its body's measures
--- (engine.Body), in the order they came
+-- (engine.SetBodyMeasures), in the order they came
 local driven, measured = {}, {}
 local added
 local hooks = {}
@@ -130,7 +130,7 @@ local environment = setmetatable (
 					EndGroup = function (ent) ended [#ended + 1] = ent end,
 					Stack = function () return { { name = "TacticalMonitor", depth = 1 } } end,
 					Drive = function (ent, orders) driven [#driven + 1] = { ent = ent, orders = orders } end,
-					Body = function (ent, measures) measured [#measured + 1] = { ent = ent, measures = measures } end
+					SetBodyMeasures = function (ent, measures) measured [#measured + 1] = { ent = ent, measures = measures } end
 				}
 			}, { __index = nextbot2 }),
 		nextsoldier = setmetatable (
@@ -489,7 +489,7 @@ end)
 
 T.test ("a soldier's head is given its config as it is added", function ()
 	local given
-	environment.nextbot2.engine.Look = function (_, config) given = config end
+	environment.nextbot2.engine.SetupLook = function (_, config) given = config end
 	local convar = environment.GetConVar
 	environment.GetConVar = function () return { GetFloat = function () return 0.5 end } end
 	local soldier = New ()
@@ -497,7 +497,7 @@ T.test ("a soldier's head is given its config as it is added", function ()
 	T.eq (given.interval,         0.015,        "ticked at the server's rate")
 	T.eq (given.settle,           0.5,          "the engine's own convars")
 	T.eq (given.sources [1].kind, "BodyFacing", "what makes it look")
-	environment.nextbot2.engine.Look = nil
+	environment.nextbot2.engine.SetupLook = nil
 	environment.GetConVar = convar
 end)
 

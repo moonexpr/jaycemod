@@ -283,7 +283,7 @@ E.InsertGroup (NSEnginePaced, KINDS.NextLegs (
 		initial = Action ("PacedLegs", { Update = function () pacedGroup = pacedGroup + 1 return { type = CONTINUE } end })
 	}
 ))
-E.Pace (NSEnginePaced)
+E.SetManualUpdate (NSEnginePaced)
 local pacedBefore
 timer.Simple (4, function ()
 	pacedAlive = NSEnginePaced:Alive ()
@@ -355,13 +355,13 @@ function NSEngineCheck.Finish ()
 		query_answers_with_its_arguments = E.Query (bots.Told, "Undecided") == "the container's",
 		query_nobody_answers_is_nil = E.Query (bots.Told, "Nobody") == nil
 	}
-	local live = E.Live ()
+	local live = E.GetActionCount ()
 	bots.Doomed:Remove ()
 	NSEngineSoldier:Kick ("the check is over")
 	NSEnginePaced:Kick ("the check is over")
 	plainBot:Kick ("the check is over")
 	timer.Simple (0.5, function ()
-		NSEngineCheck.removal = { ended_again = endings ~= 2, ended = doomedEnded, deleted = live - E.Live (), group_ended = Has ("G Legs end"), soldier_ended = Has ("P Hurt end") and Has ("P Outer end, its player whole true") }
+		NSEngineCheck.removal = { ended_again = endings ~= 2, ended = doomedEnded, deleted = live - E.GetActionCount (), group_ended = Has ("G Legs end"), soldier_ended = Has ("P Hurt end") and Has ("P Outer end, its player whole true") }
 		for _, bot in pairs (bots) do
 			if IsValid (bot) then bot:Remove () end
 		end
