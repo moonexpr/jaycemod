@@ -1,5 +1,10 @@
 # Team classes and team-owned entities: plan
 
+> Since 2026-12-18 (the features retirement, wave 2b) the team classes and their games are
+> Sandcastle's (`sandcastle/gamemode/team_class/`, `gamerules/game_{team_class,hl2,cstrike,blackmesa}.lua`),
+> their sides naming `player_sandcastle`; `WS.SetTeamClasses` is `GM:SetTeamClasses`, which
+> Wetsands overrides to put its Soldier first. Paths below are as they were when written.
+
 Status: proposed, for the operator's review. Nothing below is built.
 
 The goal, in the operator's words: move the team rules into Sandcastle so the

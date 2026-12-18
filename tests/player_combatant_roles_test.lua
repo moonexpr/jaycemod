@@ -169,7 +169,7 @@ T.test ("shared.lua offers the nine roles, in TF2's menu order, and nothing else
 	end
 end)
 
--- The team classes (team_class/), loaded with a team_manager that keeps what they register.
+-- The team classes (Sandcastle's team_class/), loaded with a team_manager that keeps what they register.
 local function TeamClasses ()
 	local classes = {}
 	local env = setmetatable (
@@ -183,16 +183,15 @@ local function TeamClasses ()
 		}, { __index = _G }
 	)
 	for _, name in ipairs ({ "hl2", "cstrike", "blackmesa" }) do
-		setfenv (assert (loadfile (T.ROOT .. "team_class/" .. name .. ".lua")), env) ()
+		setfenv (assert (loadfile ("addons/sandcastle/gamemodes/sandcastle/gamemode/team_class/" .. name .. ".lua")), env) ()
 	end
 	return classes
 end
 
-T.test ("every team class's side plays a role by default", function ()
+T.test ("every team class's side plays Sandcastle's player, which Wetsands puts its Soldier before", function ()
 	for name, class in pairs (TeamClasses ()) do
 		for t, side in pairs (class.sides) do
-			T.eq (Role (side.player_class:match ("^player_combatant_(%w+)$") or "") ~= nil, true,
-				name .. " side " .. t .. " defaults to a role")
+			T.eq (side.player_class, "player_sandcastle", name .. " side " .. t)
 		end
 	end
 end)

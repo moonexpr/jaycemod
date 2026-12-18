@@ -122,6 +122,11 @@ server with `dev.reload` where the change runs in game.
 
 ### Wave 2b: the team-class games, up
 
+Done (2026-12-18): the seven files and Black Mesa's two spawn entities are Sandcastle's, sent from
+its `init.lua`; the sides name `player_sandcastle`; `GM:SetTeamClasses` is Sandcastle's (each team the
+side's player class) and Wetsands' override puts `WS.FIRST_COMBAT_CLASS`, the Soldier, before its
+nine combat classes. Sandcastle's `CreateTeams` takes its spawns from `team_manager.SpawnClasses`.
+
 `game_team_class` with its three games, `game_hl2`, `game_cstrike` and `game_blackmesa`, and
 their classes (`team_class/hl2.lua`, `cstrike.lua`, `blackmesa.lua`), 163 lines, go up whole: they
 are `game_manager` and `team_manager` code already and need nothing of the round. Two ties to
