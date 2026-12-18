@@ -16,12 +16,12 @@ foundation is untouched.
 ## The operator's decisions
 
 1. **A destination per feature**, no blanket default.
-2. **Upstream directly:** TF2's and CS:S's game modes and the Halloween family go into Sandcastle
-   as they are dissolved, never first into a Wetsands home: Sandcastle holds the CS:S modes as well
-   as TF2's. Sandcastle's existing games (`game_payload`, `game_ctf`, `game_mvm`,
+2. **Upstream directly:** TF2's and CS:S's game modes, the HL2 and Black Mesa games and the
+   Halloween family go into Sandcastle as they are dissolved, never first into a Wetsands home:
+   Sandcastle holds every game a map plays, not TF2's alone. Sandcastle's existing games (`game_payload`, `game_ctf`, `game_mvm`,
    `game_control_points`, `game_elimination`) take what duplicates them. For CS:S that is the modes
-   (defuse, hostage), the sides (`game_cstrike`, `team_class/cstrike.lua`, on `game_team_class`,
-   which goes up as their base) and the map entities they need (`func_bomb_target`,
+   (defuse, hostage), the sides (`game_cstrike`, `team_class/cstrike.lua`, on `game_team_class`)
+   and the map entities they need (`func_bomb_target`,
    `cs_defuse_logic`, `cs_gamerules`, `cs_logic_hostage`, `func_hostage_rescue`,
    `hostage_entity`); the `base_cstrike` weapons stay where they are for now.
 3. **Halloween's bosses and CS:S's hostages on GMod's own NextBot** when they go up, not on
@@ -96,6 +96,22 @@ server with `dev.reload` where the change runs in game.
   switching teams, the round hooks Wetsands' features listen on. The rounds record's caller map is
   the list: 12 callers with no home after slices 3-6, 12 more in part.
 
+### Wave 2b: the team-class games, up
+
+`game_team_class` with its three games, `game_hl2`, `game_cstrike` and `game_blackmesa`, and
+their classes (`team_class/hl2.lua`, `cstrike.lua`, `blackmesa.lua`), 163 lines, go up whole: they
+are `game_manager` and `team_manager` code already and need nothing of the round. Two ties to
+Wetsands are cut on the way:
+
+- `game_team_class` calls `WS.SetTeamClasses ()` once the map's entities exist. That becomes a
+  gamemode method Sandcastle defines (each team's classes from its side's `player_class`) and
+  Wetsands overrides (its combat classes after the side's).
+- Every side names Wetsands' `player_combatant_soldier`. In Sandcastle a side names Sandcastle's
+  player class, and Wetsands' override puts its Soldier first, as `WS.SetTeamClasses` does now.
+
+They have no feature to retire, so they can go up as soon as wave 1's `Include` search lands, and
+CS:S's modes in wave 3 then stand on them.
+
 ### Wave 3: the round, the TF2 modes and the CS:S modes (with the SDK plan's slices 3-6)
 
 rounds, capture, gamemode, world, editors; with them payload, flag, mvm, koth, arena and builder
@@ -103,7 +119,7 @@ into Sandcastle's games and ports. capture's "who holds which point" becomes a s
 (`tf_objective_resource`, or a `control_points` global).
 
 Then CS:S, after capture and flag, since a plant is a capture of `func_bomb_target`'s point and the
-bomb is an `item_teamflag`: `game_team_class` and `game_cstrike` up first, then defuse and hostage
+bomb is an `item_teamflag`: on the team-class games (wave 2b), defuse and hostage
 as Sandcastle's `game_defuse` and `game_hostage` on `game_elimination`, their HUD one Sandcastle
 CS:S HUD file, and Sandcastle's `hostage_entity` a GMod NextBot that follows and is rescued.
 Wetsands keeps what is the war's: hostage's `groups.lua` and its `AIWarFighters` answer go to
