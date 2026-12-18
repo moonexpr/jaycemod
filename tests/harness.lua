@@ -332,9 +332,14 @@ end
 -- --witness writes, which check_lua.sh hands every test. Each call into an export of a contracted
 -- section of NextSoldier's reference is held to its tags; T.test fails the test it was made in,
 -- T.finish fails the run for one made outside any test and prints each function witnessed as
--- `WITNESS <name>`, which check_lua.sh counts. Set but empty, or unset: no witness.
+-- `WITNESS <name>`, which check_lua.sh counts. Set but empty, or unset: no witness. A run has one
+-- witness however often the harness is loaded (a fake's file loads it again), so no witness wraps
+-- another's wrapper, which would stand between a function and the caller it reads.
 T.WITNESS = os.getenv ("WS_WITNESS")
-if T.WITNESS and T.WITNESS ~= "" then T.witness = dofile ("tests/witness.lua").New (dofile (T.WITNESS)) end
+if T.WITNESS and T.WITNESS ~= "" then
+	T.witness = package.loaded ["tests/witness"] or dofile ("tests/witness.lua").New (dofile (T.WITNESS))
+	package.loaded ["tests/witness"] = T.witness
+end
 -- reports made outside any test (as the harness or a test file loads), failed by T.finish
 local strayReports = {}
 
