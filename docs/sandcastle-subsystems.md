@@ -40,16 +40,33 @@ foundation; everything else is Sandcastle's). The decisions below are the operat
 
 A subsystem is a self-managing system that earns a tick method (the operator, 2026-12-18: "for
 subsystems: let's stick to battle_brawlers, respawn_system, and economy. I'm looking for
-self-managing systems that earn a tick method"). There are two today, `battle_brawlers` and
-`respawn_system`; `economy` is a service until it has a timed rule (below). Each is one named global module
-that holds its own state and runs its own lifecycle, and is advanced by one `Tick (now)`.
+self-managing systems that earn a tick method"). It is not a library or a module: it is a folder
+of its own in the gamemode directory, `gamemode/<name>/`, a unit that organises itself (the
+operator: "subsystems are not libraries or modules. these will sit in the gamemode directory as
+self-organizing units. Like the mitochondria to the cell"). It holds its own state, runs its own
+lifecycle and keeps its own parts; the rest of the game touches it through its door alone.
 
-**Proposed: who calls the ticks.** The gamemode's `GM:Think` calls each subsystem's `Tick` in a
-fixed order, in one place, as Sandcastle's `GM:Think` already advances the game clock, the round
-and the active games (`sandcastle/gamemode/shared.lua:129-131`). No subsystem adds a `Think` hook
-of its own: the order they tick in is then written down once, and a reload replaces a tick rather
-than stacking a second hook. `respawn_system` is Sandcastle's and ticks from its `GM:Think`; `battle_brawlers` is Wetsands' and ticks from Wetsands' `GM:Think`, after
-`BaseClass.Think`.
+**Its door.** What the rest of the game calls a unit by is one global named for it, which the
+unit's folder publishes (the operator, on how others reach a unit: "this kind of does blend
+closely as a global module"): `battle_brawlers` is `war_director` renamed. The global is the
+membrane, not the unit: the unit's parts are its own files, never globals.
+
+**Its tick.** The gamemode's `GM:Think` calls each unit's `Tick (now)` in a fixed order, in one
+place (the operator, 2026-12-18), as Sandcastle's `GM:Think` already advances the game clock, the
+round and the active games (`sandcastle/gamemode/shared.lua:129-131`). No unit adds a `Think`
+hook, timer or `Tick` hook of its own: the order is written down once, and a reload replaces a tick
+rather than stacking a second hook. Sandcastle's units tick from its `GM:Think`; Wetsands'
+`battle_brawlers` from Wetsands' `GM:Think`, after `BaseClass.Think`.
+
+**The units:**
+
+| Unit | Folder | Its clock |
+|---|---|---|
+| `battle_brawlers` | `wetsands/gamemode/battle_brawlers/` | the war: bot quota, its calendar, its plans, its slow lane |
+| `respawn_system` | `sandcastle/gamemode/respawn_system/` | each team's respawn wave |
+| `gameplay` | `sandcastle/gamemode/gameplay/` | the shared clocks of play: conditions, knock-back, capture unlocks, gifts |
+
+`economy` is a service until a rule on a clock earns it a unit (below).
 
 ### battle_brawlers
 
@@ -126,10 +143,38 @@ back together when the team's wave comes round.
   respawn modifiers (`games.gameplay.respawn_modifiers`, `sv_respawn_modifiers.lua`,
   `WS.RespawnAdjust`), which move one player's respawn by what they did since their last spawn.
 
-**It becomes one:** `respawn_system`, Sandcastle's, holding each team's next wave and each dead
+**It becomes one unit,** `sandcastle/gamemode/respawn_system/`, holding each team's next wave and each dead
 player's adjustment, ticking the waves; the gamerules entities' wave-time inputs call it, and a game
 says through its rules which teams it leaves to something else. Wetsands' model is the fuller of
 the two and the one to lift; `logic_sc_respawn` is retired into it.
+
+### gameplay
+
+What is left of play once Battle Brawlers and respawn have their units (the operator, 2026-12-18,
+on the gameplay functions: "perhaps we should move the other gameplay related functions into
+either util or a gameplay subsystem", then choosing util and a gameplay subsystem). The split,
+function by function:
+- **Stateless, over values and the world: `util`.** `includes/extensions/util_gameplay.lua` and
+  its siblings: `util.TFBlastDamage` (there now), `util.IsCombatant`, the hit trace, bullet steps,
+  crit rolls, kill credit's arithmetic.
+- **Per-entity state: Player and Entity extensions** (decision 1): `ply:AddCondition`,
+  `ply:InCondition`, `ply:Stun`, `ply:IsLoser`, `ply:IsAliveInGame`, a spawn's TF2 state.
+- **Shared state or a clock: the `gameplay` unit.**
+
+**Its tick, today four clocks of their own:**
+
+| Clock | Today | What it does |
+|---|---|---|
+| Conditions | timer `ws_conditions` (`sv_teams_conditions.lua:241`) | bonus and last-stand crits, losers' weapons, burn damage every `BURN_INTERVAL` |
+| Knock-back | `Tick` hook `ws_hits_impact` (`sv_hits.lua:266`) | a thrown body until it lands or `throw.ends` |
+| Capture | `Think` hook `ws_capture` (`features/capture/sv.lua:103`) | timed point unlocks, the master's think, the HUD |
+| Gifts | timer (`features/holiday/sv.lua:152`) | Halloween's gift drops |
+
+**The risk it carries.** "Gameplay" names an area, not a job, and a unit named so takes whatever
+no one else claims: `WS` became that, 220 names. What holds it: a function enters only with shared
+state or a clock; one without either is `util`'s, and one about a single entity is that entity's.
+Its tick is several clocks that share a heartbeat, so each stays a part of its own file inside the
+unit, ticked in a written order.
 
 ### economy: a service for now
 
@@ -139,7 +184,7 @@ war). It goes up to Sandcastle: CS:S's modes need it as much as TF2's.
 
 **Its tick: none today.** Every change to an account is an event (a join, a kill, a purchase, an
 entity leaving), and nothing in it runs on a clock. It becomes Sandcastle's service `economy`, and a
-subsystem the day a rule on a clock arrives (CS:S's buy time, income on a schedule, MvM's money
+unit the day a rule on a clock arrives (CS:S's buy time, income on a schedule, MvM's money
 expiring).
 
 ## Services, libraries and extensions
@@ -154,18 +199,18 @@ Wetsands has for it today.
 | Games | service, `game_manager` (exists) | `RegisterClass`, `Active`, `GetCurrentScenario ():GetRules ()`; game classes in `gamerules/` | features' modes, `WS.Rules` | |
 | Rounds | service, `round_manager` (exists) | `State`, `InSetup`, `SetWaiting`, `EndRound`, `WinningTeam`; grows overtime, freeze, stalemate as the round, a timer's win (the SDK plan's slice 3) | `WS.State`, `STATE`, `Active`, `InSetup`, `InOvertime`, `features/rounds` | 26, 5 |
 | Teams | service, `team_manager` (exists); extension `Entity:Team`/`SetTeam` (exists) | `EnemyOf`, `SideOf`, `RegisterClass`; grows `Members (team)`; green and yellow no player's (decision 5) | `WS.TeamOf`, `TeamNumber`, `SetTeamMember`, `SetPlayerTeam`, `EnemyOf`, `TeamMembers`, `TEAM_*` | 35, 11 |
-| Conditions | extension, Player (decision 4) | `AddCondition`, `InCondition`, `RemoveCondition`, `Stun`, `IsLoser` | `sv_teams_conditions.lua`, `gameplay.players`' conditions | 17, 1 |
+| Conditions | extension, Player (decision 4); their clock the `gameplay` unit's | `AddCondition`, `InCondition`, `RemoveCondition`, `Stun`, `IsLoser` | `sv_teams_conditions.lua`, `gameplay.players`' conditions | 17, 1 |
 | Events | service, `game_events` (exists) | as now, plus transactions (decision 3) | `WS.Events`, `sh_events.lua` | 54, 3 |
-| Objectives | service, the capture points' (`tf_objective_resource` or `control_points`) | who holds which point, a point's progress | `features/capture` | |
-| Holiday | service, `holiday` | `IsActive`, `AllowsHaunting`, the spell switches | `features/holiday` | |
+| Objectives | the `gameplay` unit (capture's clock and state) | who holds which point, a point's progress | `features/capture` | |
+| Holiday | service, `holiday`; its gift clock the `gameplay` unit's | `IsActive`, `AllowsHaunting`, the spell switches | `features/holiday` | |
 | HUD | service, `hud` (on foundation's `list.drawlist`) | `Add`, `HideElements`, `ShowElements` | `WS.HUD` | 17, 0 |
 | Permissions | service, `permissions` | `Can (ply, privilege)` | `WS.Can`, `system.permissions` | |
 | Map data | service, `map_data` | `Read (section)`, `Write (section, data)`, a map's file once a map | `WS.MapData` | |
 | Notices | service, `announcer` | `Notify (notices)`, `Broadcast (text)` | `WS.Notify`, `WS.BroadcastText`, `Announce` | 6, 2 |
-| Combat | library and `util` extension | `util.TFBlastDamage`, `util.IsCombatant`, the hit trace, bullet steps, crits, kill credit | `util_gameplay.lua`, `sv_hits.lua`, `gameplay.combat` | |
+| Combat | `util` extension; knock-back the `gameplay` unit's | `util.TFBlastDamage`, `util.IsCombatant`, the hit trace, bullet steps, crits, kill credit | `util_gameplay.lua`, `sv_hits.lua`, `gameplay.combat` | |
 | Map I/O | library | a map entity's keyvalues and output connections, what its constraints tie to it, the map file's lumps | `WS.KeyValues`, `TiedTo`, `MapFile`, `world.io` | |
 | Map rotation | library | the next map, change to it | `WS.ChangeToNextMap`, rounds' `map_rotation` | |
-| Spawns | library, and the spawn entities' own state | a spawn's TF2 state on the entity, a team's spawn points | `WS.SpawnState`, `SpawnPoints` | |
+| Spawns | the `respawn_system` unit, and the spawn entities' own state | a spawn's TF2 state on the entity, a team's spawn points | `WS.SpawnState`, `SpawnPoints` | |
 | Loadout, player models, voices | libraries | each its own | root glue | |
 
 ## The war's seam, name by name
@@ -188,9 +233,9 @@ What the war's 78 files read of `WS` today, and what each reads once Sandcastle 
 | `Can` | `permissions.Can` |
 | `MapData` | `map_data` |
 | `Notify`, `BroadcastText` | `announcer` |
-| `Combatant`, `TraceHit`, `BulletSteps` | the combat library (`util.IsCombatant`) |
+| `Combatant`, `TraceHit`, `BulletSteps` | `util` (`util.IsCombatant`, the hit trace, bullet steps) |
 | `KeyValues`, `TiedTo`, `MapFile` | the map I/O library |
-| `SpawnPoints`, `SpawnState` | the spawns library, a spawn entity's own state |
+| `SpawnPoints`, `SpawnState` | `respawn_system`, a spawn entity's own state |
 | `ChangeToNextMap` | the map rotation library |
 | `PlayerModels`, `PlayDeath`, `SendClientRagdoll` | the player models and voices libraries, the NPC ragdolls glue |
 | `CompleteOptions` | a console helper in Sandcastle's root glue |
