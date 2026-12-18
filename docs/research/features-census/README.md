@@ -9,8 +9,9 @@ itself. The plan that acts on it is written after the census, not here.
 ## The operator's decisions so far
 
 *After the census:* Wetsands is only NextBot2, the AI war (Battle Brawlers) and foundation; every
-other row below whose Kind is W is Sandcastle's, off foundation
-(`docs/wetsands-features-retirement-plan.md`, decision 0).
+other row below whose Kind is W is Sandcastle's, which may stand on foundation's Lua twins
+(`docs/wetsands-features-retirement-plan.md`, decision 0). Where a record below blocks a move on
+"Sandcastle has no foundation", that block is lifted; NextBot2's is not.
 
 1. **Destinations per feature.** No blanket default home.
 2. **Upstream:** TF2's game modes and the Halloween family go into Sandcastle,
