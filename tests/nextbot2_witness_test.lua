@@ -55,6 +55,11 @@ T.test ("the witness passes calls on their contracts and names each function it 
 	T.eq (out:find ("WITNESS fixture.calls.Name", 1, true), nil, "a function not called")
 end)
 
+T.test ("the harness loaded twice keeps one witness", function ()
+	local out, status = Run ("WS_WITNESS=" .. contracts .. " luajit " .. FIXTURE .. "twice.lua")
+	T.eq (status, 0, "its exit status:\n" .. out)
+end)
+
 os.remove (contracts)
 
 -- A witness over calls written here, and globals of a test's own.
@@ -86,6 +91,16 @@ local function Calls ()
 				name = "box.Missing", place = "box.lua:4", receiver = false,
 				parameters = {},
 				returns = {}
+			},
+			{
+				name = "box.Checked", place = "box.lua:6", receiver = false,
+				parameters = { { name = "side", at = 1, types = { "number" } } },
+				returns = { { types = { "number" } } }
+			},
+			{
+				name = "box.Caller", place = "box.lua:7", receiver = false,
+				parameters = { { name = "side", at = 1, types = { "number" } } },
+				returns = { { types = { "number" } } }
 			}
 		},
 		classes =
@@ -102,6 +117,8 @@ local function Calls ()
 	}
 end
 
+local getinfo = debug.getinfo
+
 local function Box ()
 	local class = {}
 	class.__index = class
@@ -113,7 +130,16 @@ local function Box ()
 			Size = function (side, unit) return unit and tostring (side) or tonumber (side) or 0 end,
 			Anything = function (value) return value end,
 			New = function () return setmetatable ({}, class) end,
-			Fails = function () error ("its own error") end
+			Fails = function () error ("its own error") end,
+			Checked = function (side)
+				if type (side) ~= "number" then error ("box.Checked: a side is a number", 2) end
+				return side
+			end,
+			-- the file that called it, as action_registry.Register reads its caller's
+			Caller = function (side)
+				if type (side) ~= "number" then error ("box.Caller: a side is a number", 2) end
+				return getinfo (2, "S").short_src
+			end
 		}
 	}, class
 end
@@ -170,6 +196,28 @@ T.test ("a function is wrapped once, what is absent is passed over, and an error
 	T.eq (ok, false, "the error")
 	Has (tostring (err), "its own error", "its message")
 	T.eq (witness:Watch ({}), witness, "no globals to wrap")
+end)
+
+T.test ("a call its function refuses, raising an error, is no report: the refusal is its contract's", function ()
+	local witness = Witness.New (Calls ())
+	local globals = Box ()
+	witness:Watch (globals)
+	local ok, err = pcall (globals.box.Checked, "2")
+	T.eq (ok, false, "the refusal")
+	Has (tostring (err), "box.Checked: a side is a number", "its message")
+	T.eq (#witness:Take (),         0,             "no report")
+	T.eq (witness:Witnessed () [1], "box.Checked", "witnessed all the same")
+end)
+
+T.test ("a function that reads its caller's frame finds its caller through the witness", function ()
+	local witness = Witness.New (Calls ())
+	local globals = Box ()
+	witness:Watch (globals)
+	T.eq (globals.box.Caller (1), "tests/nextbot2_witness_test.lua", "its caller's file")
+	local ok = pcall (globals.box.Caller, "1")
+	T.eq (ok,                       false,        "the refusal")
+	T.eq (#witness:Take (),         0,            "a refusal, no report")
+	T.eq (witness:Witnessed () [1], "box.Caller", "witnessed")
 end)
 
 T.test ("the functions witnessed are those called, each once, by name", function ()
