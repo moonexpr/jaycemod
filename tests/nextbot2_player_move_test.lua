@@ -49,6 +49,8 @@ local function FakeEngine ()
 	end
 	function fake.StopDriving (ply) Tell ("StopDriving", ply) end
 	function fake.PathOutcome () return fake.outcome end
+	-- whether the binary has a bot its drive left on a ladder jump off it this tick
+	function fake.LettingGoOfLadder (ply) return fake.lettingGo == ply end
 	function fake.Event (ply, name, ...)
 		if ply == fake.ply then fake.events [#fake.events + 1] = { name = name, ... } end
 	end
@@ -340,6 +342,21 @@ T.test ("while its move drives it, its keys are the drive's: no command is compo
 	bot:StopMoving (ply)
 	bot:StartCommand (ply, cmd)
 	T.eq (composed, 1, "its own again once let go")
+end)
+
+T.test ("a bot its drive left on a ladder jumps off it whatever its class's command says", function ()
+	local ply, bot, services = Made ()
+	bot.ComposeUserCmd = function () return nextbot2.player.usercmd.New ({ forward = 100 }) end
+	bot.OnUserCmd = function () return nextbot2.player.usercmd.New ({ forward = 100 }) end
+	local pressed
+	local cmd = setmetatable ({ SetButtons = function (_, buttons) pressed = buttons end },
+		{ __index = function () return function () end end })
+	local JUMP = nextbot2.player.usercmd.BUTTONS.jump
+	bot:StartCommand (ply, cmd)
+	T.eq (bit.band (pressed, JUMP), 0, "no jump of its own")
+	services.Engine.lettingGo = ply
+	bot:StartCommand (ply, cmd)
+	T.eq (bit.band (pressed, JUMP), JUMP, "the ladder's let go pressed over its class's last word")
 end)
 
 T.finish ()
