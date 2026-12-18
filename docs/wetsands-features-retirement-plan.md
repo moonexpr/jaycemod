@@ -49,6 +49,9 @@ foundation is untouched.
 
 ## The end state, in Sandcastle's words
 
+The subsystems and their interfaces, and what each `WS` name the war reads becomes, are
+`docs/sandcastle-subsystems.md`.
+
 | What a feature held | Where it goes |
 |---|---|
 | A game a map plays | `gamerules/game_<name>.lua`, `game_manager` |
