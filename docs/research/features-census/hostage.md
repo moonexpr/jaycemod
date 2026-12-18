@@ -112,7 +112,7 @@ None: Sandcastle has no CS:S game and no CS:S entity. `game_elimination` and `Re
 
 ## Proposed destination
 
-CS:S modes stay in Wetsands (the operator's decision 2). Nothing here passes the test for a global.
+*Corrected after the census:* the CS:S modes go up to Sandcastle (`docs/wetsands-features-retirement-plan.md`, decisions 2 and 3), so read each "Wetsands" home below as Sandcastle's, except what is the AI war's. Nothing of this is global.
 
 1. **Wetsands game class `game_hostage`** (`gamerules/game_hostage.lua`, about 300 lines), on base `game_elimination`. It folds together:
    - `round.lua`, `model.lua`, `zone.lua` and `pistol.lua`;

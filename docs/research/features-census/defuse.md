@@ -103,7 +103,7 @@ Nothing is duplicated outright.
 
 ## Proposed destination
 
-The operator's decision 2 keeps the CS:S modes in Wetsands. Nothing of this is global.
+*Corrected after the census:* the CS:S modes go up to Sandcastle (`docs/wetsands-features-retirement-plan.md`, decisions 2 and 3), so read each "Wetsands" home below as Sandcastle's, except what is the AI war's. Nothing of this is global.
 
 1. **Wetsands game class `game_defuse`** (`gamerules/game_defuse.lua`, about 200 lines), on base `game_elimination`. Reason: a de_ round is elimination with an objective. It folds together:
    - `round.lua`'s rules: the freeze, the timer's win to BLU, elimination overridden once the bomb is planted;

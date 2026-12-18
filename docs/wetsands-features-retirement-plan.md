@@ -16,11 +16,18 @@ foundation is untouched.
 ## The operator's decisions
 
 1. **A destination per feature**, no blanket default.
-2. **Upstream directly:** TF2's game modes and the Halloween family go into Sandcastle as they are
-   dissolved, never first into a Wetsands home. Sandcastle's existing games (`game_payload`,
-   `game_ctf`, `game_mvm`, `game_control_points`) take what duplicates them.
-3. **Halloween's bosses on GMod's own NextBot** when they go up, not on NextBot2 or NextSoldier:
-   Sandcastle keeps standing on no foundation.
+2. **Upstream directly:** TF2's and CS:S's game modes and the Halloween family go into Sandcastle
+   as they are dissolved, never first into a Wetsands home: Sandcastle holds the CS:S modes as well
+   as TF2's. Sandcastle's existing games (`game_payload`, `game_ctf`, `game_mvm`,
+   `game_control_points`, `game_elimination`) take what duplicates them. For CS:S that is the modes
+   (defuse, hostage), the sides (`game_cstrike`, `team_class/cstrike.lua`, on `game_team_class`,
+   which goes up as their base) and the map entities they need (`func_bomb_target`,
+   `cs_defuse_logic`, `cs_gamerules`, `cs_logic_hostage`, `func_hostage_rescue`,
+   `hostage_entity`); the `base_cstrike` weapons stay where they are for now.
+3. **Halloween's bosses and CS:S's hostages on GMod's own NextBot** when they go up, not on
+   NextBot2 or NextSoldier: Sandcastle keeps standing on no foundation. Wetsands replaces
+   Sandcastle's hostage with its AI-war soldier (`npc_civilian`), so the war's hostage scenario
+   still plays.
 4. **Leaves first**; rounds and capture move with `docs/wetsands-sdk-ports-plan.md`'s slices 3-6.
 5. **The global table holds only widely used services and utilities.** A service is an interface many
    systems act through onto a shared resource (`nav_notes`, `war_director`, `round_manager`); a
@@ -89,11 +96,22 @@ server with `dev.reload` where the change runs in game.
   switching teams, the round hooks Wetsands' features listen on. The rounds record's caller map is
   the list: 12 callers with no home after slices 3-6, 12 more in part.
 
-### Wave 3: the round and the TF2 modes (with the SDK plan's slices 3-6)
+### Wave 3: the round, the TF2 modes and the CS:S modes (with the SDK plan's slices 3-6)
 
 rounds, capture, gamemode, world, editors; with them payload, flag, mvm, koth, arena and builder
 into Sandcastle's games and ports. capture's "who holds which point" becomes a service
 (`tf_objective_resource`, or a `control_points` global).
+
+Then CS:S, after capture and flag, since a plant is a capture of `func_bomb_target`'s point and the
+bomb is an `item_teamflag`: `game_team_class` and `game_cstrike` up first, then defuse and hostage
+as Sandcastle's `game_defuse` and `game_hostage` on `game_elimination`, their HUD one Sandcastle
+CS:S HUD file, and Sandcastle's `hostage_entity` a GMod NextBot that follows and is rescued.
+Wetsands keeps what is the war's: hostage's `groups.lua` and its `AIWarFighters` answer go to
+`features/aiwar/`, `models.lua` to `npc_civilian`, and Wetsands replaces Sandcastle's hostage
+with `npc_civilian`. Both games need the round states Sandcastle's `round_manager` lacks
+(freeze time, the stalemate played as the round, a timer expiry that wins for a team, elimination
+overridden by an objective): slice 3. hostage's per-map nav hotfixes stay Wetsands' root glue
+beside `sv_nav.lua` unless they become NavGen+'s.
 
 ### Wave 4: Halloween, up
 
@@ -107,7 +125,7 @@ must run beside every game belongs to the service and the entities.
 
 ### Wave 5: what stays Wetsands'
 
-defuse and hostage as Wetsands game classes on `game_elimination`; npc's route searches a service
+npc's route searches a service
 (`nav_routes`, name open); nbdebug by `docs/nb2-debug-retire-ws-nb-plan.md`; aiwar after the BeachBot
 plan's step 14 (`war_director` stays; the director becomes libraries).
 
