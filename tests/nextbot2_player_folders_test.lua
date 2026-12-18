@@ -222,11 +222,11 @@ T.test ("NextBot2 loads the folders once the gamemode is up (Initialize), never 
 	T.eq (string.find (text, "LoadFolders", 1, true) ~= nil,          true, "by LoadFolders")
 end)
 
--- The input controller, its keys, its commands and its actors are the server's: a client neither runs nor is
+-- The input controller, its keys, its commands and its components are the server's: a client neither runs nor is
 -- sent them, and the folders are read on the server alone.
 T.test ("the player module and its parts load on the server only, and the folders are read there", function ()
 	local text = ReadFile (T.File (T.NEXTBOT2_INIT))
-	for _, path in ipairs ({ "player.lua", "player/usercmd.lua", "player/commands.lua", "player/actors.lua" }) do
+	for _, path in ipairs ({ "player.lua", "player/usercmd.lua", "player/commands.lua", "player/components.lua" }) do
 		local quoted = string.gsub ("\"nextbot2/" .. path .. "\"", "[%.%/]", "%%%0")
 		T.eq (string.find (text, "LoadServer%s*%(%s*" .. quoted) ~= nil, true, path .. " by LoadServer")
 		T.eq (string.find (text, "[^r]Load%s*%(%s*" .. quoted),          nil,  path .. " by no shared Load")

@@ -19,7 +19,7 @@
 --   delegate        today's: nav_route's route, path_delegate following it, keys made in Lua
 --   engine_walker   the product's: the walker's own WalkTo with nb2_walker_follow_engine on
 --   engine_lua      the engine's PathFollower run from a Lua Think hook, the bot's ILocomotion
---                   answered by its Lua actor, keys made in Lua
+--                   answered by its Lua component, keys made in Lua
 --   engine_native   the engine's PathFollower run from the bot's Upkeep with its ILocomotion
 --                   answered in Rust (nextbot2.engine.Drive with orders.path), keys made natively
 local Player = nextbot2.player
@@ -148,7 +148,7 @@ LEGS.engine_lua =
 {
 	Begin = function (run)
 		local controller, counts = run.controller, {}
-		local base = controller:ActorOf (run.bot, "locomotion")
+		local base = controller:GetComponent (run.bot, "locomotion")
 		local counting = { inputController = controller }
 		for _, name in ipairs (LOCOMOTION_SLOTS) do
 			counting [name] = function (_, ply, ...)
@@ -210,9 +210,9 @@ LEGS.engine_native =
 }
 
 -- The Lua a follower runs: calls into these files are counted over a run (debug.sethook), by
--- file and function. path_delegate follows a route, sv_model steers along it, actors is the bot player's Lua
+-- file and function. path_delegate follows a route, sv_model steers along it, components is the bot player's Lua
 -- locomotion and body, nav_route plans in Lua.
-local FOLLOWER_FILES = { "path_delegate.lua", "locomotion/sv_model.lua", "player/actors.lua", "nav_route.lua" }
+local FOLLOWER_FILES = { "path_delegate.lua", "locomotion/sv_model.lua", "player/components.lua", "nav_route.lua" }
 
 local function CountFollowerCalls (run)
 	local calls = {}
