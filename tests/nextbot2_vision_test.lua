@@ -116,9 +116,9 @@ T.test ("a bot on base_nextbot2 writes its own factions (its vision's Join), so 
 	local restore = Load ()
 	local bot = Body ("nextbot")
 	function bot:GetFactions () return { "combine" } end
-	nextbot2.bots [bot] = true
+	nextbot2.npc [bot] = true
 	Create (bot)
-	nextbot2.bots [bot] = nil
+	nextbot2.npc [bot] = nil
 	restore ()
 	T.eq (book [bot], nil, "left to its vision")
 end)

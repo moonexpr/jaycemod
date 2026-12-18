@@ -18,14 +18,17 @@ local function SoldierClass (bots)
 			CreateConVar = function () return {} end,
 			scripted_ents = { GetStored = function () end },
 			Vector = function (x, y, z) return { x = x, y = y, z = z } end,
-			-- the live bots, walked as nextbot2.NPCIterator walks nextbot2.bots
+			-- the live bots, walked as nextbot2.npc.Iterator walks nextbot2.npc
 			nextbot2 = setmetatable (
 				{
-					NPCIterator = function ()
-						local list = {}
-						for bot in pairs (bots) do list [#list + 1] = bot end
-						return ipairs (list)
-					end
+					npc =
+					{
+						Iterator = function ()
+							local list = {}
+							for bot in pairs (bots) do list [#list + 1] = bot end
+							return ipairs (list)
+						end
+					}
 				}, { __index = nextbot2 }),
 			WS =
 			{

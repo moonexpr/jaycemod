@@ -91,7 +91,7 @@ T.test ("NextBot2 loads with NextSoldier out of reach", function ()
 	for name, module in pairs (savedModules) do package.loaded [name] = module end
 	T.eq (ok,      true, tostring (why))
 	T.eq (soldier, nil,  "loading NextBot2 made a nextsoldier global")
-	for _, path in ipairs ({ "components", "host", "bots", "behavior", "vision", "world", "player" }) do
+	for _, path in ipairs ({ "components", "host", "npc", "behavior", "vision", "world", "player" }) do
 		T.eq (type (loaded [path]), "table", "nextbot2." .. path)
 	end
 	T.eq (type (loaded.behavior.action),  "table", "nextbot2.behavior.action")

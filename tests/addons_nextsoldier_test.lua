@@ -163,9 +163,10 @@ T.test ("NextSoldier loads by plain includes, a line a file, each its own module
 	T.eq (#order > 0, true, "the lines were read")
 end)
 
--- nextbot2's exports are its collections and the iterators over its live bots (B17), which GMod's
--- own player.Iterator and ents.Iterator set beside their libraries' functions as these are
-T.test ("the collections and the iterators are the addon's only exports, each file a part at its path", function ()
+-- nextbot2's exports are its collections and nextbot2.Iterator, which walks both kinds of its live
+-- bots (B17); the NPCs' iterator and the bot players' are on their collections, nextbot2.npc and
+-- nextbot2.player, as GMod's own player.Iterator is on its library
+T.test ("the collections and nextbot2.Iterator are the addon's only exports, each file a part at its path", function ()
 	local function Keys (library)
 		local keys = {}
 		for key in pairs (library) do keys [#keys + 1] = key end
@@ -174,8 +175,8 @@ T.test ("the collections and the iterators are the addon's only exports, each fi
 	end
 	T.eq (
 		Keys (nextbot2),
-		"BotIterator,Iterator,NPCIterator,"
-			.. "behavior,body,bots,components,contract,debug,extensions,host,locomotion,player,vision,world"
+		"Iterator,"
+			.. "behavior,body,components,contract,debug,extensions,host,locomotion,npc,player,vision,world"
 	)
 	T.eq (Keys (nextsoldier), "behavior,body,host,locomotion,squad")
 	T.eq (nextbot2.world.doors,             package.loaded ["nextbot2.world.doors"], "a part is its module")
