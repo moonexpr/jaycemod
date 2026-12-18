@@ -2,7 +2,7 @@
 
 The shape of what Wetsands' code becomes as it goes up to Sandcastle
 (`docs/wetsands-features-retirement-plan.md`, decision 0: Wetsands is NextBot2, Battle Brawlers and
-foundation; everything else is Sandcastle's). The four decisions below are the operator's
+foundation; everything else is Sandcastle's). The decisions below are the operator's
 (2026-12-18); the subsystem map and the name-by-name table are the proposal they settle, read on
 `indev`.
 
@@ -24,6 +24,14 @@ foundation; everything else is Sandcastle's). The four decisions below are the o
 4. **TF2's conditions are a Player extension**, in `includes/extensions/player/`, as `resupply.lua`
    is: `ply:AddCondition`, `ply:InCondition`, `ply:Stun`. A soldier answers the same names on its
    own entity, as it answers the combatant port's `InCond` and `AddCond` today.
+5. **Sandcastle gains a green and a yellow team; Halloween takes yellow** (the operator,
+   2026-12-18: "sandcastle gains a new green and yellow team. halloween takes the yellow team.
+   both teams are unavailable by default"). `TEAM_GREEN = 4`, `TEAM_YELLOW = 5` beside
+   `TEAM_RED`, `TEAM_BLUE`: yellow is the number Wetsands' Halloween team already has
+   (`games.gameplay.teams`' `HALLOWEEN = 5`, TF2's `TF_TEAM_HALLOWEEN`), so no saved number moves.
+   Both are set up (`team.SetUp`, a name and a colour) but closed: not joinable, not in the team
+   menu, never auto-assigned, until a game opens them. Halloween's bosses and skeletons stand on
+   yellow; opening it to players is a game's choice, not Halloween's.
 
 ## The subsystems
 
@@ -35,7 +43,7 @@ Wetsands has for it today.
 |---|---|---|---|---|
 | Games | service, `game_manager` (exists) | `RegisterClass`, `Active`, `GetCurrentScenario ():GetRules ()`; game classes in `gamerules/` | features' modes, `WS.Rules` | |
 | Rounds | service, `round_manager` (exists) | `State`, `InSetup`, `SetWaiting`, `EndRound`, `WinningTeam`; grows overtime, freeze, stalemate as the round, a timer's win (the SDK plan's slice 3) | `WS.State`, `STATE`, `Active`, `InSetup`, `InOvertime`, `features/rounds` | 26, 5 |
-| Teams | service, `team_manager` (exists); extension `Entity:Team`/`SetTeam` (exists) | `EnemyOf`, `SideOf`, `RegisterClass`; grows `Members (team)` | `WS.TeamOf`, `TeamNumber`, `SetTeamMember`, `SetPlayerTeam`, `EnemyOf`, `TeamMembers`, `TEAM_*` | 35, 11 |
+| Teams | service, `team_manager` (exists); extension `Entity:Team`/`SetTeam` (exists) | `EnemyOf`, `SideOf`, `RegisterClass`; grows `Members (team)` and which teams are open (green and yellow closed by default, decision 5) | `WS.TeamOf`, `TeamNumber`, `SetTeamMember`, `SetPlayerTeam`, `EnemyOf`, `TeamMembers`, `TEAM_*` | 35, 11 |
 | Conditions | extension, Player (decision 4) | `AddCondition`, `InCondition`, `RemoveCondition`, `Stun`, `IsLoser` | `sv_teams_conditions.lua`, `gameplay.players`' conditions | 17, 1 |
 | Events | service, `game_events` (exists) | as now, plus transactions (decision 3) | `WS.Events`, `sh_events.lua` | 54, 3 |
 | Objectives | service, the capture points' (`tf_objective_resource` or `control_points`) | who holds which point, a point's progress | `features/capture` | |
@@ -110,7 +118,7 @@ What the war's 78 files read of `WS` today, and what each reads once Sandcastle 
 | Today | Becomes |
 |---|---|
 | `Feature`, `FeatureLoaded`, `FeatureLoader`, `FeatureParts` | gone with the loader |
-| `TEAM_RED`, `TEAM_BLUE`, `TEAM_UNASSIGNED`, `TEAM_HALLOWEEN` | Sandcastle's team constants (`TEAM_RED`, `TEAM_BLUE`, `TF_TEAM_UNASSIGNED`; a Halloween team added) |
+| `TEAM_RED`, `TEAM_BLUE`, `TEAM_UNASSIGNED`, `TEAM_HALLOWEEN` | Sandcastle's team constants (`TEAM_RED`, `TEAM_BLUE`, `TF_TEAM_UNASSIGNED`; `TEAM_YELLOW` for Halloween, decision 5) |
 | `TeamOf`, `TeamNumber`, `SetTeamMember`, `SetPlayerTeam` | `ent:Team ()`, `ent:SetTeam ()`, `ply:SetTeam ()` through `team_manager` |
 | `TeamName`, `EnemyOf`, `TeamMembers` | `team.GetName`, `team_manager.EnemyOf`, `team_manager.Members` |
 | `State`, `STATE`, `Active`, `InSetup`, `InOvertime` | `round_manager`'s |
@@ -143,4 +151,4 @@ features (`npc` 18 times): those go as their owners do, by the retirement plan's
   `announcer`, `hud`, `holiday` and the objectives service are proposals: each becomes a global only
   if its readers, counted then, show many systems acting through it; otherwise it is a library.
 - `ServerIdle`'s home.
-- The Halloween team constant: Sandcastle has none today.
+- The green and yellow teams' colours, and what opens a closed team (a game class's field or a `GM` method).
