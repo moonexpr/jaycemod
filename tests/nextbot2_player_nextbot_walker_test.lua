@@ -136,7 +136,6 @@ T.test ("how its walk stands is the engine's word on its path, wherever the walk
 	local ply, _, inputController, engine = Made ()
 	local goal = { x = 150, y = 50, z = 0 }
 	inputController:WalkTo (ply, goal)
-	Told (engine, "ComputePath") [2].valid = false
 	T.eq (inputController:WalkStatus (ply), Walker.MOVING, "under way until the follower lets it go")
 	-- at a ladder's foot under its goal, within reach across the ground and in height
 	ply.pos = { x = 150, y = 50, z = -79 }
@@ -147,6 +146,17 @@ T.test ("how its walk stands is the engine's word on its path, wherever the walk
 	ply.pos = { x = 0, y = 0, z = 0 }
 	engine.outcome = "arrived"
 	T.eq (inputController:WalkStatus (ply), Walker.REACHED, "arrived, wherever the engine's goal had it stop")
+end)
+
+T.test ("a walk whose path something other than its follower let go of is over, short of its goal", function ()
+	local ply, _, inputController, engine = Made ()
+	inputController:WalkTo (ply, { x = 150, y = 50, z = 0 })
+	-- invalidated by Lua, or by the mesh changing under it: the follower ran on it and let it go of nothing
+	Told (engine, "ComputePath") [2].valid = false
+	T.eq (engine.outcome,                   nil,          "the engine has no word on it")
+	T.eq (inputController:WalkStatus (ply), Walker.STUCK, "not under way, and not arrived")
+	engine.outcome = "arrived"
+	T.eq (inputController:WalkStatus (ply), Walker.REACHED, "the engine's word, where it has one, first")
 end)
 
 T.test ("the path its follower walks it along is among its paths, its locomotion's", function ()
