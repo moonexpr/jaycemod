@@ -1,6 +1,6 @@
 # Retiring Wetsands' feature model: plan
 
-Status: wave 0 under way (the freeze, nodegraph, system, combat). The census this plan acts on is
+Status: wave 0 done (the freeze, nodegraph, system, combat); wave 1 next. The census this plan acts on is
 `docs/research/features-census/` (one record per feature, `loader.md`, and the README's table),
 read on `indev`.
 
@@ -61,11 +61,14 @@ server with `dev.reload` where the change runs in game.
   foundation's `nodegraph` stays (NextBot2's flyer reads `.ain` files with it).
 - **system**: the `con_spew` completion into `logging.lua`, its root glue; `init.lua`'s
   `WS.Feature ("system")` goes.
-- **combat**: `TeamOf` deleted (callers use `Entity:Team` or `trait_teamplay`'s owner rule);
-  `InRespawnRoom` into `base_nextsoldier_combat`; `Explode` and the `Explosion` model one Sandcastle
-  utility, `util.TFRadiusDamage`, read by both gamemodes. Its record's risks hold: the five entities
-  keeping a team of their own keep it on `Entity:Team` too, first; no test covers the controller,
-  so one is written before it moves.
+- **combat**: `TeamOf` deleted: every caller reads `Entity:Team`, which the five entities that
+  worked their team out in `GetTeamNumber` now answer instead (`base_nextsoldier_combat` already
+  did; `tests/ws_entities_team_test.lua` holds the rest to it). The combatant and spell caster
+  ports keep their `TeamOf`, answering `t:Team ()`. `InRespawnRoom` is `base_nextsoldier_combat`'s.
+  `Explode` is `util.TFRadiusDamage` (`sv_radius_damage.lua`, `tests/ws_radius_damage_test.lua`),
+  defined by Wetsands over `gameplay.combat`'s `Explosion` for now: the model has five readers,
+  Merasmus and three test files among them, so it goes up to Sandcastle with the Halloween family in
+  wave 4, the utility with it under the same name, and no caller changes twice.
 
 ### Wave 1: what the first library and the first upstream piece need
 
@@ -95,7 +98,10 @@ into Sandcastle's games and ports. capture's "who holds which point" becomes a s
 ### Wave 4: Halloween, up
 
 holiday (a `holiday` service, and a game class only for what is a game), boss_timer, wheel,
-hazards, spells, tag, graveyard, and the bosses rewritten on GMod's NextBot. Open: during a bonus
+hazards, spells, tag, graveyard, and the bosses rewritten on GMod's NextBot. With them go
+`gameplay.combat`'s `Explosion` and `util.TFRadiusDamage` (`sv_radius_damage.lua`), into Sandcastle's
+`includes/extensions/`, reading `tf_weapon_criticals` and `mp_friendlyfire` as
+`logic_sc_teamrules` reads the latter (`GetConVar` or `CreateConVar`). Open: during a bonus
 round `game_manager.Active` runs only that round's game, so a `game_halloween` would stop; what
 must run beside every game belongs to the service and the entities.
 
@@ -119,5 +125,6 @@ deleted; CLAUDE.md's layout and indexes rewritten to match.
 - **A rename passing for a retirement.** A feature moved to a library with its controller's tables
   intact, still reached by name from entities, retires nothing. Each move is judged by its callers:
   do they act through a service, or still reach into a model?
-- **Team semantics in combat:** a projectile with an owner and no team of its own becomes its
-  owner's team under `trait_teamplay`; `base_hazard_bomb` credits by attacker.
+- **Team semantics in combat:** settled for wave 0 by keeping them exactly: a victim's or a
+  toucher's team is its own `Team ()`, never its owner's (`trait_teamplay`'s owner rule was not
+  taken up), and `base_hazard_bomb` still credits by attacker.
