@@ -82,4 +82,63 @@ T.test ("NextSoldier holds the first vacant addon slot, labelled with its name",
 	T.eq (Debug.Help ():find ("ADDON1: " .. Overlay.LABEL, 1, true) ~= nil, true, "in the command's help")
 end)
 
+-- The squads NextSoldier's claim of ADDON1 sends its viewers when bots are given: NextBot2's bots
+-- faked (nextbot2.Iterator) and what is sent caught (nextbot2.debug.wire's Send).
+local function Sent (bots)
+	local draw
+	for _, claim in ipairs (Debug.Claims ()) do
+		if claim.holder == Overlay.HOLDER then draw = claim.draw end
+	end
+	local Wire = nextbot2.debug.wire
+	local iterator, isValid, send = nextbot2.Iterator, rawget (_G, "IsValid"), Wire.Send
+	local sent
+	nextbot2.Iterator = function () return ipairs (bots) end
+	_G.IsValid = function (ent) return ent ~= nil end
+	Wire.Send = function (name, fields, recipients) sent = { name = name, fields = fields, to = recipients } end
+	local ok, err = pcall (draw, { "viewer" }, math.huge)
+	nextbot2.Iterator, _G.IsValid, Wire.Send = iterator, isValid, send
+	assert (ok, err)
+	return sent
+end
+
+-- An NPC on NextSoldier's base, its legs' port itself (base_nextsoldier reads its LegsOrder so),
+-- enlisted by nothing.
+local function Npc (index, order)
+	local npc = {}
+	function npc:IsPlayer () return false end
+	function npc:GetPos () return { x = index, y = 0, z = 0 } end
+	function npc:EntIndex () return index end
+	function npc:LegsOrder () return order end
+	return npc
+end
+
+T.test ("an NPC answering its legs' order itself is drawn in its squad", function ()
+	local order = GroupIdentity.Muster ({ x = 0, y = 0, z = 0 })
+	local leader = Npc (21, order)
+	order:Lead (leader)
+	local sent = Sent ({ leader, Npc (22, order) })
+	T.eq (sent.name,                       "nextsoldier_squads", "sent the squads")
+	T.eq (#sent.fields.squads,             1,                    "one squad")
+	T.eq (#sent.fields.squads [1].members, 2,                    "both NPCs in it")
+	T.eq (sent.fields.squads [1].leader,   21,                   "its leader")
+end)
+
+T.test ("an NPC whose enlistment names its soldier is drawn by that soldier's order", function ()
+	local order = GroupIdentity.Muster ({ x = 0, y = 0, z = 0 })
+	local soldier = {}
+	function soldier:LegsOrder () return order end
+	local npc = Npc (31, nil)
+	npc.LegsOrder = nil
+	function npc:Enlistment () return { soldier = soldier } end
+	local sent = Sent ({ npc })
+	T.eq (#sent.fields.squads,                      1)
+	T.eq (sent.fields.squads [1].members [1].index, 31)
+end)
+
+T.test ("a bot answering no legs' order is drawn in no squad", function ()
+	local npc = Npc (41, nil)
+	npc.LegsOrder = nil
+	T.eq (#Sent ({ npc }).fields.squads, 0)
+end)
+
 T.finish ()
