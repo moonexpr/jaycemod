@@ -101,9 +101,12 @@ server with `dev.reload` where the change runs in game.
 - ~~`dev.reload` reloads a library `GAMEMODE:Include` holds, in place.~~ Done: the reload's kind
   `included` calls `GAMEMODE:ReloadLibrary (name)`, which runs the file again and refills the held
   table (new fields set, gone ones cleared, its metatable taken). Instances it built keep theirs.
-- What the loader did for clients, done without it: a client part loads from the game's
-  `CreatePanel`, an entity's `cl_init`, or root glue; `resources.lua` becomes the game class's or the
-  entity's precache.
+- ~~What the loader did for clients, done without it~~ Done as a convention each move applies: a
+  client part loads from the game's `CreatePanel`, an entity's `cl_init`, or root glue;
+  `resources.lua` becomes the game class's `GAME.Resources` (`models`, `sounds`, `materials`),
+  which `game_manager.PrecacheActive` preloads once per realm the first time the game is played
+  (`GAME:Precache`, which a Wetsands override extends with its soundscapes through
+  `WS.PrecacheSoundscape`), or an entity's own precache where no game owns it.
 - Done (2026-12-18): the 14 experiments that asked for the war as `WS.Feature ("aiwar")` ask
   `battle_brawlers.LoadDirector ()` (or `FindDirector ()`, where they only read a loaded war). The
   test that would hold them to it waits for test creation to resume.
