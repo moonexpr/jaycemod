@@ -85,8 +85,8 @@ local fakeEngine =
 	EndGroup = function () end,
 	Stack = function () return {} end,
 	GroupStack = function () return {} end,
-	Actor = function () return {} end,
-	Undrive = function () end,
+	OverrideComponent = function () return {} end,
+	StopDriving = function () end,
 	Drive = function () end,
 	ComputePath = function () end,
 	Event = function (ply, name, ...) events [#events + 1] = { ply = ply, name = name, ... } end

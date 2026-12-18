@@ -37,7 +37,7 @@ local function FakeEngine ()
 	function engine.End () end
 	function engine.Stack () return {} end
 	function engine.GroupStack () return {} end
-	function engine.Actor (bot, kind) engine.puppeted [kind] = true return {} end
+	function engine.OverrideComponent (bot, kind) engine.puppeted [kind] = true return {} end
 	return engine
 end
 

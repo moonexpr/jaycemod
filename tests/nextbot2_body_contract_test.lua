@@ -451,9 +451,9 @@ local function RunWithLaying (fn)
 	{
 		Engine =
 		{
-			Body = function () end,
+			SetBodyMeasures = function () end,
 			Drive = function () end,
-			Undrive = function () end,
+			StopDriving = function () end,
 			PathOutcome = function () return world.outcome end
 		},
 		Now = function () return 0 end
@@ -596,7 +596,7 @@ local function WithSpawning (fn)
 		made [#made + 1] = { bot = bot, settings = settings, vision = vision }
 		return vision
 	end
-	Player.current = { Engine = { Event = function () end, Undrive = function () end }, Now = function () return 0 end }
+	Player.current = { Engine = { Event = function () end, StopDriving = function () end }, Now = function () return 0 end }
 	IsValid = function (value) return value ~= nil and value.gone ~= true end
 	local ok, why = pcall (fn, made)
 	Vision.Vision, Player.current, IsValid = saved.Vision, saved.current, saved.IsValid

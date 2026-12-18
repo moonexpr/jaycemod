@@ -17,7 +17,7 @@ The aim, as the operator put it (2026-12-01): **Lua takes a configuration and ev
 role; Rust handles the NextBot plumbing.** In the terms of `rules/code-style.md` and the
 `/python` skill:
 
-- **Parse, don't validate.** A host's sight is parsed once, at `engine.NextBotVision`
+- **Parse, don't validate.** A host's sight is parsed once, at `engine.SetupVision`
   (`nextbot/sight_host.rs`), into typed values; a bad key or value is a Lua error naming it
   (the caller's fault), never a value silently not taken.
 - **Models hold the rules.** Who is an enemy, which threat is the worse and how often to look
@@ -46,10 +46,10 @@ call (cleared for steps 4–6 on 2026-12-01). Instance 2 runs `1834a85` (Rust `7
 
 ## The contract (what Lua calls)
 
-Methods on the vision handle `engine.NextBotVision` returns, unless named on `engine`. Every
+Methods on the vision handle `engine.SetupVision` returns, unless named on `engine`. Every
 argument is parsed where it comes in; a bad one is a Lua error naming it.
 
-| Step | Host keys (`engine.NextBotVision(bot, host)`) | Calls | Replaces |
+| Step | Host keys (`engine.SetupVision(bot, host)`) | Calls | Replaces |
 |---|---|---|---|
 | 2 | `track`, `cullByPVS` (`world` and `opinion` until steps 6 and after); `reaction`, `memory` (seconds, 0 or more), `range` (units, more than 0), `noticeNear` (units, 0 or more), `fieldOfView` (degrees, more than 0 up to 360). Absent is the base's; any other key is refused | | `Settings::with` dropping what sight cannot be |
 | 3 | `hostility = "relations"`; `defaultDisposition`, `allyDisposition` (D_ numbers; D_NU and D_LI when absent) | `vision:SetRelation(ent, D_x \| nil[, priority])`, `vision:SetFactionRelation(faction, D_x \| nil[, priority])` (a whole priority, 0 when absent; nil clears), `vision:Join(faction)`, `vision:Leave(faction)`, `vision:Factions()` (sorted), `vision:Disposition(ent)` → D_x, priority; `engine.SetFactions(ent, { faction, ... } \| nil)` | `opinion.Disposition`, `Dispositions`, `FactionsOf` |
@@ -119,7 +119,7 @@ After it, the PVS cull went the same way (NextSoldier `791a920`): `engine.SetCul
 setting for every bot, told by `nextbot2_vision_pvs` as `sv_vision.lua` loads and from its
 change callback, so no look asks Lua. The world host had nothing left to answer, and its `world`
 key is refused. The bodies a vision looks at are the engine's roster, which Lua keeps as
-entities come and go (`engine.SightKeep`).
+entities come and go (`engine.AddVisibleBody`).
 Checked live on `791a920` (instance 2, 2026-12-01): `nextbot2_vision_pvs` set to 0 then 1 mid-war told
 the engine `false` then `true`, and the NPC war fought on (18 deaths in 2 minutes) with no Lua errors.
 

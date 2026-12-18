@@ -121,7 +121,7 @@ end)
 
 T.test ("a paced behaviour is updated by whoever paces it, and not by the engine's own turn", function ()
 	local told, engine = Engine ({})
-	engine.Pace = function (ent) told.paced = ent end
+	engine.SetManualUpdate = function (ent) told.paced = ent end
 	engine.Update = function (ent, interval) told.updated = { ent, interval } end
 	local behavior = Action.EngineBehaviorFor (ENT, "actor", engine, true) ("first", "KIND")
 	behavior:Start ()
@@ -133,7 +133,7 @@ end)
 
 T.test ("an unpaced one is left to the engine", function ()
 	local told, engine = Engine ({})
-	engine.Pace = function (ent) told.paced = ent end
+	engine.SetManualUpdate = function (ent) told.paced = ent end
 	engine.Update = function () told.updated = true end
 	local behavior = Action.EngineBehaviorFor (ENT, "actor", engine) ("first", "KIND")
 	behavior:Start ()

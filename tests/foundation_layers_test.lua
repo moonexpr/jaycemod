@@ -235,6 +235,7 @@ local NEXTBOT2 =
 	["player/commands"]           = "nextbot2",
 	["player/usercmd"]            = "nextbot2",
 	["player/actors"]             = "nextbot2",
+	["iterators"]                 = "nextbot2",
 	["body/attention"]            = "nextbot2",
 	["body/gaze"]                 = "nextbot2",
 	["body/area_exposure"]        = "nextbot2",
