@@ -155,7 +155,10 @@ must run beside every game belongs to the service and the entities.
 
 ### Wave 5: what stays Wetsands', Battle Brawlers and NextBot2
 
-aiwar after the BeachBot plan's step 14 (`war_director` stays; the director becomes libraries);
+aiwar after the BeachBot plan's step 14 (`war_director` stays; the director becomes libraries),
+as its own subsystem: its parts that are not the war's go up first, as Sandcastle libraries or
+into NextSoldier (kill feed, handicap, weapon profiles, gestures; `docs/sandcastle-subsystems.md`,
+"Battle Brawlers");
 npc's route searches a service of the war's (`nav_routes`, name open); nbdebug by
 `docs/nb2-debug-retire-ws-nb-plan.md`, the war's overlay to the war; hostage's `groups.lua` and
 flag's soldier mixin to the war (wave 3).

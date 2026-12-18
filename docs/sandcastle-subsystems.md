@@ -50,11 +50,57 @@ Wetsands has for it today.
 | Spawns | library, and the spawn entities' own state | a spawn's TF2 state on the entity, a team's spawn points | `WS.SpawnState`, `SpawnPoints` | |
 | Economy, loadout, player models, voices | libraries | each its own | root glue | |
 
-**Battle Brawlers and NextBot2 keep:** the war director and what it directs; the war's scheduler
-(`WS.SlowTransactions`, `WS.Deadline`: 5 war files, 2 others, which move to their own clocks as they
-go up); a soldier's last team (`LastTeamNumber`), its kind and the soldiers switch; and the nav
-helpers (`ClipMasks`, `NavLinkCrossable`, `NavHullClearance`, `NavMeshUsable`: 10 war files, 6
-others), which are NavGen+'s (`navgenplus.mesh`) and NextBot2's to call by their own names.
+## Battle Brawlers, a subsystem of its own
+
+The AI war is Wetsands' one subsystem of its own (the operator, 2026-12-18: "battlebrawlers easily
+earns its own subsystem though some of its parts can still be re-expressed with services and
+utils"). It overlays whatever game a map plays, so it is no game class; it stands beside the games,
+reading Sandcastle's services directly (decision 2), and nothing of Sandcastle reads it
+(`tests/ws_sandcastle_stands_alone_test.lua`).
+
+**Its size, on `indev`:** `features/aiwar/` 52 files, 12,502 lines; the soldier's actions
+(`entities/soldier/`) 8, 2,563; its bodies, `npc_nextsoldier/` 8, 1,066, `player_beachbot/` 5, 942,
+`base_nextsoldier_npc` and `_combat` 567; `war_director` 69. About 17,700 lines in Wetsands, beside
+wartactics (24 files, 4,118 lines, its own addon).
+
+**Its interface is one service, `war_director`,** as today: `RegisterDirector`, `LoadDirector`,
+`FindDirector`, `IsRunning`, `PORT` (what a soldier asks and tells the director), `FIELDS` (what a
+soldier reads). `LoadDirector` stops asking the feature loader and includes the war's library
+itself. Everything else of the war is reached through it or is a soldier's own (its entity's
+methods, its actions).
+
+**What it keeps, as its own libraries** (the census's pieces 2-4, `docs/research/features-census/aiwar.md`):
+`aiwar` (the running war, root plus parts, loaded by `war_director`), `aiwar_scenarios` (how
+soldiers play each mode), `aiwar_rules` (factions, kinds, roles, slots, profiles); the soldier's
+folder and bodies; the bot quota (`sv_bot_quota` over `wartactics.bot_quota`: only the war makes bot
+players today); relations and difficulty (`sv_relations`); its commands, reports and probes; its
+scheduler (`WS.SlowTransactions`, `WS.Deadline`), which becomes an instance of foundation's
+`list.schedule` the war owns, not a global (its 2 readers outside the war, `sh_events` and rounds'
+gamerules, take their own clocks as they go up); a soldier's last team, its kind and the soldiers
+switch.
+
+**What is re-expressed with services and utilities.** Counted on `indev` (readers outside the war,
+then in it):
+
+| Part | Today | Becomes | Why | Readers |
+|---|---|---|---|---|
+| Kill feed and kill icons | `features/aiwar/kill_feed.lua`, `games.gameplay.kill_icons` | Sandcastle library `kill_feed` (client) | Every death notice uses it, the capture HUD and kill credit included; the war only adds a soldier's team colour | 8, 1 |
+| Handicap and capabilities | `games.gameplay.handicap`, `.capabilities`, `sv_handicap.lua` | Sandcastle library `handicap` | Rounds read it for a helped team's respawn wave (`gameplay/rounds.lua:608`): a team rule, which the war reads | 3, 1 |
+| Map data | `WS.MapData` | `map_data` (above) | A map's saved sections; the war's lanes, posts, hazards and hints are sections in it | |
+| Nav helpers | `ClipMasks`, `NavLinkCrossable`, `NavHullClearance`, `NavMeshUsable` | `navgenplus.mesh`, NextBot2's own | NavGen+'s already; `WS` only forwards them | 6, 10 |
+| Weapon profiles | `features/aiwar/arms.lua` | `nextsoldier.body.weapons` | A soldier's weapons are NextSoldier's (census piece 10) | |
+| Gestures | `sv_gestures.lua` | the soldier's entity code, on `nextsoldier.body.gestures` | Each soldier's memory of its gestures is per-entity state (decision 1) | |
+| The cart's concepts | `sv_responserules.lua` | the cart's `game_events` event, which the war listens to and speaks by NextSoldier's response rules | The watcher raises the concept; who speaks it is the war's | |
+| The war's overlay | `sv_report.lua`'s debug drawing | a `nextbot2.debug` slot (`GAME1`), claimed by the war | NextBot2's debug layer already has the slot for it | |
+| Retreat health, sniper rules, VInput commands | `health`, `sniper`, `vinput_commands` | the soldier's actions and `player_beachbot` | One reader each (census pieces 6-8) | |
+
+**Bot names and personalities stay the war's** (`games.system.names`, `.personalities`, the
+census's `bot_persona`). They describe bot players in general, but nothing outside the war reads
+them (2 readers, 2 or 3 in the war, the rest their own index): they fail the global test. They go
+up only if Sandcastle grows bot players of its own.
+
+**NextBot2 keeps** its addon whole: the base, the bot player classes, the engine binding. Its
+Wetsands host (`sh_nextsoldier_host.lua`) is the one place of wiring, and stays.
 
 ## The war's seam, name by name
 
@@ -84,7 +130,8 @@ What the war's 78 files read of `WS` today, and what each reads once Sandcastle 
 | `CompleteOptions` | a console helper in Sandcastle's root glue |
 | `ServerIdle` | `game_manager` or the idle glue (open) |
 | `GazeUpdate` | NextBot2's gaze (`nextbot2.body.gaze`) |
-| `SlowTransactions`, `Deadline`, `LastTeamNumber`, `SoldierKind`, `SoldiersEnabled` | the war's own |
+| `SlowTransactions`, `Deadline` | the war's own scheduler, a `list.schedule` it owns |
+| `LastTeamNumber`, `SoldierKind`, `SoldiersEnabled` | the war's own |
 | `ClipMasks`, `NavLinkCrossable`, `NavHullClearance`, `NavMeshUsable` | NavGen+'s `navgenplus.mesh` |
 
 The war also reads 14 `games.*` modules (`gameplay.teams` 25 times, `npc.nextbot` 9) and 10
