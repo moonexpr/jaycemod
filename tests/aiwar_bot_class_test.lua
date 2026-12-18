@@ -458,17 +458,17 @@ T.test ("armed anew, its player class dresses and arms it, and its next look pic
 	T.eq (#classRuns,                                            2,    "by its player class")
 end)
 
-T.test ("the debug layer's subject for it is its own: its intention's stack, its port's vision and sight", function ()
+T.test ("the debug layer's subject for it is its own: its intention's stack, its port's vision and vision parameters", function ()
 	local ply, entry, inputController = Enlisted ()
 	entry.intention.Stack = function () return { "WarSoldier" } end
 	local watched
 	entry.intention.Watch = function (_, log) watched = log end
 	local subject = inputController:DebugSubject (ply)
-	T.eq (subject:Stack () [1], "WarSoldier",                                "its intention's stack")
-	T.eq (subject:Vision (),    entry.soldier.vision,                        "its port's vision")
-	T.eq (subject:Sight (),     rawget (Player.Get (NAME), "warPort").SIGHT, "its port's sight")
-	T.eq (subject:Look (),      nil,                                         "its head turns where its keys aim")
-	T.eq (subject:PathWatch (), nil,                                         "its searches the mode's debugger's")
+	T.eq (subject:Stack () [1],           "WarSoldier", "its intention's stack")
+	T.eq (subject:Vision (),              entry.soldier.vision, "its port's vision")
+	T.eq (subject:GetVisionParameters (), rawget (Player.Get (NAME), "warPort").SIGHT, "its port class's vision parameters")
+	T.eq (subject:Look (),                nil, "its head turns where its keys aim")
+	T.eq (subject:PathWatch (),           nil, "its searches the mode's debugger's")
 	subject:Watch ("log")
 	T.eq (watched,                            "log",   "its intention watched")
 	T.eq (inputController:DebugSubject (ply), subject, "one subject an enlistment")

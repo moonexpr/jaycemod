@@ -17,7 +17,7 @@ local function Offered ()
 	function subject:Watch () end
 	function subject:PathWatch () end
 	function subject:Vision () return self.vision end
-	function subject:Sight () return nil end
+	function subject:GetVisionParameters () return nil end
 	function subject:Look () return nil end
 	return subject
 end
@@ -33,17 +33,17 @@ T.test ("a bot of its own answers the port from its entity", function ()
 	subject:PathWatch ("watch")
 	T.eq (ent.DebugPathWatch, "watch", "its searches watched as base_nextbot2 reads it")
 	T.eq (subject:Vision (), ent.vision)
-	T.eq (subject:Sight (),  ent.Vision)
-	T.eq (subject:Look ().looking, true, "its networked look")
+	T.eq (subject:GetVisionParameters (), ent.Vision, "the keys its vision is made with")
+	T.eq (subject:Look ().looking,        true,       "its networked look")
 end)
 
-T.test ("a bot with no vision, sight or look answers nil for each", function ()
+T.test ("a bot with no vision, vision parameters or look answers nil for each", function ()
 	local ent = Bot ()
 	ent.vision, ent.Vision, ent.state = nil, nil, nil
 	local subject = Subjects.Of (ent)
-	T.eq (subject:Vision (), nil)
-	T.eq (subject:Sight (),  nil)
-	T.eq (subject:Look (),   nil)
+	T.eq (subject:Vision (),              nil)
+	T.eq (subject:GetVisionParameters (), nil)
+	T.eq (subject:Look (),                nil)
 end)
 
 T.test ("the bots shown are its own and those a host offers, a host's for one both name", function ()
@@ -60,6 +60,23 @@ T.test ("a host's subject lacking a method is refused where it is offered", func
 	local ok, why = pcall (Subjects.Collect, {}, { [{}] = broken })
 	T.eq (ok, false)
 	T.eq (tostring (why):find ("Look", 1, true) ~= nil, true, "names what it lacks: " .. tostring (why))
+end)
+
+T.test ("the port names GetVisionParameters, the keys a bot's vision is made with, and no Sight", function ()
+	local methods = {}
+	for _, name in ipairs (Subjects.SUBJECT:Methods ()) do methods [name] = true end
+	T.eq (methods.GetVisionParameters, true)
+	T.eq (methods.Vision, true, "the handle stays apart")
+	T.eq (methods.Sight, nil)
+end)
+
+T.test ("a host's subject lacking GetVisionParameters is refused naming it", function ()
+	local broken = Offered ()
+	broken.GetVisionParameters = nil
+	broken.Sight = function () return nil end
+	local ok, why = pcall (Subjects.Collect, {}, { [{}] = broken })
+	T.eq (ok, false)
+	T.eq (tostring (why):find ("GetVisionParameters", 1, true) ~= nil, true, "names what it lacks: " .. tostring (why))
 end)
 
 T.test ("a bot's own subject is made once", function ()

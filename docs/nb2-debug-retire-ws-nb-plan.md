@@ -10,7 +10,7 @@ calls (2026-12-02): teach nb2 bot players first; drop the old `features/npc` NPC
 
 - **nb2 sees bot players** (nextsoldier 658640a, eb48e27; sandcastle 88108b9). A bot's debug view
   goes through a subject (`nextbot2.debug.subjects`' `SUBJECT`: `Stack`, `Watch`, `PathWatch`,
-  `Vision`, `Sight`, `Look`). base_nextbot2's bots and NextBotPlayers answer from their entities.
+  `Vision`, `GetVisionParameters`, `Look`). base_nextbot2's bots and NextBotPlayers answer from their entities.
   A host offers the bots the engine knows only as players through
   `hook.Run ("NextBot2DebugBots", found)`. The war offers each bot soldier (`features/aiwar/sv_bots.lua`),
   so `nb2_debug VISION` draws a war soldier's sight cone, sightings and enemy. Checked live on
