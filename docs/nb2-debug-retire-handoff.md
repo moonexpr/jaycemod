@@ -59,7 +59,7 @@ Work on `nb2-debug-retire` in both sandcastle and the parent; the parent's branc
   `WS.require ("features.nbdebug.model")` for `nextbot2.debug.model` therefore means reading `GAME1`
   where Wetsands reads `AIWAR`.
 - **The subject port** (`addons/nextsoldier/lua/nextbot2/debug/subjects.lua`). nb2_debug asks each bot
-  for `Stack`, `Watch`, `PathWatch`, `Vision`, `Sight` and `Look`. A host offers its bots with
+  for `Stack`, `Watch`, `PathWatch`, `Vision`, `GetVisionParameters` and `Look`. A host offers its bots with
   `hook.Add ("NextBot2DebugBots", name, function (found) found [ent] = subject end)`.
   - The war's subject is `DebugSubject` in `features/aiwar/sv_bots.lua`. Its `PathWatch` is empty
     today; plan step 4 makes it set `ent.DebugPathWatch`, which `ws_bot_navigator` reads.
