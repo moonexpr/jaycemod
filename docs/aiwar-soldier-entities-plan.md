@@ -7,7 +7,7 @@ live (§4.1 to §4.3, 2026-12-13; slice 4's live run is in `docs/indev-review.md
 its four decisions taken as recommended (§5, E to H) and its modules making no
 global (§4.3.3); its live check passed (2026-12-13, `docs/indev-review.md`). Slice 5 is
 planned (§4.4, 2026-12-13) in two halves, 5a (the director: the vocabulary,
-the `war_director` library, the port) and 5b (the bodies enlist themselves:
+the `battle_brawlers` library, the port) and 5b (the bodies enlist themselves:
 the bot's port in its class's folder). 5a is built, tested over fakes
 (§4.4.4, 2026-12-13) and checked live (2026-12-13, `docs/indev-review.md`). 5b
 is built and tested over fakes (§4.4.4, 2026-12-13), steps 1 to 4; its live
@@ -238,7 +238,7 @@ with `tests/`, `docs/` or `addons/`. `A/` is `gamemode/features/aiwar/`.
     has none of the folder.
 
 24. **A new global, on purpose.** Slice 4 was held to "no new global"; slice 5's
-    `war_director` is the operator's own decision (§5). It is the first
+    `battle_brawlers` is the operator's own decision (§5). It is the first
     library in Wetsands' `includes/modules/`, and the server's alone. What a
     Workshop addon on the server sets cannot be listed offline: §4.4.2's step 0
     checks the name is free on the running server. `sh_aiwar.lua` is sent to
@@ -1670,8 +1670,8 @@ against the registered 15.
 
 The war's orchestrator gets a name and a door of its own. It is the **war
 director**: one object a map (the table `A/sv.lua` declares today as
-`Controller`), reached through a global library, `war_director`, Wetsands'
-`gamemode/includes/modules/war_director.lua`, as rounds are reached through
+`Controller`), reached through a global library, `battle_brawlers`, Wetsands'
+`gamemode/includes/modules/battle_brawlers.lua`, as rounds are reached through
 `round_manager`. Soldiers ask and tell it through a port the library defines,
 in place of the controller reads of §1. `A/` then loses its per-soldier files:
 the bot's port goes into the bot class's folder, and each body makes its own
@@ -1757,23 +1757,23 @@ History searched for this slice:
   loaded by `include`). Wetsands' `sv_round_manager.lua` is the form followed.
   Nothing found forbids a module of Wetsands' own.
 
-**The library**, `war_director`: `module ("war_director", package.seeall)`, as
+**The library**, `battle_brawlers`: `module ("battle_brawlers", package.seeall)`, as
 `round_manager` is written. It is Wetsands', not Sandcastle's: it names the
 feature loader (`WS.Feature`), foundation (`core.port`) and the soldier, none
 of which Sandcastle may (`tests/ws_sandcastle_stands_alone_test.lua`), and a
 war needs NextSoldier, which Sandcastle is Wetsands without. It is the
 server's alone: one line written by hand in Wetsands' `init.lua`
-(`Include ("includes/modules/war_director.lua")`, as `:150` loads
+(`Include ("includes/modules/battle_brawlers.lua")`, as `:150` loads
 `sv_round_manager.lua`, before `sv_next_soldiers.lua`), no `AddCSLuaFile`. About 80 lines. It holds no rule of the war:
 
 | Name | What |
 |---|---|
-| `war_director.PORT` | `core.port.New ("WarDirector", METHODS)`: what a soldier asks and tells the director |
-| `war_director.METHODS`, `FIELDS` | The port's method names, and the names of the objects a soldier reads on the director (below), each a sorted list |
-| `war_director.RegisterDirector (director)` | The director's root gives its object, each time it runs (`A/sv.lua`'s last line before `return Controller`). Held to `PORT` whole (`PORT:Check`), an error naming what it lacks. The same table again is nothing; another table while one is registered is refused: a reload that did not adopt the live director is our bug |
-| `war_director.LoadDirector ()` | The director, its parts loaded on this map when first asked: the one place that names `WS.Feature ("aiwar")`. For what starts a war or edits its slots: the commands, the autostart, a restore |
-| `war_director.FindDirector ()` | The director if this map has loaded it, else nil. It loads nothing: what a soldier's body, a probe or a capture asks |
-| `war_director.IsRunning ()` | Whether a war is being fought: a director registered and its `war` not nil. It loads nothing |
+| `battle_brawlers.PORT` | `core.port.New ("WarDirector", METHODS)`: what a soldier asks and tells the director |
+| `battle_brawlers.METHODS`, `FIELDS` | The port's method names, and the names of the objects a soldier reads on the director (below), each a sorted list |
+| `battle_brawlers.RegisterDirector (director)` | The director's root gives its object, each time it runs (`A/sv.lua`'s last line before `return Controller`). Held to `PORT` whole (`PORT:Check`), an error naming what it lacks. The same table again is nothing; another table while one is registered is refused: a reload that did not adopt the live director is our bug |
+| `battle_brawlers.LoadDirector ()` | The director, its parts loaded on this map when first asked: the one place that names `WS.Feature ("aiwar")`. For what starts a war or edits its slots: the commands, the autostart, a restore |
+| `battle_brawlers.FindDirector ()` | The director if this map has loaded it, else nil. It loads nothing: what a soldier's body, a probe or a capture asks |
+| `battle_brawlers.IsRunning ()` | Whether a war is being fought: a director registered and its `war` not nil. It loads nothing |
 
 The registered director is kept in the library's own table (as
 `nextbot2.host` keeps `current`), and a file-level `director = director or nil`
@@ -1833,7 +1833,7 @@ director's composition root and its parts stay its parts; the library is how
 it is reached and what it must answer. No loader is written for the director
 (`gmod-reuse`). The convars (`mp_aiwar_*`, `ns_*`, `ws_aiwar_*`) and the
 commands stay where they are, under their names; `sh_aiwar.lua`'s commands
-call `war_director.LoadDirector ()` where they called `WS.Feature ("aiwar")`.
+call `battle_brawlers.LoadDirector ()` where they called `WS.Feature ("aiwar")`.
 Inside `A/` the director's table keeps the local name `Controller`: the
 reload adopts by that line of text and `feature_parts_test` reads it, and
 8,000 lines of `function Controller:` renamed is a slice of its own that
@@ -1882,13 +1882,13 @@ and `orders` (`nextsoldier.squad`), which are another layer's words;
   holds `true`.
 - `dev.reload` of `A/sv*.lua`: unchanged. The root runs again over the live
   table and registers it again, the same table.
-- `dev.reload` of `includes/modules/war_director.lua`: today `Classify` reads
-  the path as a `games.modules.war_director` module and skips it as not
+- `dev.reload` of `includes/modules/battle_brawlers.lua`: today `Classify` reads
+  the path as a `games.modules.battle_brawlers` module and skips it as not
   loaded. It learns one rule, test first: the gamemode's
   `includes/modules/<name>.lua` is kind `library`, its file compiled and run
   again in place (`module` keeps the table, the table keeps the director).
 - The workbench's `aiwar` section, its roster and the probes reach the
-  director by `war_director.FindDirector ()` (a capture, a probe: never
+  director by `battle_brawlers.FindDirector ()` (a capture, a probe: never
   loading) or `LoadDirector ()` (a restore that must start a war), and read
   the same object's same fields. Their two reads of `.npc` follow the
   vocabulary.
@@ -2017,13 +2017,13 @@ loader, no base class.
 Each case names its step and is written at that step's start.
 
 - `tests/aiwar_director_test.lua`, new, in the war group (`aiwar_*`). It runs
-  `includes/modules/war_director.lua` by `dofile`, as `round_manager_test`
+  `includes/modules/battle_brawlers.lua` by `dofile`, as `round_manager_test`
   runs its library.
   - (5a.1) The vocabulary: no file of the gamemode, the entities, the
     workbench or `tests/` reads `entry.npc`, `%.npc:Event`, `%.npc:Query`,
     `%.npc:Stack`, `warOrders`, or a port's `%.controller`. `features/npc/`
     is left out by name, with the reason. `Intention.KIND == "WarDirectives"`.
-  - (5a.2) `war_director` is a table with exactly `PORT`, `METHODS`,
+  - (5a.2) `battle_brawlers` is a table with exactly `PORT`, `METHODS`,
     `FIELDS`, `RegisterDirector`, `LoadDirector`, `FindDirector`,
     `IsRunning` as its public names. `FindDirector ()` is nil and
     `IsRunning ()` false before anything registers, and neither calls
@@ -2057,7 +2057,7 @@ Each case names its step and is written at that step's start.
     cart is the field's for the team; paused follows `SetPaused`.
 - `tests/dev_reload_library_test.lua`, new, in the tooling group, beside
   `dev_reload_trait_test`: (5a.2) `Classify` of
-  `wetsands/gamemode/includes/modules/war_director.lua` is kind `library`;
+  `wetsands/gamemode/includes/modules/battle_brawlers.lua` is kind `library`;
   a reload runs the file once and reports it; a library this map has not
   loaded is skipped with the reason.
 - `tests/aiwar_npc_soldier_test.lua`, `aiwar_bot_class_test.lua`: (5a.5) a
@@ -2105,8 +2105,8 @@ only the failures `docs/indev-review.md` records (`cfg_defaults`,
 pointer. No Rust changes; nothing in `addons/wartactics` or
 `addons/foundation`.
 
-0. **Before anything moves.** On instance 1: `war_director` is nil
-   (`lua_run`, `return war_director == nil`), and no addon on the server sets
+0. **Before anything moves.** On instance 1: `battle_brawlers` is nil
+   (`lua_run`, `return battle_brawlers == nil`), and no addon on the server sets
    it. The tick baseline is not retaken: it is `docs/indev-review.md`'s
    (16 NPCs 66.3 to 66.7 ticks a second, the war 24.7 to 30.9 ms/s; 16 bots
    66.7 ticks, the war 181 to 261 ms/s).
@@ -2118,7 +2118,7 @@ pointer. No Rust changes; nothing in `addons/wartactics` or
    and tests in the final words once. Last, it would rename what 5a and 5b
    had just written, across the same 29 tests. `docs/aiwar-command.md`
    follows in the same commit.
-2. **The library.** `includes/modules/war_director.lua`, its line in
+2. **The library.** `includes/modules/battle_brawlers.lua`, its line in
    `init.lua`, its claim in `tests/suites.lua`, `Classify`'s `library` kind.
    Nothing calls it yet. `METHODS` lists the port as the table above has it,
    `FIELDS` the four objects.
@@ -2136,30 +2136,30 @@ pointer. No Rust changes; nothing in `addons/wartactics` or
    until 5b. With this the soldier's side reads nothing of the director
    outside the port.
 5. **The director registers, and everyone reaches it through the library.**
-   `A/sv.lua` calls `war_director.RegisterDirector (Controller)` before it
+   `A/sv.lua` calls `battle_brawlers.RegisterDirector (Controller)` before it
    returns. The 28 places outside `A/` change:
    `WS.FeatureLoaded ("aiwar") and WS.Feature ("aiwar")` and every read that
-   only looks become `war_director.FindDirector ()`; what starts or edits a
+   only looks become `battle_brawlers.FindDirector ()`; what starts or edits a
    war becomes `LoadDirector ()`. The two bodies ask `IsRunning ()` and
    `FindDirector ()`, so a soldier dying on a map with no war loads nothing
-   (§5, P). `sh_aiwar.lua` is sent to clients, who have no `war_director`:
+   (§5, P). `sh_aiwar.lua` is sent to clients, who have no `battle_brawlers`:
    its six reads are all inside its `if SERVER` block (`:100-229`) and stay
    there.
 6. **The docs.** The worktree's `CLAUDE.md` (the layout's
-   `includes/modules/` row names `war_director`; the `gamemode/features/`
+   `includes/modules/` row names `battle_brawlers`; the `gamemode/features/`
    row), NextSoldier's `ARCHITECTURE.md` §1.1 if it names the reach,
    `.claude/skills/dedicated-server/SKILL.md` and the `dev-workbench` skill
    where they say `WS.Feature ("aiwar")`, this plan's status and §4.4.4.
 7. **Live check**, instance 1, ctf_2fort, 8v8, never more; loaded by a map
    change (`init.lua` is a root file), with
    `after="mp_timelimit 0; mp_winlimit 0; mp_maxrounds 0"`. Pass means all of:
-   - before any war on the map: `war_director.FindDirector ()` is nil,
+   - before any war on the map: `battle_brawlers.FindDirector ()` is nil,
      `WS.FeatureLoaded ("aiwar")` false, and still false after an
      `npc_nextsoldier` is spawned and killed. The dev server's `server.cfg`
      starts a war on every map (`mp_aiwar_autostart 1`), which hides this
      case: it is checked on one map change with `mp_aiwar_autostart 0`, the
      convar put back after, and the run says so;
-   - `mp_aiwar_start`: `war_director.IsRunning ()` true, and
+   - `mp_aiwar_start`: `battle_brawlers.IsRunning ()` true, and
      `FindDirector () == WS.Feature ("aiwar")`;
    - 16 NPCs (`ns_soldiers_actor npc`), 150 s: 66 ticks a second or more, the
      war within 24.7 to 30.9 ms/s (`aiwar_tick_probe`), all 16 enlisted,
@@ -2270,7 +2270,7 @@ Where the build departs from the plan:
   the line before `sv_next_soldiers.lua`: `sv_handicap.lua`, included before
   that, asks the library as it loads.
 - **`foundation_layers_test` learned the gamemode's libraries.** It read
-  `includes/modules/war_director.lua` as an uncategorised games module. A
+  `includes/modules/battle_brawlers.lua` as an uncategorised games module. A
   gamemode library is now ranked in no tree and held to foundation's
   structures and formalisms instead.
 - **The real controller's port cases are in `aiwar_controller_test`**, where
@@ -2441,7 +2441,7 @@ Not done: step 5, the live check. What slice 5 leaves is §4.4.6.
   (§4.4.4); R is 5b's. Each is one rename or one later slice to change. The
   questions as they were put:
   - **I. The library's name** (product: the operator's vocabulary).
-    Recommended: `war_director`. `director` alone is a broad role word, which
+    Recommended: `battle_brawlers`. `director` alone is a broad role word, which
     the naming rule gives a narrowing noun; `war` is what it directs, and
     matches `WarDirectives` and `WarSoldier`. The others: `aiwar_director`
     (the mode's name, which the console already says with `mp_aiwar_*`),

@@ -40,7 +40,7 @@ other row below whose Kind is W is Sandcastle's, which may stand on foundation's
   `nav_notes` (on `indev`: `addons/nextsoldier/lua/includes/modules/nav_notes.lua`, "a global
   library as action_registry is"), dropping and removing nav annotations, called by the AI war,
   NextBot2's locomotion and debug, the bot players and `info_annotator`. On `indev` Wetsands'
-  own precedent is `war_director` (see loader.md). A utility is stateless helpers. A game noun does not disqualify a
+  own precedent is `battle_brawlers` (see loader.md). A utility is stateless helpers. A game noun does not disqualify a
   service: `round_manager` and `team_manager` are services.
 - **Not global:** a system's internal model of its own rules or state (a game's
   state machine, a controller's tables, a mode's scoring).
@@ -95,7 +95,7 @@ must exist before the feature's loader entry can go.
 | world | 265 | S library | `map_doors`, driven by `round_manager` | Sandcastle cannot record a map's output connections |
 | defuse | 633 | S game class (corrected, see below) | on `game_elimination` | Wetsands' round (no stalemate, freeze time or timer-expiry win in Sandcastle's) |
 | hostage | 1,364 | S game class (corrected, see below) | on `game_elimination`; `groups` to the war, `rules` to `cs_gamerules`, `models` to `npc_civilian` | as defuse |
-| aiwar | 12,502 | W libraries + service | `war_director` stays; libraries `aiwar`, `aiwar_scenarios`, `aiwar_rules`, `bot_persona`, `kill_feed` | it reads six features' controllers; the BeachBot plan rewrites it to step 14 |
+| aiwar | 12,502 | W libraries + service | `battle_brawlers` stays; libraries `aiwar`, `aiwar_scenarios`, `aiwar_rules`, `bot_persona`, `kill_feed` | it reads six features' controllers; the BeachBot plan rewrites it to step 14 |
 
 New globals proposed, all services: `holiday`, `nav_routes` (name open), and capture's
 `tf_objective_resource` (an entity, or a `control_points` global). Everything else lands in an
@@ -134,7 +134,7 @@ entity, a game class, a library or root glue.
   `master:GetControlPoints ()`; Wetsands' `team_control_point_master` (on `base_point`) has no such
   method. `features/rounds/sv_gamerules.lua:80,113` reaches it from `EndEarly`, when the war reports
   the objective unreachable: on a control point map that should error.
-- `features/builder/sv.lua:245` writes `war_director.FindDirector ().baseCache`, outside the
+- `features/builder/sv.lua:245` writes `battle_brawlers.FindDirector ().baseCache`, outside the
   director's `FIELDS`: the one service on `indev` is already reached round.
 
 ### In `util.TFBlastDamage` (once the combat controller's `Explode`), against TF2 and GMod's API

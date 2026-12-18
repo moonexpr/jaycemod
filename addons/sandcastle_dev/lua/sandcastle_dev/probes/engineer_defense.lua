@@ -88,7 +88,7 @@ function E.Start (opts)
 	if not IsValid (cap) then return "no point " .. opts.point end
 	E.opts, E.cap, E.spawn = opts, cap:GetPos (), RedSpawn (cap:GetPos ())
 	E.startedAt, E.log, E.engineers, E.deaths, E.kills = CurTime (), {}, {}, 0, 0
-	local war = war_director.LoadDirector ()
+	local war = battle_brawlers.LoadDirector ()
 	if not war.rooms then war:FindRoomsNow () end
 	-- each on its own nav area near the point, the nearest first, clear for a body
 	local starts = {}
@@ -193,7 +193,7 @@ function E.Status ()
 	local eng = {}
 	for i, f in ipairs (E.engineers) do eng [i] = IsValid (f) and f:Health () > 0 and f:Health () or "dead" end
 	local blu, near = 0, 0
-	local director = war_director.FindDirector ()
+	local director = battle_brawlers.FindDirector ()
 	for ent in pairs (director and director.soldiers or {}) do
 		if IsValid (ent) and WS.TeamNumber (ent) == WS.TEAM_BLUE and ent:Health () > 0 then
 			blu = blu + 1

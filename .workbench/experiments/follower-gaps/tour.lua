@@ -81,7 +81,7 @@ end
 local function PlainPoint (v) return { x = math.Round (v.x), y = math.Round (v.y), z = math.Round (v.z) } end
 
 local function Soldiers ()
-	local war = war_director.FindDirector ()
+	local war = battle_brawlers.FindDirector ()
 	local list = {}
 	for ent in pairs (war and war.soldiers or {}) do
 		if IsValid (ent) and ent:IsPlayer () and ent:Alive () then
@@ -240,8 +240,8 @@ end
 
 function Tour.Start (seed, count)
 	if Tour.run and Tour.run.phase == "touring" then return "a tour is under way" end
-	if not war_director.IsRunning () then return "no war is running" end
-	local walkers, war = {}, war_director.FindDirector ()
+	if not battle_brawlers.IsRunning () then return "no war is running" end
+	local walkers, war = {}, battle_brawlers.FindDirector ()
 	for _, each in ipairs (Soldiers ()) do
 		each.ent:GodEnable ()
 		if each.ent:Team () == TOURING_TEAM then

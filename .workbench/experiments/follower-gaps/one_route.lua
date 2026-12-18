@@ -7,7 +7,7 @@
 OneRoute = OneRoute or {}
 
 local function Walker ()
-	local war = war_director.FindDirector ()
+	local war = battle_brawlers.FindDirector ()
 	local best
 	for ent in pairs (war.soldiers) do
 		if IsValid (ent) and ent:IsPlayer () and ent:Alive () and ent:Team () == 3 then

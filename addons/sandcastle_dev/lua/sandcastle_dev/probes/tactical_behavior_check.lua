@@ -9,7 +9,7 @@ local COUNT = 3
 -- a lane job on any map's scenario (wartactics.lanes.JOBS): CTF has no escorts
 local JOB = "explore"
 
-local Controller = war_director.LoadDirector ()
+local Controller = battle_brawlers.LoadDirector ()
 local Marks = WS.require ("features.aiwar.marks")
 local Tactics = wartactics.fireteam
 local team = WS.TEAM_BLUE

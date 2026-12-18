@@ -367,7 +367,7 @@ local function BotStandIns (A, soldiers)
 end
 
 Section ("aiwar", function ()
-	local A = war_director.FindDirector ()
+	local A = battle_brawlers.FindDirector ()
 	if not A then return nil end
 	local soldiers = {}
 	if A.war then
@@ -394,7 +394,7 @@ Section ("aiwar", function ()
 		soldiers = soldiers
 	}
 end, function (data, _, report)
-	local A = war_director.FindDirector ()
+	local A = battle_brawlers.FindDirector ()
 	if not A then
 		report:Note ("the aiwar feature is not loaded on this map; its soldiers were not restored")
 		return { restored = false }
@@ -586,7 +586,7 @@ function dev.state (opts)
 			if IsValid (ent) then summary.flags [ent:GetName () ~= "" and ent:GetName () or tostring (ent:EntIndex ())] = flag:State () end
 		end
 	end
-	local A = war_director.FindDirector ()
+	local A = battle_brawlers.FindDirector ()
 	if A then
 		local count = { [WS.TEAM_RED] = 0, [WS.TEAM_BLUE] = 0 }
 		if A.war then
@@ -707,9 +707,9 @@ local function Disturb ()
 	for _, t in ipairs ({ WS.TEAM_RED, WS.TEAM_BLUE }) do team.AddScore (t, 3) end
 	rounds.round:SetTeamWaveTime (WS.TEAM_RED, 23)
 	done [#done + 1] = "scores +3, red wave 23 s"
-	if war_director.IsRunning () then
+	if battle_brawlers.IsRunning () then
 		local killed = 0
-		for ent in pairs (war_director.FindDirector ().war.members) do
+		for ent in pairs (battle_brawlers.FindDirector ().war.members) do
 			if killed < SOLDIERS_TO_KILL and IsValid (ent) and ent:Health () > 0 then
 				ent:TakeDamage (ent:Health () * 10, game.GetWorld (), game.GetWorld ())
 				killed = killed + 1

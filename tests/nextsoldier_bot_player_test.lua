@@ -295,7 +295,7 @@ end)
 T.test ("it reads nothing of WetSands, features, games or wartactics: foundation, NextBot2, NextSoldier", function ()
 	for _, file in ipairs ({ "init.lua", unpack (PARTS) }) do
 		local code = ReadFile (FOLDER .. file):gsub ("%-%-[^\n]*", "")
-		for _, pattern in ipairs ({ "%f[%w_]WS%f[^%w_]", "%f[%w_]GAMEMODE%f[^%w_]", "war_director", "%f[%w_]npc%.",
+		for _, pattern in ipairs ({ "%f[%w_]WS%f[^%w_]", "%f[%w_]GAMEMODE%f[^%w_]", "battle_brawlers", "%f[%w_]npc%.",
 			"%f[%w_]system%.", "%f[%w_]gameplay%.", "%f[%w_]features%.", "%f[%w_]games%.", "wetsands", "trait_",
 			"%f[%w_]wartactics%f[^%w_]" }) do
 				T.eq (code:find (pattern), nil, file .. " reads " .. pattern)

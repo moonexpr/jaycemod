@@ -60,7 +60,7 @@ function VectorMeta.__sub (a, b) return Vector (a.x - b.x, a.y - b.y, a.z - b.z)
 -- and baseclass give them (each class's BaseClass its base's table, as GMod sets it).
 local classes = {}
 local calls = {}
--- The war director this map has registered (war_director.FindDirector), or none.
+-- The war director this map has registered (battle_brawlers.FindDirector), or none.
 local liveWar
 
 local function Count (name) calls [name] = (calls [name] or 0) + 1 end
@@ -95,7 +95,7 @@ local function Environment ()
 				end,
 				PlayDeath = function () end
 			},
-			war_director =
+			battle_brawlers =
 			{
 				FindDirector = function () return liveWar end,
 				IsRunning = function () return liveWar ~= nil and liveWar.war ~= nil end

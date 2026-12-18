@@ -85,9 +85,9 @@ reads `.running` and `.compiled`.
 
 - Features: `rounds` (`KeepThroughCleanup`, `SetMode (ControlPoints.Mode)`), `capture` (`Rebuild`),
   `payload` (`ChooseMode`), and `features.rounds.control_points` (pure).
-- The AI war, through the service `war_director` (new on `indev`): `sv.lua:245`
-  `war_director.FindDirector ().baseCache = nil` (was `WS.Feature ("aiwar").baseCache = nil` on
-  `main`). `baseCache` is not among the director's `FIELDS` (`includes/modules/war_director.lua:35`:
+- The AI war, through the service `battle_brawlers` (new on `indev`): `sv.lua:245`
+  `battle_brawlers.FindDirector ().baseCache = nil` (was `WS.Feature ("aiwar").baseCache = nil` on
+  `main`). `baseCache` is not among the director's `FIELDS` (`includes/modules/battle_brawlers.lua:35`:
   `behaviors`, `carts`, `doors`, `plans`, `war`): the builder still writes a private field of the war,
   now by way of the service.
 - WS root: `WS.Rules:Fire` (the compiled gamerules inputs), `WS.MapIO:RecordKeyValue`,
@@ -179,8 +179,8 @@ their shared vocabulary.
   entities made at run time. With slices 3-6 (none built) and payload in `game_payload`, those three
   calls become `game_manager` picking games by `Applies`. Until then the builder is wired into three
   Wetsands controllers. Top blocker.
-- **AI war coupling**: on `indev` it goes through `war_director`, but it writes `baseCache`, a field
-  outside the service's `FIELDS`, so `war_director`'s promise (nothing outside `features/aiwar/`
+- **AI war coupling**: on `indev` it goes through `battle_brawlers`, but it writes `baseCache`, a field
+  outside the service's `FIELDS`, so `battle_brawlers`'s promise (nothing outside `features/aiwar/`
   reaches the war but through its port) does not hold for the builder. `docs/indev-review.md:767-768`
   notes the builder among those that "find where they loaded".
 - **`WS.MapIO:RecordKeyValue`**, `WS.SpawnState`, `WS.Rules:Fire` are Wetsands root services;

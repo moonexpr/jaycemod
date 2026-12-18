@@ -62,7 +62,7 @@ local function World (count, teams, routes)
 					return npcs
 				end
 			},
-			war_director =
+			battle_brawlers =
 			{
 				FindDirector = function () return war end,
 				IsRunning = function () return war.war ~= nil end

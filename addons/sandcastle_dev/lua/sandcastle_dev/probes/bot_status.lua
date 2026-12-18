@@ -4,7 +4,7 @@
 -- role, weapon, distance to its move target, speed, contact, whether it may
 -- fire, kills and deaths, health.
 BotStatus = function ()
-	local C = war_director.FindDirector ()
+	local C = battle_brawlers.FindDirector ()
 	local lines = {}
 	for bot in pairs (C and C.bots or {}) do
 		if IsValid (bot) then

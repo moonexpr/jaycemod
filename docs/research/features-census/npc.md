@@ -184,7 +184,7 @@ Nothing of the nav-mesh job reaches a client.
 Six pieces.
 
 1. **The nav mesh as routes see it** → **Wetsands service global**, `nav_routes` (name
-   contestable), server only, in `gamemode/includes/modules/`, as `war_director` is.
+   contestable), server only, in `gamemode/includes/modules/`, as `battle_brawlers` is.
    - Pieces merged: `sv_blockers.lua` 475, `sv_routes.lua` 401, `route_ladders.lua` 41,
      `search_step.lua` 13 (a constant: fold it in), the snapshot's and blockers' state from
      `sv.lua:28-50`, and the `NavLinked` and spawn-room hooks. About 930 lines.

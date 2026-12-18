@@ -695,7 +695,7 @@ from the plan, §4.4.4), steps 1 to 4, then checked live (below).
   - docs that are plans or handoffs of work already done (`nextlegs-war-bots-plan.md`,
     `wartactics-engine-plan.md` and the like) still name the old files.
 
-## 2026-12-13: the war director, `war_director`, and the port a soldier reaches it by
+## 2026-12-13: the war director, `battle_brawlers`, and the port a soldier reaches it by
 
 Slice 5a of `docs/aiwar-soldier-entities-plan.md` (§4.4; what was built and where it departs
 from the plan, §4.4.4), steps 1 to 6. Slice 5b (the bot's port into its class's folder, each
@@ -707,7 +707,7 @@ body making its own enlistment) is not started.
     `npc_nextsoldier`'s bridge is `ENT.directedIntention` in `behavior/sv_intention.lua` (was
     `warOrders`, `sv_orders.lua`); a soldier's tree is made under the kind `WarDirectives`
     (was `aiwar`).
-  - `war_director`, Wetsands' first library in `gamemode/includes/modules/`, the server's:
+  - `battle_brawlers`, Wetsands' first library in `gamemode/includes/modules/`, the server's:
     `PORT`, `METHODS` (19), `FIELDS` (`carts`, `doors`, `plans`, `war`), `RegisterDirector`,
     `LoadDirector`, `FindDirector`, `IsRunning`. `features/aiwar/sv.lua` registers its
     controller with it each time it runs. Nothing outside `features/aiwar/` names the aiwar
@@ -734,14 +734,14 @@ body making its own enlistment) is not started.
   `aiwar_npc_soldier_test`, `aiwar_bot_class_test` and `foundation_layers_test`. Each was seen
   failing first. Fixtures followed the names in 15 existing test files; no assertion changed.
 - **Live, 2026-12-13, passed** (ctf_2fort, loaded by a map change):
-  - With no war: `war_director`'s four functions exist, `FindDirector ()` nil, `IsRunning ()`
+  - With no war: `battle_brawlers`'s four functions exist, `FindDirector ()` nil, `IsRunning ()`
     false; an `npc_nextsoldier` made and killed by hand left `FindDirector ()` nil (the feature
     not loaded), no `lua_errors`.
   - `LoadDirector ()` gave the aiwar feature's controller, and `FindDirector ()` it after.
   - 16 NPCs, 150 s: 66.5 ticks a second, the war 27.6 ± 0.9 ms/s (p99 a tick 5.33 ms), 6
     deaths, all enlisted, each entry with `intention` and no `npc`, the bridge
     `directedIntention` and no `warOrders`, every stack whole, `aiwar_route_parity` 40 of 40.
-  - `dev.reload` of `A/sv_enlist.lua` and of `G/includes/modules/war_director.lua` (kind
+  - `dev.reload` of `A/sv_enlist.lua` and of `G/includes/modules/battle_brawlers.lua` (kind
     `library`): both reloaded, the director still registered and running.
   - `dev_quicksave` then `dev_quickload`: 16 soldiers kept, nothing missing.
   - 16 bots, 150 s: 14 deaths, all enlisted, `ws_aiwar_report` prints; no `lua_errors` in any
@@ -749,7 +749,7 @@ body making its own enlistment) is not started.
   - Not checked live: pause, the slots commands.
 - **To look at in review:**
   - decisions I to R of the plan's §5, taken as recommended, the operator away. Three are
-    product calls to confirm: the name `war_director` (I), the director's parts staying in
+    product calls to confirm: the name `battle_brawlers` (I), the director's parts staying in
     `features/aiwar/` with `Controller` as their local (K), and `KIND = "WarDirectives"` (N);
   - the library is sent to clients as source, as `trait_soldier.lua` is, by `init.lua`'s scan
     of `includes/`, and run by none: should the scan leave `includes/modules/` and the traits

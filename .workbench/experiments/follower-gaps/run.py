@@ -49,7 +49,7 @@ def end_leg(server: Server, idle_delay: str) -> None:
 def start_war(server: Server, leg: WarLeg) -> str:
     """Starts it; answers the idle delay it found (archived, so a leg puts it back)."""
     idle_delay = convar(server, "sv_idle_delay")
-    server.lua("war_director.LoadDirector ()")
+    server.lua("battle_brawlers.LoadDirector ()")
     server.rcon(f"ns_soldiers_actor bot; mp_aiwar_team_size {TEAM_SIZE}; tf_bot_quota {TEAM_SIZE * 2}")
     # no human is on the server: its bots wait for none, and it does not idle (the war pauses then)
     server.rcon(f"tf_bot_join_after_player 0; sv_idle_delay {NEVER_IDLE}")

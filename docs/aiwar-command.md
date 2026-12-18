@@ -8,7 +8,7 @@ This plan layers that into TF2's bot architecture, where a tactical monitor
 contains a scenario monitor and a squad wraps the scenario's action. It adds
 what TF2 lacks: a team that decides together.
 
-The words since: the war's orchestrator is the *war director* (`war_director`,
+The words since: the war's orchestrator is the *war director* (`battle_brawlers`,
 `docs/aiwar-soldier-entities-plan.md` §4.4). It issues *directives*; the tree a soldier runs
 under them is its *directed intention* (its entry's `intention`, made under the chart kind
 `WarDirectives`). "Orders" below, where it names a module, is this plan's first wording.

@@ -25,7 +25,7 @@ T.test ("it leaves the gamemode, the map's other NPCs and the notices be", funct
 end)
 
 T.test ("it brings no bots and drafts no waves", function ()
-	T.eq (bots:find ("if not Controller.bench then\n\t\t\tController:MaintainBotQuota ()", 1, true) ~= nil,         true, "no quota")
+	T.eq (bots:find ("if not self.bench then\n\t\t\tself:MaintainBotQuota ()", 1, true) ~= nil,         true, "no quota")
 	T.eq (field:find ("if field.phase.reinforce and not self.bench then self:Reinforce (now) end", 1, true) ~= nil, true, "no waves")
 end)
 

@@ -347,7 +347,7 @@ local INDEX = "_index%.lua$"
 -- A games tree's init (sh_init.lua) publishes modules and is not one.
 local INIT = "_init%.lua$"
 -- The gamemode's global libraries (includes/modules/<name>.lua, each a named module included by
--- a line of the gamemode's root: war_director) are no games modules and are ranked in no tree. A
+-- a line of the gamemode's root: battle_brawlers) are no games modules and are ranked in no tree. A
 -- library is held to foundation instead: it uses nothing but structures and formalisms.
 local LIBRARIES = T.ROOT .. "includes/modules/"
 local API_EXTENSIONS = { list = true, world = true }
