@@ -2,8 +2,7 @@ local T = dofile ("tests/harness.lua")
 
 local ROOT = "addons/sandcastle/gamemodes/wetsands/gamemode/"
 
--- logging.lua, then (on the server) the system feature's completion, in a
--- realm whose developer convar is at developer.
+-- logging.lua, in a realm whose developer convar is at developer.
 local function Load (realm, developer)
 	local callbacks, commands, output, hooks = {}, {}, {}, {}
 	local value = ""
@@ -36,7 +35,6 @@ local function Load (realm, developer)
 			Msg = function (text) output [#output + 1] = text end
 		}, { __index = _G })
 	setfenv (assert (loadfile (ROOT .. "logging.lua")), env) ()
-	if realm ~= "client" then setfenv (assert (loadfile (ROOT .. "features/system/sv.lua")), env) () end
 	return env.WS, callbacks, commands, output, function (nextValue)
 		value = nextValue
 		callbacks.con_spew ("con_spew", "", nextValue)
@@ -60,11 +58,16 @@ T.test ("logging filters by space-separated subsystem names and colors its prefi
 	T.eq (output [2]:find ("[capture]", 1, true) ~= nil, true, "second selected subsystem")
 end)
 
-T.test ("con_spew completes remaining subsystem names as a quoted value", function ()
+T.test ("the server's con_spew completes remaining subsystem names as a quoted value", function ()
 	local _, _, commands = Load ()
 	local complete = commands.con_spew [2]
 	local suggestions = complete ("con_spew", ' "rounds pay')
 	T.eq (table.concat (suggestions, " "), 'con_spew "rounds payload"', "prefix and existing selection")
+end)
+
+T.test ("a client's console has no con_spew command, only the convar", function ()
+	local _, _, commands = Load ("client")
+	T.eq (commands.con_spew, nil)
 end)
 
 -- A client cannot set con_spew before the gamemode makes it, so the load's

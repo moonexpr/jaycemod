@@ -1,0 +1,213 @@
+# Retiring Wetsands' feature model: plan
+
+Status: wave 0 done (the freeze, nodegraph, system, combat); wave 1 next. Decision 0 (what
+Wetsands is) widened the end state after wave 0. The census this plan acts on is
+`docs/research/features-census/` (one record per feature, `loader.md`, and the README's table),
+read on `indev`.
+
+## What is retired
+
+`wetsands/gamemode/includes/system/features.lua` and what stands on it: `WS.Feature`,
+`WS.FeatureParts`, `WS.FeatureLoaded`, `WS.FeatureLoader`, the `system_feature_load` event,
+`features/<name>/`, the `features.<name>.<module>` names, and the harness's `T.FeatureTree` and
+`T.FeatureParts`. With them go the `games.*` models (`gameplay.*`, `npc.*`, `system.*`) that are a
+system's own model rather than a service: each folds into its owner as its readers move.
+foundation is untouched.
+
+## The operator's decisions
+
+0. **What Wetsands is:** "the only thing that is truly wetsands is nextbot2 and the aiwar (called
+   battle brawlers)", and foundation. Read here as: NextBot2 and the soldier on it (the
+   `nextsoldier` addon, NextSoldier included), Battle Brawlers (the AI war: `features/aiwar/`,
+   `war_director`, the soldier entities and `entities/soldier/`, and the tactics engine
+   `wartactics`), and foundation. Everything else is Sandcastle's. Sandcastle may stand on
+   foundation (the operator: "I will permit foundation in sandcastle since we have a lua twin"):
+   its modules with a whole Lua twin, which clients and a server without the binary run, never a
+   native-only one (`graph.paths`, whose Lua twin refuses). Sandcastle then needs the foundation
+   addon wherever it runs. NavGen+, vfs, Team Tint and the rest stay addons of their own, neither
+   gamemode's.
+1. **A destination per feature**, no blanket default, within decision 0.
+2. **Upstream directly:** TF2's and CS:S's game modes, the HL2 and Black Mesa games and the
+   Halloween family go into Sandcastle as they are dissolved, never first into a Wetsands home:
+   Sandcastle holds every game a map plays, not TF2's alone. Sandcastle's existing games (`game_payload`, `game_ctf`, `game_mvm`,
+   `game_control_points`, `game_elimination`) take what duplicates them. For CS:S that is the modes
+   (defuse, hostage), the sides (`game_cstrike`, `team_class/cstrike.lua`, on `game_team_class`)
+   and the map entities they need (`func_bomb_target`,
+   `cs_defuse_logic`, `cs_gamerules`, `cs_logic_hostage`, `func_hostage_rescue`,
+   `hostage_entity`); the `base_cstrike` weapons stay where they are for now.
+3. **Halloween's bosses and CS:S's hostages on GMod's own NextBot** when they go up, not on
+   NextBot2 or NextSoldier, which are Wetsands' (decision 0). Wetsands replaces
+   Sandcastle's hostage with its AI-war soldier (`npc_civilian`), so the war's hostage scenario
+   still plays.
+4. **Leaves first**; rounds and capture move with `docs/wetsands-sdk-ports-plan.md`'s slices 3-6.
+5. **The global table holds only widely used services and utilities.** A service is an interface many
+   systems act through onto a shared resource (`nav_notes`, `war_director`, `round_manager`); a
+   utility is stateless helpers. A system's model of its own rules or state is not global.
+6. **Libraries are few and self-contained**, grouped by what changes and is used together; never
+   many modules each doing one operation.
+7. The defects the census found are left recorded, not fixed here.
+
+## The end state, in Sandcastle's words
+
+The subsystems and their interfaces, and what each `WS` name the war reads becomes, are
+`docs/sandcastle-subsystems.md`.
+
+| What a feature held | Where it goes |
+|---|---|
+| A game a map plays | `gamerules/game_<name>.lua`, `game_manager` |
+| The round, its timers, its states | `round_manager`, `sc_gamerules`, the SDK entity ports |
+| A map entity's rules | the entity's own code (a folder entity where it is large) |
+| What many systems act through | a service global in `includes/modules/<name>.lua` |
+| Stateless helpers many read | a utility global, an extension of GMod's table where one fits (`util`) |
+| A system's model, shared by a few files | a library, `includes/<name>.lua`, `GAMEMODE:Include` |
+| What entities mix in | a trait, `includes/trait_<name>.lua` |
+| A HUD, a menu, a console command | root glue (`sh_`/`sv_`/`cl_` files), or the game's `CreatePanel` |
+
+## The shim, and how it only shrinks
+
+Until the last feature goes, the loader stays, closed: it loads only the features it lists
+(`features.lua`'s `REMAINING`) and refuses any other name, so no feature is added while the rest
+leave. Retiring a feature removes its line; `tests/games_system_features_test.lua` holds the list
+to the folders on disk, both ways. The loader goes when the list is empty.
+
+## Waves
+
+Each wave's work is test first (`check_lua.sh` for the groups touched), then checked on the dev
+server with `dev.reload` where the change runs in game.
+
+### Wave 0: the freeze and the free leaves (this session)
+
+- **The freeze**: `REMAINING`, as above.
+- **nodegraph**: deleted with `sh_nodegraph.lua`, its settings line, its test and its `OFF` entry.
+  foundation's `nodegraph` stays (NextBot2's flyer reads `.ain` files with it).
+- **system**: the `con_spew` completion into `logging.lua`, its root glue; `init.lua`'s
+  `WS.Feature ("system")` goes.
+- **combat**: `TeamOf` deleted: every caller reads `Entity:Team`, which the five entities that
+  worked their team out in `GetTeamNumber` now answer instead (`base_nextsoldier_combat` already
+  did; `tests/ws_entities_team_test.lua` holds the rest to it). The combatant and spell caster
+  ports keep their `TeamOf`, answering `t:Team ()`. `InRespawnRoom` is `base_nextsoldier_combat`'s.
+  `Explode` is `util.TFBlastDamage` (`includes/extensions/util_gameplay.lua`, `tests/games_util_gameplay_test.lua`),
+  defined by Wetsands over `gameplay.combat`'s `Explosion` for now: the model has five readers,
+  Merasmus and three test files among them, so it goes up to Sandcastle with the Halloween family in
+  wave 4, the utility with it under the same name, and no caller changes twice.
+
+### Wave 1: what the first library and the first upstream piece need
+
+- `GAMEMODE:Include` searches the deriving gamemode's `includes/` before Sandcastle's
+  (`sandcastle/gamemode/includes/libraries.lua`), so a Wetsands library can be one.
+- `dev.reload` reloads a library `GAMEMODE:Include` holds, in place.
+- What the loader did for clients, done without it: a client part loads from the game's
+  `CreatePanel`, an entity's `cl_init`, or root glue; `resources.lua` becomes the game class's or the
+  entity's precache.
+- The twelve `.workbench/experiments` calling `WS.Feature ("aiwar")` named, and a test that scans them.
+
+### Wave 2: what Sandcastle lacks, before anything goes up into it
+
+- **TF2's conditions**, which spells, the wheel, hazards, attributes and the bosses read.
+- **`PatchMap` under Wetsands** (the SDK plan's slice 5): no game's runs while `ws_gamerules` replaces
+  `sc_gamerules`, so no game class moved up works under Wetsands before it.
+- **The round's missing states** (the SDK plan's slice 3 step 1): intermission, TF2's sudden death,
+  switching teams, the round hooks Wetsands' features listen on. The rounds record's caller map is
+  the list: 12 callers with no home after slices 3-6, 12 more in part.
+
+### Wave 2b: the team-class games, up
+
+`game_team_class` with its three games, `game_hl2`, `game_cstrike` and `game_blackmesa`, and
+their classes (`team_class/hl2.lua`, `cstrike.lua`, `blackmesa.lua`), 163 lines, go up whole: they
+are `game_manager` and `team_manager` code already and need nothing of the round. Two ties to
+Wetsands are cut on the way:
+
+- `game_team_class` calls `WS.SetTeamClasses ()` once the map's entities exist. That becomes a
+  gamemode method Sandcastle defines (each team's classes from its side's `player_class`) and
+  Wetsands overrides (its combat classes after the side's).
+- Every side names Wetsands' `player_combatant_soldier`. In Sandcastle a side names Sandcastle's
+  player class, and Wetsands' override puts its Soldier first, as `WS.SetTeamClasses` does now.
+
+They have no feature to retire, so they can go up as soon as wave 1's `Include` search lands, and
+CS:S's modes in wave 3 then stand on them.
+
+### Wave 3: the round, the TF2 modes and the CS:S modes (with the SDK plan's slices 3-6)
+
+rounds, capture, gamemode, world, editors; with them payload, flag, mvm, koth, arena and builder
+into Sandcastle's games and ports. capture's "who holds which point" becomes a service
+(`tf_objective_resource`, or a `control_points` global).
+
+Then CS:S, after capture and flag, since a plant is a capture of `func_bomb_target`'s point and the
+bomb is an `item_teamflag`: on the team-class games (wave 2b), defuse and hostage
+as Sandcastle's `game_defuse` and `game_hostage` on `game_elimination`, their HUD one Sandcastle
+CS:S HUD file, and Sandcastle's `hostage_entity` a GMod NextBot that follows and is rescued.
+Wetsands keeps what is the war's: hostage's `groups.lua` and its `AIWarFighters` answer go to
+`features/aiwar/`, `models.lua` to `npc_civilian`, and Wetsands replaces Sandcastle's hostage
+with `npc_civilian`. Both games need the round states Sandcastle's `round_manager` lacks
+(freeze time, the stalemate played as the round, a timer expiry that wins for a team, elimination
+overridden by an objective): slice 3. hostage's per-map nav hotfixes stay Wetsands' root glue
+beside `sv_nav.lua` unless they become NavGen+'s.
+
+### Wave 4: Halloween, up
+
+holiday (a `holiday` service, and a game class only for what is a game), boss_timer, wheel,
+hazards, spells, tag, graveyard, and the bosses rewritten on GMod's NextBot. With them go
+`gameplay.combat`'s `Explosion` and `util.TFBlastDamage` (`includes/extensions/util_gameplay.lua`), into Sandcastle's
+`includes/extensions/`, reading `tf_weapon_criticals` and `mp_friendlyfire` as
+`logic_sc_teamrules` reads the latter (`GetConVar` or `CreateConVar`). Open: during a bonus
+round `game_manager.Active` runs only that round's game, so a `game_halloween` would stop; what
+must run beside every game belongs to the service and the entities.
+
+Halloween's team is Sandcastle's yellow (`docs/sandcastle-subsystems.md`, decision 5): green (4)
+and yellow (5) are in Sandcastle's `shared.lua` beside RED and BLU, no player's, and `games.gameplay.teams`' `HALLOWEEN` becomes `TEAM_YELLOW` as the Halloween family
+goes up (same number, so maps and saved data keep theirs). One reader to rewrite rather than
+rename: `sh_nextsoldier_host.lua:57` puts every NPC and NextBot with no team of its own on
+Halloween's, which would put them all on yellow.
+
+### Wave 5: what stays Wetsands', Battle Brawlers and NextBot2
+
+aiwar after the BeachBot plan's step 14 (the director becomes the `battle_brawlers` unit, `wetsands/gamemode/battle_brawlers/`, its door `war_director` renamed),
+as its own subsystem: its parts that are not the war's go up first, as Sandcastle libraries or
+into NextSoldier (kill feed, handicap, weapon profiles, gestures; `docs/sandcastle-subsystems.md`,
+`battle_brawlers`);
+npc's route searches a service of the war's (`nav_routes`, name open); nbdebug by
+`docs/nb2-debug-retire-ws-nb-plan.md`, the war's overlay to the war; hostage's `groups.lua` and
+flag's soldier mixin to the war (wave 3).
+
+### After the features: the rest of Wetsands, up
+
+Retiring the feature loader moves only `features/`. By decision 0 the rest of Wetsands that is
+not Battle Brawlers or NextBot2 goes up too: the `games.*` models in `includes/` (about 16,000
+lines in 96 files: rounds, players, conditions, combat, projectiles, economy, capture...), most of
+the 114 root glue files (about 14,000 lines: HUD, menus, loadout, economy, teams, spawns), the
+`player_combatant` classes, and the entities that are not the war's. Rounds' `map_rotation` and
+`round_text`, the census's Wetsands libraries, and gamemode's leftovers go up with them, and so,
+in the end, does `includes/extensions/util_gameplay.lua`. Each is re-expressed in Sandcastle's
+terms (decisions 5 and 6: no `module (...)` forward design, globals only for services and
+utilities) and keeps reading foundation where it does today (63 Wetsands files outside the war
+read a foundation global), so its data structures move with it rather than being rewritten.
+`games.*` itself goes: its models fold into their owners, and the `Defer` index Wetsands' loader
+runs for them goes with the last. Sandcastle's embedded `keyvalues` copy, kept for where
+foundation had not loaded, can read foundation's alone once Sandcastle requires the addon.
+
+### The end
+
+The loader, `WS.Feature` and its kin, `features/`, the `system_feature_load` event,
+`T.FeatureTree` and `T.FeatureParts` deleted; the `games.*` namespaces with no module left
+deleted; CLAUDE.md's layout and indexes rewritten to match.
+
+## Risks
+
+- **Decision 0 makes the retirement the smaller half.** `features/` outside the war is about 23,700
+  lines; the `games.*` models and root glue above are about 30,000 more. With foundation allowed in
+  Sandcastle they move rather than being rewritten, but the tests that load them by `games.*` name
+  (`T.require`) change with each one. The waves above are ordered for the loader; the rest needs
+  its own plan once wave 3 shows what Sandcastle's round and games can carry.
+- **Sandcastle now needs the foundation addon.** A gamemode deriving from Sandcastle (Club Random)
+  needs it too, and a client runs foundation's Lua twins, so a module a Sandcastle system leans on
+  in a hot path is as fast as its Lua twin there.
+
+- **Upstream directly ties most of the retirement to the SDK plan.** Waves 3 and 4 cannot start
+  before wave 2, and wave 2 is the SDK plan's unbuilt work. The shim may live long; the freeze keeps
+  it from growing meanwhile.
+- **A rename passing for a retirement.** A feature moved to a library with its controller's tables
+  intact, still reached by name from entities, retires nothing. Each move is judged by its callers:
+  do they act through a service, or still reach into a model?
+- **Team semantics in combat:** settled for wave 0 by keeping them exactly: a victim's or a
+  toucher's team is its own `Team ()`, never its owner's (`trait_teamplay`'s owner rule was not
+  taken up), and `base_hazard_bomb` still credits by attacker.

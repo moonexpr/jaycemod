@@ -7,6 +7,7 @@ T.ROOT = "addons/sandcastle/gamemodes/wetsands/gamemode/"
 
 -- Sandcastle's, which the game's models read.
 TEAM_RED, TEAM_BLUE, TF_TEAM_UNASSIGNED = 2, 3, 0
+TEAM_GREEN, TEAM_YELLOW = 4, 5
 baseclass = baseclass or { Set = function () end }
 -- game_manager, loaded afresh as the game loads it: GMod's include while it loads, for its clocks
 -- (a gamemode's folder is on the LUA path). The library.
