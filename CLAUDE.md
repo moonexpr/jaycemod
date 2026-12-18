@@ -357,7 +357,7 @@ NextBot base: `base_nextbot2` and what it reads (the engine, components, host,
 behaviour contract, actions, battery, vision, the walker's world, the
 CLuaNextBotPlayer, the `nb2_*` debug layer, whose custom slots `GAME1`, the gamemode's, and
 `ADDON1` to `ADDON3`, the addons', draw nothing until a library above claims one with a drawer and
-a label for the command's help: `nextbot2.debug.model`'s `Claim (slot, holder, label, draw)`,
+a label `nb2_debug HELP` lists: `nextbot2.debug.model`'s `Claim (slot, holder, label, draw)`,
 `IsVacant`, `FirstVacant (kind[, holder])`, `Release`), reading nothing of NextSoldier, so a
 plain NextBot2 runs without it (`tests/nextbot2_stands_alone_test.lua`;
 `addons/nextsoldier/docs/nextbot2-split-plan.md`). **NextSoldier**
