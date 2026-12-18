@@ -3,7 +3,8 @@
 Status: revised 2026-12-18 a third time, for the operator's answers (§7: the war drops
 `npc_nextsoldier`, kept unmaintained as `npc_beach_combatant`; the war's actions move into the class;
 Wetsands' soldier port is retired; R1 to R3 before the locomotion step) and an adversary's
-objections (folded into steps 1, 2, 12 to 14). Step 0 is done; nothing else is built.
+objections (folded into steps 1, 2, 12 to 14); step 14b added for the squad's roles (§10). Step 0
+is done; nothing else is built.
 
 > "player_beachbot is missing behaviors, vision, and other components though. these are worth
 > migrating over" (the operator, 2026-12-18)
@@ -462,6 +463,90 @@ Accepted when: `git grep -n trait_soldier` finds nothing outside `docs/`; no `C/
 and `IsDisarmed` equal to the class's answers, and a `LegsRepath` clears its route; `IG/bot_nav_bench`
 passes; the bench passes.
 
+### Step 14b. The squad's roles move into the legs
+
+The operator: "squadmonitor and behavior will move into nextleg's responsibilities". After step 14,
+because the legs' port is then the class's legs alone, and the method this step adds to it is one
+more line onto the class, as step 14's overrides are; before step 12 it would land on the object
+steps 12 to 14 take apart. Line numbers are today's: the war's actions' are in `entities/soldier/`,
+which step 5 moves to `C/actions/`.
+
+**What moves.** `WT/monitors.lua:98-133`: `SquadMonitor` (a passthrough picking a role by
+`wartactics.squad.Kind (state.member)`) and its three roles, each a monitor containing
+`ScenarioMonitor` whose `Update` changes to the role the member's place now names. `SquadLeader`
+and `Solo` add nothing. `SquadMember` adds one query, `ThreatToKeep` (`:119-125`): its fire team's
+elected leader's `enemy` (the roster field `BBotStrategyMonitor:Update` writes from the leader's own
+`Enemy`, `intention.lua:161-162`), unless it is the leader; it ignores
+`member.host`, which `LeaderOf` (`objective.lua:359-364`) honours. So the move is one answer and a
+name in the stack, not a behaviour.
+
+**What NextLegs has.** `NS/native/nextsoldier/src/nb_intention/main_nextlegs.rs`: a root with one
+hook, `InitialContained`, keeping nothing. Under it `gib_behaviors`' `Legs` actions, which read only
+their port's `Legs*` methods and their order (`LegsOrder ()`, whose `leader` is the order's own,
+taken by the first member to take it, `group_identity.lua:292-304`, not the fire team's). No
+squad kind is read anywhere in NextSoldier, and no port has a squad method: `nextsoldier.behavior`'s
+`METHODS` and `nextsoldier.host` have none, and Wetsands' actions read `state.member` with
+`wartactics.squad` directly (`objective.lua`, `situation.lua:37`, `travel.lua:178`). NextSoldier's
+`nextsoldier.squad.behaviors.member` registers a main-stack `SquadMember` of its own (unused by
+Wetsands): the name is taken in `action_registry` (`NS/lua/nextbot2/behavior/action.lua:56-67`).
+
+**How the legs learn the kind and the leader: the legs' port.** Not `nextsoldier.host` (one per
+mode, asked of no soldier), and not `wartactics.bridge` (it would put wartactics' actions in
+NextSoldier's tree, and NextLegs would own the role in name only). The legs' port gains
+`LegsSquad ()` → `kind` (`"leader"`, `"member"` or `"solo"`) and `leader` (the leader's player, nil
+unless a member), beside `LegsOrder` and `LegsTeammates`: NextSoldier's stand-in
+(`NS/lua/nextbots/player_nextsoldier/sv_legs.lua`) answers `"solo"`; `player_beachbot` answers
+from `war:Member (ent)` by `wartactics.squad`'s `Kind` and `Leader`, which stay the one election.
+The legs read the leader's enemy through the base (`GetEnemy` of the leader's input controller),
+the same vision the roster field was written from. **Lua, not native:** the answer is roster
+tables read each time it is asked; NextLegs in Rust would call back into Lua for it and gain
+nothing.
+
+**`ThreatToKeep` does not reach the vision from the legs today.** `engine.Query`
+(`NS/native/src/engine/binding.rs:2065-2075`) asks the main tree's root alone (`behavior_of`,
+`:1206-1232`), and the class pins what `intention:Query ("ThreatToKeep")` answers
+(`C/init.lua`'s `LookAround`, `:206`); `soldier_next_contained` reaches the legs only for the
+engine's own events and contextual queries (`ShouldAttack`, `ShouldHurry`, `ShouldRetreat`,
+`ShouldPickUp`, `IsHindrance`). So `engine.Query` (NextBot2's, generic) asks an actor's legs' root
+after its main tree's when the main tree gives no answer: a bot player's `soldier.group`, an NPC's
+`npc_legs`. Main first keeps today's precedence: a chase's or a sniper's `ThreatToKeep`
+(`travel.lua:350`, `sniper.lua:29-44`) is nearer the terminal than `SquadMember` was, and already
+answers before it.
+
+- `NS/native/src/engine/binding.rs`: `query` asks the legs' root after the main one; its doc says
+  so. `nextbot2.engine.Query`'s reference page follows (`reference_check.py`).
+- `NS/lua/nextsoldier/behavior/gib_behaviors.lua`: `LegsSquad`, one legs action between `NextLegs`
+  and the order actions (its `InitialContainedAction` the first action `Give` was handed), answering
+  `ThreatToKeep` when `me:LegsSquad ()` names it a member. No `Update`: a member made leader keeps
+  its order action, where `SquadRole:Update`'s `ChangeTo` restarted the scenario's.
+- `NS/lua/nextsoldier/behavior/group_identity.lua`: `InitialAction` roots `NextLegs` on `LegsSquad`.
+- `NS/lua/nextbots/player_nextsoldier/sv_legs.lua`: the stand-in `LegsSquad`.
+- `WT/monitors.lua`: `SquadRole`, the roles and `SquadMonitor` deleted; `TacticalMonitor` contains
+  `ScenarioMonitor`; the tree's comment and `Build`'s answer follow. `WT/bridge.lua`: no
+  `SquadMonitor` registered.
+- `C/`: the legs' port's `LegsSquad`, a line onto the class's `SquadOf (me)`;
+  `C/actions/intention.lua`'s `JOB_PATH` loses `SquadMonitor/(%a+)/`, and `JobOf`'s role is
+  `wartactics.squad.Kind` of the member; `A/sv_report.lua:42` reads it so.
+
+Tests deleted: the role cases of `wartactics_monitors_test` (`:103-106`, `:126-138`). Adapted:
+`wartactics_bridge_test`, `aiwar_soldier_behaviors_test` (`:672-701`, `:794-805`, `JobOf` at
+`:1901`, `:2052-2055`: the member's `ThreatToKeep` asked of the legs), `aiwar_koth_test:217-229`,
+`nextsoldier_group_identity_test:9-38`, `nextsoldier_gib_behaviors_test`, `aiwar_bot_legs_test`,
+`nextsoldier_native_open_test`. Check: `check_lua.sh nextsoldier war features addons`; `cargo fmt`,
+`cargo clippy --workspace -- -D warnings`, `cargo test` in `NS/native`; the win64 build. Live:
+==restarted server== (the binary; ask first); the live check; the bench; for every member with no
+chase or sniper action, `nextbot2.engine.Query (bot, "ThreatToKeep")` equals its leader's
+`GetEnemy` within a look, and `nb2_debug`'s TDBN shows `... ( ScenarioMonitor ...` with no
+`SquadMonitor`, the legs' tree after ` | ` as `... ( LegsSquad ( NextLegs ) )`.
+
+Accepted when: `git grep -n "SquadMonitor\|SquadLeader\|\"Solo\""` finds nothing in `WT/` or
+`C/`; the live comparison holds for every member over ten minutes; the bench passes. Risk: medium.
+`engine.Query` reaching the legs changes every Lua query asked of a bot, not this one: each
+`QUERIES` name a `Legs` action answers (`gib_behaviors`, `squad/behaviors/*`) is listed and checked
+before the step, `ShouldAttack` and `ShouldHurry` first (`C/init.lua:213,216` ask them). And
+`wartactics.squad.Leader` writes `fireTeam.leader` as it elects: asked from the legs' port, it
+runs at another moment of the tick than the monitor's `Update`.
+
 ### Step 15. Behaviour: N3, then `behavior.lua`
 
 - NextSoldier: N3 in `base_nextbot_player.lua`; `player_nextsoldier`'s `GetRootAction` answers
@@ -550,6 +635,16 @@ Open product questions:
   is what a bot player is, by its player class, not a war role handed out by `PickRole`. It needs a
   plan of its own; until then this plan leaves the medic code untouched.
 
+- **Q6. One squad leader or two?** A fire team's leader is elected by `wartactics.squad.Leader`
+  (pin, hero, then seniority); the legs' order has a leader of its own, the first member to take
+  the order (`group_identity.lua:292`), which alone calls a fall-back and whom `LegsStayClose`
+  follows. After step 14b both live in the legs. (a) Keep them apart (step 14b changes neither);
+  (b) the order's leader is the fire team's. Recommended: (a) for step 14b, (b) as a step of its own
+  if a fall-back called by a private while the elected leader advances is seen as wrong.
+- **Q7. A member escorting a host** (`member.host`, `LeaderOf`'s first answer) keeps to its fire
+  team leader's enemy today, not its host's. Step 14b keeps that; say if a member should keep to the
+  host's enemy instead.
+
 ## 8. Judgment calls (technical, made here; revisit if wrong)
 
 1. The NPC leaves first (step 2, after the checks are repaired): every later step otherwise keeps
@@ -610,7 +705,9 @@ index the roster's `true`).
 
 Asked of the operator after §7 and not yet started (no code, no plan text yet):
 
-- **SquadMonitor moves into NextLegs (operator: "squadmonitor and behavior will move into nextleg's
+- ==Written as step 14b (2026-12-18); §7 Q6, Q7 open. The question's premise below is wrong:
+  `engine.Query` asks the main tree alone, so the step makes it ask the legs after.==
+  **SquadMonitor moves into NextLegs (operator: "squadmonitor and behavior will move into nextleg's
   responsibilities").** `wartactics.monitors`' `SquadMonitor` and its roles (`SquadLeader`,
   `SquadMember`, `Solo`) leave the main tree, `TacticalMonitor` containing `ScenarioMonitor`
   directly; NextLegs takes the role kept by the member's place in its squad
@@ -620,12 +717,13 @@ Asked of the operator after §7 and not yet started (no code, no plan text yet):
   tree answering `ThreatToKeep` reaches the vision (the engine asks the main tree, then the legs':
   `soldier_next_contained`, `NS/native/src/nb_intention/main_nextbotplayer.rs`); its place among
   steps 12 to 14. Needs a step written here first.
-- **nb2_debug draws a bot player's two trees as one.** `DebugNpc`
+- ==Done: NextSoldier fd47bfa.== **nb2_debug draws a bot player's two trees as one.** `DebugNpc`
   (`NS/lua/nextbot2/behavior/action.lua:254-264`) appends the legs' frames to the main tree's, both
   at depth 1, so the notation (`NS/lua/nextbot2/debug/model.lua`'s `ActiveLevels`, `Obn`, `Tdbn`)
   reads `NextLegs` as buried under `BeachBotMonitor` and shows `NextLegs<BeachBotMonitor> ( ... )`.
   The engine answers the main tree first; the legs' tree should show as a root of its own, after it.
-- **NPCs' vision tells the engine nothing (operator chose a Rust fix, `unsafe` allowed for it).**
+- ==Done: NextSoldier ae10694, Sandcastle d4d85f7 (the relay removed).== **NPCs' vision tells the
+  engine nothing (operator chose a Rust fix, `unsafe` allowed for it).**
   NextBot2's NPC `IVision` (`NS/native/src/nb_vision/nextbot_vision.rs`, events from `known.rs`)
   replaces the stock `UpdateKnownEntities`, so on a sight change it neither calls
   `INextBot::OnSight` / `OnLostSight` (an action's `OnSight` never fires on an NPC) nor prints
@@ -634,7 +732,8 @@ Asked of the operator after §7 and not yet started (no code, no plan text yet):
   `Tell` (`NS/lua/entities/base_nextbot2/vision/sv_vision.lua:519`) only calls the entity's hooks.
   Fix in Rust at the look, keeping the Lua queue; check no Lua relays `OnSight` already. Every
   `unsafe` block listed for the operator's review; no new tests.
-- **`nb_debug LOOK_AT` prints nothing for either actor (same allowance).** NextBot2's Rust head aim
+- ==Done: NextSoldier 959947e, b8b022b.== **`nb_debug LOOK_AT` prints nothing for either actor (same
+  allowance).** NextBot2's Rust head aim
   (`NS/native/src/nb_body/`, a bot player's `soldier_upkeep`) replaces `PlayerBody::Upkeep` and
   `AimHeadTowards`, whose `IsDebugging (NEXTBOT_LOOK_AT)` blocks print the accepted and rejected
   looks and draw the lines and crosses (`.../player/nextbotplayerbody.cpp:164-245, 358-565`). Give
