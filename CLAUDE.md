@@ -165,6 +165,12 @@ neither StyLua nor glualint's pretty printer can write it, so run neither.
 
 ## Commits and pull requests
 
+**Merge straight into `indev`; open no pull request** (the operator, 2026-12-18: "no need for PRs
+moving forward, just merge directly into indev"). When work is done and its checks pass, merge it
+into `indev` and push `indev`, in this repository and its submodules' alike, a submodule's first,
+so the pointer names a commit on its `indev`. Never force-push `indev`; if the push is refused,
+fetch, merge `origin/indev` into the work, and push again.
+
 Author and commit as John Chandara <john.chandara@icloud.com>. Never add
 Claude attribution anywhere: no `Co-Authored-By: Claude`, no
 `Claude-Session:` lines, no "Generated with Claude Code" or session links,
