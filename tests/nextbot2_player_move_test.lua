@@ -216,6 +216,20 @@ T.test ("the follower failed on the way: OnMoveToFailure with FAIL_STUCK", funct
 	T.eq (event [2],  Move.FAIL_STUCK, "stuck")
 end)
 
+T.test ("given up stuck past its limit: OnMoveToFailure with FAIL_STUCK, the follower let go", function ()
+	local ply, bot, services = Made ()
+	local move = bot:FollowPath (ply, GOAL)
+	Tick (services)
+	services.Engine.outcome = "stuck"
+	Tick (services)
+	local event = services.Engine.events [1]
+	T.eq (event.name,                                       Move.FAILURE,    "failure told")
+	T.eq (event [1],                                        move,            "its move")
+	T.eq (event [2],                                        Move.FAIL_STUCK, "stuck")
+	T.eq (bot:GetMove (ply),                                nil,             "let go")
+	T.eq (Count (services.Engine.told, "StopDriving", ply), 1,               "its keys its own again")
+end)
+
 T.test ("stopped, the move ends quietly and its drive is let go", function ()
 	local ply, bot, services = Made ()
 	bot:FollowPath (ply, GOAL)

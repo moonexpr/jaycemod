@@ -24,6 +24,15 @@ T.test ("each action's self.path is found, under the action's name", function ()
 	T.eq (paths [2].path,  flank,   "then the next")
 end)
 
+T.test ("an engine's PathFollower, a userdata, is a path", function ()
+	local follower = newproxy (true)
+	getmetatable (follower).__index = { IsValid = function () return true end }
+	local paths = Action.Paths ({ Frame ("Walk", { path = follower }) }, follower)
+	T.eq (#paths,          1,            "one path")
+	T.eq (paths [1].path,  follower,     "the follower")
+	T.eq (paths [1].owner, "locomotion", "its locomotion's")
+end)
+
 T.test ("an invalid path, or none, is left out", function ()
 	local frames = { Frame ("Stale", { path = Path (false) }), Frame ("Native", nil), Frame ("Odd", { path = 7 }) }
 	T.eq (#Action.Paths (frames, Path (false)), 0, "nothing to follow")
