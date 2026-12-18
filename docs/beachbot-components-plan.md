@@ -304,17 +304,15 @@ plan: `gamemode/sv_next_soldiers.lua` (`ns_soldier_add`'s bots, a second hand-ma
 `features/npc/bot_steering.lua` (shared with it), the retirement of `features/npc/sv_blockers.lua`
 and `sv_routes.lua`.
 
-## 7. Open questions for the operator (product)
+## 7. The operator's answers (2026-12-18)
 
-- **Q1. Is `npc_nextsoldier` still a body the war fields?** The actions now carry the bot's name
-  (`BeachBot...`) yet run on both bodies. If the NPC actor is to be dropped, the actions move into
-  `C/` and the soldier port can be retired, a programme of its own. Recommended: keep both for this
-  plan; decide before any work on the port.
-- **Q2. "Components": the engine's own, configured by the class, or Lua component tables?**
-  Recommended, and assumed: the engine's own. Lua tables (`GetComponentClass`) answer the engine
-  call by call, which is the interop the programme is leaving.
-- **Q3. Leave for `unsafe` in R1 to R3, and their place in the queue:** after step 6, or before it
-  (R1 shrinks the look whichever way the routes go)?
+- **Q1. Is `npc_nextsoldier` still a body the war fields? No: drop the NPC body.** The war fields
+  only `player_beachbot`; the actions move into `C/` and the soldier port is retired. This plan
+  was written keeping both bodies, so its steps need revising for it (the steps that run
+  `aiwar_npc_soldier_test.lua` and field NPCs, §9's "The other body").
+- **Q2. "Components": the engine's own, configured by the class.** Not Lua component tables
+  (`GetComponentClass`), which answer the engine call by call.
+- **Q3. `unsafe` in R1 to R3: given, and before step 6.**
 
 ## 8. Judgment calls (technical, made here; revisit if wrong)
 
