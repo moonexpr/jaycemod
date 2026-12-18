@@ -309,6 +309,29 @@ T.test ("the remaining features are exactly the feature folders on disk", functi
 	T.eq (List (listed), List (onDisk))
 end)
 
+-- A retired feature's callers go with it: a WS.Feature ("<name>") left naming one would be refused
+-- only as it runs, in the game.
+T.test ("every feature a file asks for by name is a remaining one", function ()
+	local gamemodes = "addons/sandcastle/gamemodes/"
+	local listing = assert (io.popen ("find " .. gamemodes .. " -name '*.lua'"))
+	local retired = {}
+	for path in listing:lines () do
+		local f = assert (io.open (path))
+		local n = 0
+		for line in f:lines () do
+			n = n + 1
+			local code = line:gsub ("%-%-.*$", "")
+			for name in code:gmatch ('Feature%s*%(%s*"([%w_]+)"') do
+				if not Features.REMAINING [name] then retired [#retired + 1] = path .. ":" .. n .. " " .. name end
+			end
+		end
+		f:close ()
+	end
+	listing:close ()
+	table.sort (retired)
+	T.eq (List (retired), List ({}))
+end)
+
 -- Realms and shipping --------------------------------------------------------
 
 T.test ("a file's realm is its exact root name or its realm prefix", function ()
