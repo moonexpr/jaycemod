@@ -32,6 +32,12 @@ foundation; everything else is Sandcastle's). The decisions below are the operat
    Both are set up (`team.SetUp`, a name and a colour) but closed: not joinable, not in the team
    menu, never auto-assigned, until a game opens them. Halloween's bosses and skeletons stand on
    yellow; opening it to players is a game's choice, not Halloween's.
+   Done (sandcastle 07aeb3a): a game opens a team by listing it in its rules' `OpenTeams`;
+   `team_manager.IsOpen (team)` reads them (over the pure `Opens (team, opened)`), and
+   `GM:PlayerCanJoinTeam` refuses a closed team. Not yet: Sandcastle's team menu
+   (`cl_team_menu.lua`'s `TEAMS`), `jointeam`'s names and `logic_sc_teamrules`' auto-assign and
+   scramble know RED and BLU alone, so an opened green is joinable only by `changeteam`; and the
+   two colours are placeholders.
 
 ## The subsystems
 
@@ -151,4 +157,4 @@ features (`npc` 18 times): those go as their owners do, by the retirement plan's
   `announcer`, `hud`, `holiday` and the objectives service are proposals: each becomes a global only
   if its readers, counted then, show many systems acting through it; otherwise it is a library.
 - `ServerIdle`'s home.
-- The green and yellow teams' colours, and what opens a closed team (a game class's field or a `GM` method).
+- The green and yellow teams' colours, and the menu, `jointeam`, auto-assign and scramble for an opened one.

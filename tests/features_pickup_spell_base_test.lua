@@ -41,7 +41,6 @@ local env = setmetatable (
 		WS =
 		{
 			Feature = function (name)
-				if name == "combat" then return { TeamOf = function (_, ent) return ent.team end } end
 				if name == "spells" then return spells end
 				return { SpellPickupPlaced = function () end }
 			end,
@@ -91,7 +90,7 @@ local function Book (fields)
 end
 
 local function Caster (team, isPlayer)
-	return { team = team, book = true, IsPlayer = function () return isPlayer end }
+	return { team = team, book = true, IsPlayer = function () return isPlayer end, Team = function (self) return self.team end }
 end
 
 T.test ("a caster of its team collects it through the spells controller, of its tier", function ()
