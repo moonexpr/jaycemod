@@ -4,12 +4,20 @@
 -- (OnLooked), which its battery spends on (vision/sv_vision.lua).
 local T = dofile ("tests/harness.lua")
 
+-- The engine's vision is a userdata: under plain LuaJIT, a newproxy whose fields are a fake's.
+local function Handle (fake)
+	local handle = newproxy (true)
+	local meta = getmetatable (handle)
+	meta.__index, meta.__newindex = fake, fake
+	return handle
+end
+
 -- A vision keeping the urgency it was set and handing back the events given it.
 local function Vision (events)
 	local vision = { urgency = nil, events = events or {} }
 	function vision:SetUrgency (urgency) self.urgency = urgency end
 	function vision:Events () return self.events end
-	return vision
+	return Handle (vision)
 end
 
 -- The convar change callbacks sv_vision.lua adds, by convar; and nextbot2_vision_pvs's value as
@@ -50,7 +58,7 @@ T.test ("its urgency is set from its scan factors and its battery", function ()
 	Parts.Pace (bot, 10)
 	local urgency = bot.vision.urgency
 	T.eq (urgency and urgency.hurry,     1,    "its hurry")
-	T.eq (urgency and urgency.stress,  0.5,  "its mode's stress")
+	T.eq (urgency and urgency.stress,    0.5,  "its mode's stress")
 	T.eq (urgency and urgency.adherence, 0.25, "its adherence")
 	T.eq (urgency and urgency.exhausted, true, "its battery spent")
 end)
