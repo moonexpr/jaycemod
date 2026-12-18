@@ -9,6 +9,7 @@ local Rounds
 local now, globals = 100, {}
 
 ROUND_WAITING, ROUND_PREPARE, ROUND_ACTIVE, ROUND_OVER = 0, 1, 2, 3
+ROUND_STALEMATE, ROUND_GAME_OVER = 4, 5
 CurTime = function () return now end
 local function SetGlobal (name, value) globals [name] = value end
 SetGlobal2Int, SetGlobal2Float = SetGlobal, SetGlobal
@@ -25,7 +26,7 @@ function coroutine.wait (seconds)
 	while now < ends do coroutine.yield () end
 end
 -- each convar's value, by name, as the server's admin set it
-local convars = { mp_bonusroundtime = 10 }
+local convars = { mp_bonusroundtime = 10, mp_chattime = 3, mp_timelimit = 0, mp_stalemate_enable = 0, mp_stalemate_timelimit = 60 }
 GetConVar = function () end
 CreateConVar = function (name)
 	return { GetInt = function () return convars [name] end }
@@ -427,7 +428,7 @@ T.test ("a bonus round is refused on a map with none of its type, or a type ther
 	T.eq (pcall (Rounds.StartBonusRoundNow, "no_such_round"),     false, "no such round")
 end)
 
-T.test ("EndMatch ends the match after the round being finished, its result told to MatchEnd", function ()
+T.test ("EndMatch ends the match after the round being finished and its intermission, its result told to MatchEnd", function ()
 	local loaded = 0
 	local load = game.LoadNextMap
 	game.LoadNextMap = function () loaded = loaded + 1 end
@@ -436,6 +437,9 @@ T.test ("EndMatch ends the match after the round being finished, its result told
 	Rounds.EndMatch (result)
 	Rounds.EndRound ({ team = RED })
 	Run (1 + convars.mp_bonusroundtime)
+	T.eq (Rounds.State (), GR_STATE_GAME_OVER, "the intermission")
+	T.eq (loaded,          0,                  "for mp_chattime")
+	Run (convars.mp_chattime)
 	local ended = Ran ("MatchEnd")
 	T.eq (#ended,      1,      "MatchEnd once")
 	T.eq (ended [1].a, result, "its result")

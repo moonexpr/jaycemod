@@ -51,7 +51,7 @@ local function Load (w)
 			CurTime = function () return w.now end,
 			IsValid = function (v) return v ~= nil end,
 			game = { MaxPlayers = function () return w.maxPlayers end },
-			GAMEMODE = { IsGameplay = function () return true end, GetRoundState = function () return "active" end },
+			GAMEMODE = { IsGameplay = function () return true end, GetRoundState = function () return "active" end, RoundInPlay = function () return true end },
 			ROUND_ACTIVE = "active",
 			team = { GetPlayers = OnTeam },
 			ents = { FindByClass = function () return { not w.noPopulator and populator or nil } end },

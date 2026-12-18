@@ -155,7 +155,37 @@ The cost, plainly: two round engines remain, and the substitution makes
 that comfortable. Sandcastle's bonus round and setup run only on Sandcastle;
 Wetsands keeps its own of both.
 
-## Slice 3, proposed (not built)
+## Slice 3, proposed (step 1 built, unchecked in game)
+
+**Step 1 is built** (2026-12-18), checked by the LuaJIT suites alone: no
+server could run, and no new test was written (test creation is paused).
+Sandcastle's `round_manager` now has: `switch_teams` (`Prepare`, the teams'
+scores swapped with them); the score only on a full round or past the time
+limit; a mini-round (`forceMapReset` false) prepared without the cleanup,
+`PreviousRoundEnd` told; `OnMultiNewRound` in place of `OnMultiNewMap` after a
+cleanup (`rounds.lua`, `GM:RoundSpawn`, which Wetsands overrides empty since its
+controller fires them); the time limit (`mp_timelimit`, checked as each round's
+bonus round ends: TF2's `mp_match_end_at_timelimit` 0); intermission
+(`ROUND_GAME_OVER`, `GR_STATE_GAME_OVER`, everyone frozen for `mp_chattime`,
+`MatchEnded`); TF2's sudden death (`ROUND_STALEMATE`, `GR_STATE_STALEMATE`,
+`mp_stalemate_enable`, `mp_stalemate_timelimit`, the last team standing, after
+a map's tiebreaker game); the win panel's `winreason`, `full_round` and
+`was_sudden_death` on `teamplay_round_win`; the players' frags and deaths in a
+restart (`TeamScoresReset`); and the hooks `RoundSpawn`, `RoundActivate`,
+`RoundActive`, `RoundStart`, `RoundWin`, `RoundOvertime` (`sc_gamerules`),
+`RoundFreeze`, `RoundSuddenDeath`, `RoundSuddenDeathEnd`, `RoundRestartSeconds`
+(`logic_sc_roundrules`), `MatchEnded`. `logic_sc_teamrules` has
+`mp_scrambleteams_auto` and the round-start balance (`mp_autoteambalance`).
+`GM:RoundInPlay ()` and `round_manager.InPlay ()` answer running or sudden death,
+for respawns, carts and flags.
+
+Left out, each a decision for later: the time-limit HUD timer
+(`time_limit_timer`); the master's `SetWinnerAndForceCaps` for sudden death
+in a mini-round (`stalemate_winner`); Wetsands' survivor overheal
+(`RoundSuddenDeathEnd` passes the winner, not its reward); the balance's
+mid-round switches of the dead (`mp_autoteambalance_delay`); an auto scramble
+does not restart the match, so `logic_sc_roundrules`' counts carry on.
+
 
 With the substitution in place, slice 3 becomes shrinking Wetsands'
 `round_manager` until it is Sandcastle's. In order:

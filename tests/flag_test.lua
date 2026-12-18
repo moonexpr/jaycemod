@@ -557,7 +557,8 @@ local function CtfGame (limit, flagRules, gameplay, roundState)
 			GAMEMODE =
 			{
 				IsGameplay = function () return gameplay end,
-				GetRoundState = function () return roundState end
+				GetRoundState = function () return roundState end,
+				RoundInPlay = function () return roundState == "active" end
 			},
 			ROUND_ACTIVE = "active",
 			HUD_PRINTCENTER = "center",
