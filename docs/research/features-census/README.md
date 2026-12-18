@@ -8,6 +8,10 @@ itself. The plan that acts on it is written after the census, not here.
 
 ## The operator's decisions so far
 
+*After the census:* Wetsands is only NextBot2, the AI war (Battle Brawlers) and foundation; every
+other row below whose Kind is W is Sandcastle's, off foundation
+(`docs/wetsands-features-retirement-plan.md`, decision 0).
+
 1. **Destinations per feature.** No blanket default home.
 2. **Upstream:** TF2's game modes and the Halloween family go into Sandcastle,
    merged into its existing games (`game_payload`, `game_ctf`, `game_mvm`,
