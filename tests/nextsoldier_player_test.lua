@@ -3,7 +3,7 @@
 -- profile, its root in the engine's Behavior, its life; and what a player has besides: the
 -- console commands it runs and the user command it is given. The input controller is handed the player as
 -- me, as an action is; nothing of it goes in the player. Its components (locomotion, body,
--- vision) answer the engine from Lua actors (nextbot2.engine.Actor). Over fakes of the engine
+-- vision) answer the engine from Lua actors (nextbot2.engine.OverrideComponent). Over fakes of the engine
 -- and of the player.
 local T = dofile ("tests/harness.lua")
 local Player = nextbot2.player
@@ -47,7 +47,7 @@ local function FakeEngine ()
 	function engine.ComputePath () end
 	function engine.Stack () return {} end
 	function engine.GroupStack () return {} end
-	function engine.Actor (bot, kind, puppet)
+	function engine.OverrideComponent (bot, kind, puppet)
 		engine.puppeted [kind] = { bot = bot, puppet = puppet }
 		return {}
 	end
@@ -248,7 +248,7 @@ end)
 
 T.test ("a kind the binary does not actor is driven from Lua alone and says why; the rest are actored", function ()
 	local why = "ILocomotion's slot order is not yet read from the binary"
-	local ply, engine, _, inputController = Made ("test_player", { actor_refused = { locomotion = why } })
+	local ply, engine, _, inputController = Made ("test_player", { OverrideComponentRefused = { locomotion = why } })
 	T.eq (engine.puppeted.locomotion,                            nil, "locomotion not actored")
 	T.eq (inputController.state.actors.refused.locomotion,       why, "why")
 	T.eq (engine.puppeted.body and engine.puppeted.body.bot,     ply, "its body actored")

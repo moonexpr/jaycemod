@@ -259,4 +259,35 @@ T.test ("what prices a bot's path is its closed areas and factors, or nothing wh
 	T.eq (annotator:BriefPathCost (Bot ("npc_x", 2, false)), nil, "another team's bot is bound by none")
 end)
 
+-- nav_notes.Iterator (): the map's notes in drop order, as GMod's iterators walk theirs (for i,
+-- note in nav_notes.Iterator () do): ipairs over the annotator's own list, no table built a loop.
+local function Walk (iterator)
+	local names = {}
+	for i, note in iterator () do names [#names + 1] = i .. "=" .. note.name end
+	return table.concat (names, " ")
+end
+
+T.test ("nav_notes.Iterator walks nothing with no annotator, and makes none", function ()
+	local world = World ()
+	T.eq (Walk (world.env.nav_notes.Iterator), "", "an empty walk")
+	T.eq (#world.made,                         0,  "no annotator made")
+end)
+
+T.test ("nav_notes.Iterator walks the map's notes in drop order, a change seen by the next loop", function ()
+	local world = World ()
+	local annotator = world.env.nav_notes.Annotator ()
+	local Iterator = world.env.nav_notes.Iterator
+	T.eq (Walk (Iterator), "", "none dropped")
+	annotator:Drop ({ kind = "no_pass", pos = { x = 1 }, radius = 100, name = "a" })
+	local b = annotator:Drop ({ kind = "no_pass", pos = { x = 2 }, radius = 100, name = "b" })
+	T.eq (Walk (Iterator),                                    "1=a 2=b", "in drop order")
+	T.eq (select (2, Iterator ()) == select (2, Iterator ()), true,      "the same list while unchanged")
+	annotator:Drop ({ kind = "no_pass", pos = { x = 3 }, radius = 100, name = "c" })
+	T.eq (Walk (Iterator), "1=a 2=b 3=c", "a drop seen")
+	b:Remove ()
+	T.eq (Walk (Iterator), "1=a 2=c", "a removed note not walked")
+	annotator:Remove ()
+	T.eq (Walk (Iterator), "", "the annotator removed: nothing")
+end)
+
 T.finish ()

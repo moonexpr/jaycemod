@@ -5,7 +5,7 @@ local T = dofile ("tests/harness.lua")
 local Subjects = nextbot2.debug.subjects
 
 local function Bot ()
-	local ent = { vision = {}, Sight = { fieldOfView = 90 }, state = { net = { looking = true } } }
+	local ent = { vision = {}, Vision = { fieldOfView = 90 }, state = { net = { looking = true } } }
 	function ent:DebugStack () return "base_nextbot2", { { depth = 0, name = "Idle" } } end
 	function ent:DebugWatch (log) self.watched = log end
 	return ent
@@ -33,13 +33,13 @@ T.test ("a bot of its own answers the port from its entity", function ()
 	subject:PathWatch ("watch")
 	T.eq (ent.DebugPathWatch, "watch", "its searches watched as base_nextbot2 reads it")
 	T.eq (subject:Vision (), ent.vision)
-	T.eq (subject:Sight (),  ent.Sight)
+	T.eq (subject:Sight (),  ent.Vision)
 	T.eq (subject:Look ().looking, true, "its networked look")
 end)
 
 T.test ("a bot with no vision, sight or look answers nil for each", function ()
 	local ent = Bot ()
-	ent.vision, ent.Sight, ent.state = nil, nil, nil
+	ent.vision, ent.Vision, ent.state = nil, nil, nil
 	local subject = Subjects.Of (ent)
 	T.eq (subject:Vision (), nil)
 	T.eq (subject:Sight (),  nil)

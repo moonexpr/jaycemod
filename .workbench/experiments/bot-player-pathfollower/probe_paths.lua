@@ -47,7 +47,7 @@ local function Probe (bot)
 				jumpHeight = defaults.MaxJumpHeight,
 				deathDropHeight = defaults.DeathDropHeight
 			}
-			nextbot2.engine.Body (bot, controller:GetBodyMeasures (bot))
+			nextbot2.engine.SetBodyMeasures (bot, controller:GetBodyMeasures (bot))
 			local before = Path ("Follow")
 			nextbot2.engine.ComputePath (before, bot, route.goal, spec)
 			spec.fit = controller:GetBodyMeasures (bot)

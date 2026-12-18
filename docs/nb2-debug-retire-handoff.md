@@ -51,10 +51,13 @@ Work on `nb2-debug-retire` in both sandcastle and the parent; the parent's branc
 
 ## What's already true, so you don't need to re-derive it
 
-- **`nextbot2.debug.model` is a superset of `features.nbdebug.model`.** Checked live: every constant
-  and function Wetsands reads (`MARK_*`, `MOVE_GROUND`, `MoveOfSegment`, `NewCostRecorder`,
-  `NewPathReport`, `SOURCE_ENGINE`, `SOURCE_ROUTE`, `AIWAR`, the layers) is there and the same; only
-  `DUMP_DIR` differs. Swapping `WS.require ("features.nbdebug.model")` for `nextbot2.debug.model` is safe.
+- **`nextbot2.debug.model` holds what Wetsands reads of `features.nbdebug.model`, but for `AIWAR`.**
+  Checked live: every constant and function Wetsands reads (`MARK_*`, `MOVE_GROUND`, `MoveOfSegment`,
+  `NewCostRecorder`, `NewPathReport`, `SOURCE_ENGINE`, `SOURCE_ROUTE`, the layers) is there and the
+  same; only `DUMP_DIR` differs. `AIWAR` has left NextBot2's model (B14): the war's overlay is drawn
+  there in the custom slot `GAME1`, which Wetsands claims (`features.nbdebug.war_slot`). Swapping
+  `WS.require ("features.nbdebug.model")` for `nextbot2.debug.model` therefore means reading `GAME1`
+  where Wetsands reads `AIWAR`.
 - **The subject port** (`addons/nextsoldier/lua/nextbot2/debug/subjects.lua`). nb2_debug asks each bot
   for `Stack`, `Watch`, `PathWatch`, `Vision`, `Sight` and `Look`. A host offers its bots with
   `hook.Add ("NextBot2DebugBots", name, function (found) found [ent] = subject end)`.

@@ -24,7 +24,7 @@ The dev server (instance 1) up on its map, from the repo's root:
 | File | What |
 |---|---|
 | `catch.lua` | `LongTicks`: wraps every hook and the binary's entries for a window, and keeps each tick over the threshold with what ran in it: Lua's time by hook, the longest stretches between hooks (the engine's time, or Lua no hook ran), the entries called (`engine.ComputePath`, `WS.BridgeNavGaps`, `game.CleanUpMap`, `Player:Give` and `Entity:SetModel` by what was asked for), what the engine printed, the Lua heap, and any counter's reading |
-| `counters.lua` | The binary's path timers (`engine.PathTimers`: the search, its clearance asks of Lua, the fit, the follower) as a counter of `catch.lua`'s |
+| `counters.lua` | The binary's path timers (`engine.FreePathClocks`: the search, its clearance asks of Lua, the fit, the follower) as a counter of `catch.lua`'s |
 | `run.py` | Legs of a war (8v8; more only time bounded, never over 24 bots), each watched by `catch.lua` and written to `results/`; `--settle 0` watches from before the war's start |
 | `report.py` | A leg's long ticks, a line each or in detail, and the window's most demanding entries |
 | `follower.lua` | `FollowerWatch`: a leg from outside its hooks, wrapping nothing: each tick's length, how the bots travel, the binary's path timers over the window |
@@ -80,7 +80,7 @@ The war's start also has ticks of its own, measured and left: `game.CleanUpMap` 
   is built.
 - The solid brushes are known by the map's ids (`sv_blockers.lua`), so a clean-up changes
   nothing.
-- `engine.PathTimers([on])`, the binary's timers of its path work, off until asked for
+- `engine.FreePathClocks([on])`, the binary's timers of its path work, off until asked for
   (`debug/timers.rs`).
 
 ## The two followers, side by side

@@ -10,7 +10,7 @@
 require ("nextbot2")
 local E = nextbot2.engine
 if E.refused then return "refused: " .. E.refused end
-if not E.Components then return "components refused: " .. tostring (E.componentsRefused) end
+if not E.Components then return "components refused: " .. tostring (E.ComponentsRefused) end
 
 local CLASS = "ns_components_check"
 local WANDER = 600

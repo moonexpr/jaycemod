@@ -121,14 +121,18 @@ T.test ("NextSoldier reads nothing of the gamemode or wartactics, whose host han
 	end
 end)
 
--- The debugger's realm controllers (nb2_*, the debug layer's wire and menus): files, not modules.
+-- The debugger's realm controllers (nb2_*, the debug layer's wire and menus, NextSoldier's layer):
+-- files, not modules.
 local DEBUGGER =
 {
 	["nextbot2/debug/cl.lua"] = true,
 	["nextbot2/debug/cl_menu.lua"] = true,
 	["nextbot2/debug/sv.lua"] = true,
 	["nextbot2/debug/sv_trace.lua"] = true,
-	["nextbot2/debug/wire.lua"] = true
+	["nextbot2/debug/wire.lua"] = true,
+	-- NextSoldier's layer of it: its server's half and its view
+	["nextsoldier/squad/sv_overlay.lua"] = true,
+	["nextsoldier/squad/cl_overlay.lua"] = true
 }
 
 T.test ("NextSoldier loads by plain includes, a line a file, each its own module's name", function ()
@@ -159,14 +163,20 @@ T.test ("NextSoldier loads by plain includes, a line a file, each its own module
 	T.eq (#order > 0, true, "the lines were read")
 end)
 
-T.test ("the collections are the addon's only exports, each file a part at its path", function ()
+-- nextbot2's exports are its collections and the iterators over its live bots (B17), which GMod's
+-- own player.Iterator and ents.Iterator set beside their libraries' functions as these are
+T.test ("the collections and the iterators are the addon's only exports, each file a part at its path", function ()
 	local function Keys (library)
 		local keys = {}
 		for key in pairs (library) do keys [#keys + 1] = key end
 		table.sort (keys)
 		return table.concat (keys, ",")
 	end
-	T.eq (Keys (nextbot2),    "behavior,body,bots,components,contract,debug,extensions,host,locomotion,player,senses,world")
+	T.eq (
+		Keys (nextbot2),
+		"BotIterator,Iterator,NPCIterator,"
+			.. "behavior,body,bots,components,contract,debug,extensions,host,locomotion,player,vision,world"
+	)
 	T.eq (Keys (nextsoldier), "behavior,body,host,locomotion,squad")
 	T.eq (nextbot2.world.doors,             package.loaded ["nextbot2.world.doors"], "a part is its module")
 	T.eq (type (nextbot2.world.BrushSweep), "function", "a single export is a function of its collection")

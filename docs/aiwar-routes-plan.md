@@ -462,7 +462,7 @@ generic: it names nothing of the war), win64 only at first; linux64 too since 20
    `GetDeathDropHeight`, `GetRunSpeed`, `GetWalkSpeed`, `GetDesiredSpeed`, `IsRunning`,
    `IsAbleToClimb`, `IsAbleToJumpAcrossGaps`; its body (`posture.rs`) `GetHullWidth`,
    `GetHullHeight`, `GetStandHullHeight`, `GetCrouchHullHeight`, `GetSolidMask`. The values are
-   its `Measures` (`measures.rs`), parsed once at `engine.Body (ply, measures)`, which Lua
+   its `Measures` (`measures.rs`), parsed once at `engine.SetBodyMeasures (ply, measures)`, which Lua
    reads from the player (`base_nextbot_player`'s `GetBodyMeasures`). What it is told becomes the
    keys its drive already makes (a target, a look, a hop): the SDK presses its keys relative to
    the view, which is what the drive does.

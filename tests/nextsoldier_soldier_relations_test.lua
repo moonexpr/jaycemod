@@ -1,4 +1,4 @@
--- A base_nextbot2's relations are its vision's, in Rust (engine.NextBotVision's SetRelation,
+-- A base_nextbot2's relations are its vision's, in Rust (engine.SetupVision's SetRelation,
 -- SetFactionRelation, Join, Leave, Factions, Disposition): the ENT's relations methods
 -- (vision/sv_vision.lua, INextBot's as DrGBase named them) ask the vision, so its looks read
 -- them with no call into Lua; and a soldier (base_nextsoldier's sv_intention.lua) joins its
@@ -98,10 +98,10 @@ T.test ("its vision is made hostile by its own relations: neutral by default, li
 	local ENT, _, Restore = Load ()
 	local made
 	local engine, host = nextbot2.engine, nextbot2.host.current
-	nextbot2.engine = { NextBotVision = function (_, given) made = given return Vision () end }
+	nextbot2.engine = { SetupVision = function (_, given) made = given return Vision () end }
 	nextbot2.host.current = { Marksmanship = function () return { track = { alpha = 1 } } end }
 	local bot = Bot (ENT)
-	bot.Sight = { fieldOfView = 120 }
+	bot.Vision = { fieldOfView = 120 }
 	local ok, err = pcall (Parts.Setup, bot)
 	nextbot2.engine, nextbot2.host.current = engine, host
 	Restore ()

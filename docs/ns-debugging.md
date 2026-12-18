@@ -18,7 +18,13 @@ specifier>`: `ns_lanes_print`, `ns_lanes_replan`, `ns_lanes_debug`.
 ## Seeing: the overlay
 
 `ws_aiwar_debug` (admins) toggles the overlay, the nbdebug feature's
-AIWAR layer. Each part of it is the viewer's own client convar, `1` by
+AIWAR layer. `nb2_debug GAME1` (superadmins) shows the same overlay on
+NextBot2's layer, whose `GAME1` slot Wetsands claims for it.
+NextSoldier draws its squads in the first addon slot there (`ADDON1`,
+unless another addon claimed it first): each leader, its order and its
+legs' mode.
+
+Each part of the overlay is the viewer's own client convar, `1` by
 default, flipped by the panel's toggles:
 
 | Convar | Draws |
