@@ -24,7 +24,7 @@ local told, pipes, retreats = {}, {}, {}
 local pathOutcomes = setmetatable ({}, { __mode = "k" })
 local convarDefaults = {}
 -- The binary as the port asks it: the trees' events, how a followed path ended, and why it
--- follows no path where it does not (DispatchVInputsRefused, set by a test).
+-- follows no path where it does not (DispatchVInputsPathRefused, set by a test).
 local binary =
 {
 	Event = function (ent, name, ...) told [#told + 1] = { ent = ent, name = name, ... } end,

@@ -422,10 +422,10 @@ end)
 
 T.test ("no soldier is added where the binary follows no path", function ()
 	local engine = environment.nextbot2.engine
-	engine.DispatchVInputsRefused = "PathFollower::Update is not read"
+	engine.DispatchVInputsPathRefused = "PathFollower::Update is not read"
 	added = ValidPlayer ()
 	T.eq (environment.WS.AddNextSoldier (3, "bot"), nil, "none added: nothing would walk it")
-	engine.DispatchVInputsRefused = nil
+	engine.DispatchVInputsPathRefused = nil
 	local drive = engine.DispatchVInputs
 	engine.DispatchVInputs = nil
 	T.eq (environment.WS.AddNextSoldier (3, "bot"), nil, "nor where it drives no bot player")

@@ -220,7 +220,7 @@ T.test ("a binary that drives no bot player, or follows no path, makes none eith
 	T.eq (ply,                                                   nil,  "none: nothing would find its way")
 	T.eq (why:find ("Path:Compute is not read", 1, true) ~= nil, true, "the binary's own reason")
 	local pathless = FakeEngine ()
-	pathless.DispatchVInputsRefused = "PathFollower::Update is not read"
+	pathless.DispatchVInputsPathRefused = "PathFollower::Update is not read"
 	Player.Install (Services (pathless))
 	ply, why = Player.Create ("test_player", "Bot")
 	T.eq (ply,                                                           nil,  "none: nothing would walk it")

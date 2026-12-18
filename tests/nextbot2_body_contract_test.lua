@@ -596,7 +596,11 @@ local function WithSpawning (fn)
 		made [#made + 1] = { bot = bot, settings = settings, vision = vision }
 		return vision
 	end
-	Player.current = { Engine = { Event = function () end, StopDispatchingVInputs = function () end }, Now = function () return 0 end }
+	Player.current =
+	{
+		Engine = { Event = function () end, StopDispatchingVInputs = function () end },
+		Now = function () return 0 end
+	}
 	IsValid = function (value) return value ~= nil and value.gone ~= true end
 	local ok, why = pcall (fn, made)
 	Vision.Vision, Player.current, IsValid = saved.Vision, saved.current, saved.IsValid
