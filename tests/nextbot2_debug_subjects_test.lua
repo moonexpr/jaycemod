@@ -84,4 +84,15 @@ T.test ("a bot's own subject is made once", function ()
 	T.eq (Subjects.Collect ({ own }, {}) [own], Subjects.Collect ({ own }, {}) [own])
 end)
 
+T.test ("the cone is drawn by GetVisionCone from a subject's parameters, else the native vision's, and Sight is gone", function ()
+	local Model = nextbot2.debug.model
+	T.eq (Model.Sight, nil)
+	local fov, notice = Model.GetVisionCone ({ fieldOfView = 90 })
+	T.eq (fov,    90)
+	T.eq (notice, Model.NOTICE_NEAR)
+	fov, notice = Model.GetVisionCone (nil)
+	T.eq (fov,    Model.FIELD_OF_VIEW)
+	T.eq (notice, Model.NOTICE_NEAR)
+end)
+
 T.finish ()
