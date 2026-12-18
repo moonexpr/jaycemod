@@ -600,3 +600,47 @@ rather than abort; whether a stance can make `PickRole` yield a medic is left to
   server (ask).
 - **The shared dispatch.** A kept move and a look share one dispatch (step 17): a bot may hold fire
   up to 0.2 s after a move settles.
+
+## 10. Handoff (2026-12-18, paused for a cloud session)
+
+Done and pushed: step 0 (superproject `2cc67f05`, sandcastle `1afd7a0`, NextSoldier pin `52bbd06`).
+The dev server (instance 1, ctf_2fort) runs the new win64 binaries; an 8v8 war was left running for
+the operator's `nb2_debug` checks. Step 0's formal live check waits on step 1 (the in-game checks
+index the roster's `true`).
+
+Asked of the operator after §7 and not yet started (no code, no plan text yet):
+
+- **SquadMonitor moves into NextLegs (operator: "squadmonitor and behavior will move into nextleg's
+  responsibilities").** `wartactics.monitors`' `SquadMonitor` and its roles (`SquadLeader`,
+  `SquadMember`, `Solo`) leave the main tree, `TacticalMonitor` containing `ScenarioMonitor`
+  directly; NextLegs takes the role kept by the member's place in its squad
+  (`wartactics.squad.Kind`) and `SquadMember:ThreatToKeep` (a member keeps to its leader's enemy).
+  To settle: how NextLegs (NextSoldier, which reads no wartactics) learns a squad's kind and leader
+  (the soldier port, `nextsoldier.host` or `wartactics.bridge`); Lua or native; that the legs'
+  tree answering `ThreatToKeep` reaches the vision (the engine asks the main tree, then the legs':
+  `soldier_next_contained`, `NS/native/src/nb_intention/main_nextbotplayer.rs`); its place among
+  steps 12 to 14. Needs a step written here first.
+- **nb2_debug draws a bot player's two trees as one.** `DebugNpc`
+  (`NS/lua/nextbot2/behavior/action.lua:254-264`) appends the legs' frames to the main tree's, both
+  at depth 1, so the notation (`NS/lua/nextbot2/debug/model.lua`'s `ActiveLevels`, `Obn`, `Tdbn`)
+  reads `NextLegs` as buried under `BeachBotMonitor` and shows `NextLegs<BeachBotMonitor> ( ... )`.
+  The engine answers the main tree first; the legs' tree should show as a root of its own, after it.
+- **NPCs' vision tells the engine nothing (operator chose a Rust fix, `unsafe` allowed for it).**
+  NextBot2's NPC `IVision` (`NS/native/src/nb_vision/nextbot_vision.rs`, events from `known.rs`)
+  replaces the stock `UpdateKnownEntities`, so on a sight change it neither calls
+  `INextBot::OnSight` / `OnLostSight` (an action's `OnSight` never fires on an NPC) nor prints
+  `nb_debug VISION`'s "caught sight of" / "Lost sight of" with its overlay line
+  (`source-sdk-2013/game/server/nextbot/nextbotvisioninterface.cpp:185-200, 300-315`). Lua's
+  `Tell` (`NS/lua/entities/base_nextbot2/vision/sv_vision.lua:519`) only calls the entity's hooks.
+  Fix in Rust at the look, keeping the Lua queue; check no Lua relays `OnSight` already. Every
+  `unsafe` block listed for the operator's review; no new tests.
+- **`nb_debug LOOK_AT` prints nothing for either actor (same allowance).** NextBot2's Rust head aim
+  (`NS/native/src/nb_body/`, a bot player's `soldier_upkeep`) replaces `PlayerBody::Upkeep` and
+  `AimHeadTowards`, whose `IsDebugging (NEXTBOT_LOOK_AT)` blocks print the accepted and rejected
+  looks and draw the lines and crosses (`.../player/nextbotplayerbody.cpp:164-245, 358-565`). Give
+  both actors the same output at the matching decisions; list what has no equivalent. A separate
+  commit, reusing the vision fix's debug helpers.
+
+Each native change needs a win64 build (`cargo xwin build --release --workspace --target
+x86_64-pc-windows-msvc` in `NS/native`) and a restart of the shared dev server, which the operator
+approves.
