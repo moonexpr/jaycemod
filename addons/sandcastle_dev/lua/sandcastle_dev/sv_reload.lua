@@ -42,6 +42,10 @@
 --     through action_registry, which refills each registered class in place, and its caches are
 --     keyed by one another's tables, so none is left stale. A changed file this map has not
 --     loaded is skipped
+--   a plain library of either gamemode's (<gamemode>/gamemode/includes/<name>.lua, a file returning
+--     its table, held by GAMEMODE:Include): run again into the table its readers hold
+--     (GAMEMODE:ReloadLibrary), once; on the server alone, clients keep what they were sent. One
+--     GAMEMODE:Include has not handed out on this map is skipped
 --   a library of the gamemode's (gamemode/includes/modules/<name>.lua, a global declared with a
 --     named module, as battle_brawlers): its file compiled and run again in place, once; module keeps
 --     the table, and the table what the library holds. One this map has not loaded is skipped
@@ -189,6 +193,8 @@ local TRAIT = "^[%w_]+/gamemode/includes/(trait_[%w_]+)%.lua$"
 -- file of the gamemode's.
 local SOLDIER_FILE = "^[%w_]+/entities/soldier/([%w_]+)%.lua$"
 local SOLDIER_MODULES = "entities.soldier."
+-- A plain library of either gamemode's, which GAMEMODE:Include hands out by its name.
+local INCLUDED_FILE = "^[%w_]+/gamemode/includes/([%w_]+)%.lua$"
 -- A library of the gamemode's, under its root: a global named as its file is.
 local LIBRARY_DIR = "includes/modules/"
 local LIBRARY_FILE = "^" .. LIBRARY_DIR .. "([%w_]+)%.lua$"
@@ -199,6 +205,7 @@ local ORDER =
 {
 	module = 1,
 	library = 1,
+	included = 1,
 	soldier = 1,
 	entity = 2,
 	nextbot = 3,
@@ -215,7 +222,7 @@ end
 local function Once (c)
 	return c.kind == "feature" and "feature " .. c.feature or c.kind == "entity" and "entity " .. c.class
 		or c.kind == "nextbot" and "nextbot " .. c.root .. c.class or c.kind == "soldier" and "soldier"
-		or c.kind == "library" and "library " .. c.name or nil
+		or c.kind == "library" and "library " .. c.name or c.kind == "included" and "included " .. c.name or nil
 end
 
 local Classify
@@ -263,6 +270,8 @@ function Classify (path)
 		if #includers == 0 then return { kind = "refused", why = ROOT_FILE } end
 		return { kind = "trait", trait = trait, includers = includers }
 	end
+	local included = string.match (path, INCLUDED_FILE)
+	if included then return { kind = "included", name = included } end
 	local soldierFile = string.match (path, SOLDIER_FILE)
 	if soldierFile then return { kind = "soldier", name = SOLDIER_MODULES .. soldierFile } end
 	local tree = string.match (path, "^[%w_]+/")
@@ -375,6 +384,15 @@ local function ReloadLibrary (library)
 	return { library = name }
 end
 
+-- A plain library run again into the table GAMEMODE:Include handed out.
+local function ReloadIncluded (included)
+	local name = included.name
+	if gmod.GetGamemode ():ReloadLibrary (name) == nil then
+		return { skipped = name .. " has not been included on this map" }
+	end
+	return { included = name }
+end
+
 local function ReloadFeature (feature)
 	if not WS.FeatureLoaded (feature) then return { skipped = "the " .. feature .. " feature is not loaded on this map" } end
 	local controller = WS.Feature (feature)
@@ -472,6 +490,7 @@ local RELOAD =
 	feature = function (c) return ReloadFeature (c.feature) end,
 	soldier = ReloadSoldier,
 	library = ReloadLibrary,
+	included = ReloadIncluded,
 	entity = ReloadEntity,
 	nextbot = ReloadNextBot
 }

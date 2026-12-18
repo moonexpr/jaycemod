@@ -98,7 +98,9 @@ server with `dev.reload` where the change runs in game.
   `Libraries.Folders (GAMEMODE)` walks `BaseClass` from the running gamemode down, and the
   first folder whose `includes/<name>.lua` exists on the LUA path wins. `tests/sandcastle_libraries_test.lua`
   holds the order (the operator permitted that test while creation is paused).
-- `dev.reload` reloads a library `GAMEMODE:Include` holds, in place.
+- ~~`dev.reload` reloads a library `GAMEMODE:Include` holds, in place.~~ Done: the reload's kind
+  `included` calls `GAMEMODE:ReloadLibrary (name)`, which runs the file again and refills the held
+  table (new fields set, gone ones cleared, its metatable taken). Instances it built keep theirs.
 - What the loader did for clients, done without it: a client part loads from the game's
   `CreatePanel`, an entity's `cl_init`, or root glue; `resources.lua` becomes the game class's or the
   entity's precache.
