@@ -25,7 +25,7 @@ return function (t)
 	local quota = t.args.quota or QUOTA
 	game.ConsoleCommand ("mp_aiwar_start\n")
 	local aiwar = t:WaitFor (START_TIMEOUT, function ()
-		local feature = t:Feature ("aiwar")
+		local feature = battle_brawlers.FindDirector ()
 		return feature and feature.war and feature
 	end)
 	t:Check ("the war starts", aiwar ~= nil, "")

@@ -2,7 +2,7 @@
 -- .workbench/experiments/hostage-survey/hostage_status.lua`: the rounds state, each hostage's state,
 -- place and rescuer, and each soldier of the war with its squad, the hostage
 -- group the squad owns, its stage, where it is and where it is going.
-local war = WS.Feature ("aiwar").war
+local war = battle_brawlers.LoadDirector ().war
 local snapshot = WS.Feature ("hostage"):Snapshot ()
 local rounds = WS.Feature ("rounds")
 
@@ -20,8 +20,8 @@ end
 local soldiers = { red = 0, blu = 0 }
 local members = {}
 if war then
-	local field = WS.Feature ("aiwar"):Field ("running", CurTime ())
-	WS.Feature ("aiwar").scenario:Brief (field, CurTime ())
+	local field = battle_brawlers.LoadDirector ():Field ("running", CurTime ())
+	battle_brawlers.LoadDirector ().scenario:Brief (field, CurTime ())
 	for _, m in ipairs (war:Members ()) do
 		local ent = m.handle
 		local alive = IsValid (ent) and ent:Health () > 0
@@ -43,7 +43,7 @@ end
 return util.TableToJSON (
 	{
 		state = rounds:State (),
-		winner = WS.Feature ("aiwar").winner,
+		winner = battle_brawlers.LoadDirector ().winner,
 		reason = GetGlobal2Int ("ws_round_win_reason", 0),
 		hostages = hostages,
 		alive = soldiers,

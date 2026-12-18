@@ -24,7 +24,7 @@ CONVARS = {"tf_bot_quota": "0", "mp_aiwar_team_size": "8", "ns_soldiers_actor": 
 
 # Counts every recovery by reason, from now on: wraps the war's Recover.
 COUNT = """
-local c = WS.Feature("aiwar")
+local c = battle_brawlers.LoadDirector ()
 StrandingAB = { reasons = {}, total = 0, since = CurTime() }
 c.wsRecoverOriginal = c.wsRecoverOriginal or c.Recover
 c.Recover = function(self, ent, entry, reason, pos)
@@ -36,7 +36,7 @@ return "counting"
 """
 REPORT = """
 local alive = 0
-for ent in pairs(WS.Feature("aiwar").soldiers or {}) do if IsValid(ent) and ent:Alive() then alive = alive + 1 end end
+for ent in pairs(battle_brawlers.LoadDirector ().soldiers or {}) do if IsValid(ent) and ent:Alive() then alive = alive + 1 end end
 return util.TableToJSON({ total = StrandingAB.total, reasons = StrandingAB.reasons, minutes = (CurTime() - StrandingAB.since) / 60, map = game.GetMap(), alive = alive })
 """
 

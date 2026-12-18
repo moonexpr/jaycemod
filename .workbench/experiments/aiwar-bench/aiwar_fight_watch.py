@@ -44,7 +44,7 @@ NEVER_IDLE = 86400
 COUNT_LUA = """
 local W = { shots = 0, hits = 0, damage = 0, deaths = 0, start = CurTime() }
 NSFightWatch = W
-local function Soldier(ent) return WS.Feature("aiwar").soldiers[ent] ~= nil end
+local function Soldier(ent) return battle_brawlers.LoadDirector ().soldiers[ent] ~= nil end
 hook.Add("EntityFireBullets", "ns_fight_watch", function(ent)
 	local shooter = ent:IsWeapon() and ent:GetOwner() or ent
 	if Soldier(shooter) then W.shots = W.shots + 1 end
@@ -62,7 +62,7 @@ READ_LUA = """
 local W = NSFightWatch
 for _, name in ipairs({ "EntityFireBullets", "PostEntityTakeDamage", "OnNPCKilled", "PlayerDeath" }) do hook.Remove(name, "ns_fight_watch") end
 local soldiers, enemies = 0, 0
-for ent, entry in pairs(WS.Feature("aiwar").soldiers) do
+for ent, entry in pairs(battle_brawlers.LoadDirector ().soldiers) do
 	if IsValid(ent) then
 		soldiers = soldiers + 1
 		if entry.soldier:HasEnemy() then enemies = enemies + 1 end
@@ -72,7 +72,7 @@ return util.TableToJSON({ seconds = CurTime() - W.start, shots = W.shots, hits =
 	soldiers = soldiers, enemies = enemies, idle = WS.ServerIdle() })
 """
 
-SOLDIERS_LUA = "local n = 0 for e in pairs(WS.Feature('aiwar').soldiers) do if IsValid(e) then n = n + 1 end end return n"
+SOLDIERS_LUA = "local n = 0 for e in pairs(battle_brawlers.LoadDirector().soldiers) do if IsValid(e) then n = n + 1 end end return n"
 
 
 @dataclass(frozen=True)

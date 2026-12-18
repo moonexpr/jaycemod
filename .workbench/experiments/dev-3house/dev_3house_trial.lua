@@ -167,7 +167,7 @@ local function Laid ()
 end
 
 local function Assault ()
-	local controller = WS.Feature ("aiwar")
+	local controller = battle_brawlers.LoadDirector ()
 	controller:Classes ()
 	T.room = controller:RoomForSquad (Point (Named ("bench_room")), Point (Staging ()), WS.TEAM_RED)
 	T.order = Give (Legs.Assault (T.room), Living (T.red))
@@ -177,7 +177,7 @@ end
 
 -- BLU's order: lying in ambush at once, or, released as RED's first stages, patrolling the bench.
 local function Ambush ()
-	local controller = WS.Feature ("aiwar")
+	local controller = battle_brawlers.LoadDirector ()
 	controller:Classes ()
 	local room = controller:RoomForSquad (Point (Named ("bench_room")), Point (Named ("blu_muster")), WS.TEAM_BLUE)
 	T.blueOrder = Give (Ambushes.Ambush (room), T.blue)
@@ -261,10 +261,10 @@ end
 local function Occupation (now)
 	local order = T.blueOrder
 	if not order then
-		if not WS.Feature ("aiwar"):Classes () then return end
-		local room = WS.Feature ("aiwar"):RoomForSquad (Point (Named ("bench_room")), Point (Named ("blu_muster")), WS.TEAM_BLUE)
+		if not battle_brawlers.LoadDirector ():Classes () then return end
+		local room = battle_brawlers.LoadDirector ():RoomForSquad (Point (Named ("bench_room")), Point (Named ("blu_muster")), WS.TEAM_BLUE)
 		T.room, T.blueOrder, T.occupiedAt = room, Give (Occupations.Occupy (room), T.blue), now
-		local strike = T.spec.strike and WS.Feature ("aiwar"):RoomForSquad (Point (Named (T.spec.strike)), Point (Named ("bench_room")),
+		local strike = T.spec.strike and battle_brawlers.LoadDirector ():RoomForSquad (Point (Named (T.spec.strike)), Point (Named ("bench_room")),
 			WS.TEAM_BLUE)
 		Director.Set (T.blueOrder, wartactics.bridge.Overwatch ({ target = function () return strike end }))
 		local guards = 0
@@ -341,7 +341,7 @@ local function Step ()
 	end
 	if #Living (T.red) == 0 then return Finish ("lost: RED dead") end
 	-- BLU lies in ambush once the war's classes know which way RED comes in (worked out as the map loads)
-	if T.spec.blue_order == "ambush" and not T.blueOrder and WS.Feature ("aiwar"):Classes () then Ambush () end
+	if T.spec.blue_order == "ambush" and not T.blueOrder and battle_brawlers.LoadDirector ():Classes () then Ambush () end
 	if T.phase == "lay" and (Laid () or now - T.layAt >= LAY_SECONDS) then
 		Log (Laid () and "BLU lies in wait" or "BLU's ambush not laid in time")
 		T.phase = "set out"
@@ -368,7 +368,7 @@ function T.Start (name)
 	if not spec then error ("no trial " .. tostring (name) .. ": ambush or expert", 2) end
 	if game.GetMap () ~= "dev_3house" then error ("the trial runs on dev_3house, not " .. game.GetMap (), 2) end
 	Clear ()
-	WS.Feature ("aiwar"):SetForcefieldsPassable (true)
+	battle_brawlers.LoadDirector ():SetForcefieldsPassable (true)
 	T.spec, T.log, T.trail, T.dead, T.contact, T.steps, T.damage, T.heard = spec, {}, {}, {}, {}, {}, {}, {}
 	T.silenced, T.occupiedAt, T.answer = nil, nil, nil
 	T.outcome, T.released, T.order, T.blueOrder = nil, false, nil, nil

@@ -61,7 +61,7 @@ end
 
 function C.Start (seconds, restart)
 	if C.running then return "already running" end
-	local aw, npcs = WS.Feature ("aiwar"), WS.Feature ("npc")
+	local aw, npcs = battle_brawlers.LoadDirector (), WS.Feature ("npc")
 	local HL2 = nextsoldier.locomotion.path_hl2
 	local Lanes = wartactics.lanes
 	C.list, C.plans, C.started, C.running = {}, {}, CurTime (), true

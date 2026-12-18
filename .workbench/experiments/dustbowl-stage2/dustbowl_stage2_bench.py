@@ -37,7 +37,7 @@ timer.Create("dustbowl_stage2_limits", 1, 0, function()
 	RunConsoleCommand("mp_timelimit", "0")
 	RunConsoleCommand("mp_maxrounds", "0")
 end)
-local War = WS.Feature("aiwar")
+local War = battle_brawlers.LoadDirector ()
 War:SetSlotCount(WS.TEAM_RED, %(red)d)
 War:SetSlotCount(WS.TEAM_BLUE, %(blu)d)
 RunConsoleCommand("ns_hazards_clear", "all")
@@ -52,7 +52,7 @@ local ok, why = WS.Feature("capture"):CapturePoint(ents.FindByName(%(point)s)[1]
 return util.TableToJSON({ ok = ok and true or false, why = tostring(why) })
 """
 SAMPLE_BLU = """
-local Capture, War = WS.Feature("capture"), WS.Feature("aiwar")
+local Capture, War = WS.Feature("capture"), battle_brawlers.LoadDirector ()
 local point = ents.FindByName(%(point)s)[1]
 local goal = point:GetPos()
 local alive, found, moving, nearest = 0, 0, 0, math.huge

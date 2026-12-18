@@ -119,7 +119,7 @@ end
 
 -- The war's rooms on this map, found once.
 local function RoomAt (pos)
-	local controller = WS.Feature ("aiwar")
+	local controller = battle_brawlers.LoadDirector ()
 	if not controller.rooms then controller:FindRoomsNow () end
 	local area = navmesh.GetNearestNavArea (pos)
 	return IsValid (area) and Rooms.RoomOf (controller.rooms, area:GetID ()) or nil
@@ -175,7 +175,7 @@ local function Staging () return Named ("bench_room") + STAGING_OFFSET end
 
 -- The squad's order told the bench is the room it is in, and B.room that room.
 local function InTheBench (order)
-	B.room = WS.Feature ("aiwar"):RoomForSquad (Point (Named ("bench_room")), Point (Staging ()), WS.TEAM_RED)
+	B.room = battle_brawlers.LoadDirector ():RoomForSquad (Point (Named ("bench_room")), Point (Staging ()), WS.TEAM_RED)
 	order:SetRoom (B.room)
 end
 
@@ -328,7 +328,7 @@ end
 -- The squad's assault on the bench, from the staging point: the war's classes asked for first,
 -- so the entrances carry RED's flow.
 local function AssaultTheBench ()
-	local controller = WS.Feature ("aiwar")
+	local controller = battle_brawlers.LoadDirector ()
 	controller:Classes ()
 	local room = controller:RoomForSquad (Point (Named ("bench_room")), Point (Staging ()), WS.TEAM_RED)
 	B.room = room
@@ -471,7 +471,7 @@ B.STAGES =
 		end,
 		act = function ()
 			InTheBench (B.order)
-			WS.Feature ("aiwar"):Mark ("danger", WS.TEAM_RED, Point (Named ("bench_danger")))
+			battle_brawlers.LoadDirector ():Mark ("danger", WS.TEAM_RED, Point (Named ("bench_danger")))
 		end,
 		check = function ()
 			local danger, room = Named ("bench_danger"), Named ("bench_room")
@@ -482,7 +482,7 @@ B.STAGES =
 			if not B.order.routed then failures [#failures + 1] = "the leader did not call the fall back" end
 			return Verdict (lines, failures)
 		end,
-		cleanup = function () WS.Feature ("aiwar"):Unmark (Named ("bench_danger"), DANGER_UNMARK) end
+		cleanup = function () battle_brawlers.LoadDirector ():Unmark (Named ("bench_danger"), DANGER_UNMARK) end
 	},
 	{
 		name = "rout",
@@ -534,7 +534,7 @@ function B.Run (name, done, run)
 	end
 	B.results [name] = { running = true }
 	-- TF2's forcefields stop only players, as the war has them while it runs
-	WS.Feature ("aiwar"):SetForcefieldsPassable (true)
+	battle_brawlers.LoadDirector ():SetForcefieldsPassable (true)
 	stage.setup ()
 	timer.Simple (SETTLE, function ()
 		if run ~= B.runs then return end
@@ -651,7 +651,7 @@ end
 -- the stack, its assault point and its place in the room.
 function B.Placements ()
 	if game.GetMap () ~= "dev_3house" then error ("the bench runs on dev_3house, not " .. game.GetMap (), 2) end
-	local controller = WS.Feature ("aiwar")
+	local controller = battle_brawlers.LoadDirector ()
 	if not controller.rooms then controller:FindRoomsNow () end
 	-- the entrances' flow is the classes' incursion: found on the slow lane, the first ask starting it
 	if not controller:Classes () then

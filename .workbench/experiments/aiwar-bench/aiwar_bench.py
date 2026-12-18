@@ -155,7 +155,7 @@ def wait_for(what: str, check, timeout: float = READY_TIMEOUT) -> None:
     raise BenchError(f"timed out waiting for {what}")
 
 
-LIVE_SOLDIERS = ('(function() local C = WS.Feature("aiwar") local n = 0 '
+LIVE_SOLDIERS = ('(function() local C = battle_brawlers.LoadDirector () local n = 0 '
                  'if C.war then for e in pairs(C.war.members) do if IsValid(e) and e:Health() > 0 then n = n + 1 end end end '
                  'return { n = n } end)()')
 
@@ -165,7 +165,7 @@ def save(server: Server, args) -> None:
         server.rcon(command)
     server.rcon("tf_bot_quota 0")  # a quota of 0 fills the teams' sizes
     server.rcon(f"mp_aiwar_team_size {args.team_size}")
-    if server.lua('return tostring(WS.Feature("aiwar"):Active())') != "true":
+    if server.lua('return tostring(battle_brawlers.LoadDirector ():Active())') != "true":
         server.rcon("mp_aiwar_start")
     target = 2 * args.team_size
     wait_for(f"{target} soldiers alive", lambda: server.json(LIVE_SOLDIERS)["n"] >= target)
