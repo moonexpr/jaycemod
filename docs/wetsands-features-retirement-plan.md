@@ -161,7 +161,7 @@ Halloween's, which would put them all on yellow.
 
 ### Wave 5: what stays Wetsands', Battle Brawlers and NextBot2
 
-aiwar after the BeachBot plan's step 14 (`war_director` stays; the director becomes libraries),
+aiwar after the BeachBot plan's step 14 (the director becomes the `battle_brawlers` unit, `wetsands/gamemode/battle_brawlers/`, its door `war_director` renamed),
 as its own subsystem: its parts that are not the war's go up first, as Sandcastle libraries or
 into NextSoldier (kill feed, handicap, weapon profiles, gestures; `docs/sandcastle-subsystems.md`,
 `battle_brawlers`);
