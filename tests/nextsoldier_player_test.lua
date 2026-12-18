@@ -45,6 +45,8 @@ local function FakeEngine ()
 	-- what a bot player's keys and walks are the engine's by (nextbot2.player.Refused asks for them)
 	function engine.Drive () end
 	function engine.ComputePath () end
+	-- no drive left it on a ladder
+	function engine.LettingGoOfLadder () return false end
 	function engine.Stack () return {} end
 	function engine.GroupStack () return {} end
 	function engine.OverrideComponent (bot, kind, puppet)
