@@ -67,6 +67,12 @@ local function FakePath ()
 	return path
 end
 
+-- Its base's search under the tick's shared budget, which here never runs out: the engine's own
+-- search, the walker's fake engine's.
+function Path.ComputeBudgeted (path, ply, goal, spec)
+	return Player.current.Engine.ComputePath (path, ply, goal, spec)
+end
+
 local MEASURES = { stepHeight = 18, hullWidth = 32 }
 
 -- The path, the measures and the clearance the fakes give every walker made in these tests.
