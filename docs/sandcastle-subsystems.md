@@ -40,15 +40,15 @@ foundation; everything else is Sandcastle's). The decisions below are the operat
 
 A subsystem is a self-managing system that earns a tick method (the operator, 2026-12-18: "for
 subsystems: let's stick to battle_brawlers, respawn_system, and economy. I'm looking for
-self-managing systems that earn a tick method"). There are three. Each is one named global module
+self-managing systems that earn a tick method"). There are two today, `battle_brawlers` and
+`respawn_system`; `economy` is a service until it has a timed rule (below). Each is one named global module
 that holds its own state and runs its own lifecycle, and is advanced by one `Tick (now)`.
 
 **Proposed: who calls the ticks.** The gamemode's `GM:Think` calls each subsystem's `Tick` in a
 fixed order, in one place, as Sandcastle's `GM:Think` already advances the game clock, the round
 and the active games (`sandcastle/gamemode/shared.lua:129-131`). No subsystem adds a `Think` hook
 of its own: the order they tick in is then written down once, and a reload replaces a tick rather
-than stacking a second hook. `respawn_system` and `economy` are Sandcastle's and tick from its
-`GM:Think`; `battle_brawlers` is Wetsands' and ticks from Wetsands' `GM:Think`, after
+than stacking a second hook. `respawn_system` is Sandcastle's and ticks from its `GM:Think`; `battle_brawlers` is Wetsands' and ticks from Wetsands' `GM:Think`, after
 `BaseClass.Think`.
 
 ### battle_brawlers
@@ -65,10 +65,11 @@ jobs: bots' looks, slots, marks and the rest) for `CALENDAR_SECONDS`, and its pl
 everyone. `battle_brawlers.Tick (now)` is the first, and takes the war's share of the second as a
 `list.schedule` of its own.
 
-**Its interface is the service `war_director` today:** `RegisterDirector`, `LoadDirector`,
+**Its interface is one global, `battle_brawlers`: `war_director` renamed** (the operator,
+2026-12-18), its `Tick` added beside what it has: `RegisterDirector`, `LoadDirector`,
 `FindDirector`, `IsRunning`, `PORT` (what a soldier asks and tells the director), `FIELDS` (what a
-soldier reads). Whether it is renamed `battle_brawlers` or `battle_brawlers` is a second global
-beside it is open. `LoadDirector` stops asking the feature loader and includes the war's library
+soldier reads). Its callers (about 10 files, and the workbench's state and probes) move to
+`battle_brawlers.*`. `LoadDirector` stops asking the feature loader and includes the war's library
 itself.
 
 **Its size, on `indev`:** `features/aiwar/` 52 files, 12,502 lines; the soldier's actions
@@ -76,14 +77,8 @@ itself.
 `base_nextsoldier_npc` and `_combat` 567; `war_director` 69. About 17,700 lines in Wetsands, beside
 wartactics (24 files, 4,118 lines, its own addon).
 
-**Its interface is one service, `war_director`,** as today: `RegisterDirector`, `LoadDirector`,
-`FindDirector`, `IsRunning`, `PORT` (what a soldier asks and tells the director), `FIELDS` (what a
-soldier reads). `LoadDirector` stops asking the feature loader and includes the war's library
-itself. Everything else of the war is reached through it or is a soldier's own (its entity's
-methods, its actions).
-
 **What it keeps, as its own libraries** (the census's pieces 2-4, `docs/research/features-census/aiwar.md`):
-`aiwar` (the running war, root plus parts, loaded by `war_director`), `aiwar_scenarios` (how
+`aiwar` (the running war, root plus parts, loaded by `battle_brawlers`), `aiwar_scenarios` (how
 soldiers play each mode), `aiwar_rules` (factions, kinds, roles, slots, profiles); the soldier's
 folder and bodies; the bot quota (`sv_bot_quota` over `wartactics.bot_quota`: only the war makes bot
 players today); relations and difficulty (`sv_relations`); its commands, reports and probes; its
@@ -136,15 +131,16 @@ player's adjustment, ticking the waves; the gamerules entities' wave-time inputs
 says through its rules which teams it leaves to something else. Wetsands' model is the fuller of
 the two and the one to lift; `logic_sc_respawn` is retired into it.
 
-### economy
+### economy: a service for now
 
-Money: an account for every player and every NPC on a team, earned, spent (on credit where
+The operator's answer (2026-12-18): a service until a timed rule earns it a tick. Money: an account for every player and every NPC on a team, earned, spent (on credit where
 allowed), given and refunded (`games.gameplay.economy`, `sv_economy.lua`; 13 readers, none in the
 war). It goes up to Sandcastle: CS:S's modes need it as much as TF2's.
 
 **Its tick: none today.** Every change to an account is an event (a join, a kill, a purchase, an
-entity leaving), and nothing in it runs on a clock. By the definition above it has not yet earned
-one; what would earn it is open (below).
+entity leaving), and nothing in it runs on a clock. It becomes Sandcastle's service `economy`, and a
+subsystem the day a rule on a clock arrives (CS:S's buy time, income on a schedule, MvM's money
+expiring).
 
 ## Services, libraries and extensions
 
@@ -209,13 +205,9 @@ features (`npc` 18 times): those go as their owners do, by the retirement plan's
 
 ## Open
 
-- **What earns the economy its tick.** Nothing in it runs on a clock today. Candidates: CS:S's buy
-  time (`mp_buytime`: purchases close a while into the round), income paid out on a schedule, or
-  MvM's dropped currency expiring. Without one of these it is a service, not a subsystem.
 - **The round ticks too.** `GM:Think` already advances the game clock and `GM:RoundThink`; by the
   definition alone the round would qualify. It stays `round_manager`, a manager, per the operator's
   list of three.
-- **`war_director` and `battle_brawlers`:** one global renamed, or two.
 - **The new services each pass the global test when they move.** `permissions`, `map_data`,
   `announcer`, `hud`, `holiday` and the objectives service are proposals: each becomes a global only
   if its readers, counted then, show many systems acting through it; otherwise it is a library.
