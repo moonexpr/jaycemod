@@ -140,8 +140,10 @@ end)
 
 T.test ("a war's bot player's path is the engine's to lay and follow: nothing of it is followed in Lua", function ()
 	local base = ReadFile (BOT_PLAYER)
-	T.eq (base:find ("spec.fit = GiveBodyMeasures (self, me)", 1, true) ~= nil,        true, "laid by the binary where its body fits")
-	T.eq (botSoldier:find ("self.followPath = route and path or nil", 1, true) ~= nil, true, "the path itself its route")
+	local fit = base:find ("spec.fit = GiveBodyMeasures (self, me)", 1, true)
+	local route = botSoldier:find ("self.followPath = route and path or nil", 1, true)
+	T.eq (fit ~= nil,   true, "laid by the binary where its body fits")
+	T.eq (route ~= nil, true, "the path itself its route")
 	for _, gone in ipairs ({ "PathDelegate", "StandOnRoute", "RoundCorners", "Locomotion:Steer", "BotSteering.Lean" }) do
 		T.eq (botSoldier:find (gone, 1, true), nil, gone .. " is gone")
 	end

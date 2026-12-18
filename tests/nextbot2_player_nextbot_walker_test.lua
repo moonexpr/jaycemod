@@ -39,7 +39,9 @@ local function FakeEngine (found)
 		path.valid = engine.found
 		return engine.found, 0
 	end
-	function engine.DispatchVInputs (ply, commands) engine.told [#engine.told + 1] = { "DispatchVInputs", ply, commands } end
+	function engine.DispatchVInputs (ply, commands)
+		engine.told [#engine.told + 1] = { "DispatchVInputs", ply, commands }
+	end
 	function engine.StopDispatchingVInputs (ply) engine.told [#engine.told + 1] = { "StopDispatchingVInputs", ply } end
 	function engine.PathOutcome () return engine.outcome end
 	return engine
@@ -68,7 +70,8 @@ local function FakePath ()
 end
 
 -- Its base's search under the tick's shared budget, which here never runs out: the engine's own
--- search, the walker's fake engine's.
+-- search, the walker's fake engine's. The harness's own is put back as the file ends.
+local ComputeBudgeted = Path.ComputeBudgeted
 function Path.ComputeBudgeted (path, ply, goal, spec)
 	return Player.current.Engine.ComputePath (path, ply, goal, spec)
 end
@@ -265,5 +268,7 @@ T.test ("on a server that makes no bot player, nb2_walker_add adds none and says
 	T.eq (#services.made,                                           0,    "none made")
 	T.eq (told [1]:find ("no binary in a harness", 1, true) ~= nil, true, "the binding's own reason")
 end)
+
+Path.ComputeBudgeted = ComputeBudgeted
 
 T.finish ()
