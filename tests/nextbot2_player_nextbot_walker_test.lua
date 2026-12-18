@@ -171,7 +171,7 @@ end)
 -- tests before removed.
 local function Commands (allowed)
 	local services = Player.current
-	for _, ply in nextbot2.BotIterator () do services.hooks.EntityRemoved (ply) end
+	for _, ply in nextbot2.player.Iterator () do services.hooks.EntityRemoved (ply) end
 	local commands, told = {}, {}
 	Walker.InstallCommands (
 		function (name, run) commands [name] = run end,
