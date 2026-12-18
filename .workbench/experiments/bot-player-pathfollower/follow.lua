@@ -21,7 +21,7 @@
 --   engine_lua      the engine's PathFollower run from a Lua Think hook, the bot's ILocomotion
 --                   answered by its Lua component, keys made in Lua
 --   engine_native   the engine's PathFollower run from the bot's Upkeep with its ILocomotion
---                   answered in Rust (nextbot2.engine.Drive with orders.path), keys made natively
+--                   answered in Rust (nextbot2.engine.DispatchVInputs with commands.path), keys made natively
 local Player = nextbot2.player
 local PathDelegate = nextbot2.locomotion.path_delegate
 
@@ -134,7 +134,7 @@ local function WalkerLeg (followEngine)
 			return true
 		end,
 		Finish = function (run)
-			local report = nextbot2.engine.DriveReport (run.bot)
+			local report = nextbot2.engine.VInputsReport (run.bot)
 			if report then run.updates = report.updates end
 			GetConVar (WALKER_SWITCH):SetBool (run.switchWas)
 		end
@@ -172,20 +172,20 @@ LEGS.engine_lua =
 	Finish = function (run) end
 }
 
--- The product's: engine.Drive with orders.path. Its locomotion audited (every slot counted), its
--- measures the player's own, its path fitted; orders sent once, nothing after.
+-- The product's: engine.DispatchVInputs with commands.path. Its locomotion audited (every slot counted), its
+-- measures the player's own, its path fitted; commands sent once, nothing after.
 local DRIVE_PAN = { frequency = 2, damping = 1, pursuit = 1 }
 
 LEGS.engine_native =
 {
 	Begin = function (run)
 		local controller, bot = run.controller, run.bot
-		-- its keys are its drive's: the class's Lua command would clear them each tick
+		-- its keys are its VInputs: the class's Lua command would clear them each tick
 		controller.StartCommand = function () end
 		local path = Path ("follow")
 		nextbot2.engine.SetBodyMeasures (bot, controller:GetBodyMeasures (bot))
 		ComputePath (run, path, true)
-		nextbot2.engine.Drive (
+		nextbot2.engine.DispatchVInputs (
 			bot,
 			{
 				now = CurTime (),
@@ -203,9 +203,9 @@ LEGS.engine_native =
 		return true
 	end,
 	Finish = function (run)
-		local report = nextbot2.engine.DriveReport (run.bot)
+		local report = nextbot2.engine.VInputsReport (run.bot)
 		if report then run.counts, run.updates = report.counts, report.updates end
-		nextbot2.engine.StopDriving (run.bot)
+		nextbot2.engine.StopDispatchingVInputs (run.bot)
 	end
 }
 

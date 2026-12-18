@@ -15,7 +15,7 @@ bots. Results: `results/` (ignored by git).
 ## The product step
 
 Built on the answer (`docs/aiwar-routes-plan.md` §5, "As built"): NextBot2's native
-`PlayerLocomotion`, `engine.ComputePath`'s `spec.fit`, `engine.Drive`'s `orders.path`, and the
+`PlayerLocomotion`, `engine.ComputePath`'s `spec.fit`, `engine.DispatchVInputs`' `commands.path`, and the
 switches `nb2_walker_follow_engine` (the walker's) and `ns_bots_follow_engine` (the war's
 bots'), both off by default.
 
@@ -171,7 +171,7 @@ Each plans its own route: the engine legs with `Path ("follow")` and GMod's defa
 
 ## The spike
 
-Gone: the product step replaced it (`engine.Drive`'s `orders.path`; `nb_player/locomotion.rs`,
+Gone: the product step replaced it (`engine.DispatchVInputs`' `commands.path`; `nb_player/locomotion.rs`,
 `follow.rs`, `follow_bind.rs`), and both of its unsafe patterns went with it (the slot written
 from outside is a slot shape of its own now; the path is owned). As it was:
 
@@ -186,7 +186,7 @@ and a bot never handed a path is driven as before:
 - `src/nb_locomotion/path_follow.rs`: where `Update` is in a path's vtable (0xF0), read from
   GMod's `Path:Update` at bind and held to the binary by a test. win64 only: refused on linux64.
 - Shipped code touched: a `follow` field on the soldier and one call in its Upkeep
-  (`main_nextbotplayer.rs`), `Driven::standing` and `direct` (`drive_bind.rs`), `path_at`
+  (`main_nextbotplayer.rs`), `Driven::standing` and `direct` (`vinputs_bind.rs`), `path_at`
   (`path_compute_bind.rs`), the two entries and the read at bind (`binding.rs`).
 
 **New unsafe, beyond the binding's existing patterns:**
@@ -222,7 +222,7 @@ binary, and a component's vtable swapped for a copy (`adopt_player`).
   (`PathLifecycle.Start (case)`, `PathLifecycle.Report ()`).
 
 The legs now: `delegate` and `engine_walker` (the walker's own `WalkTo`, its switch off and
-on), `engine_native` (`engine.Drive` called directly, its locomotion audited) and `engine_lua`
+on), `engine_native` (`engine.DispatchVInputs` called directly, its locomotion audited) and `engine_lua`
 (the follower run from Lua on the walker's Lua actor). `engine_native_up` is gone: the
 locomotion answers `GetGroundNormal`.
 
@@ -240,4 +240,4 @@ locomotion answers `GetGroundNormal`.
    locomotion); D3 depends on one of them.
 3. A rule for `OnStuck` (TF2's bots jump, then are moved along their path), and the war's
    blockers kept ahead of every `Compute`.
-4. Then `engine.Drive` taking `orders.path`, the war's bots on it, and the 8v8 A/B.
+4. Then `engine.DispatchVInputs` taking `commands.path`, the war's bots on it, and the 8v8 A/B.

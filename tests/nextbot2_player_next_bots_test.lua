@@ -41,7 +41,7 @@ local function Engine ()
 	return
 	{
 		Insert = function () end,
-		Drive = function () end,
+		DispatchVInputs = function () end,
 		ComputePath = function () end,
 		IsNextBotPlayer = IsNextBotPlayer
 	}
