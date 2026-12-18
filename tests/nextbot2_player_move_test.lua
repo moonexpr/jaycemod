@@ -330,9 +330,9 @@ end)
 T.test ("while its move's VInputs are dispatched, its keys are the engine's: no command is composed", function ()
 	local ply, bot, services = Made ()
 	local composed = 0
-	bot.ComposeUserCmd = function ()
+	bot.ComposeVInputCmd = function ()
 		composed = composed + 1
-		return nextbot2.player.usercmd.New ({})
+		return VInputCmd.New ({})
 	end
 	local cmd = setmetatable ({}, { __index = function () return function () end end })
 	bot:FollowPath (ply, GOAL)
@@ -346,12 +346,12 @@ end)
 
 T.test ("a bot its dispatch left on a ladder jumps off it whatever its class's command says", function ()
 	local ply, bot, services = Made ()
-	bot.ComposeUserCmd = function () return nextbot2.player.usercmd.New ({ forward = 100 }) end
-	bot.OnUserCmd = function () return nextbot2.player.usercmd.New ({ forward = 100 }) end
+	bot.ComposeVInputCmd = function () return VInputCmd.New ({ forward = 100 }) end
+	bot.OnVInputCmd = function () return VInputCmd.New ({ forward = 100 }) end
 	local pressed
 	local cmd = setmetatable ({ SetButtons = function (_, buttons) pressed = buttons end },
 		{ __index = function () return function () end end })
-	local JUMP = nextbot2.player.usercmd.BUTTONS.jump
+	local JUMP = VInputCmd.BUTTONS.jump
 	bot:StartCommand (ply, cmd)
 	T.eq (bit.band (pressed, JUMP), 0, "no jump of its own")
 	services.Engine.lettingGo = ply

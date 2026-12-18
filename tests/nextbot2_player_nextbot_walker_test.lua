@@ -1,10 +1,10 @@
--- nextbot_walker (NextBot2's nextbots/nextbot_walker/): the bot player any gamemode can put in
+-- player_walker (NextBot2's nextbots/player_walker/): the bot player any gamemode can put in
 -- the game, which the engine walks where it is sent (its path searched for and followed by the
 -- binary, nothing of it planned or steered in Lua); and the console commands that make one and
 -- send it. Over fakes of the services, the player and the binary's engine.
 local T = dofile ("tests/harness.lua")
 local Player = nextbot2.player
-local Walker = Player.Get ("nextbot_walker")
+local Walker = Player.Get ("player_walker")
 
 -- GMod's own, as far as a walk reads them.
 Vector = Vector or function (x, y, z) return { x = x, y = y, z = z } end
@@ -108,7 +108,7 @@ T.test ("a walker is a bot player of its own class, on the base's", function ()
 	T.eq (Player.Of (ply), Walker.NAME, "its class")
 	T.eq (inputController.Behavior, Player.Get (Player.ROOT_CLASS).Behavior, "the base's root: it has nothing to tick")
 	T.eq (inputController:WalkStatus (ply), nil, "sent nowhere yet")
-	T.eq (class.Folder, "nextbots/nextbot_walker", "loaded from its folder")
+	T.eq (class.Folder, "nextbots/player_walker", "loaded from its folder")
 	T.eq (class.LocomotionDefaults.RunSpeed, Player.Get (Player.ROOT_CLASS).LocomotionDefaults.RunSpeed, "a player's paces")
 end)
 
@@ -133,7 +133,7 @@ end)
 T.test ("its keys are its drive's while it follows", function ()
 	local ply, _, inputController = Made ()
 	local composed = 0
-	inputController.ComposeUserCmd = function () composed = composed + 1 return nextbot2.player.usercmd.New ({}) end
+	inputController.ComposeVInputCmd = function () composed = composed + 1 return VInputCmd.New ({}) end
 	local cmd = { SetButtons = function () end, SetForwardMove = function () end, SetSideMove = function () end,
 		SetViewAngles = function () end, SetImpulse = function () end, SetUpMove = function () end }
 	inputController:WalkTo (ply, { x = 150, y = 50, z = 0 })
@@ -199,7 +199,7 @@ T.test ("a death, or a new life, ends the walk and its drive", function ()
 end)
 
 T.test ("nothing of it walks in Lua", function ()
-	local text = assert (io.open ("addons/nextsoldier/lua/nextbots/nextbot_walker/init.lua")):read ("*a")
+	local text = assert (io.open ("addons/nextsoldier/lua/nextbots/player_walker/init.lua")):read ("*a")
 	for _, name in ipairs ({ "path_delegate", "nav_route", "follow_engine", "FollowsEngine", "UpdateWalk", "WalkSteer", "unbound" }) do
 		T.eq (text:find (name, 1, true), nil, name)
 	end

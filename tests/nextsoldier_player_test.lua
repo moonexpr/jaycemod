@@ -7,7 +7,8 @@
 -- and of the player.
 local T = dofile ("tests/harness.lua")
 local Player = nextbot2.player
-local Usercmd = nextbot2.player.usercmd
+local VInputCmd = VInputCmd
+local PlayerBody = nextbot2.body.player_body
 
 local Vec
 local VecMeta = {}
@@ -15,9 +16,14 @@ VecMeta.__index = VecMeta
 function VecMeta:Length2D () return math.sqrt (self.x * self.x + self.y * self.y) end
 Vec = function (x, y, z) return setmetatable ({ x = x, y = y, z = z }, VecMeta) end
 
+-- GMod's math.NormalizeAngle: an angle in degrees brought into [-180, 180).
+function math.NormalizeAngle (a) return (a + 180) % 360 - 180 end
+
 -- A bot player as the engine makes one: the fields it is given live in its entity table.
 local function FakePlayer (name)
 	local ply = { said = {}, selected = {}, health = 0, alive = true, onGround = true, crouching = false }
+	-- its eyes, where the engine last turned them
+	ply.eyes = { p = 0, y = 0, r = 0 }
 	function ply:GetTable () return self end
 	function ply:Nick () return name end
 	function ply:IsPlayer () return true end
@@ -27,7 +33,7 @@ local function FakePlayer (name)
 	function ply:Alive () return self.alive end
 	function ply:GetPos () return Vec (0, 0, 0) end
 	function ply:EyePos () return Vec (0, 0, 64) end
-	function ply:EyeAngles () return { p = 0, y = 0, r = 0 } end
+	function ply:EyeAngles () return self.eyes end
 	function ply:IsOnGround () return self.onGround end
 	function ply:Crouching () return self.crouching end
 	function ply:GetVelocity () return Vec (3, 4, 0) end
@@ -310,8 +316,34 @@ local function Pressed (ply)
 	function cmd:SetSideMove (v) set.side = v end
 	function cmd:SetUpMove (v) set.up = v end
 	function cmd:SetImpulse (v) set.impulse = v end
-	function cmd:SetViewAngles (a) set.angles = a end
+	function cmd:SetMouseX (x) set.mousex = x end
+	function cmd:SetMouseY (y) set.mousey = y end
+	-- the engine turns the player's eyes to the command's
+	function cmd:SetViewAngles (a) set.angles, ply.eyes = a, a end
 	Player.InputController (ply):StartCommand (ply, cmd)
+	return set
+end
+
+-- A Source server's tick, TF2's 66 a second: the time between the commands Turned presses.
+local TICK = 1 / 66
+
+-- Ticks enough for its eyes to settle after a turn of degrees: the turn at TURN_RATE, plus its first
+-- tick, which has no time behind it to turn in, and for an aim's pan, ten periods of its hand's spring.
+local function SettleTicks (inputController, degrees, pans)
+	local ticks = math.ceil (degrees / (PlayerBody.TURN_RATE * TICK)) + 1
+	if pans then ticks = ticks + math.ceil (10 / (inputController.VInputsPan.frequency * TICK)) end
+	return ticks
+end
+
+-- The command it presses on the last of ticks, the clock moved a tick after each; before, when
+-- given, runs ahead of each, as an engine's calls come ahead of the command.
+local function Turned (ply, services, ticks, before)
+	local set
+	for _ = 1, ticks do
+		if before then before () end
+		set = Pressed (ply)
+		services.now = services.now + TICK
+	end
 	return set
 end
 
@@ -391,7 +423,7 @@ T.test ("its commands: its class first, then held keys, a player's own, then Lua
 	inputController:RunCommand (ply, "taunt loud; +attack; say_team go; kill; use weapon_smg1; mycmd 1 2")
 	T.eq (heard, "loud", "its class's")
 	T.eq (heardBy, ply, "as the player")
-	T.eq (Usercmd.Has (inputController.state.input.held, "attack"), true, "held")
+	T.eq (VInputCmd.Has (inputController.state.input.held, "attack"), true, "held")
 	T.eq (ply.said [1].text, "go", "said")
 	T.eq (ply.said [1].team, true, "to its team")
 	T.eq (ply.alive, false, "killed")
@@ -403,11 +435,11 @@ T.test ("its commands: its class first, then held keys, a player's own, then Lua
 end)
 
 T.test ("sent somewhere through its locomotion, it runs at it, looking where it goes", function ()
-	local ply, engine, _, inputController = Made ("test_player")
+	local ply, engine, services, inputController = Made ("test_player")
 	local Loco = Handed (engine, "locomotion")
 	T.eq (Loco:Approach (ply, Vec (0, 1000, 0), 1), true, "the engine's call handled")
 	T.eq (Loco:IsAttemptingToMove (ply),            true, "moving")
-	local set = Pressed (ply)
+	local set = Turned (ply, services, SettleTicks (inputController, 90))
 	T.near (set.angles.y, 90,                                          1e-6, "faces its way")
 	T.near (set.forward,  inputController.LocomotionDefaults.RunSpeed, 1e-6, "runs ahead")
 	T.near (set.side,     0,                                           1e-6, "straight")
@@ -425,8 +457,8 @@ T.test ("it walks at a walk, and jumps once when asked", function ()
 	Loco:Jump (ply)
 	local set = Pressed (ply)
 	T.near (set.forward, inputController.LocomotionDefaults.WalkSpeed, 1e-6, "at a walk")
-	T.eq (Usercmd.Has (set.buttons, "jump"),           true,  "jumps")
-	T.eq (Usercmd.Has (Pressed (ply).buttons, "jump"), false, "once")
+	T.eq (VInputCmd.Has (set.buttons, "jump"),           true,  "jumps")
+	T.eq (VInputCmd.Has (Pressed (ply).buttons, "jump"), false, "once")
 end)
 
 T.test ("its goal reached, it stands and is let go", function ()
@@ -439,9 +471,9 @@ T.test ("its goal reached, it stands and is let go", function ()
 end)
 
 T.test ("turned by its locomotion, it looks level that way, this tick only", function ()
-	local ply, engine = Made ("test_player")
-	Handed (engine, "locomotion"):FaceTowards (ply, Vec (0, 1000, -500))
-	local set = Pressed (ply)
+	local ply, engine, services, inputController = Made ("test_player")
+	local function Face () Handed (engine, "locomotion"):FaceTowards (ply, Vec (0, 1000, -500)) end
+	local set = Turned (ply, services, SettleTicks (inputController, 90), Face)
 	T.near (set.angles.y, 90, 1e-6, "that way")
 	T.eq (set.angles.p,                                       0,     "level")
 	T.eq (Handed (engine, "body"):IsHeadAimingOnTarget (ply), false, "not an aim")
@@ -449,30 +481,37 @@ T.test ("turned by its locomotion, it looks level that way, this tick only", fun
 end)
 
 T.test ("aimed at an entity, it looks at its centre", function ()
-	local ply, engine = Made ("test_player")
+	local ply, engine, services, inputController = Made ("test_player")
 	local target = { WorldSpaceCenter = function () return Vec (-1000, 0, 64) end }
-	Handed (engine, "body"):AimHeadTowardsEntity (ply, target, 1, 1, "test")
-	T.near (math.abs (Pressed (ply).angles.y), 180, 1e-6, "-x")
+	-- the aim lasts while its eyes pan there, which takes longer than a second
+	local ticks = SettleTicks (inputController, 180, true)
+	Handed (engine, "body"):AimHeadTowardsEntity (ply, target, 1, ticks * TICK, "test")
+	T.near (math.abs (Turned (ply, services, ticks).angles.y), 180, 1e-6, "-x")
 end)
 
 T.test ("its head aims where its body is told, over where it goes", function ()
-	local ply, engine, _, inputController = Made ("test_player")
+	local ply, engine, services, inputController = Made ("test_player")
 	local Body = Handed (engine, "body")
 	Handed (engine, "locomotion"):Approach (ply, Vec (1000, 0, 0), 1)
-	T.eq (Body:AimHeadTowards (ply, Vec (0, -1000, 64), 1, 1, "test"), true, "handled")
-	local set = Pressed (ply)
+	-- the aim lasts while its eyes pan there, which takes longer than a second
+	local ticks = SettleTicks (inputController, 90, true)
+	T.eq (Body:AimHeadTowards (ply, Vec (0, -1000, 64), 1, ticks * TICK, "test"), true, "handled")
+	local set = Turned (ply, services, ticks)
 	T.near (set.angles.y, -90,                                          1e-6, "looks at it")
 	T.near (set.side,     -inputController.LocomotionDefaults.RunSpeed, 1e-6, "still goes east: to its left")
 	T.eq (Body:IsHeadAimingOnTarget (ply), true, "on target")
 end)
 
 T.test ("an aim lasts its duration; a lower priority does not take it before", function ()
-	local ply, engine, services = Made ("test_player")
+	local ply, engine, services, inputController = Made ("test_player")
 	local Body = Handed (engine, "body")
-	Body:AimHeadTowards (ply, Vec (0, 1000, 64),  2, 1, "important")
-	Body:AimHeadTowards (ply, Vec (0, -1000, 64), 1, 1, "boring")
-	T.near (Pressed (ply).angles.y, 90, 1e-6, "the important one")
-	services.now = services.now + 2
+	-- the aims last while its eyes pan there, which takes longer than a second
+	local ticks = SettleTicks (inputController, 90, true)
+	local lasts, aimed = ticks * TICK, services.now
+	Body:AimHeadTowards (ply, Vec (0, 1000, 64),  2, lasts, "important")
+	Body:AimHeadTowards (ply, Vec (0, -1000, 64), 1, lasts, "boring")
+	T.near (Turned (ply, services, ticks).angles.y, 90, 1e-6, "the important one")
+	services.now = aimed + 2 * lasts
 	T.eq (Pressed (ply).angles, nil, "over: its eyes are its own")
 end)
 
@@ -480,8 +519,8 @@ T.test ("crouched by its body's posture, it ducks", function ()
 	local ply, engine = Made ("test_player")
 	local Body = Handed (engine, "body")
 	Body:SetDesiredPosture (ply, Body.CROUCH)
-	T.eq (Body:GetDesiredPosture (ply),                Body.CROUCH, "desired")
-	T.eq (Usercmd.Has (Pressed (ply).buttons, "duck"), true,        "ducks")
+	T.eq (Body:GetDesiredPosture (ply),                  Body.CROUCH, "desired")
+	T.eq (VInputCmd.Has (Pressed (ply).buttons, "duck"), true,        "ducks")
 	ply.crouching = true
 	T.eq (Body:GetActualPosture (ply), Body.CROUCH, "crouched")
 end)
@@ -489,29 +528,30 @@ end)
 T.test ("a user command given replaces what it would press, once, held keys and all", function ()
 	local ply, _, _, inputController = Made ("test_player")
 	inputController:RunCommand (ply, "+duck; impulse 100")
-	inputController:SetUserCmd (ply, { forward = 7, buttons = { "attack" }, pitch = 1, yaw = 2, weapon = "weapon_ar2" })
+	local given = { forward = 7, buttons = { "attack" }, pitch = 1, yaw = 2, weapon = "weapon_ar2" }
+	inputController:SetVInputCmd (ply, given)
 	local set = Pressed (ply)
-	T.eq (set.forward,                         7,            "its move")
-	T.eq (Usercmd.Has (set.buttons, "attack"), true,         "its buttons")
-	T.eq (Usercmd.Has (set.buttons, "duck"),   true,         "and those held")
-	T.eq (set.impulse,                         100,          "the impulse asked")
-	T.eq (set.angles.y,                        2,            "its eyes")
-	T.eq (ply.selected [1],                    "weapon_ar2", "its weapon")
+	T.eq (set.forward,                           7,            "its move")
+	T.eq (VInputCmd.Has (set.buttons, "attack"), true,         "its buttons")
+	T.eq (VInputCmd.Has (set.buttons, "duck"),   true,         "and those held")
+	T.eq (set.impulse,                           100,          "the impulse asked")
+	T.eq (set.angles.y,                          2,            "its eyes")
+	T.eq (ply.selected [1],                      "weapon_ar2", "its weapon")
 	set = Pressed (ply)
-	T.eq (set.forward,                       0,    "once")
-	T.eq (set.impulse,                       0,    "the impulse once")
-	T.eq (Usercmd.Has (set.buttons, "duck"), true, "held still")
+	T.eq (set.forward,                         0,    "once")
+	T.eq (set.impulse,                         0,    "the impulse once")
+	T.eq (VInputCmd.Has (set.buttons, "duck"), true, "held still")
 end)
 
 T.test ("a class has the last word on its command", function ()
 	local ply, _, _, inputController = Made ("test_player")
-	function inputController:OnUserCmd (me, cmd) return Usercmd.With (cmd, Usercmd.Buttons ({ "reload" })) end
-	T.eq (Usercmd.Has (Pressed (ply).buttons, "reload"), true, "its own")
+	function inputController:OnVInputCmd (me, cmd) return VInputCmd.With (cmd, VInputCmd.Buttons ({ "reload" })) end
+	T.eq (VInputCmd.Has (Pressed (ply).buttons, "reload"), true, "its own")
 end)
 
 T.test ("a user command that is not one is refused as it is given", function ()
 	local ply, _, _, inputController = Made ("test_player")
-	T.eq (pcall (inputController.SetUserCmd, inputController, ply, { forwrad = 1 }), false, "refused")
+	T.eq (pcall (inputController.SetVInputCmd, inputController, ply, { forwrad = 1 }), false, "refused")
 end)
 
 T.test ("its components answer the engine from its input controller's profile", function ()
