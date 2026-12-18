@@ -11,8 +11,13 @@ itself. The plan that acts on it is written after the census, not here.
 1. **Destinations per feature.** No blanket default home.
 2. **Upstream:** TF2's game modes and the Halloween family go into Sandcastle,
    merged into its existing games (`game_payload`, `game_ctf`, `game_mvm`,
-   `game_control_points`) where they exist. Wetsands keeps the AI war, the
-   CS:S modes and its own presentation.
+   `game_control_points`) where they exist. Wetsands keeps the AI war and its
+   own presentation. *Corrected after the census:* Sandcastle holds the CS:S
+   modes as well, with their sides and map entities, and its hostages are GMod
+   NextBots that Wetsands replaces with `npc_civilian`
+   (`docs/wetsands-features-retirement-plan.md`, decisions 2 and 3). The defuse
+   and hostage records' "Proposed destination" were read under the earlier
+   rule; their parts hold, their home is Sandcastle.
 3. **Order:** leaf features first; rounds and capture move with
    `docs/wetsands-sdk-ports-plan.md`'s slices 3-6.
 4. **The principle** (the operator's words): "we're no longer using a module()
@@ -82,8 +87,8 @@ must exist before the feature's loader entry can go.
 | rounds | 3,076 | S managers | the flow into `round_manager`, `sc_gamerules`, the timer port; the modes game classes; a W library `map_rotation` and `round_text` | slice 3 step 1: 12 callers have no home even after slices 3-6, 12 more only in part |
 | gamemode | 1,088 | S + W | the switch to `sandcastle_gameplay`; the wait to `round_manager.SetWaiting`; ready-up to `game_mvm` | Wetsands forces `sandcastle_gameplay` off; `round_manager` has no halted state |
 | world | 265 | S library | `map_doors`, driven by `round_manager` | Sandcastle cannot record a map's output connections |
-| defuse | 633 | W game class | on `game_elimination` | Wetsands' round (no stalemate, freeze time or timer-expiry win in Sandcastle's) |
-| hostage | 1,364 | W game class | on `game_elimination`; `groups` to the war, `rules` to `cs_gamerules`, `models` to `npc_civilian` | as defuse |
+| defuse | 633 | S game class (corrected, see below) | on `game_elimination` | Wetsands' round (no stalemate, freeze time or timer-expiry win in Sandcastle's) |
+| hostage | 1,364 | S game class (corrected, see below) | on `game_elimination`; `groups` to the war, `rules` to `cs_gamerules`, `models` to `npc_civilian` | as defuse |
 | aiwar | 12,502 | W libraries + service | `war_director` stays; libraries `aiwar`, `aiwar_scenarios`, `aiwar_rules`, `bot_persona`, `kill_feed` | it reads six features' controllers; the BeachBot plan rewrites it to step 14 |
 
 New globals proposed, all services: `holiday`, `nav_routes` (name open), and capture's
