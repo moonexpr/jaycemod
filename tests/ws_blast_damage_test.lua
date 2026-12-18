@@ -1,4 +1,4 @@
--- util.TFRadiusDamage (sv_radius_damage.lua): CTFGameRules::RadiusDamage, a
+-- util.TFBlastDamage (sv_blast_damage.lua): CTFGameRules::RadiusDamage, a
 -- games.gameplay.combat Explosion run against the world: the entities in the
 -- radius, the trace to each, and the damage dealt. Once the combat feature's
 -- Explode; the world here is fakes, the Explosion's own rules are
@@ -33,7 +33,7 @@ end
 
 local function Distance (a, b) return (a - b):Length () end
 
--- sv_radius_damage.lua loaded into a world of the given entities; blocked
+-- sv_blast_damage.lua loaded into a world of the given entities; blocked
 -- maps an entity to true when the world stands between it and the blast.
 local function World (entities, toggles)
 	toggles = toggles or {}
@@ -84,8 +84,8 @@ local function World (entities, toggles)
 				end
 			}
 		}, { __index = _G })
-	setfenv (assert (loadfile (ROOT .. "sv_radius_damage.lua")), env) ()
-	return env.util.TFRadiusDamage
+	setfenv (assert (loadfile (ROOT .. "sv_blast_damage.lua")), env) ()
+	return env.util.TFBlastDamage
 end
 
 local function Blast (fields)

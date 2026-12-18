@@ -59,7 +59,7 @@ must exist before the feature's loader entry can go.
 |---|---|---|---|---|
 | nodegraph | 561 | delete | switched off, nothing reaches it | nothing |
 | system | 17 | W root glue | `con_spew` completion into `logging.lua` | nothing (a command and a convar share the name: check live) |
-| combat | 102 | split | `TeamOf` deleted; `InRespawnRoom` to the soldier entity; `Explode` a Sandcastle `util.TFRadiusDamage` | no test covers it: tests first |
+| combat | 102 | split | `TeamOf` deleted; `InRespawnRoom` to the soldier entity; `Explode` a Sandcastle `util.TFBlastDamage` | no test covers it: tests first |
 | tag | 190 | entity | into the Horsemann entity | its one reader is in haunting |
 | wheel | 56 | entity | the model into `wheel_of_doom`, the dancer's constants into `merasmus_dancer` | conditions and attributes are Wetsands' (for the upstream step) |
 | hazards | 25 | S library + entities | the shared base a library `hazards`, each variant its entity's | combat's `TeamOf`/`Explode` |
@@ -125,3 +125,27 @@ entity, a game class, a library or root glue.
   the objective unreachable: on a control point map that should error.
 - `features/builder/sv.lua:245` writes `war_director.FindDirector ().baseCache`, outside the
   director's `FIELDS`: the one service on `indev` is already reached round.
+
+### In `util.TFBlastDamage` (once the combat controller's `Explode`), against TF2 and GMod's API
+
+Read against the Source SDK's `tf_gamerules.cpp` and the GMod wiki; none run in the game. Recorded,
+not fixed (the operator's word).
+
+- **Distance:** TF2 takes the nearer of a victim's centre and origin for players only, and for
+  anything else the distance to where the trace ends (`CTFRadiusDamageInfo::ApplyToEntity`). The
+  `Explosion` model takes the nearer of the two for every victim.
+- **Trace:** TF2's blast passes through players, projectiles and the victim's friendly buildings.
+  Ours passes through players only, and by a filter function, which the wiki calls "super slow".
+- **Radius check:** TF2 drops a victim whose collision box's nearest point (`CalcNearestPoint`) is
+  beyond the radius. Ours asks `Entity:NearestPoint`, which the wiki says is where a ray from the
+  position to the box's origin meets the box: never nearer than the true nearest point, so it can
+  drop a long prop whose end is inside the radius. It also says SOLID_NONE affects it.
+  `ents.FindInSphere` already tests each oriented bounding box against the sphere, which is TF2's
+  check, so the second test only takes victims away.
+- **Force:** TF2 makes a blast force when none is set (`CalculateExplosiveDamageForce`, scaled by
+  falloff). Ours sets none. The wiki says a damage force moves only VPHYSICS entities (players and
+  NPCs get one worked out from the inflictor), so our blasts should not push props or ragdolls.
+- **Shared damage info:** the wiki says `DamageInfo ()` returns one shared object (issue 2771). Each
+  victim's is filled in again, but the fields we never set (force, weapon, ammo type, the reported
+  position, custom damage) may keep whatever the last user of the object left in them. Unverified
+  in game.
