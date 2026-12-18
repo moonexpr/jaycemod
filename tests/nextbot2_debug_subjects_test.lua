@@ -4,8 +4,11 @@
 local T = dofile ("tests/harness.lua")
 local Subjects = nextbot2.debug.subjects
 
+-- The engine's vision handle, a userdata (newproxy stands in for one under plain LuaJIT).
+local function VisionHandle () return newproxy () end
+
 local function Bot ()
-	local ent = { vision = {}, Vision = { fieldOfView = 90 }, state = { net = { looking = true } } }
+	local ent = { vision = VisionHandle (), Vision = { fieldOfView = 90 }, state = { net = { looking = true } } }
 	function ent:DebugStack () return "base_nextbot2", { { depth = 0, name = "Idle" } } end
 	function ent:DebugWatch (log) self.watched = log end
 	return ent
@@ -28,10 +31,11 @@ T.test ("a bot of its own answers the port from its entity", function ()
 	local name, frames = subject:Stack ()
 	T.eq (name,            "base_nextbot2")
 	T.eq (frames [1].name, "Idle")
-	subject:Watch ("log")
-	T.eq (ent.watched, "log", "its behaviour watched")
-	subject:PathWatch ("watch")
-	T.eq (ent.DebugPathWatch, "watch", "its searches watched as base_nextbot2 reads it")
+	local log, watch = {}, {}
+	subject:Watch (log)
+	T.eq (ent.watched, log, "its behaviour watched")
+	subject:PathWatch (watch)
+	T.eq (ent.DebugPathWatch, watch, "its searches watched as base_nextbot2 reads it")
 	T.eq (subject:Vision (), ent.vision)
 	T.eq (subject:GetVisionParameters (), ent.Vision, "the keys its vision is made with")
 	T.eq (subject:Look ().looking,        true,       "its networked look")

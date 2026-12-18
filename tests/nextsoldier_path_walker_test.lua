@@ -262,19 +262,19 @@ end)
 
 T.test ("a binary that found foundation's pricers gives NewPricer its handle", function ()
 	local saved = nextsoldier.engine
-	local made = {}
+	local made, handle = {}, newproxy () -- the binary's handle, a userdata
 	nextsoldier.engine =
 	{
 		CreateSearchWalker = function (model)
 			made [#made + 1] = model
-			return "the handle"
+			return handle
 		end
 	}
 	local model = HL2.WalkerModel (HL2.SOLDIER_LIMITS, SOLDIER)
 	local pricer = PathWalker.NewPricer (model)
 	nextsoldier.engine = saved
-	T.eq (pricer,   "the handle", "what the binary registered")
-	T.eq (made [1], model,        "of the model")
+	T.eq (pricer,   handle, "what the binary registered")
+	T.eq (made [1], model,  "of the model")
 end)
 
 T.finish ()
