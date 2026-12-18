@@ -135,4 +135,18 @@ T.test ("the layer's own functions are one set of slots, NextSoldier's claim amo
 	T.eq (Debug.IsVacant (Debug.ADDON3), true, "released")
 end)
 
+-- dev.reload runs the file again: module () hands it the table it had, and its claims stay.
+T.test ("a live reload of the layer keeps every claim on it", function ()
+	local function Drawn () end
+	Debug.Claim (Debug.ADDON2, "test", "a test's", Drawn)
+	dofile (T.File ("nextbot2/debug/model.lua"))
+	T.eq (nextbot2.debug.model,                      Debug,         "the same module")
+	T.eq (select (2, Debug.IsVacant (Debug.ADDON2)), "test",        "the test's claim kept")
+	T.eq (select (2, Debug.IsVacant (Debug.ADDON1)), "nextsoldier", "NextSoldier's kept")
+	Has (Debug.Help (),                                           "ADDON2: a test's", "still in the help")
+	Has (Refusal (Debug.Claim, Debug.ADDON2, "other", "x", Draw), "test",             "still refused to another")
+	Debug.Release (Debug.ADDON2, "test")
+	T.eq (Debug.IsVacant (Debug.ADDON2), true, "released after the reload")
+end)
+
 T.finish ()
