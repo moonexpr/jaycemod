@@ -154,8 +154,7 @@ round `game_manager.Active` runs only that round's game, so a `game_halloween` w
 must run beside every game belongs to the service and the entities.
 
 Halloween's team is Sandcastle's yellow (`docs/sandcastle-subsystems.md`, decision 5): green (4)
-and yellow (5) go into Sandcastle's `shared.lua` beside RED and BLU before this wave, closed by
-default, and `games.gameplay.teams`' `HALLOWEEN` becomes `TEAM_YELLOW` as the Halloween family
+and yellow (5) are in Sandcastle's `shared.lua` beside RED and BLU, no player's, and `games.gameplay.teams`' `HALLOWEEN` becomes `TEAM_YELLOW` as the Halloween family
 goes up (same number, so maps and saved data keep theirs). One reader to rewrite rather than
 rename: `sh_nextsoldier_host.lua:57` puts every NPC and NextBot with no team of its own on
 Halloween's, which would put them all on yellow.
