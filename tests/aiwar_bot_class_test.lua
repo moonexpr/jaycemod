@@ -181,6 +181,7 @@ local function Enlisted ()
 	}
 	function entry.soldier.vision:Hurt (attacker) entry.soldier.hurtBy [#entry.soldier.hurtBy + 1] = attacker end
 	function entry.intention:Event (...) self.events [#self.events + 1] = { ... } end
+	function entry.soldier:ForgetBodyMeasures () end
 	inputController:Enlisted (ply, entry)
 	return ply, entry, inputController
 end
