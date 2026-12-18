@@ -22,7 +22,7 @@ The dev server (instance 1) up on ctf_2fort, from the repo's root:
 
 | File | What |
 |---|---|
-| `tour.lua` | `FollowerTour`: BLU's war bots (`ws_bot_soldier`, the war running) set down on a route's start and pinned to its goal (`ns_bots_goto`'s pin), route after route, by whichever follower the switch names. Routes are drawn by a seed (nav area centre to centre, 600 to 3200 apart, none in a spawn room). RED waits in its spawn, every bot is invulnerable, a walker is told of no enemy and every walker runs at one speed, so a leg is a walk |
+| `tour.lua` | `FollowerTour`: BLU's war bots (`player_beachbot`, the war running) set down on a route's start and pinned to its goal (`ns_bots_goto`'s pin), route after route, by whichever follower the switch names. Routes are drawn by a seed (nav area centre to centre, 600 to 3200 apart, none in a spawn room). RED waits in its spawn, every bot is invulnerable, a walker is told of no enemy and every walker runs at one speed, so a leg is a walk |
 | `war_watch.lua` | `WarWatch`: a window of an ordinary war: the observer's recoveries, walks stalled (with where, and what the follower was at the tick before), routes failed, the engine's own `OnStuck`, stuck spells (a bot with a route and no fight that moved under 32 units in 8 s), deaths by cause, how many are enlisted |
 | `run.py` | Legs of either, each a war started and ended; `tour` and `war` |
 | `compare.py` | The sweep's legs side by side, a route a line, and which are gaps |

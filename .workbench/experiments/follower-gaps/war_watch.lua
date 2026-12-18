@@ -17,7 +17,7 @@ local Watch = WarWatch
 local SAMPLE_TIMER, WINDOW_TIMER, DEATH_HOOK = "war_watch_sample", "war_watch_window", "war_watch_death"
 local FOLLOW_HOOK = "moonexpr/follower-gaps/followed-paths"
 local SAMPLE, WINDOW, MOVED = 2, 8, 32
-local BOT_CLASS = "ws_bot_soldier"
+local BOT_CLASS = "player_beachbot"
 -- How many stalled walks are kept with where they happened.
 local STALLS_KEPT = 200
 

@@ -1,11 +1,11 @@
--- The AI war's bot player as a NextBot2 player class (WetSands' entities/nextbots/ws_bot_soldier/):
+-- The AI war's bot player as a NextBot2 player class (WetSands' entities/nextbots/player_beachbot/):
 -- the quota makes its bots of it, and each bot's input controller carries what was the war's hooks over every
 -- bot: its keys each tick, a new life enlisted, hurt and killed, each handed the player. Over the
 -- real nextbot2.player and its loader, a fake engine and a fake war.
 local T = dofile ("tests/harness.lua")
 local Player = nextbot2.player
 
-local NAME, ROOT = "ws_bot_soldier", "wetsands/entities/nextbots/"
+local NAME, ROOT = "player_beachbot", "wetsands/entities/nextbots/"
 local QUOTA = T.ROOT .. "features/aiwar/sv_bot_quota.lua"
 local BOTS = T.ROOT .. "features/aiwar/sv_bots.lua"
 

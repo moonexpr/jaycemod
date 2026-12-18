@@ -1,6 +1,6 @@
 -- nextsoldier_bot: NextSoldier's soldier as a bot player, a NextBot2 player class in the addon's
 -- nextbots/ (a folder: init.lua and the port's parts it includes), lifted from WetSands'
--- ws_bot_soldier, which now derives from it. Its class is on base_nextbot_player and answers
+-- player_beachbot, which now derives from it. Its class is on base_nextbot_player and answers
 -- nextbot2.contract's CORE; its port answers nextsoldier.behavior.PORT, walks on the kept move,
 -- judges threats on the vision its class opts into (BOT.Vision) and is armed by the player's own
 -- class; and nothing of it reads WetSands, the war's features, games or wartactics. Over the real
@@ -308,7 +308,7 @@ T.test ("it reads nothing of WetSands, features, games or wartactics: foundation
 end)
 
 T.test ("WetSands' bot soldier derives from it", function ()
-	local text = ReadFile ("addons/sandcastle/gamemodes/wetsands/entities/nextbots/ws_bot_soldier/init.lua")
+	local text = ReadFile ("addons/sandcastle/gamemodes/wetsands/entities/nextbots/player_beachbot/init.lua")
 	T.eq (text:find ('BOT.Base = "nextsoldier_bot"', 1, true) ~= nil, true, "its base")
 end)
 

@@ -224,7 +224,10 @@ local MAP_HELPERS =
 }
 local function SoldierFiles ()
 	local entities = WETSANDS .. "entities/"
-	local roots = { entities .. "entities/npc_nextsoldier", entities .. "nextbots/ws_bot_soldier", entities .. "soldier" }
+	local roots =
+	{
+		entities .. "entities/npc_nextsoldier", entities .. "nextbots/player_beachbot", entities .. "soldier"
+	}
 	local files = LuaFiles (roots)
 	files [#files + 1] = WETSANDS .. "gamemode/includes/trait_soldier.lua"
 	return files

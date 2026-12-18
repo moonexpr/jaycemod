@@ -10,7 +10,7 @@
 --   server_lua.py 'return WarProbe.Data()'                the window's figures as JSON (aiwar_bench.py)
 --
 -- It wraps the aiwar controller's methods, the bot soldier's port's (BotSoldier.*:
--- ws_bot_soldier's warPort) and its bot class's own (Bot.*, ws_bot_soldier's
+-- player_beachbot's warPort) and its bot class's own (Bot.*, player_beachbot's
 -- input controller), and the war's hooks, the bots' nextbot2.player hooks among them
 -- (inclusive time, calls, worst call). Each tick it notes the
 -- time the war's hooks took and the tick's own length, so a hitch shows as a
@@ -36,7 +36,7 @@ local WAR_HOOKS =
 	{ "Think", "ws_aiwar_idle_chatter" },
 	{ "Think", "ws_aiwar_celebrations" },
 	{ "Tick", "ws_aiwar_move" },
-	-- the bots' own: nextbot2.player's hooks reach each bot's input controller (ws_bot_soldier)
+	-- the bots' own: nextbot2.player's hooks reach each bot's input controller (player_beachbot)
 	{ "StartCommand", "nextbot2.player" },
 	{ "Think", "nextbot2.player" },
 	{ "PlayerSpawn", "nextbot2.player" },
@@ -45,7 +45,7 @@ local WAR_HOOKS =
 	{ "PlayerDeath", "nextbot2.player" }
 }
 -- The war's bot players' class, whose methods are wrapped beside the controller's.
-local BOT_CLASS = "ws_bot_soldier"
+local BOT_CLASS = "player_beachbot"
 -- Timed beside the war, outside its share: the route searches it asks for.
 local OTHER_HOOKS =
 {

@@ -1,5 +1,5 @@
 -- The soldier's folder (Wetsands' entities/soldier/): the war's behaviours as the soldier's own,
--- beside both of its bodies (entities/entities/npc_nextsoldier/, entities/nextbots/ws_bot_soldier/).
+-- beside both of its bodies (entities/entities/npc_nextsoldier/, entities/nextbots/player_beachbot/).
 -- Its files are modules named entities.soldier.<file>, which the gamemode's require and the
 -- harness's find under entities/ and load without making a global of that name.
 local T = dofile ("tests/harness.lua")
@@ -114,8 +114,8 @@ T.test ("the soldier's bodies load none of the folder as they register", functio
 		}, { __index = _G })
 	T.LoadEntity (WETSANDS .. "entities/entities/npc_nextsoldier/init.lua", env)
 	T.eq (table.concat (LoadedParts (), " "), "", "after npc_nextsoldier")
-	nextbot2.player.LoadClass (T.NextBotLoader (env), "wetsands/entities/nextbots/", "ws_bot_soldier")
-	T.eq (table.concat (LoadedParts (), " "), "", "after ws_bot_soldier")
+	nextbot2.player.LoadClass (T.NextBotLoader (env), "wetsands/entities/nextbots/", "player_beachbot")
+	T.eq (table.concat (LoadedParts (), " "), "", "after player_beachbot")
 end)
 
 T.test ("loading the soldier's folder adds no key to the globals", function ()
@@ -294,7 +294,7 @@ T.test ("neither body names an action's file: the NPC the intention alone, the b
 		return table.concat (Sorted (named), " ")
 	end
 	T.eq (Named ("entities/entities/npc_nextsoldier/"), "intention",          "npc_nextsoldier")
-	T.eq (Named ("entities/nextbots/ws_bot_soldier/"),  "doctrine intention", "ws_bot_soldier")
+	T.eq (Named ("entities/nextbots/player_beachbot/"), "doctrine intention", "player_beachbot")
 end)
 
 -- The actions reach the war through their state's war alone, and name neither body, no hook, no
@@ -303,7 +303,7 @@ T.test ("the folder names no body and no gamemode glue, and asks the war three t
 	local features, asked = {}, {}
 	for _, part in ipairs (PARTS) do
 		local code = Code (FOLDER .. part .. ".lua")
-		for _, pattern in ipairs ({ "npc_nextsoldier", "ws_bot_soldier", "%f[%w_]WS%.", "%f[%w_]hook%.", "%f[%w_]Controller%f[^%w_]", "GetConVar" }) do
+		for _, pattern in ipairs ({ "npc_nextsoldier", "player_beachbot", "%f[%w_]WS%.", "%f[%w_]hook%.", "%f[%w_]Controller%f[^%w_]", "GetConVar" }) do
 			T.eq (code:match (pattern), nil, part .. ".lua names " .. pattern)
 		end
 		for name in code:gmatch ("features%.[%w_]+%.[%w_]+") do features [name] = true end

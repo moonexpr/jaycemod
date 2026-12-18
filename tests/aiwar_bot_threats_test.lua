@@ -1,4 +1,4 @@
--- ws_bot_soldier's sv_threats.lua: how much of a threat a bot soldier's contact is to it and its
+-- player_beachbot's sv_threats.lua: how much of a threat a bot soldier's contact is to it and its
 -- teammates (nextsoldier.behavior.danger over what the server knows of the bodies): the enemy's pack
 -- among those it knows of, whether the enemy is roused (running, or looking at any of the squad),
 -- and the worst tier over the soldier and each teammate, which the controller's Look gates its fire by.

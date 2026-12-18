@@ -12,7 +12,7 @@ local FOLDER = ENTITIES .. "npc_nextsoldier/"
 local NEXTBOT2 = "addons/nextsoldier/lua/entities/base_nextbot2/"
 local AIWAR = WETSANDS .. "gamemode/features/aiwar/"
 -- the war's bot player class, whose folder holds the bot's half of the port
-local BOT_FOLDER = WETSANDS .. "entities/nextbots/ws_bot_soldier/"
+local BOT_FOLDER = WETSANDS .. "entities/nextbots/player_beachbot/"
 local HL2Path = nextsoldier.locomotion.path_hl2
 
 local function ReadFile (path)

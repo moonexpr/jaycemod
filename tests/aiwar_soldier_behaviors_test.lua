@@ -2080,7 +2080,7 @@ T.test ("the orders plan no route: the port has no route search, and no source o
 		GAMEMODE .. "entities/soldier/sniper.lua",
 		GAMEMODE .. "entities/soldier/intention.lua",
 		GAMEMODE .. "gamemode/includes/trait_soldier.lua",
-		GAMEMODE .. "entities/nextbots/ws_bot_soldier/sv_port.lua",
+		GAMEMODE .. "entities/nextbots/player_beachbot/sv_port.lua",
 		GAMEMODE .. "entities/entities/npc_nextsoldier/sv_port.lua",
 		"addons/nextsoldier/lua/nextsoldier/behavior.lua",
 		"tests/fake_soldier.lua"

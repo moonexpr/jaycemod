@@ -76,17 +76,17 @@ end
 local TREE =
 {
 	["nextbots/"] = { { "base_nextbot_player.lua" }, { "nextbot_walker" } },
-	["wetsands/entities/nextbots/"] = { {}, { "ws_bot_soldier" } }
+	["wetsands/entities/nextbots/"] = { {}, { "player_beachbot" } }
 }
 
 T.test ("a class's folder file loads its class again from its root", function ()
 	local dev, did = Workbench (TREE)
-	local result = dev.reload ({ files = { WETSANDS .. "ws_bot_soldier/init.lua" } })
+	local result = dev.reload ({ files = { WETSANDS .. "player_beachbot/init.lua" } })
 	T.eq (#result.refused,             0, "refused")
-	T.eq (result.reloaded [1].nextbot, "ws_bot_soldier", "the class reloaded")
+	T.eq (result.reloaded [1].nextbot, "player_beachbot", "the class reloaded")
 	T.eq (#did.loaded,                 1, "LoadClass calls")
 	T.eq (did.loaded [1].root,         "wetsands/entities/nextbots/", "its root")
-	T.eq (did.loaded [1].name,         "ws_bot_soldier", "its name")
+	T.eq (did.loaded [1].name,         "player_beachbot", "its name")
 	T.eq (did.loaded [1].extra,        nil, "nothing more: an input controller is the server's")
 end)
 
@@ -101,7 +101,7 @@ end)
 
 T.test ("files of one class reload it once", function ()
 	local dev, did = Workbench (TREE)
-	local folder = WETSANDS .. "ws_bot_soldier/"
+	local folder = WETSANDS .. "player_beachbot/"
 	local result = dev.reload ({ files = { folder .. "init.lua", folder .. "shared.lua", folder .. "cl_init.lua" } })
 	T.eq (#result.reloaded, 1, "reloads")
 	T.eq (#did.loaded,      1, "LoadClass calls")
@@ -109,12 +109,12 @@ end)
 
 T.test ("the loader handed to LoadClass is GMod's: Find and Include, sending nothing", function ()
 	local dev, did = Workbench (TREE)
-	dev.reload ({ files = { WETSANDS .. "ws_bot_soldier/init.lua" } })
+	dev.reload ({ files = { WETSANDS .. "player_beachbot/init.lua" } })
 	local files, folders = did.loader.Find ("wetsands/entities/nextbots/")
-	T.eq (folders [1],               "ws_bot_soldier", "Find reads file.Find")
-	T.eq (#files,                    0,                "its files")
-	T.eq (type (did.loader.Include), "function",       "Include")
-	T.eq (did.loader.Send,           nil,              "no Send: clients simulate no input controller")
+	T.eq (folders [1],               "player_beachbot", "Find reads file.Find")
+	T.eq (#files,                    0,                 "its files")
+	T.eq (type (did.loader.Include), "function",        "Include")
+	T.eq (did.loader.Send,           nil,               "no Send: clients simulate no input controller")
 end)
 
 -- A class a later root also has is the later root's: loading the earlier one would put it over
@@ -122,11 +122,11 @@ end)
 T.test ("a class a later root replaces is skipped, its file not loaded", function ()
 	local tree =
 	{
-		["nextbots/"] = { {}, { "ws_bot_soldier" } },
-		["wetsands/entities/nextbots/"] = { {}, { "ws_bot_soldier" } }
+		["nextbots/"] = { {}, { "player_beachbot" } },
+		["wetsands/entities/nextbots/"] = { {}, { "player_beachbot" } }
 	}
 	local dev, did = Workbench (tree)
-	local result = dev.reload ({ files = { NEXTBOT2 .. "ws_bot_soldier/init.lua" } })
+	local result = dev.reload ({ files = { NEXTBOT2 .. "player_beachbot/init.lua" } })
 	T.eq (#result.reloaded,                                                        0,    "reloaded")
 	T.eq (#did.loaded,                                                             0,    "LoadClass calls")
 	T.eq (result.skipped [1]:find ("wetsands/entities/nextbots/", 1, true) ~= nil, true, "names the root it is under")

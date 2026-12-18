@@ -1,4 +1,4 @@
--- ws_bot_soldier's sv_legs.lua: the legs' port over the AI war's bot soldier: its legs' goal over
+-- player_beachbot's sv_legs.lua: the legs' port over the AI war's bot soldier: its legs' goal over
 -- its orders' and under a pin, its walk's failures told to the trees, the dangers it senses, its
 -- teammates, and the mesh's word on spots, seats and the way from a danger. Over fakes of the mesh,
 -- the engine and the world's pipes.
@@ -428,7 +428,7 @@ T.test ("its path's outcome is the binary's word on the path it follows", functi
 end)
 
 T.test ("no switch and no follower of Lua's is left in its folder: its walks are the engine's alone", function ()
-	local folder = "addons/sandcastle/gamemodes/wetsands/entities/nextbots/ws_bot_soldier/"
+	local folder = "addons/sandcastle/gamemodes/wetsands/entities/nextbots/player_beachbot/"
 	T.eq (convarDefaults.ns_bots_follow_engine, nil, "no convar made")
 	for _, file in ipairs ({ "init.lua", "sv_port.lua", "sv_walk.lua", "sv_legs.lua", "sv_threats.lua" }) do
 		local text = assert (io.open (folder .. file)):read ("*a")

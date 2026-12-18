@@ -517,7 +517,7 @@ function T.NextBotLoader (env)
 	return loader
 end
 
--- The war's bot player's half of the soldier port (WetSands' entities/nextbots/ws_bot_soldier/), its
+-- The war's bot player's half of the soldier port (WetSands' entities/nextbots/player_beachbot/), its
 -- parts (file names, in the order its init.lua includes them) run under env as that init.lua runs
 -- them: BOT the class's table, the features' models read through it when first needed. The port
 -- class (BOT.warPort), for a test of the port apart from its class.
@@ -538,7 +538,7 @@ function T.BotSoldierPort (env, parts)
 	local before = rawget (env, "BOT")
 	rawset (env, "BOT", class)
 	for _, part in ipairs (parts) do
-		setfenv (assert (loadfile (T.File ("wetsands/entities/nextbots/ws_bot_soldier/" .. part))), env) ()
+		setfenv (assert (loadfile (T.File ("wetsands/entities/nextbots/player_beachbot/" .. part))), env) ()
 	end
 	rawset (env, "BOT", before)
 	return class.warPort

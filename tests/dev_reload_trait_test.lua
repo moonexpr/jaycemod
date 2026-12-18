@@ -33,8 +33,8 @@ local FOLDERS =
 	["wetsands/entities/entities/npc_nextsoldier/"] = { { "init.lua", "shared.lua", "sv_port.lua" }, {} },
 	["nextbots/"] = { { "base_nextbot_player.lua" }, {} },
 	["sandcastle/entities/nextbots/"] = { {}, {} },
-	["wetsands/entities/nextbots/"] = { {}, { "ws_bot_soldier" } },
-	["wetsands/entities/nextbots/ws_bot_soldier/"] = { { "init.lua", "sv_port.lua" }, {} }
+	["wetsands/entities/nextbots/"] = { {}, { "player_beachbot" } },
+	["wetsands/entities/nextbots/player_beachbot/"] = { { "init.lua", "sv_port.lua" }, {} }
 }
 
 local TEXTS =
@@ -48,8 +48,8 @@ local TEXTS =
 	["wetsands/entities/entities/npc_nextsoldier/shared.lua"] = "ENT.Base = \"base_nextsoldier\"",
 	["wetsands/entities/entities/npc_nextsoldier/sv_port.lua"] = INCLUDE .. ".CreatePort (Port)",
 	["nextbots/base_nextbot_player.lua"] = "BOT.Base = nil",
-	["wetsands/entities/nextbots/ws_bot_soldier/init.lua"] = "local Trait = " .. INCLUDE,
-	["wetsands/entities/nextbots/ws_bot_soldier/sv_port.lua"] = INCLUDE .. ".CreatePort (BotSoldier)"
+	["wetsands/entities/nextbots/player_beachbot/init.lua"] = "local Trait = " .. INCLUDE,
+	["wetsands/entities/nextbots/player_beachbot/sv_port.lua"] = INCLUDE .. ".CreatePort (BotSoldier)"
 }
 
 -- sv_reload.lua under fakes: the workbench's dev table, and what it did (ran: each reload's run,
@@ -132,9 +132,10 @@ T.test ("a trait reloads as what includes it: the entity, the bot class and the 
 	T.eq (table.concat (result.refused, "; "), "",              "refused")
 	T.eq (#result.traits,                      1,               "one trait")
 	T.eq (result.traits [1].trait,             "trait_soldier", "its name")
-	T.eq (table.concat (result.traits [1].includers, ", "), "entity npc_nextsoldier, nextbot ws_bot_soldier, feature aiwar",
+	T.eq (table.concat (result.traits [1].includers, ", "),
+		"entity npc_nextsoldier, nextbot player_beachbot, feature aiwar",
 		"its includers, in the reload's order")
-	T.eq (table.concat (did.ran, ", "), "entity npc_nextsoldier, nextbot ws_bot_soldier, feature aiwar",
+	T.eq (table.concat (did.ran, ", "), "entity npc_nextsoldier, nextbot player_beachbot, feature aiwar",
 		"each reloaded once, entities, then bot classes, then features")
 	T.eq (#result.reloaded, 3, "three reloads")
 end)
@@ -142,7 +143,7 @@ end)
 T.test ("a trait and a file of one of its includers reload that includer once", function ()
 	local dev, did = Workbench ()
 	dev.reload ({ files = { REPO_TRAIT, "addons/sandcastle/gamemodes/wetsands/entities/entities/npc_nextsoldier/sv_port.lua" } })
-	T.eq (table.concat (did.ran, ", "), "entity npc_nextsoldier, nextbot ws_bot_soldier, feature aiwar")
+	T.eq (table.concat (did.ran, ", "), "entity npc_nextsoldier, nextbot player_beachbot, feature aiwar")
 end)
 
 T.test ("a trait only the gamemode's root includes is refused as a root file, as before", function ()

@@ -1,4 +1,4 @@
--- The experiment's route sweep (README.md): the war's own bot players (ws_bot_soldier) sent over
+-- The experiment's route sweep (README.md): the war's own bot players (player_beachbot) sent over
 -- the same routes by each follower, and what each made of them. Loaded with
 -- `dt gmod/lua -f tour.lua`, driven by run.py, a war of bot players running:
 --

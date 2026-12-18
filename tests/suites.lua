@@ -67,8 +67,8 @@ return
 		tests = { "wartactics_*", "addons_wartactics", "aiwar_*", "features_aiwar_*" },
 		sources =
 		{
-			"addons/wartactics/", G .. "features/aiwar/", E .. "nextbots/ws_bot_soldier/", E .. "entities/npc_nextsoldier/",
-			E .. "soldier/",
+			"addons/wartactics/", G .. "features/aiwar/", E .. "nextbots/player_beachbot/",
+			E .. "entities/npc_nextsoldier/", E .. "soldier/",
 			G .. "sh_aiwar.lua", G .. "cl_aiwar_slots.lua", G .. "includes/trait_soldier.lua",
 			G .. "includes/modules/war_director.lua"
 		}

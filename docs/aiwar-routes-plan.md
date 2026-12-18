@@ -113,7 +113,7 @@ is `sv_blockers`' own closures.
   by `27fb08f` (sandcastle), "no native path spec while its strategy prices its path". Following
   is the engine's `PathFollower` (`path:Update`). The base's `Loco:Move` and `sv_model`'s rules
   run in Lua on every behaviour update.
-- **Bot players** (`player.CreateNextBot2`, `ws_bot_soldier`). `MeshSearch` (the default) runs
+- **Bot players** (`player.CreateNextBot2`, `player_beachbot`). `MeshSearch` (the default) runs
   `RequestRoute` with Lua `avoid` (`doors:ShutIn`) and `body` (hull clearance) rules, then
   `RouteWaypoints` in Lua. `PlanRoute` (`A/sv_bot_soldier.lua:417`) then runs `StandOnRoute`
   and `RoundCorners`, which trace in Lua, and makes a `path_delegate`. On each look
@@ -504,7 +504,7 @@ generic: it names nothing of the war), win64 only at first; linux64 too since 20
    `follow_bind.rs`). `engine.DriveReport (ply)` says what was followed and asked. The
    experiment's entries are gone.
 4. **The switches**, both off by default: `ns_bots_follow_engine` (the war's bots:
-   `ws_bot_soldier`'s route is then the engine's path, fitted, sent as its orders' path; its
+   `player_beachbot`'s route is then the engine's path, fitted, sent as its orders' path; its
    path delegate, `StandOnRoute`, `RoundCorners`, `Steer` and `Lean` are not run for it, and a
    look only asks whether its path still holds) and `nb2_walker_follow_engine`
    (`nextbot_walker`, for the experiment's routes). The Lua follower is not deleted: the A/B
@@ -581,7 +581,7 @@ pinned) and in 8v8 wars. Its README has every number.
   - Part 3 shrinks the bot port (`A/sv_bot_soldier.lua`, `A/sv_bot_walk.lua`), which slice 5
     moves out of the controller. Done first, slice 5 moves less.
   - **As built (2026-12-13): slice 5b went first.** The bot port is the bot class's now, word for
-    word: `E/nextbots/ws_bot_soldier/sv_port.lua` (was `A/sv_bot_soldier.lua`: `PlanRoute`,
+    word: `E/nextbots/player_beachbot/sv_port.lua` (was `A/sv_bot_soldier.lua`: `PlanRoute`,
     `RouteSpec`, `RouteSearch`, `Steer`, `PathWalker`, the plans) and `sv_walk.lua` (was
     `A/sv_bot_walk.lua`: `WalkClear`, `CanWalkTo`, `Hop`), with `sv_legs.lua` and `sv_threats.lua`
     beside them. Those two are the files D3 edits: `path_delegate`, `StandOnRoute`, `RoundCorners`
