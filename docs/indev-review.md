@@ -148,7 +148,7 @@ player, and nothing falls back to Lua.
 - **Refused, with why.** `nextbot2.player.Refused ()` answers why this server runs no bot player
   (the engine not bound; it lacks `Insert`, `Drive` or `ComputePath`; `DrivePathRefused`), or nil.
   `Create` returns nil and the reason, `Attach` errors with it, and the war's bot quota prints it
-  once. So `ws_bot_soldier`, `nextbot_walker` and `ns_soldier_add`'s are refused alike.
+  once. So `player_beachbot`, `nextbot_walker` and `ns_soldier_add`'s are refused alike.
 - **Deleted:** `nextbot2.locomotion.path_delegate` and `nav_route`; the actors' `Steering`,
   `Steer`, `StandOnRoute` and `RoundCorners`; `BotSteering.Lean`; `UpdateUnbound`, `CreateBot`'s
   fallback to `player.CreateNextBot`, `IsBound`, `driven`, `DriveKeys`; `ns_bots_follow_engine`,
@@ -232,7 +232,7 @@ The last three readers of the Lua follower were to go, so it could be deleted. O
   `player.CreateNextBot`, `base_nextbot_player`'s `UpdateUnbound`), and `gmod.toml`'s
   `[native.linux32]` links foundation alone ("NextBot2's engine binds no 32-bit server"). So on
   a 32-bit server, and wherever the binding refuses (a GMod update that moves a layout), the
-  walker and the war's bots (`ws_bot_soldier`'s `IsBound`, `DriveKeys`) walk by `nav_route`,
+  walker and the war's bots (`player_beachbot`'s `IsBound`, `DriveKeys`) walk by `nav_route`,
   `path_delegate`, `StandOnRoute`, `RoundCorners`, `Steer` and `Lean`.
 - **Blocked: the deletion**, on two counts. linux64 does not follow (above). And if it did, the
   engine's follower still would not cover every server: an unbound bot has no engine to follow
@@ -296,7 +296,7 @@ the two switches are now 1 by default. The Lua follower is **not** deleted: see 
     then (`nb_player/follow.rs`' `judge_outcome`: within 32 across the ground, within the
     body's height). Lua cannot tell by distance at its next look: by then the drive, sent
     nowhere, has moved the bot 50 to 100 units on.
-  - `ws_bot_soldier`'s `sv_port.lua`: a path let go is asked of the binary; arrived, the route
+  - `player_beachbot`'s `sv_port.lua`: a path let go is asked of the binary; arrived, the route
     is held as one walked (`walkedFor`, read by `Holds`), failed is a walk stalled, no word
     drops the path.
   - `ns_bots_follow_engine` and `nb2_walker_follow_engine` default to 1
@@ -500,7 +500,7 @@ stays 0: the switch is the operator's to flip in review.
     upkeep (`nb_player/follow.rs`, `follow_bind.rs`); `engine.DriveReport`;
     `engine.DrivePathRefused` on a build that follows none. The experiment's
     `engine.ExperimentFollow*` entries and `experiment_override_slot` are gone.
-  - `ns_bots_follow_engine` (the war's bots: `ws_bot_soldier`'s `sv_port.lua`, `init.lua`,
+  - `ns_bots_follow_engine` (the war's bots: `player_beachbot`'s `sv_port.lua`, `init.lua`,
     `drive_orders.lua`) and `nb2_walker_follow_engine` (`nextbot_walker`), both 0 by default.
 - **Unsafe to look at, said plainly:**
   - *A path's segments read and written in the path's own memory* (`path_fit_bind::fit`): a
@@ -595,7 +595,7 @@ Slice 5b of `docs/aiwar-soldier-entities-plan.md` (§4.4.3; what was built and w
 from the plan, §4.4.4), steps 1 to 4, then checked live (below).
 
 - **What:**
-  - The bot's half of the soldier port is `entities/nextbots/ws_bot_soldier/`'s: `sv_port.lua`
+  - The bot's half of the soldier port is `entities/nextbots/player_beachbot/`'s: `sv_port.lua`
     (was `features/aiwar/sv_bot_soldier.lua`), `sv_walk.lua` (`sv_bot_walk.lua`), `sv_legs.lua`
     and `sv_threats.lua` (`entities/soldier/bot_legs.lua`, `bot_threats.lua`), plain files
     `init.lua` includes by hand in that order, moved word for word. The port class is
@@ -639,13 +639,13 @@ from the plan, §4.4.4), steps 1 to 4, then checked live (below).
   moved tests (`aiwar_bot_soldier_test`, `aiwar_bot_legs_test`, `aiwar_bot_threats_test`)
   keep theirs.
 - **Live, 2026-12-14, passed** (ctf_2fort, loaded by a map change):
-  - No war: `FindDirector ()` nil, `ws_bot_soldier` registered. Six of the war's pure models
+  - No war: `FindDirector ()` nil, `player_beachbot` registered. Six of the war's pure models
     are loaded on every map (`features.aiwar.arms`, `kill_feed`, `marksmanship`, `model`,
     `profiles`, `slots`), none of the director's parts or the soldier's folder: whether those
     six should load is for review (not measured before this slice).
   - 16 bots, 170 s: 20 deaths, respawns after each, 15 of 15 on the roster enlisted with a
     whole stack and their legs' group, 13 moving at the sample, 66.7 ticks a second.
-  - `dev.reload` of `E/nextbots/ws_bot_soldier/init.lua` (kind `nextbot`): a live bot's port
+  - `dev.reload` of `E/nextbots/player_beachbot/init.lua` (kind `nextbot`): a live bot's port
     kept its table and took new methods; 30 s on, nothing.
   - `mp_aiwar_end`: all 16 dropped, no `lua_errors`.
   - 16 NPCs, 140 s: all enlisted, every stack whole, 2 deaths, `aiwar_route_parity` 40 of 40;
@@ -661,7 +661,7 @@ from the plan, §4.4.4), steps 1 to 4, then checked live (below).
   - `mp_aiwar_end`: every bot is discharged and kicked with no error. This is the one place
     the engine is called where it was not: a kicked bot's legs are now ended (`EndGroup`) at
     its discharge, which the war skipped because its quota had already dropped the bot;
-  - `dev.reload ({ files = { "E/nextbots/ws_bot_soldier/sv_walk.lua" } })` with a changed
+  - `dev.reload ({ files = { "E/nextbots/player_beachbot/sv_walk.lua" } })` with a changed
     `Hop`: a live bot's port runs the new one at once (`debug.getinfo`), its enlistment kept;
     the same for `sv_port.lua`, `sv_legs.lua`, `sv_threats.lua` and `init.lua`. It is the
     first folder class whose `init.lua` includes files beside it through NextBot2's loader;

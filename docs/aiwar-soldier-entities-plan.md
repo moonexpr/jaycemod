@@ -167,7 +167,7 @@ with `tests/`, `docs/` or `addons/`. `A/` is `gamemode/features/aiwar/`.
     ones too. The tests check that the port classes have no metatable (§4.2.1),
     and the live check compares probe numbers like with like (§4.2.2, step 5).
 14. **The bot class would load the war's models on every map.** NextBot2's
-    folder scan loads `ws_bot_soldier` at `Initialize`, on every map. A trait
+    folder scan loads `player_beachbot` at `Initialize`, on every map. A trait
     that required `features.nbdebug.model` or `features.aiwar.punt` at its top
     level would load them with it, and undo §3.3's "a map with no war loads
     none of them". The trait reads them on first use, and a test holds the
@@ -292,8 +292,8 @@ with `tests/`, `docs/` or `addons/`. `A/` is `gamemode/features/aiwar/`.
 
 ## 3. Slice 1: the war's bot player as a class
 
-A NextBot2 player class, `ws_bot_soldier` (the name is provisional), in
-`entities/nextbots/ws_bot_soldier/init.lua`: NextBot2's `nextbots/` folder, a
+A NextBot2 player class, `player_beachbot` (the name is provisional), in
+`entities/nextbots/player_beachbot/init.lua`: NextBot2's `nextbots/` folder, a
 sibling of `entities/entities/`. It is not an entity folder. A class there is a
 bot's brain, the `BOT` table its file fills. Each bot gets one brain instance
 (`nextbot2.player.Brain(ply)`), and every method takes the player as `me`.
@@ -389,7 +389,7 @@ from the class, each bot holds its own state, and §3.1 and §3.2.6 pass.
   war: the first hears damage the game may refuse, and the second would discharge
   a bot before `sv_hazards.lua`'s own `PlayerDeath` hook reads its entry.
   `Refresh(name)` takes a re-registered class's methods into its live bots (§2.6).
-- **`ws_bot_soldier`**, `entities/nextbots/ws_bot_soldier/init.lua`, loaded by
+- **`player_beachbot`**, `entities/nextbots/player_beachbot/init.lua`, loaded by
   NextBot2's folder scan.
   The quota creates bots of it. It took over `A/sv_bots.lua`'s per-bot hooks and
   per-bot code (`StartCommand`, the spawn, hurt and death branches, `Look`,
@@ -501,8 +501,8 @@ DrGBase.
   `Hop` take other arguments than the entity's methods of the same names (§2.5).
 - `ENT:Enlisted (entry)`, `ENT:Discharged ()` and `ENT:Enlistment ()` keep the
   war's entry in `self.state.enlisted` (`base_nextbot2`'s per-bot table,
-  `init.lua:152`). They mirror `ws_bot_soldier`'s methods of the same names
-  (`entities/nextbots/ws_bot_soldier/init.lua:70-72`).
+  `init.lua:152`). They mirror `player_beachbot`'s methods of the same names
+  (`entities/nextbots/player_beachbot/init.lua:70-72`).
 
 **Controller calls that change** (of §1's seam and the controller's own):
 
@@ -510,7 +510,7 @@ DrGBase.
 |---|---|---|
 | `Controller:Enlist`, NPC branch | `A/sv_enlist.lua:56-77` | `self.Soldier.New (ent, self, team)` becomes `ent:SoldierPort (self, team)`; `ent.Brain = entry.npc` becomes `ent:Enlisted (entry)` (step 4) |
 | `Controller:Discharge` | `A/sv_enlist.lua:238` | `ent.Brain = nil` becomes `ent:Discharged ()` for a non-player (step 4) |
-| `OnNPCKilled` hook `ws_aiwar` | `A/sv_enlist.lua:506` | Removed. The entity's `OnDeath` calls `War ():Fallen (self, attacker)`, then `War ():Discharge (self)`, as `ws_bot_soldier`'s `OnDied` does (step 5) |
+| `OnNPCKilled` hook `ws_aiwar` | `A/sv_enlist.lua:506` | Removed. The entity's `OnDeath` calls `War ():Fallen (self, attacker)`, then `War ():Discharge (self)`, as `player_beachbot`'s `OnDied` does (step 5) |
 | `Controller.Soldier` | `A/sv.lua:176` | Now the shared half alone (step 3) |
 | `TeamOf`, `AnnounceStance`, `cartEntities`, `seats`, `soldiers [x]` | read by the moved `BlockerKind`, `Pose`, `Sit`, `Sweep`, `Blocker` | Same calls, now made from `sv_port.lua` through `self.controller` |
 | `doors`, `carts`, `SetupZone`, `KitReachable`, `Gesture`, `CallMedicLine`, `AnnounceLine`, `EjectFromCart`, `war`, `plans`, `AddGadget`, `GadgetsOf` | the shared half and the gadgets | Unchanged |
@@ -639,7 +639,7 @@ Run `.workbench/bin/check/check_lua.sh --changed`, or the same groups by name:
 5. **Its death is its own.** `OnDeath` tells the war `Fallen` and `Discharge`
    when it is enlisted, then plays today's death. Remove the `OnNPCKilled` hook
    `ws_aiwar` (`A/sv_enlist.lua:506-510`); `Controller:Fallen` stays and the
-   entity calls it. The war is reached as `ws_bot_soldier` reaches it
+   entity calls it. The war is reached as `player_beachbot` reaches it
    (`WS.Feature ("aiwar")`, only from an enlisted soldier), so a map with no
    war loads nothing more.
 6. **Live check** on the dev server, instance 1, ctf_2fort, with step 0's
@@ -747,7 +747,7 @@ Run `.workbench/bin/check/check_lua.sh --changed`, or the same groups by name:
 2. The port sits at the folder's root (`sv_port.lua`), not in `behavior/`, so
    slice 4's question stays open.
 3. The bot port stays in `A/sv_bot_soldier.lua`, where slice 1 left it. Moving
-   it into `ws_bot_soldier/` for symmetry waits for slice 3's trait, which
+   it into `player_beachbot/` for symmetry waits for slice 3's trait, which
    decides what the two halves share.
 4. Discharge on death now always comes after every `OnNPCKilled` hook (§2.11).
 5. The folder is not added to `tests/entity_ownership_test.lua`'s `CONVERTED`
@@ -785,7 +785,7 @@ taken with `include ("wetsands/gamemode/includes/trait_soldier.lua")`, in the
 same form as `trait_teamplay`.
 
 **What "applied to the class and to the entity" means.** A soldier has two
-objects: its holder (the `npc_nextsoldier` entity, or the `ws_bot_soldier`
+objects: its holder (the `npc_nextsoldier` entity, or the `player_beachbot`
 input controller class) and its port (the object the orders drive, `entry.soldier`). The
 port stays an object separate from the holder (§2.5: the port's `LookAt`,
 `HoldStill` and `Hop` take different arguments from the entity's methods of the
@@ -800,7 +800,7 @@ same names). So the trait is applied in two places:
   `Port` (`sv_port.lua`) and the war's `BotSoldier` (`A/sv_bot_soldier.lua`).
 - **To each holder**, it adds the methods that keep the war's entry:
   `Enlisted`, `Discharged` and `Enlistment`. Today `npc_nextsoldier/init.lua:39-41`
-  and `ws_bot_soldier/init.lua:70-72` each write them out separately. The holder
+  and `player_beachbot/init.lua:70-72` each write them out separately. The holder
   is either an entity class (`self` is the entity) or a NextBot2 input controller
   class (`self` is the input controller, and `me` the player), so there are two
   forms: `CreateEntity` and `CreateInputController`.
@@ -829,7 +829,7 @@ as a local function. The text below the table keeps the names of its time.
 | `Trait.ARRIVED` | `64`, as `A/sv_soldier.lua` returns it today. `A/sv.lua` hands it to `sv_report` |
 | `Trait.CreatePort (class)` | Copies every shared method into `class`, a port class, and returns `class`. The class's own methods are defined after this call, so each one replaces the shared method of the same name, as inheritance does today |
 | `Trait.CreateEntity (ENT)` | An entity class's `ENT:Enlisted (entry)`, `ENT:Discharged ()` and `ENT:Enlistment ()`, on `self.state.enlisted` (`base_nextbot2`'s per-bot table) |
-| `Trait.CreateInputController (BOT)` | Removed since: the same three in a NextBot2 input controller's form, `BOT:Enlisted (me, entry)`, `BOT:Discharged (me)` and `BOT:Enlistment (me)`, are `nextsoldier_bot`'s, which `ws_bot_soldier` derives from, on the input controller's `self.state.enlisted` |
+| `Trait.CreateInputController (BOT)` | Removed since: the same three in a NextBot2 input controller's form, `BOT:Enlisted (me, entry)`, `BOT:Discharged (me)` and `BOT:Enlistment (me)`, are `nextsoldier_bot`'s, which `player_beachbot` derives from, on the input controller's `self.state.enlisted` |
 
 Both forms add functions to the class and nothing else. A table on
 `ENT` would be copied into each entity (§4.1.2, step 6's first fault), and
@@ -895,7 +895,7 @@ No new mechanism beyond the trait file itself.
   - Reload. `npc_nextsoldier/sv_port.lua` is run again, as `dev.reload` runs the
     folder's `init.lua`. A live NPC port's `HealthKits` is then a new function
     from the trait, and the port is the same table.
-  - The holders. `ws_bot_soldier/init.lua` and `npc_nextsoldier/init.lua` define
+  - The holders. `player_beachbot/init.lua` and `npc_nextsoldier/init.lua` define
     none of `Enlisted`, `Discharged` and `Enlistment` themselves (text check), and
     both classes have all three. Loaded with `T.LoadEntity` and the bot-class
     loader of `aiwar_bot_class_test`, neither calls `WS.require` for a
@@ -904,7 +904,7 @@ No new mechanism beyond the trait file itself.
 - `tests/dev_reload_trait_test.lua`, new, in the tooling group (`dev_*`):
   - `Classify` of `addons/sandcastle/gamemodes/wetsands/gamemode/includes/trait_soldier.lua`
     is a `trait` reload, not refused. It names `npc_nextsoldier` (an entity
-    folder), `ws_bot_soldier` (a nextbot class) and the `aiwar` feature, because
+    folder), `player_beachbot` (a nextbot class) and the `aiwar` feature, because
     each one's files `include` it. Sandcastle's `includes/trait_teamplay.lua`,
     whose one includer is the gamemode's own `init.lua`, stays refused as a
     root file, as it is today.
@@ -970,7 +970,7 @@ Run `.workbench/bin/check/check_lua.sh war tooling` (or `--changed`), plus
      `npc_nextsoldier/sv_port.lua`.
    - Correct the comments that name `sv_soldier.lua` or `sv_gadgets.lua`:
      `A/sv_bot_soldier.lua`, `A/sv_gestures.lua`, `A/punt.lua`,
-     `npc_nextsoldier/sv_port.lua:3-5, 56` and `ws_bot_soldier/init.lua`.
+     `npc_nextsoldier/sv_port.lua:3-5, 56` and `player_beachbot/init.lua`.
    - Change `tests/suites.lua` and `aiwar_npc_soldier_test`'s `SHARED` and fake
      war here.
 2. **The ports take the trait, not the war.**
@@ -985,7 +985,7 @@ Run `.workbench/bin/check/check_lua.sh war tooling` (or `--changed`), plus
    - The bot tests' loads change here.
 3. **The holders take their entry methods from the trait.**
    - `npc_nextsoldier/init.lua:39-41` becomes `Trait.Apply (ENT)`.
-   - `ws_bot_soldier/init.lua:70-72` becomes `Trait.ApplyBrain (BOT)`.
+   - `player_beachbot/init.lua:70-72` becomes `Trait.ApplyBrain (BOT)`.
    - Their header comments say where the methods come from. `npc_ctfbot` and
      `npc_civilian` inherit them through `npc_nextsoldier`, as they do now.
 4. **`dev.reload` knows traits.** In
@@ -1017,7 +1017,7 @@ Run `.workbench/bin/check/check_lua.sh war tooling` (or `--changed`), plus
      `aiwar_soldier_lag_compensation_test` and `aiwar_soldier_noise_test` fake
      `CreateConVar`, which the NPC's port now calls.
    - `dev.reload`'s result lists each trait and its includers in `traits`
-     (`"entity npc_nextsoldier"`, `"nextbot ws_bot_soldier"`,
+     (`"entity npc_nextsoldier"`, `"nextbot player_beachbot"`,
      `"feature aiwar"`), and `dev.reload_plan` names them.
    - A feature reload adopts the live controller and keeps its keys, so a
      server that reloads the war from before step 2 keeps a stale
@@ -1054,7 +1054,7 @@ Run `.workbench/bin/check/check_lua.sh war tooling` (or `--changed`), plus
    the runs' spread (27.1 at slice 2's step 6); `Controller.Soldier` gone, all
    16 enlisted, every port with the shared half's methods, every stack whole.
    `dev.reload` of the trait reloaded three and refused none, its `traits`
-   naming `entity npc_nextsoldier`, `nextbot ws_bot_soldier` (listed twice)
+   naming `entity npc_nextsoldier`, `nextbot player_beachbot` (listed twice)
    and `feature aiwar`; a live port kept its table and took the new methods;
    80 s on, no `lua_errors`. 16 bot players over 150 s: 66.9 ticks a second,
    10 deaths and 9 spawns, each brain holding its entry, ports whole, no
@@ -1069,7 +1069,7 @@ Run `.workbench/bin/check/check_lua.sh war tooling` (or `--changed`), plus
   `Controller.Soldier`;
 - both port classes get the shared half from `Trait.Port`, and neither reads
   through to the controller;
-- `npc_nextsoldier` and `ws_bot_soldier` get `Enlisted`, `Discharged` and
+- `npc_nextsoldier` and `player_beachbot` get `Enlisted`, `Discharged` and
   `Enlistment` from the trait;
 - `dev.reload` of a trait reloads its includers;
 - §4.2.1 passes, and step 5 passes for NPCs and for bots.
@@ -1087,13 +1087,13 @@ Run `.workbench/bin/check/check_lua.sh war tooling` (or `--changed`), plus
 3. The bot port stays a controller part until slice 5 (decision C below).
 4. A trait reload reaches a live bot at its next life. Reaching live bot ports
    in place would need the bot port class kept and refilled the way the NPC's
-   is. That belongs with moving the class into `ws_bot_soldier/`.
+   is. That belongs with moving the class into `player_beachbot/`.
 
 ### 4.3 Slice 4: the behaviours in a soldier folder
 
 The war's behaviours stop being a part of the `aiwar` feature. They become a
 folder of the soldier's own, `entities/soldier/` (Wetsands'), beside
-`entities/entities/npc_nextsoldier/` and `entities/nextbots/ws_bot_soldier/`.
+`entities/entities/npc_nextsoldier/` and `entities/nextbots/player_beachbot/`.
 Neither body owns it. Each soldier's tree is still made from the names
 `action_registry` holds, and no registry name changes, so
 `wartactics.scenarios`, `wartactics.monitors` and `wartactics.bridge` are not
@@ -1197,7 +1197,7 @@ The largest file falls from 2,322 lines to about 900 (`objective.lua`).
 - `A/sv.lua:181-182` requires `entities.soldier.bot_legs` and `bot_threats` and
   calls each one's `Extend`, as today.
 - A map with no war loads none of it: neither body requires an action's file
-  as it registers (§2.14 again). `ws_bot_soldier` reads `doctrine` (for `WALK`)
+  as it registers (§2.14 again). `player_beachbot` reads `doctrine` (for `WALK`)
   on first use, where it reads the whole module today (`init.lua:52`).
 - `shared_loader.lua`'s `ModuleFile` (`:48`) learns one rule: a module named
   `entities.<...>` is the gamemode's `entities/<...>.lua`, so
@@ -1364,8 +1364,8 @@ start and seen failing before the step's code.
       are `doctrine`, `intention`, `bot_legs` and `bot_threats`, and
       `scenario/*.lua` name `doctrine` alone;
     - `entities/entities/npc_nextsoldier/` names none, and
-      `entities/nextbots/ws_bot_soldier/` only `doctrine`;
-    - the folder names no `npc_nextsoldier`, `ws_bot_soldier`, `WS.`,
+      `entities/nextbots/player_beachbot/` only `doctrine`;
+    - the folder names no `npc_nextsoldier`, `player_beachbot`, `WS.`,
       `hook.`, `Controller` or `GetConVar`; of `features.*`, exactly
       `features.aiwar.model`, `.health`, `.sniper` and `features.nbdebug.model`;
       and of `war:`, exactly `Field`, `FireTeamMembers` and `Member`.
@@ -1467,7 +1467,7 @@ superproject (`indev`) that pins it and carries the tests and the workbench.
      lines; `sniper.lua` keeps its name; `legs.lua` and `threats.lua` become
      `bot_legs.lua` and `bot_threats.lua`. `A/nextsoldier/` is deleted.
    - Every reader names the new module: the 14 files of `A/` above,
-     `ws_bot_soldier/init.lua:52`, and the tests listed. For now all of them
+     `player_beachbot/init.lua:52`, and the tests listed. For now all of them
      require `intention`.
    - Comments that name the old path follow: `A/model.lua:6, 42, 177`,
      `A/health.lua:2`, `A/sniper.lua:5`, `A/sv_obstacles.lua:24`,
@@ -1684,7 +1684,7 @@ The slice is cut in two, each a day and each shippable alone:
   through the port like the NPC's), `Controller.BotSoldier`, the
   `Extend (Map, BotSoldier)` seam and `Enlist`'s two branches.
 - **5b, the bodies enlist themselves**: the bot's port and its legs and
-  threats in `entities/nextbots/ws_bot_soldier/`, `sv_bots.lua`'s per-bot half
+  threats in `entities/nextbots/player_beachbot/`, `sv_bots.lua`'s per-bot half
   in the class, each body making and ending its own enlistment. It leaves
   `A/` with no per-soldier file, and what §4.4.6 lists.
 
@@ -1895,17 +1895,17 @@ and `orders` (`nextsoldier.squad`), which are another layer's words;
 - A map change is a new Lua state: nothing carries over, as today.
 
 **Where the bot's port goes (5b).** Into its class's folder,
-`entities/nextbots/ws_bot_soldier/`, as the NPC's is in its entity's
+`entities/nextbots/player_beachbot/`, as the NPC's is in its entity's
 (`npc_nextsoldier/sv_port.lua`). Only a bot player has this port; the
 shared half is already the trait; `entities/soldier/` is the behaviours',
 which neither body owns.
 
 | From | To |
 |---|---|
-| `A/sv_bot_soldier.lua` | `ws_bot_soldier/sv_port.lua` |
-| `A/sv_bot_walk.lua` | `ws_bot_soldier/sv_walk.lua` |
-| `entities/soldier/bot_legs.lua` | `ws_bot_soldier/sv_legs.lua` |
-| `entities/soldier/bot_threats.lua` | `ws_bot_soldier/sv_threats.lua` |
+| `A/sv_bot_soldier.lua` | `player_beachbot/sv_port.lua` |
+| `A/sv_bot_walk.lua` | `player_beachbot/sv_walk.lua` |
+| `entities/soldier/bot_legs.lua` | `player_beachbot/sv_legs.lua` |
+| `entities/soldier/bot_threats.lua` | `player_beachbot/sv_threats.lua` |
 
 `init.lua` includes the four by lines written by hand, in that order. They are
 plain files, no `module (...)`: `sv_port.lua` publishes the port class as
@@ -2006,7 +2006,7 @@ D3 does not start while 5b is open.
 | Reloading a library's file | `sv_reload.lua`'s `Classify` | Extended: kind `library` (5a, step 2) |
 | A port class kept across a reload | `npc_nextsoldier/sv_port.lua:14-16` | Followed for the bot's (5b, step 1) |
 | A class reaching its live bots | `nextbot2.player.Refresh`, `LoadClass` | Used unchanged |
-| Lazy feature models in a class loaded on every map | `ws_bot_soldier/init.lua`'s `Models ()` | Extended with three more |
+| Lazy feature models in a class loaded on every map | `player_beachbot/init.lua`'s `Models ()` | Extended with three more |
 | Recurring work spread over ticks | `list.calendar`, the director's | Used unchanged |
 
 No new mechanism: no event bus between soldier and director, no facade, no
@@ -2043,7 +2043,7 @@ Each case names its step and is written at that step's start.
   - (5a.5) No file but the library and `A/` names `Feature ("aiwar")`: read
     from the text of the gamemode, the entities and the workbench.
   - (5a.5) No file of the soldier's side (the trait, `npc_nextsoldier/`,
-    `ws_bot_soldier/`, `entities/soldier/`) names `LoadDirector`.
+    `player_beachbot/`, `entities/soldier/`) names `LoadDirector`.
   - (5a.4) The trait exports `Point`, `ToVector`, `IsDoor`, `DoorOpenable`,
     `PassThrough`, `WALK_MAXS`, `WALK_LIFT`, `WALK_MAX_RISE`, and
     `A/sv_map.lua`'s are the same values (`rawequal`). No file of the
@@ -2212,7 +2212,7 @@ The same checks at each step.
    edit are now the class's), this plan's status and §4.4.4.
 5. **Live check**, as 5a's step 7 for the bots and the NPCs both (the same
    numbers), and besides:
-   - `dev.reload ({ files = { "E/nextbots/ws_bot_soldier/sv_walk.lua" } })`
+   - `dev.reload ({ files = { "E/nextbots/player_beachbot/sv_walk.lua" } })`
      with a changed `Hop`: a live bot's port runs the new one without dying
      first (`debug.getinfo` of its `Hop`), and its enlistment is kept;
    - a bot's stack and its legs' are both whole after its second life;
@@ -2309,7 +2309,7 @@ check (step 5) the operator's to run. No Rust changed; nothing in
 As built: `A/` is 42 files and `scenario/`, none a soldier's
 (`sv_bot_soldier.lua` and `sv_bot_walk.lua` gone, `sv_bots.lua` 228 lines to
 174, no `BotSoldier`); `entities/soldier/` is the eight behaviour files;
-`ws_bot_soldier/` is `init.lua` (488 lines) and `sv_port.lua` (576),
+`player_beachbot/` is `init.lua` (488 lines) and `sv_port.lua` (576),
 `sv_walk.lua` (95), `sv_legs.lua` (184), `sv_threats.lua` (74). `Enlist` makes
 no port and no tree: its bot branch is the sniper's mission, the roster, one
 call to the class and the look's job; its NPC branch the pause, the solid mask,
@@ -2482,7 +2482,7 @@ Not done: step 5, the live check. What slice 5 leaves is §4.4.6.
     spans soldiers.
   - **R. Each body makes and ends its own enlistment, in 5b** (technical):
     `CreateEnlistment`, `EndEnlistment`, `CreateSoldierPort` on
-    `npc_nextsoldier` and `ws_bot_soldier`, none on NextSoldier's bases. If
+    `npc_nextsoldier` and `player_beachbot`, none on NextSoldier's bases. If
     5b runs long, this step is the one to leave for a day of its own: 5b's
     steps 1 and 2 stand without it.
 - **Decided 2026-12-13: the orchestrator's home (slice 5)** is a director: a
@@ -2493,7 +2493,7 @@ Not done: step 5, the live check. What slice 5 leaves is §4.4.6.
   slice 5 changes what that field holds and not the trait.
 - **Decided 2026-12-13: where the behaviours live (slice 4).** They go in a
   soldier folder of their own, beside both bodies (`npc_nextsoldier`,
-  `ws_bot_soldier`), registered by name in `action_registry`. Neither body owns
+  `player_beachbot`), registered by name in `action_registry`. Neither body owns
   them, and both name them by registry name. Slice 3 keeps to it. The trait
   holds no behaviour, and `A/nextsoldier/legs.lua` and `threats.lua` stay where
   they are. Slice 4 moves them into that folder, and their
@@ -2538,8 +2538,8 @@ Not done: step 5, the live check. What slice 5 leaves is §4.4.6.
     NPC has neither. As decided they move into the soldier folder with their
     seam, here as `bot_legs.lua` and `bot_threats.lua`; that move is a
     rename (§2.3), and they move again when the bot port goes into
-    `ws_bot_soldier/` (slice 5, decision C). The other ways: leave them in
-    `A/` until slice 5 and move them once; or put them in `ws_bot_soldier/`
+    `player_beachbot/` (slice 5, decision C). The other ways: leave them in
+    `A/` until slice 5 and move them once; or put them in `player_beachbot/`
     now, where `dev.reload` would reload the class and not the port they
     extend. Recommended: as decided, so `A/nextsoldier/` is gone whole and
     the two reload with the folder; the names say whose they are.
@@ -2562,7 +2562,7 @@ Not done: step 5, the live check. What slice 5 leaves is §4.4.6.
   - **B. The `dev.reload` trait kind in this slice** (§4.2.2, step 4).
     Recommended: yes. Without it, the shared half, which reloads live today as
     a feature part, could be loaded again only by a changelevel.
-  - **C. Moving the bot port into `ws_bot_soldier/`** (`sv_port.lua`,
+  - **C. Moving the bot port into `player_beachbot/`** (`sv_port.lua`,
     `sv_walk.lua`) now, rather than in slice 5 as §4 sketches. Recommended:
     not now. Its methods capture `Map` at load, which a class file does not
     have, and `legs.lua` and `threats.lua` extend it. Their move is slice 4's.
@@ -2571,7 +2571,7 @@ Not done: step 5, the live check. What slice 5 leaves is §4.4.6.
   - **D. A live bot taking a reloaded trait at its next life**, as a feature
     reload reaches it today, rather than in place. Recommended: accept it until
     C is done.
-- **The class's name.** `ws_bot_soldier` in `entities/nextbots/`, as built
+- **The class's name.** `player_beachbot` in `entities/nextbots/`, as built
   (§3); rename before anything else names it, if at all.
 
 - **Decided 2026-12-12: slice 2 fixes the NPC war first.** Step 0 ran on

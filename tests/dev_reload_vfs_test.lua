@@ -22,8 +22,8 @@ local function Tree ()
 	return
 	{
 		["nextbots/"] = { { "base_nextbot_player.lua" }, {} },
-		["wetsands/entities/nextbots/"] = { {}, { "ws_bot_soldier" } },
-		["wetsands/entities/nextbots/ws_bot_soldier/"] = { { "init.lua" }, {} }
+		["wetsands/entities/nextbots/"] = { {}, { "player_beachbot" } },
+		["wetsands/entities/nextbots/player_beachbot/"] = { { "init.lua" }, {} }
 	}
 end
 
@@ -120,16 +120,16 @@ end)
 
 T.test ("a bot class's file by its virtual path loads its class from its root", function ()
 	local dev, did = Workbench (Tree ())
-	local result = dev.reload ({ files = { "E/nextbots/ws_bot_soldier/init.lua" } })
+	local result = dev.reload ({ files = { "E/nextbots/player_beachbot/init.lua" } })
 	T.eq (#result.refused,     0,                             "refused")
 	T.eq (#did.loaded,         1,                             "LoadClass calls")
 	T.eq (did.loaded [1].root, "wetsands/entities/nextbots/", "its root")
-	T.eq (did.loaded [1].name, "ws_bot_soldier",              "its name")
+	T.eq (did.loaded [1].name, "player_beachbot",             "its name")
 end)
 
 T.test ("a virtual path with no LUA root is refused with vfs's reason", function ()
 	local dev, did = Workbench (Tree ())
-	local result = dev.reload ({ files = { "NB/native/src/x.rs", "E/nextbots/ws_bot_soldier/init.lua" } })
+	local result = dev.reload ({ files = { "NB/native/src/x.rs", "E/nextbots/player_beachbot/init.lua" } })
 	T.eq (#result.refused,                                                1,     "refused")
 	T.eq (result.refused [1]:find ("NB/native/src/x.rs", 1, true) ~= nil, true,  "names the path: " .. result.refused [1])
 	T.eq (result.refused [1]:find ("NB has no LUA root", 1, true) ~= nil, true,  "and why: " .. result.refused [1])
@@ -147,9 +147,9 @@ end)
 
 T.test ("a repo path and a LUA path are taken as before", function ()
 	local dev, did = Workbench (Tree ())
-	dev.reload ({ files = { "addons/sandcastle/gamemodes/wetsands/entities/nextbots/ws_bot_soldier/init.lua" } })
+	dev.reload ({ files = { "addons/sandcastle/gamemodes/wetsands/entities/nextbots/player_beachbot/init.lua" } })
 	dev.reload ({ files = { "nextbots/base_nextbot_player.lua" } })
-	T.eq (did.loaded [1].name, "ws_bot_soldier",      "a repo path")
+	T.eq (did.loaded [1].name, "player_beachbot",     "a repo path")
 	T.eq (did.loaded [2].name, "base_nextbot_player", "a LUA path")
 end)
 
@@ -157,11 +157,11 @@ T.test ("the scan finds a changed file by walking the folders", function ()
 	local times = {}
 	local dev, did = Workbench (Tree (), times)
 	T.eq (#dev.reload ().reloaded, 0, "nothing changed yet")
-	times ["wetsands/entities/nextbots/ws_bot_soldier/init.lua"] = 2
+	times ["wetsands/entities/nextbots/player_beachbot/init.lua"] = 2
 	local result = dev.reload ()
-	T.eq (#did.loaded,         1,                "LoadClass calls")
-	T.eq (did.loaded [1].name, "ws_bot_soldier", "the changed class")
-	T.eq (#result.refused,     0,                "refused")
+	T.eq (#did.loaded,         1,                 "LoadClass calls")
+	T.eq (did.loaded [1].name, "player_beachbot", "the changed class")
+	T.eq (#result.refused,     0,                 "refused")
 end)
 
 T.test ("the scan reads the disk afresh: a file added since the last is found", function ()

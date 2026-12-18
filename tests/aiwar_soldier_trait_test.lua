@@ -246,11 +246,11 @@ end)
 local HOLDER_FEATURES =
 {
 	npc_nextsoldier = "features.aiwar.arms features.aiwar.profiles",
-	ws_bot_soldier = ""
+	player_beachbot = ""
 }
 
 local NPC_INIT = WETSANDS .. "entities/entities/npc_nextsoldier/init.lua"
-local BOT_ROOT, BOT_NAME = "wetsands/entities/nextbots/", "ws_bot_soldier"
+local BOT_ROOT, BOT_NAME = "wetsands/entities/nextbots/", "player_beachbot"
 
 -- A holder's class loaded as the game loads it, under globals that record the war's feature models
 -- it required: its class, and those names, sorted, each once.
@@ -280,17 +280,17 @@ end
 local HOLDERS =
 {
 	npc_nextsoldier = function (env) return (T.LoadEntity (NPC_INIT, env)) end,
-	ws_bot_soldier = function (env) return nextbot2.player.LoadClass (T.NextBotLoader (env), BOT_ROOT, BOT_NAME) end
+	player_beachbot = function (env) return nextbot2.player.LoadClass (T.NextBotLoader (env), BOT_ROOT, BOT_NAME) end
 }
 
 -- What each holder's own class table holds of the entry's methods: the trait's, or none (its base's).
-local FROM_TRAIT = { npc_nextsoldier = "function", ws_bot_soldier = "nil" }
+local FROM_TRAIT = { npc_nextsoldier = "function", player_beachbot = "nil" }
 
 T.test ("the holders define no entry method of their own, and load no more of the war for it", function ()
 	local sources =
 	{
 		npc_nextsoldier = NPC_INIT,
-		ws_bot_soldier = T.File (BOT_ROOT .. BOT_NAME .. "/init.lua")
+		player_beachbot = T.File (BOT_ROOT .. BOT_NAME .. "/init.lua")
 	}
 	for name, load in pairs (HOLDERS) do
 		local file = assert (io.open (sources [name]))
@@ -299,7 +299,7 @@ T.test ("the holders define no entry method of their own, and load no more of th
 		local class, required = LoadHolder (load)
 		for _, method in ipairs ({ "Enlisted", "Discharged", "Enlistment" }) do
 			T.eq (text:match ("function [%w_]+[:.]" .. method .. "%f[^%w_]"), nil, name .. " defines no " .. method .. " itself")
-			-- npc_nextsoldier's from the trait; ws_bot_soldier's from its base, nextsoldier_bot
+			-- npc_nextsoldier's from the trait; player_beachbot's from its base, nextsoldier_bot
 			local own = type (rawget (class, method))
 
 			T.eq (own, FROM_TRAIT [name], name .. "'s own " .. method .. " is " .. FROM_TRAIT [name])

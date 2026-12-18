@@ -206,7 +206,7 @@ engine's own, so its second tree is kept apart (`engine.InsertGroup` on one), ru
 soldier through its own port.
 
 The AI war's bot players run it live (`docs/nextlegs-war-bots-plan.md`): the bot's class
-(`entities/nextbots/ws_bot_soldier/`'s `CreateEnlistment`) gives it each life, told the bot soldier,
+(`entities/nextbots/player_beachbot/`'s `CreateEnlistment`) gives it each life, told the bot soldier,
 whose legs' port is the class's `sv_legs.lua`, starting at `LegsAtEase`. The war gives no squad orders yet, so
 between dangers its legs stand at ease; an enemy pipe lying within its blast's reach (`LegsThreat`,
 sensed each look) suspends them for `LegsRetreat`, which runs where `nextbot2.locomotion.retreat_search`

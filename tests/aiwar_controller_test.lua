@@ -661,7 +661,7 @@ T.test ("the director says who is a soldier, which cart is a team's, a cart's se
 end)
 
 -- A bot player as the war enlists one: a player on a team, its input controller a fake that makes
--- and ends its enlistment as the war's bot class does (entities/nextbots/ws_bot_soldier/), noting
+-- and ends its enlistment as the war's bot class does (entities/nextbots/player_beachbot/), noting
 -- in order what it is asked and what the war's roster and model say at that moment.
 local function BotPlayer (index, team, controller, order)
 	local port = {}
