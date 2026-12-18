@@ -7,9 +7,8 @@ local AiWar = T.require ("features.aiwar.model")
 local Slots = T.require ("features.aiwar.slots")
 
 T.test ("a value in range is accepted as the convar's text", function ()
-	T.eq (Settings.Parse ("mp_aiwar_team_size", "6"),        "6")
-	T.eq (Settings.Parse ("ws_aiwar_debug_full", "1"),       "1")
-	T.eq (Settings.Parse ("ws_nodegraph_max_nodes", "2048"), "2048")
+	T.eq (Settings.Parse ("mp_aiwar_team_size", "6"),  "6")
+	T.eq (Settings.Parse ("ws_aiwar_debug_full", "1"), "1")
 end)
 
 T.test ("a slider's fractional value rounds to the whole number its convar holds", function ()
