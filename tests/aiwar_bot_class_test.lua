@@ -466,7 +466,7 @@ T.test ("the debug layer's subject for it is its own: its intention's stack, its
 	local subject = inputController:DebugSubject (ply)
 	T.eq (subject:Stack () [1],           "WarSoldier", "its intention's stack")
 	T.eq (subject:Vision (),              entry.soldier.vision, "its port's vision")
-	T.eq (subject:GetVisionParameters (), rawget (Player.Get (NAME), "warPort").SIGHT, "its port class's vision parameters")
+	T.eq (subject:GetVisionParameters (), rawget (Player.Get (NAME), "warPort").VISION, "its port class's vision parameters")
 	T.eq (subject:Look (),                nil, "its head turns where its keys aim")
 	T.eq (subject:PathWatch (),           nil, "its searches the mode's debugger's")
 	subject:Watch ("log")
