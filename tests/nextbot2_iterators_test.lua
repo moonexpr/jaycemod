@@ -22,7 +22,7 @@ Player.Register (CLASS,
 )
 
 local services = { hooks = {} }
-services.Engine = { Insert = function () end, Drive = function () end, ComputePath = function () end }
+services.Engine = { Insert = function () end, DispatchVInputs = function () end, ComputePath = function () end }
 function services.CreateBot () return nil end
 function services.Now () return 0 end
 function services.Angle () return {} end

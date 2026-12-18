@@ -31,7 +31,7 @@ local function FakeEngine ()
 	local engine = { inserted = {}, puppeted = {}, did = {} }
 	-- its legs' tree ended, and its keys made natively: noted in did, in order
 	function engine.EndGroup (bot) engine.did [#engine.did + 1] = "EndGroup" end
-	function engine.Drive () end
+	function engine.DispatchVInputs () end
 	function engine.ComputePath () end
 	function engine.Insert (bot, action, me) engine.inserted [#engine.inserted + 1] = action end
 	function engine.End () end

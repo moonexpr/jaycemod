@@ -1,10 +1,10 @@
--- The experiment's lifecycle check (README.md): a walker following a path by engine.Drive, and
+-- The experiment's lifecycle check (README.md): a walker following a path by engine.DispatchVInputs, and
 -- what owns that path put to the test mid-route. Loaded with `dt gmod/lua -f lifecycle.lua`:
 --
 --   PathLifecycle.Start (case)   a fresh walker walks the door route, and three seconds in:
 --     "recompute"   its path object is computed again under it, then collected garbage
---     "replace"     its orders name a new path, the old one dropped and garbage collected
---     "undrive"     it is undriven, its path dropped and garbage collected
+--     "replace"     its commands name a new path, the old one dropped and garbage collected
+--     "undrive"     its VInputs stop being dispatched, its path dropped and garbage collected
 --     "remove"      it is kicked
 --     "none"        nothing (a map change is the caller's, while it walks)
 --   PathLifecycle.Report ()      what happened, as JSON, or "pending"
@@ -36,7 +36,7 @@ local function Compute (bot, path)
 	)
 end
 
-local function Orders (bot, path)
+local function Commands (bot, path)
 	return
 	{
 		now = CurTime (),
@@ -57,7 +57,7 @@ end
 function CASES.replace (bot, run)
 	local path = Path ("follow")
 	run.recomputed = Compute (bot, path)
-	nextbot2.engine.Drive (bot, Orders (bot, path))
+	nextbot2.engine.DispatchVInputs (bot, Commands (bot, path))
 	run.path = nil
 	collectgarbage ()
 	collectgarbage ()
@@ -65,7 +65,7 @@ function CASES.replace (bot, run)
 end
 
 function CASES.undrive (bot, run)
-	run.undriven = nextbot2.engine.StopDriving (bot)
+	run.undriven = nextbot2.engine.StopDispatchingVInputs (bot)
 	run.path = nil
 	collectgarbage ()
 	collectgarbage ()
@@ -84,8 +84,8 @@ local function Walk (bot, case)
 		if not IsValid (bot) then return end
 		nextbot2.engine.SetBodyMeasures (bot, controller:GetBodyMeasures (bot))
 		run.found = Compute (bot, run.path)
-		nextbot2.engine.Drive (bot, Orders (bot, run.path))
-		-- the orders' table is the only thing in Lua that named the path, but for run.path
+		nextbot2.engine.DispatchVInputs (bot, Commands (bot, run.path))
+		-- the commands' table is the only thing in Lua that named the path, but for run.path
 		timer.Simple (3, function ()
 			if not IsValid (bot) then return end
 			run.midway = tostring (bot:GetPos ())
@@ -104,7 +104,7 @@ local function Walk (bot, case)
 			end
 			timer.Remove (TIMER)
 			if IsValid (bot) then
-				local report = nextbot2.engine.DriveReport (bot)
+				local report = nextbot2.engine.VInputsReport (bot)
 				run.following, run.updates = report and report.following, report and report.updates
 				bot:Kick ("lifecycle: over")
 			end

@@ -172,7 +172,8 @@ takes over, a lower one waits for the current to run out, an equal one for the h
 Lua gives its config once, in `engine.SetupLook(soldier, { settle, steady_rate, turn_rate, interval,
 sources })`, and is asked nothing after. Each tick `INextBot::Upkeep` reaches slot 44 of the
 soldier's intention, which runs the model and sets the eyes, with no Lua in between. Its feet go
-their way under its eyes: `Drive` turns where it walks into forward and side moves.
+their way under its eyes: its VInputs (`engine.DispatchVInputs`) turn where it walks into forward and side
+moves.
 
 `body/reach.rs` reads what it needs from `server.dll`, whose Lua methods are entries in static tables
 (`.workbench/bin/lua_glue.py` disassembles them): `EyePos`, `EyeAngles` and `Alive` give virtual

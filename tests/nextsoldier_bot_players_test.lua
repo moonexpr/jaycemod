@@ -52,7 +52,7 @@ local function ValidPlayer ()
 	function ply:GetClass () return "player" end
 	return ply
 end
--- what the binary was told: each bot's standing orders (engine.Drive) and its body's measures
+-- what the binary was told: each bot's standing VInput commands (engine.DispatchVInputs) and its body's measures
 -- (engine.SetBodyMeasures), in the order they came
 local driven, measured = {}, {}
 local added
@@ -129,7 +129,7 @@ local environment = setmetatable (
 					End = function (ent) ended [#ended + 1] = ent end,
 					EndGroup = function (ent) ended [#ended + 1] = ent end,
 					Stack = function () return { { name = "TacticalMonitor", depth = 1 } } end,
-					Drive = function (ent, orders) driven [#driven + 1] = { ent = ent, orders = orders } end,
+					DispatchVInputs = function (ent, orders) driven [#driven + 1] = { ent = ent, orders = orders } end,
 					SetBodyMeasures = function (ent, measures) measured [#measured + 1] = { ent = ent, measures = measures } end
 				}
 			}, { __index = nextbot2 }),
@@ -422,14 +422,14 @@ end)
 
 T.test ("no soldier is added where the binary follows no path", function ()
 	local engine = environment.nextbot2.engine
-	engine.DrivePathRefused = "PathFollower::Update is not read"
+	engine.DispatchVInputsRefused = "PathFollower::Update is not read"
 	added = ValidPlayer ()
 	T.eq (environment.WS.AddNextSoldier (3, "bot"), nil, "none added: nothing would walk it")
-	engine.DrivePathRefused = nil
-	local drive = engine.Drive
-	engine.Drive = nil
+	engine.DispatchVInputsRefused = nil
+	local drive = engine.DispatchVInputs
+	engine.DispatchVInputs = nil
 	T.eq (environment.WS.AddNextSoldier (3, "bot"), nil, "nor where it drives no bot player")
-	engine.Drive = drive
+	engine.DispatchVInputs = drive
 end)
 
 T.test ("its orders are sent on a timer, to the living", function ()

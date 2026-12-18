@@ -47,7 +47,7 @@ local function FakeEngine ()
 	function engine.Insert (bot, action, me) engine.inserted [#engine.inserted + 1] = { bot = bot, action = action, me = me } end
 	function engine.End (bot) engine.ended [#engine.ended + 1] = bot end
 	-- what a bot player's keys and walks are the engine's by (nextbot2.player.Refused asks for them)
-	function engine.Drive () end
+	function engine.DispatchVInputs () end
 	function engine.ComputePath () end
 	function engine.SetBodyMeasures () end
 	-- no drive left it on a ladder
@@ -208,11 +208,11 @@ end)
 
 T.test ("a binary that drives no bot player, or follows no path, makes none either", function ()
 	local undriven = FakeEngine ()
-	undriven.Drive = nil
+	undriven.DispatchVInputs = nil
 	Player.Install (Services (undriven))
 	local ply, why = Player.Create ("test_player", "Bot")
-	T.eq (ply,                                      nil,  "none: its keys would be no one's")
-	T.eq (why:find ("drives no bot player") ~= nil, true, "why")
+	T.eq (ply,                                                    nil,  "none: its keys would be no one's")
+	T.eq (why:find ("dispatches no bot player's VInputs") ~= nil, true, "why")
 	local searchless = FakeEngine ()
 	searchless.ComputePath, searchless.ComputePathRefused = nil, "Path:Compute is not read"
 	Player.Install (Services (searchless))
@@ -220,7 +220,7 @@ T.test ("a binary that drives no bot player, or follows no path, makes none eith
 	T.eq (ply,                                                   nil,  "none: nothing would find its way")
 	T.eq (why:find ("Path:Compute is not read", 1, true) ~= nil, true, "the binary's own reason")
 	local pathless = FakeEngine ()
-	pathless.DrivePathRefused = "PathFollower::Update is not read"
+	pathless.DispatchVInputsRefused = "PathFollower::Update is not read"
 	Player.Install (Services (pathless))
 	ply, why = Player.Create ("test_player", "Bot")
 	T.eq (ply,                                                           nil,  "none: nothing would walk it")
