@@ -8,7 +8,7 @@ local T = dofile ("tests/harness.lua")
 local Player = nextbot2.player
 local Bots = nextbot2.npc
 
-local HOOK_ID = "nextbot2.npc"
+local HOOK_ID = "nextbot2/npc/stale-list"
 
 local CLASS = "test_iterators"
 Player.Register (CLASS,
