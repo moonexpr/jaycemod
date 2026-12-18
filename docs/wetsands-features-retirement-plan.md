@@ -93,8 +93,11 @@ server with `dev.reload` where the change runs in game.
 
 ### Wave 1: what the first library and the first upstream piece need
 
-- `GAMEMODE:Include` searches the deriving gamemode's `includes/` before Sandcastle's
-  (`sandcastle/gamemode/includes/libraries.lua`), so a Wetsands library can be one.
+- ~~`GAMEMODE:Include` searches the deriving gamemode's `includes/` before Sandcastle's
+  (`sandcastle/gamemode/includes/libraries.lua`), so a Wetsands library can be one.~~ Done:
+  `Libraries.Folders (GAMEMODE)` walks `BaseClass` from the running gamemode down, and the
+  first folder whose `includes/<name>.lua` exists on the LUA path wins. The order is held by no
+  test yet (test creation is paused); the existing test was moved to the new signature.
 - `dev.reload` reloads a library `GAMEMODE:Include` holds, in place.
 - What the loader did for clients, done without it: a client part loads from the game's
   `CreatePanel`, an entity's `cl_init`, or root glue; `resources.lua` becomes the game class's or the
