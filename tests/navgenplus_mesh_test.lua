@@ -319,7 +319,8 @@ T.test ("one with a nav ladder at its foot already is left alone, and nothing is
 	local ent = SimpleLadder (MINS, MAXS, 1)
 	-- a nav ladder at that foot, joined to no area: nothing at its ends to list it
 	local existing = { GetBottom = function () return V (1700, 3180, 8) end, GetID = function () return 1 end }
-	for _, name in ipairs ({ "GetBottomArea", "GetTopForwardArea", "GetTopLeftArea", "GetTopRightArea", "GetTopBehindArea" }) do
+	local ends = { "GetBottomArea", "GetTopForwardArea", "GetTopLeftArea", "GetTopRightArea", "GetTopBehindArea" }
+	for _, name in ipairs (ends) do
 		existing [name] = function () end
 	end
 	local s = load ({ entities = { ent }, opens = { [ent] = "-1" }, areas = { Area (1, 1700, 3150, 8, { existing }), TOP } })

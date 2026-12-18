@@ -140,7 +140,7 @@ T.test ("a name is registered once a class is, whatever its base, and not before
 	T.eq (Player.IsRegistered ("test_never_registered"), false, "a name never registered")
 end)
 
-T.test ("a bot of a class gets its input controller, its root and its components, and its health is the game's", function ()
+T.test ("a class's bot gets its input controller, root and components, and its health is the game's", function ()
 	local ply, engine, _, inputController = Made ("test_player")
 	T.eq (Player.Of (ply),           "test_player", "it is one")
 	T.eq (inputController ~= nil,    true,          "its input controller")
@@ -248,7 +248,7 @@ T.test ("no slot for a bot makes none", function ()
 	T.eq (why, Player.NO_SLOT, "and why: the game's, not the binary's")
 end)
 
-T.test ("a kind the binary does not override is driven from Lua alone and says why; the rest are overridden", function ()
+T.test ("a kind the binary does not override is driven from Lua and says why; the rest are overridden", function ()
 	local why = "ILocomotion's slot order is not yet read from the binary"
 	local ply, engine, _, inputController = Made ("test_player", { OverrideComponentRefused = { locomotion = why } })
 	T.eq (engine.puppeted.locomotion,                            nil, "locomotion not overridden")
@@ -274,7 +274,7 @@ T.test ("a class supplies a kind's table by GetComponentClass and reaches its ow
 	local ply, engine, _, inputController = Made ("test_player")
 	for _, kind in ipairs ({ "locomotion", "body", "vision" }) do
 		T.eq (inputController:GetComponentClass (ply, kind), Player.COMPONENTS [kind], kind .. ": the base's")
-		T.eq (inputController:GetComponent (ply, kind),   Handed (engine, kind), kind .. ": the one handed the engine")
+		T.eq (inputController:GetComponent (ply, kind), Handed (engine, kind), kind .. ": the one handed the engine")
 	end
 	local base = Player.Get ("base_nextbot_player")
 	T.eq (base.Actor,                   nil, "no Actor")
