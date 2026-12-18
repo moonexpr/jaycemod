@@ -1,8 +1,8 @@
--- sv_teams_conditions.lua's think (the ws_conditions timer): it keeps every team member's
--- conditions, and hides a loser's weapon (CTFPlayerShared's SetWeaponVisible( false )). A team
+-- sv_teams_conditions.lua's think (WS.ThinkRoundConditions, from GM:Think): it keeps every team
+-- member's round conditions, and hides a loser's weapon (CTFPlayerShared's SetWeaponVisible( false )). A team
 -- member may hold no weapon at all (NextSoldier's path follower, sent along a lane on a team by
--- ns_lanes_probe): it is passed over, never an error, for a timer whose function errors is
--- removed, and every condition with it until the map changes.
+-- ns_lanes_probe): it is passed over, never an error, for an error in GM:Think stops the war's
+-- tick behind it.
 local T = dofile ("tests/harness.lua")
 
 local EF_NODRAW = 32
@@ -21,13 +21,15 @@ local function Member (weapon)
 	function ent:IsPlayer () return false end
 	function ent:Health () return self.health end
 	function ent:WaterLevel () return 0 end
+	function ent:InCondition () return false end
+	function ent:AddCondition () end
+	function ent:RemoveCondition () end
 	if weapon then function ent:GetActiveWeapon () return weapon end end
 	return ent
 end
 
 -- The file loaded over a round whose losers are `losers`, its team members `members`; its think.
 local function Think (members, losers)
-	local think
 	local WS =
 	{
 		PlayerRules = gameplay.players,
@@ -46,14 +48,13 @@ local function Think (members, losers)
 			EF_NODRAW = EF_NODRAW,
 			CurTime = function () return 100 end,
 			IsValid = function (value) return value ~= nil end,
-			GetGlobal2Bool = function (_, default) return default end,
-			hook = { Add = function () end },
+			conditions = conditions,
 			team = { GetPlayers = function () return {} end },
 			player = { GetAll = function () return {} end },
-			timer = { Create = function (_, _, _, fn) think = fn end }
+			GetGlobal2Bool = function (_, default) return default end
 		}, { __index = _G })
 	setfenv (assert (loadfile (T.ROOT .. "sv_teams_conditions.lua")), env) ()
-	return think
+	return function () WS.ThinkRoundConditions (100) end
 end
 
 T.test ("a loser soldier's weapon is hidden", function ()

@@ -2,11 +2,12 @@ local T = dofile ("tests/harness.lua")
 local FakeActor = dofile ("tests/fake_actor.lua")
 local Wheel = gameplay.wheel
 local Players = gameplay.players
+local Conditions = conditions
 local Attributes = T.require ("games.gameplay.players.attributes")
 local Teams = gameplay.teams
 
 local V = FakeActor.Vector
-local COND = Players.COND
+local COND = Conditions.COND
 local TICK = 0.015
 local EPSILON = 1e-6
 local DURATION = 20 -- the map's effect_duration
@@ -518,11 +519,11 @@ T.test ("the dance takes everyone alive to their team's dance spots, frozen in t
 	local wheel = NewWheel ()
 	world.random = FakeActor.Random ({ Choosing ("Dance") [1], 0 })
 	Landed (wheel, world)
-	T.eq (red1.origin,                          V (0, 0, 10),      "red's first spot")
-	T.eq (red2.origin,                          V (100, 50, 10),   "red's second")
-	T.eq (blue1.origin,                         V (200, -50, 10),  "blue's first")
-	T.eq (blue1.yaw,                            180,               "facing as the spot")
-	T.eq (red1.conds [COND.HALLOWEEN_THRILLER], Players.PERMANENT, "the thriller")
+	T.eq (red1.origin,                          V (0, 0, 10),         "red's first spot")
+	T.eq (red2.origin,                          V (100, 50, 10),      "red's second")
+	T.eq (blue1.origin,                         V (200, -50, 10),     "blue's first")
+	T.eq (blue1.yaw,                            180,                  "facing as the spot")
+	T.eq (red1.conds [COND.HALLOWEEN_THRILLER], Conditions.PERMANENT, "the thriller")
 	T.near (world.status.duration, Wheel.DANCE_TIME, EPSILON, "8 s, whatever the wheel says")
 end)
 

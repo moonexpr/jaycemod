@@ -260,7 +260,7 @@ end
 
 local function ConditionsOf (ent, now)
 	local conds = {}
-	for cond, ends in pairs (WS.ConditionsOf (ent)) do
+	for cond, ends in pairs (ent:Conditions ()) do
 		if ends == math.huge then
 			conds [cond] = "permanent"
 		elseif ends > now then
@@ -328,9 +328,9 @@ end, function (players, _, report)
 					if ply:GetAmmoCount (name) ~= (wanted [name] or 0) then ply:SetAmmo (wanted [name] or 0, name) end
 				end
 			end
-			WS.RemoveAllConditions (ply)
+			ply:RemoveAllConditions ()
 			for cond, left in pairs (p.conditions) do
-				WS.AddCondition (ply, tonumber (cond) or cond, left == "permanent" and Players.PERMANENT or left)
+				ply:AddCondition (tonumber (cond) or cond, left == "permanent" and Players.PERMANENT or left)
 			end
 			-- with the economy off, money is no part of the game, and spending it is refused
 			local money = WS.EconomyEnabled () and WS.Money (ply) or p.money

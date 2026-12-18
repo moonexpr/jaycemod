@@ -4,8 +4,9 @@
 local T = dofile ("tests/harness.lua")
 local Ignite = T.require ("games.gameplay.hazards.ignite")
 local Players = gameplay.players
+local Conditions = conditions
 
-local COND = Players.COND
+local COND = Conditions.COND
 local IGNITE, DAMAGE = Ignite.IGNITE, Ignite.DAMAGE
 local STEP = Ignite.BURN_INTERVAL
 local LAVA_BURN, LAVA_PERCENT = 5, 4 -- cp_lavapit_final's lava

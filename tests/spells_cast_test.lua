@@ -8,6 +8,7 @@ local SpellSet = T.require ("features.spells.halloween")
 local CasterPort = T.require ("features.spells.caster")
 local Teams = gameplay.teams
 local Players = gameplay.players
+local Conditions = conditions
 local Zombie = T.require ("features.haunting.zombie")
 local HalloweenBoss = T.require ("features.haunting.halloween_boss")
 local EyeballBoss = T.require ("features.haunting.eyeball_boss")
@@ -26,7 +27,7 @@ local SpawnBoss = T.require ("features.spells.spawn_boss")
 local Horde = T.require ("features.spells.skeleton_horde")
 
 local V = Fake.Vector
-local C = Players.COND
+local C = Conditions.COND
 local RED, BLUE = Teams.RED, Teams.BLUE
 local EPSILON = 1e-6
 

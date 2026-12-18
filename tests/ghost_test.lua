@@ -4,6 +4,7 @@ local FakeCombatant = dofile ("tests/fake_combatant.lua")
 local NpcSystem = npc.nextbot
 local Ghost = T.require ("features.haunting.ghost")
 local Players = gameplay.players
+local Conditions = conditions
 local Teams = gameplay.teams
 
 local V = FakeCombatant.Vector
@@ -143,7 +144,7 @@ T.test ("it scares every living player near and in sight, once a second, unless 
 					team = Teams.RED,
 					origin = V (0, -Ghost.SCARE_RADIUS / 2, 0),
 					visible = true,
-					conds = { Players.COND.PURGATORY }
+					conds = { Conditions.COND.PURGATORY }
 				}
 			}
 		}
@@ -151,11 +152,11 @@ T.test ("it scares every living player near and in sight, once a second, unless 
 	Drifting (s, true)
 	Started (s)
 	local stuns = Called (s.me, "StunPlayer")
-	T.eq (#stuns,        1,                                                  "only the near one in sight")
-	T.eq (stuns [1] [1], s.players [1],                                      "red")
-	T.eq (stuns [1] [2], Ghost.SCARE_TIME,                                   "2 s")
-	T.eq (stuns [1] [3], 0,                                                  "no slow")
-	T.eq (stuns [1] [4], Players.STUN.LOSER_STATE + Players.STUN.BY_TRIGGER, "yikes")
+	T.eq (#stuns,        1,                                                        "only the near one in sight")
+	T.eq (stuns [1] [1], s.players [1],                                            "red")
+	T.eq (stuns [1] [2], Ghost.SCARE_TIME,                                         "2 s")
+	T.eq (stuns [1] [3], 0,                                                        "no slow")
+	T.eq (stuns [1] [4], Conditions.STUN.LOSER_STATE + Conditions.STUN.BY_TRIGGER, "yikes")
 	Tick (s, 0.5)
 	T.eq (#Called (s.me, "StunPlayer"), 1, "not again within the second")
 	Tick (s, 0.6)

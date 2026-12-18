@@ -11,10 +11,11 @@ local Flag = T.require ("features.flag.model")
 local FlagState = dofile ("addons/sandcastle/gamemodes/sandcastle/entities/entities/item_teamflag/state.lua")
 local Teams = gameplay.teams
 local Players = gameplay.players
+local Conditions = conditions
 local State = T.require ("games.gameplay.rounds.state")
 
 local RED, BLUE = Teams.RED, Teams.BLUE
-local C = Players.COND
+local C = Conditions.COND
 
 local function P (x, y) return { x = x, y = y, z = 0 } end
 

@@ -64,7 +64,7 @@ rather than stacking a second hook. Sandcastle's units tick from its `GM:Think`;
 |---|---|---|
 | `battle_brawlers` | `wetsands/gamemode/battle_brawlers/` | the war: bot quota, its calendar, its plans, its slow lane |
 | `respawn_system` | `sandcastle/gamemode/respawn_system/` | each team's respawn wave |
-| `gameplay` | `sandcastle/gamemode/gameplay/` | the shared clocks of play: conditions, knock-back, capture unlocks, gifts |
+| `gameplay` (door `gameplay_system`: `gameplay` is Wetsands' games namespace until it goes) | `sandcastle/gamemode/gameplay/` | the shared clocks of play: conditions (built, `gameplay/conditions.lua`), knock-back, capture unlocks, gifts |
 
 `economy` is a service until a rule on a clock earns it a unit (below).
 

@@ -9,6 +9,7 @@ local Holiday = T.require ("features.holiday.model")
 local Halloween = T.require ("features.holiday.halloween")
 local Actor = npc.actor
 local Players = gameplay.players
+local Conditions = conditions
 local Teams = gameplay.teams
 
 local V = FakeCombatant.Vector
@@ -237,7 +238,7 @@ T.test ("it makes the nearest chaseable player within 1500 of home IT and chases
 				{
 					team = Teams.BLUE,
 					origin = V (0, 900, 0),
-					conds = { Players.COND.INVULNERABLE }
+					conds = { Conditions.COND.INVULNERABLE }
 				},
 				{
 					team = Teams.BLUE,
@@ -247,7 +248,7 @@ T.test ("it makes the nearest chaseable player within 1500 of home IT and chases
 				{
 					team = Teams.RED,
 					origin = V (0, 300, 0),
-					conds = { Players.COND.HALLOWEEN_GHOST_MODE }
+					conds = { Conditions.COND.HALLOWEEN_GHOST_MODE }
 				}
 			}
 		}
@@ -572,9 +573,9 @@ T.test ("20 s into the attack, a target in range makes it terrify everyone withi
 	local stunned = {}
 	for _, args in ipairs (s.me:Called ("StunPlayer")) do
 		stunned [args [1]] = true
-		T.eq (args [2], 2,                                                  "2 s")
-		T.eq (args [3], 0,                                                  "no slow")
-		T.eq (args [4], Players.STUN.LOSER_STATE + Players.STUN.BY_TRIGGER, "loser state by trigger")
+		T.eq (args [2], 2,                                                        "2 s")
+		T.eq (args [3], 0,                                                        "no slow")
+		T.eq (args [4], Conditions.STUN.LOSER_STATE + Conditions.STUN.BY_TRIGGER, "loser state by trigger")
 	end
 	T.eq (stunned [s.players [1]], true, "IT")
 	T.eq (stunned [s.players [4]], true, "the one at 450")

@@ -6,6 +6,7 @@ local Teams = gameplay.teams
 local Actor = npc.actor
 local Combatant = npc.combatant
 local Players = gameplay.players
+local Conditions = conditions
 
 local V = Fake.Vector
 
@@ -295,15 +296,15 @@ T.test ("the fake reports conditions, invulnerability and effects", function ()
 	local ubered = world:AddPlayer (
 		{
 			team = Teams.RED,
-			conds = { Players.COND.INVULNERABLE }
+			conds = { Conditions.COND.INVULNERABLE }
 		}
 	)
 	local me = FakeCombatant.Combatant ({ world = world })
-	T.eq (me:InCond (ubered, Players.COND.INVULNERABLE), true, "in cond")
-	T.eq (me:IsInvulnerable (ubered),                    true, "invulnerable")
-	me:AddCond (ubered, Players.COND.URINE, 10)
-	T.eq (me:InCond (ubered, Players.COND.URINE), true, "cond added")
-	me:StunPlayer (ubered, 2, 0, Players.STUN.LOSER_STATE)
+	T.eq (me:InCond (ubered, Conditions.COND.INVULNERABLE), true, "in cond")
+	T.eq (me:IsInvulnerable (ubered),                       true, "invulnerable")
+	me:AddCond (ubered, Conditions.COND.URINE, 10)
+	T.eq (me:InCond (ubered, Conditions.COND.URINE), true, "cond added")
+	me:StunPlayer (ubered, 2, 0, Conditions.STUN.LOSER_STATE)
 	T.eq (#me:Called ("StunPlayer"), 1, "stun recorded")
 	me:Explode ({ damage = 10 })
 	T.eq (me:Called ("Explode") [1] [1].damage, 10, "explosion recorded")

@@ -1,9 +1,10 @@
 local T = dofile ("tests/harness.lua")
 local Targeting = npc.targeting
 local Players = gameplay.players
+local Conditions = conditions
 local Teams = gameplay.teams
 
-local C = Players.COND
+local C = Conditions.COND
 
 -- A player's conditions as the predicate the rules take.
 local function Conds (list)
@@ -26,7 +27,7 @@ T.test ("the Halloween conditions and the trigger stun keep TF2's numbers", func
 	T.eq (C.HALLOWEEN_SPEED_BOOST,            72,  "halloween speed boost")
 	T.eq (C.HALLOWEEN_TINY,                   75,  "halloween tiny")
 	T.eq (C.HALLOWEEN_GHOST_MODE,             77,  "ghost mode")
-	T.eq (Players.STUN.BY_TRIGGER,            128, "stun by trigger")
+	T.eq (Conditions.STUN.BY_TRIGGER,         128, "stun by trigger")
 end)
 
 -- IsHiddenFromNPC (CZombieAttack::SelectVictim, CEyeballBoss::FindClosestVisibleVictim)

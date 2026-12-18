@@ -94,7 +94,7 @@ return
 			G .. "features/payload/", G .. "features/arena/", G .. "features/mvm/", G .. "features/gamemode/",
 			"tests/fake_objective.lua", "tests/fake_points.lua",
 			E .. "entities/team_", E .. "entities/tf_logic_", E .. "entities/game_", E .. "entities/trigger_capture_area",
-			E .. "entities/tf_gamerules", E .. "entities/ws_gamerules", E .. "entities/edit_", E .. "entities/info_player_",
+			E .. "entities/tf_gamerules", E .. "entities/ws_gamerules", E .. "entities/edit_", SE .. "entities/info_player_",
 			SE .. "entities/team_", SE .. "entities/tf_logic_", SE .. "entities/game_", SE .. "entities/func_respawnroom",
 			SE .. "entities/func_capturezone", SE .. "entities/trigger_capture_area", SE .. "entities/item_teamflag",
 			SE .. "entities/info_observer_point", SE .. "entities/sc_gamerules", SE .. "entities/logic_sc_", SE .. "entities/edit_",

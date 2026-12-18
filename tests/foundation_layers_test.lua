@@ -123,7 +123,6 @@ local GAMES =
 
 	["gameplay/players"] = "gameplay",
 	["gameplay/players/attributes"] = "gameplay",
-	["gameplay/players/condition_effects"] = "gameplay",
 	["gameplay/kill_icons"] = "gameplay",
 	["gameplay/kill_credit"] = "gameplay",
 	["gameplay/player_analytics"] = "gameplay",
