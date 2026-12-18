@@ -164,7 +164,7 @@ Halloween's, which would put them all on yellow.
 aiwar after the BeachBot plan's step 14 (`war_director` stays; the director becomes libraries),
 as its own subsystem: its parts that are not the war's go up first, as Sandcastle libraries or
 into NextSoldier (kill feed, handicap, weapon profiles, gestures; `docs/sandcastle-subsystems.md`,
-"Battle Brawlers");
+`battle_brawlers`);
 npc's route searches a service of the war's (`nav_routes`, name open); nbdebug by
 `docs/nb2-debug-retire-ws-nb-plan.md`, the war's overlay to the war; hostage's `groups.lua` and
 flag's soldier mixin to the war (wave 3).
