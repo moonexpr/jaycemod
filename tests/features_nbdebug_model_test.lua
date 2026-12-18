@@ -450,8 +450,8 @@ local PASS = { passthrough = true }
 local function SoldierTo (role)
 	return
 	{
-		F ("WarSoldier", 1, PASS),
-		F ("StrategyMonitor", 2, PASS),
+		F ("BeachBotMonitor", 1, PASS),
+		F ("BBotStrategyMonitor", 2, PASS),
 		F ("TacticalMonitor", 3, PASS),
 		F ("SquadMonitor", 4, PASS),
 		F (role, 5),
@@ -471,8 +471,8 @@ T.test ("TDBN puts the terminal first, drops the passthrough monitors, and names
 			F ("DefendPoint", 8)
 		}
 	)
-	T.eq (Debug.Tdbn (frames), "DefendPoint ( CPDefender ( WarSoldier::SquadLeader ) )", "TDBN")
-	T.eq (Debug.Obn (frames), "WarSoldier ( StrategyMonitor ( TacticalMonitor ( SquadMonitor ( SquadLeader"
+	T.eq (Debug.Tdbn (frames), "DefendPoint ( CPDefender ( BeachBotMonitor::SquadLeader ) )", "TDBN")
+	T.eq (Debug.Obn (frames), "BeachBotMonitor ( BBotStrategyMonitor ( TacticalMonitor ( SquadMonitor ( SquadLeader"
 		.. " ( ScenarioMonitor ( ControlPointDefender ( DefendPoint ) ) ) ) ) ) )", "OBN: every level, full names")
 end)
 
@@ -486,9 +486,9 @@ T.test ("TDBN writes an action superseded by the one suspended over it as Supers
 			F ("HoldPoint", 8, { suspended = true })
 		}
 	)
-	T.eq (Debug.Tdbn (frames), "DefendPoint<SquadRaid> ( CPDefender<CPLeader> ( WarSoldier::SquadLeader ) )",
+	T.eq (Debug.Tdbn (frames), "DefendPoint<SquadRaid> ( CPDefender<CPLeader> ( BeachBotMonitor::SquadLeader ) )",
 		"the active line only: the superseded defender's own job is left out")
-	T.eq (Debug.Obn (frames), "WarSoldier ( StrategyMonitor ( TacticalMonitor ( SquadMonitor ( SquadLeader"
+	T.eq (Debug.Obn (frames), "BeachBotMonitor ( BBotStrategyMonitor ( TacticalMonitor ( SquadMonitor ( SquadLeader"
 		.. " ( ScenarioMonitor ( ControlPointDefender<CPLeader> ( DefendPoint<SquadRaid> ) ) ) ) ) ) )", "OBN")
 end)
 
@@ -501,16 +501,16 @@ end)
 T.test ("a superseded monitor is no longer a passthrough, and the terminal always shows", function ()
 	local humiliated =
 	{
-		F ("WarSoldier", 1, PASS),
-		F ("StrategyMonitor", 2, PASS),
-		F ("Humiliated", 3),
+		F ("BeachBotMonitor", 1, PASS),
+		F ("BBotStrategyMonitor", 2, PASS),
+		F ("BeachBotHumiliated", 3),
 		F ("TacticalMonitor", 3, { passthrough = true, suspended = true }),
 		F ("SquadMonitor", 4, { passthrough = true, suspended = true })
 	}
-	T.eq (Debug.Tdbn (humiliated), "WarSoldier::TacticalMonitor<Humiliated>", "superseded monitor")
-	T.eq (Debug.Tdbn ({ F ("WarSoldier", 1, PASS), F ("StrategyMonitor", 2, PASS) }), "WarSoldier::StrategyMonitor",
-		"a passthrough terminal")
-	T.eq (Debug.Tdbn ({ F ("WarSoldier", 1, PASS) }), "WarSoldier", "the root alone")
+	T.eq (Debug.Tdbn (humiliated), "BeachBotMonitor::TacticalMonitor<BeachBotHumiliated>", "superseded monitor")
+	local root = { F ("BeachBotMonitor", 1, PASS), F ("BBotStrategyMonitor", 2, PASS) }
+	T.eq (Debug.Tdbn (root), "BeachBotMonitor::BBotStrategyMonitor", "a passthrough terminal")
+	T.eq (Debug.Tdbn ({ F ("BeachBotMonitor", 1, PASS) }), "BeachBotMonitor", "the root alone")
 end)
 
 T.test ("a root that runs behavior of its own is a level like any other", function ()

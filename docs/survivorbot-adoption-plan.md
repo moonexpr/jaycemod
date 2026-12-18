@@ -93,7 +93,7 @@ immediate threat, able to move; every helping behaviour is gated by it.
 Module `nextsoldier.behavior.danger`: `Rate(me, threat, teammates, now) ->
 TIER`, `Available(me, now)`, over the soldier port (`EnemyPosition`,
 `RangeTo`, `LineClear`, `LastHurtAt`). The monitors' `ShouldAttack` and
-`RetreatToCover`'s threat read it. Test: `tests/nextsoldier_danger_test.lua`.
+`BBotRetreatToCover`'s threat read it. Test: `tests/nextsoldier_danger_test.lua`.
 
 ## 4. Orphan and coverage
 
@@ -134,7 +134,7 @@ accumulated; the threat's area is never entered, areas past the threat are
 refused, enemy density per area costs, ladders 100x, level changes 10 a
 unit. No neighbour in range: straight away. A `retreat` strategy in
 `foundation.wetsands.path` and `navsearch.Farthest`, Lua twin first, native
-after (`docs/native-foundation-plan.md`). `RetreatToCover` takes its end in
+after (`docs/native-foundation-plan.md`). `BBotRetreatToCover` takes its end in
 place of `Behind`.
 
 ## 8. Hindrance

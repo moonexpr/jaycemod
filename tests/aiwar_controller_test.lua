@@ -1775,7 +1775,7 @@ end
 local function Hunting (battle, team)
 	for _, s in ipairs (battle.soldiers) do
 		if s.member.team == team then
-			T.eq (Runs (s.intention, "SeekAndDestroy"), true, s.member.handle .. ": " .. s.intention:Describe ())
+			T.eq (Runs (s.intention, "BBotSeekAndDestroy"), true, s.member.handle .. ": " .. s.intention:Describe ())
 		end
 	end
 end
@@ -1829,7 +1829,7 @@ T.test ("KOTH through the controller: Sandbox waits for the clocks, the round br
 	T.eq (battle.war:Field ().phase,  AiWar.PHASES.frozen, "frozen")
 	T.eq (battle.war:Field ().winner, nil,                 "no winner")
 	for _, s in ipairs (battle.soldiers) do
-		T.eq (Runs (s.intention, "SeekAndDestroy"), false, s.member.handle .. " stopped hunting")
+		T.eq (Runs (s.intention, "BBotSeekAndDestroy"), false, s.member.handle .. " stopped hunting")
 	end
 end)
 

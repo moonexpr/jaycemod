@@ -64,9 +64,9 @@ local function Has (npc, name) return npc:Describe ():find (name, 1, true) ~= ni
 T.test ("a sniper lurks under ScenarioMonitor, in no squad", function ()
 	local me, npc, _, member = Enlist ({})
 	Tick (me, npc)
-	T.eq (Has (npc, "ScenarioMonitor/SniperLurk"), true,         npc:Describe ())
-	T.eq (member.role,                             AiWar.SNIPER, "its job")
-	T.eq (member.fireTeam,                         nil,          "in no fire team")
+	T.eq (Has (npc, "ScenarioMonitor/BeachBotSniperLurk"), true,         npc:Describe ())
+	T.eq (member.role,                                     AiWar.SNIPER, "its job")
+	T.eq (member.fireTeam,                                 nil,          "in no fire team")
 end)
 
 T.test ("where its legs stand it to snipe, it scopes in, looking over the theater; walking, unscoped", function ()
@@ -86,14 +86,14 @@ T.test ("an enemy seen far off: it scopes and fights; lost, it lingers, then lur
 	Tick (me, npc)
 	me.enemy, me.enemyPos = true, P (3000, 0)
 	Tick (me, npc, 2)
-	T.eq (Has (npc, "SniperAttack"), true,               npc:Describe ())
-	T.eq (me.scope,                  Sniper.SCOPE_LEVEL, "scoped")
+	T.eq (Has (npc, "BeachBotSniperAttack"), true,               npc:Describe ())
+	T.eq (me.scope,                          Sniper.SCOPE_LEVEL, "scoped")
 	me.enemy, me.enemyPos = false, nil
 	Tick (me, npc, math.floor (Sniper.ATTACK_LINGER / TICK) - 1)
-	T.eq (Has (npc, "SniperAttack"), true, "lingering: " .. npc:Describe ())
+	T.eq (Has (npc, "BeachBotSniperAttack"), true, "lingering: " .. npc:Describe ())
 	Tick (me, npc, 3)
-	T.eq (Has (npc, "SniperAttack"), false, "back to lurking: " .. npc:Describe ())
-	T.eq (#me.moves,                 0,     "never moved by its main tree")
+	T.eq (Has (npc, "BeachBotSniperAttack"), false, "back to lurking: " .. npc:Describe ())
+	T.eq (#me.moves,                         0,     "never moved by its main tree")
 end)
 
 T.test ("an enemy within MELEE_RANGE: it unscopes, for the knife Arms gives it", function ()
@@ -143,7 +143,8 @@ T.test ("the main tree's retreats, trips for health and the round's end hold the
 	local events = {}
 	local engine = nextbot2.engine
 	nextbot2.engine = { Event = function (_, event) events [#events + 1] = event end }
-	for _, name in ipairs ({ "RetreatToCover", "FindHealth", "Humiliated", "SeekAndDestroy" }) do
+	local holders = { "BBotRetreatToCover", "BeachBotFindHealth", "BeachBotHumiliated", "BBotSeekAndDestroy" }
+	for _, name in ipairs (holders) do
 		events = {}
 		local class = registry:Get (name)
 		local action = class:New ({ war = AiWar.War.New (), member = { team = BLUE } }, { pos = P (0, 0) })

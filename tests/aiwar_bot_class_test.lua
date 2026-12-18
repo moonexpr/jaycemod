@@ -461,12 +461,12 @@ end)
 
 T.test ("its debug subject is its own: its intention's stack, its port's vision and vision parameters", function ()
 	local ply, entry, inputController = Enlisted ()
-	entry.intention.Stack = function () return { "WarSoldier" } end
+	entry.intention.Stack = function () return { "BeachBotMonitor" } end
 	local watched
 	entry.intention.Watch = function (_, log) watched = log end
 	local subject = inputController:DebugSubject (ply)
 	local visionParameters = rawget (Player.Get (NAME), "warPort").VISION
-	T.eq (subject:Stack () [1],           "WarSoldier",         "its intention's stack")
+	T.eq (subject:Stack () [1],           "BeachBotMonitor",    "its intention's stack")
 	T.eq (subject:Vision (),              entry.soldier.vision, "its port's vision")
 	T.eq (subject:GetVisionParameters (), visionParameters,     "its port class's vision parameters")
 	T.eq (subject:Look (),                nil,                  "its head turns where its keys aim")

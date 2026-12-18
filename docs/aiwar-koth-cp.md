@@ -83,14 +83,14 @@ Baseline on 9e75e34: `run_lua_tests.sh` passes 1048 tests with 0 failures,
 6. **Post-round carnage is a phase.**
    - `STATE.TEAM_WIN` with a winner becomes `PHASES.humiliation`, which has
      orders but no reinforcements.
-   - Each winner's `TacticalMonitor` suspends for `SeekAndDestroy`. This
+   - Each winner's `TacticalMonitor` suspends for `BBotSeekAndDestroy`. This
      copies TF2's `CTFBotTacticalMonitor::Update` "Get the losers!",
      `sdk/server/tf/bot/behavior/tf_bot_tactical_monitor.cpp:167-190`.
-   - The losers' `Humiliated` runs from what it sees, and otherwise hides at
+   - The losers' `BeachBotHumiliated` runs from what it sees, and otherwise hides at
      its own spawn. TF2's losers do the same: "run and hide", with
      `CTFBotRetreatToCover`.
    - It all ends at the next round. `RespawnAll` rebuilds every stack, and
-     `SeekAndDestroy` ends as soon as the phase changes.
+     `BBotSeekAndDestroy` ends as soon as the phase changes.
    - A stalemate has no winner, so nobody hunts. That is today's behaviour.
 7. **Sandbox mode is unchanged.** `Start` still asks for Gameplay mode with
    `Gamemode.SOURCE_AI_WAR`. On CP and KOTH maps that starts the countdown,
@@ -119,8 +119,8 @@ Baseline on 9e75e34: `run_lua_tests.sh` passes 1048 tests with 0 failures,
 | `capture_point/tf_bot_defend_point.cpp`: defend areas that see the point, within `tf_bot_max_point_defend_range` 1250, not more than 250 past the point (except in KOTH), not 220 below it; `IsPointThreatened` = contested within 5 s, or just lost | `Posts.ScoreGuard`; `threatened`; `CONTESTED_MEMORY` |
 | `capture_point/tf_bot_defend_point_block_capture.cpp`: get on the point until it is safe; safe when our cap share is ≥ `tf_bot_defend_owned_point_percent` 0.5 | `hold` job; `CRITICAL_PROGRESS` 0.5 |
 | `tf_bot.cpp:1682` `m_justLostPointTimer` 10–20 s: after losing a point, stand on the next one against a rush | `JUST_LOST_TIME` 15; the A/D fall back |
-| `tf_bot_seek_and_destroy.cpp`: goals are the enemy's spawn-room thresholds and the point; with the round won, it attacks any threat ("Chasing down the losers") | `SeekAndDestroy`, `Hunt.HuntGoal`. The threshold comes for free: routes refuse enemy spawn rooms, so a route to a losing spawn ends at its door |
-| `tf_bot_tactical_monitor.cpp:167`: round won; winners hunt; losers retreat from any known threat, otherwise crouch | the `humiliation` phase, `SeekAndDestroy`, `Humiliated` fleeing and hiding (no crouch: §7) |
+| `tf_bot_seek_and_destroy.cpp`: goals are the enemy's spawn-room thresholds and the point; with the round won, it attacks any threat ("Chasing down the losers") | `BBotSeekAndDestroy`, `Hunt.HuntGoal`. The threshold comes for free: routes refuse enemy spawn rooms, so a route to a losing spawn ends at its door |
+| `tf_bot_tactical_monitor.cpp:167`: round won; winners hunt; losers retreat from any known threat, otherwise crouch | the `humiliation` phase, `BBotSeekAndDestroy`, `BeachBotHumiliated` fleeing and hiding (no crouch: §7) |
 
 Sandcastle's own additions are the Commander stance and damping, squads and
 lanes for `assault`, staging for a locked hill, and the clock-aware KOTH
@@ -138,7 +138,7 @@ stances.
 | Model | `G/foundation/aiwar/scenario/koth.lua` | new: extends control_points |
 | Model | `G/foundation/aiwar/hunt.lua` | new: the sighting board, hunt goals, flee spots |
 | Model | `G/foundation/aiwar.lua` | edit: job constants, the humiliation phase, `War:AssignStances`, `war.hunt` |
-| Model | `G/foundation/aiwar/orders.lua` | edit: doctrine lookup, new optional role fields, `SeekAndDestroy`, fleeing `Humiliated` |
+| Model | `G/foundation/aiwar/orders.lua` | edit: doctrine lookup, new optional role fields, `BBotSeekAndDestroy`, fleeing `BeachBotHumiliated` |
 | Model | `G/foundation/aiwar/lanes.lua` | edit: `JOBS.assault` |
 | Model | `G/foundation/aiwar/posts.lua` | edit: `ScoreGuard` |
 | Controller | `G/features/aiwar/sv.lua` | edit: scenario selection, point snapshot, posts, gates and lanes through the scenario, the winner |
@@ -458,11 +458,11 @@ Hideout(field, member, here) -> pos or nil  -- the nearest of field.spawns[membe
 - **`Hunting(field, member)`** is `field.phase.hunt and field.winner ==
   member.team`.
 - **`TacticalMonitor:Update`** keeps its disarmed check first, then
-  `Hunting` → `SuspendFor(SeekAndDestroy:New(state), "get the losers")`, then
+  `Hunting` → `SuspendFor(BBotSeekAndDestroy:New(state), "get the losers")`, then
   its retreat check.
-- **`RetreatToCover:Update`** ends with `Done` when the soldier is disarmed
+- **`BBotRetreatToCover:Update`** ends with `Done` when the soldier is disarmed
   or hunting, so the monitor above can take over.
-- **`SeekAndDestroy`** (TF2 `CTFBotSeekAndDestroy`):
+- **`BBotSeekAndDestroy`** (TF2 `CTFBotSeekAndDestroy`):
   - `Done("the round is over")` when not `Hunting`;
   - with an enemy in sight, it reports the sighting to `war.hunt`, runs at
     the enemy (`MoveTo(EnemyPosition, RUN)`), and holds once within
@@ -472,7 +472,7 @@ Hideout(field, member, here) -> pos or nil  -- the nearest of field.spawns[membe
     false, giveUp = HUNT_GIVE_UP, gait = RUN }`), kept while `Hunting` and
     no enemy is in sight;
   - it answers `ShouldRetreat` NO and `ShouldHurry` YES.
-- **`Humiliated`** keeps its name, `ShouldAttack` NO, `ShouldHurry` YES and
+- **`Humiliated`** (now `BeachBotHumiliated`) keeps its name, `ShouldAttack` NO, `ShouldHurry` YES and
   its "rearmed" end. Its `Update` gains:
   - with an enemy in sight, it flees to
     `CoverSpot(here, FLEE_COVER, threat)`, else to
@@ -602,9 +602,9 @@ Every package:
 | A6 | `PhaseOf(true, STATE.TEAM_WIN, BLUE)` is `PHASES.humiliation`; with `nil` or `UNASSIGNED` it is `PHASES.over`; every phase has a boolean `hunt` | `tests/aiwar_test.lua` |
 | A7 | Doctrine seam: with a stub doctrine in the test whose one job has `Zone`, `Urgent` and no `carts` in the field, a soldier travels into the zone, then walks between `PatrolSpot`s in it every `ZONE_SHUFFLE`; with `Urgent` true its gait is `RUSH`, it does not stop at its leash with an enemy in sight, and `npc:Query("ShouldRetreat")` is NO | `tests/aiwar_orders_test.lua` (new tests) |
 | A8 | Changing `field.doctrine` changes the job's action class (Describe shows the new doctrine's name) | same |
-| A9 | Carnage, winners: in `humiliation` with `winner = BLUE`, a BLU soldier's Describe is `NextSoldier/StrategyMonitor/SeekAndDestroy` (plus `/Travel` on a trip); with an enemy in sight it moves at it and its sighting is on `war.hunt`; a second BLU soldier with no enemy travels to that sighting; with none, it travels to `field.spawns[RED][slot % n + 1]` | `tests/aiwar_carnage_test.lua` |
+| A9 | Carnage, winners: in `humiliation` with `winner = BLUE`, a BLU soldier's Describe is `NextSoldier/BBotStrategyMonitor/BBotSeekAndDestroy` (plus `/Travel` on a trip); with an enemy in sight it moves at it and its sighting is on `war.hunt`; a second BLU soldier with no enemy travels to that sighting; with none, it travels to `field.spawns[RED][slot % n + 1]` | `tests/aiwar_carnage_test.lua` |
 | A10 | Carnage, losers: a disarmed RED soldier with an enemy in sight moves to the fake's cover spot away from the threat (else `Behind`); with no enemy it travels to its nearest own spawn and holds within `HIDE_ARRIVE`; `ShouldAttack` is NO throughout; the existing test at `aiwar_orders_test.lua:180` still passes | same |
-| A11 | It ends at the next round: switching the field to `PHASES.frozen`, then `running`, gives `SeekAndDestroy` Done and the soldier's job action back; a soldier in `RetreatToCover` when the hunt begins leaves it within one tick | same |
+| A11 | It ends at the next round: switching the field to `PHASES.frozen`, then `running`, gives `BBotSeekAndDestroy` Done and the soldier's job action back; a soldier in `BBotRetreatToCover` when the hunt begins leaves it within one tick | same |
 | A12 | Stalemate: `winner = nil` in `TEAM_WIN` means no soldier hunts (phase `over`, orders off, as today) | same |
 
 ### 4.3 Package B
@@ -711,7 +711,7 @@ To force a win, use `ent_fire team_control_point_master setwinner 3`, where
 
 **Post-round carnage**
 11. On any map, force a BLU win:
-    - BLU soldiers leave their jobs (Describe shows `SeekAndDestroy`) and
+    - BLU soldiers leave their jobs (Describe shows `BBotSeekAndDestroy`) and
       hunt;
     - they kill fleeing RED soldiers and RED players;
     - RED soldiers do not fire, run from BLU soldiers in sight, and otherwise

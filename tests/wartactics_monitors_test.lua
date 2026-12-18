@@ -1,8 +1,8 @@
 -- wartactics.monitors: the tactical, squad and scenario monitors a soldier
 -- runs under its mode's strategy, built here on a chart of the test's own and
 -- driven by a mode of its own, with NextSoldier out of reach: what they need
--- is a chart (Build's kit), the behaviours a mode gives them by name, and its
--- host (wartactics.monitors.HOST).
+-- is a chart (Build's kit), the behaviours a mode gives them under names of its
+-- own, and its host (wartactics.monitors.HOST), which names them.
 local T = dofile ("tests/harness.lua")
 local FS = dofile ("tests/fake_soldier.lua")
 nextsoldier = setmetatable ({}, { __index = function (_, key) error ("read nextsoldier." .. key, 2) end })
@@ -47,9 +47,18 @@ end
 
 local Side = Standing ("Side")
 local OwnMonitor = Standing ("OwnMonitor")
+-- The mode's names for what the tactical monitor suspends for, by purpose.
+local DETOUR_NAMES =
+{
+	["humiliated"] = "ModeHumiliated",
+	["hunt"]       = "ModeSeekAndDestroy",
+	["retreat"]    = "ModeRetreatToCover",
+	["call medic"] = "ModeCallMedic",
+	["open door"]  = "ModeOpenDoor"
+}
 local BEHAVIORS = (function ()
 	local behaviors = { OwnMonitor = OwnMonitor }
-	for _, name in ipairs ({ "Humiliated", "SeekAndDestroy", "RetreatToCover", "CallMedic", "OpenDoor" }) do
+	for _, name in pairs (DETOUR_NAMES) do
 		behaviors [name] = Standing (name)
 	end
 	return
@@ -67,7 +76,8 @@ local function Soldier (t)
 		Sides = function (state) return Side:New (state) end,
 		Hunting = function () return t.hunting == true end,
 		Treated = function () return t.treated == true end,
-		Scenario = function () return t.scenario end
+		Scenario = function () return t.scenario end,
+		DetourName = function (purpose) return DETOUR_NAMES [purpose] end
 	}
 	local mode =
 	{
@@ -141,21 +151,21 @@ T.test ("a disarmed soldier is humiliated first", function ()
 	local me, soldier = Soldier ({ disarmed = true, hunting = true })
 	me:Advance (TICK)
 	soldier:Update (TICK)
-	T.eq (Runs (soldier, "Humiliated"), true, soldier:Describe ())
+	T.eq (Runs (soldier, "ModeHumiliated"), true, soldier:Describe ())
 end)
 
 T.test ("a hunting soldier seeks and destroys", function ()
 	local me, soldier = Soldier ({ hunting = true })
 	me:Advance (TICK)
 	soldier:Update (TICK)
-	T.eq (Runs (soldier, "SeekAndDestroy"), true, soldier:Describe ())
+	T.eq (Runs (soldier, "ModeSeekAndDestroy"), true, soldier:Describe ())
 end)
 
 T.test ("a soldier badly hurt retreats", function ()
 	local me, soldier = Soldier ({ health = Monitors.RETREAT_HEALTH * 100 - 1 })
 	me:Advance (TICK)
 	soldier:Update (TICK)
-	T.eq (Runs (soldier, "RetreatToCover"), true, soldier:Describe ())
+	T.eq (Runs (soldier, "ModeRetreatToCover"), true, soldier:Describe ())
 end)
 
 T.test ("hurt enough, a soldier a medic is not treating calls for one", function ()
@@ -163,11 +173,11 @@ T.test ("hurt enough, a soldier a medic is not treating calls for one", function
 	local me, soldier = Soldier ({ health = health })
 	me:Advance (TICK)
 	soldier:Update (TICK)
-	T.eq (Runs (soldier, "CallMedic"), true, soldier:Describe ())
+	T.eq (Runs (soldier, "ModeCallMedic"), true, soldier:Describe ())
 	local treatedMe, treated = Soldier ({ health = health, treated = true })
 	treatedMe:Advance (TICK)
 	treated:Update (TICK)
-	T.eq (Runs (treated, "CallMedic"), false, treated:Describe ())
+	T.eq (Runs (treated, "ModeCallMedic"), false, treated:Describe ())
 end)
 
 T.test ("a soldier at an unlocked door opens it", function ()
@@ -175,7 +185,7 @@ T.test ("a soldier at an unlocked door opens it", function ()
 	me.doorToOpen = {}
 	me:Advance (TICK)
 	soldier:Update (TICK)
-	T.eq (Runs (soldier, "OpenDoor"), true, soldier:Describe ())
+	T.eq (Runs (soldier, "ModeOpenDoor"), true, soldier:Describe ())
 end)
 
 T.test ("a host missing a part is refused, naming it", function ()

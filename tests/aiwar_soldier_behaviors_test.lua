@@ -30,6 +30,9 @@ local Speech = nextsoldier.body.responserules
 local RED, BLUE = Teams.RED, Teams.BLUE
 local P = FS.Point
 local TICK = 0.25
+-- The stacks of a soldier its monitors' detours hold, whole.
+local RETREATING = "BeachBotMonitor/BBotStrategyMonitor/BBotRetreatToCover"
+local FETCHING_HEALTH = "BeachBotMonitor/BBotStrategyMonitor/BeachBotFindHealth"
 
 -- A straight track along +x from 0 to 4000, the cart at `distance`.
 local function Cart (distance)
@@ -124,11 +127,11 @@ end)
 T.test ("a role's stage names its action under its side, and a new stage changes it", function ()
 	local me, npc, war = Enlist ({ role = AiWar.COURIER, field = StagedField ("RetrieveFlag") })
 	local job, _, side = Intention.JobOf (npc:Describe ())
-	T.eq (side,                 "CaptureFlagCourier", "the side: its job")
-	T.eq (job:match ("^[^/]+"), "RetrieveFlag",       "its stage: " .. job)
+	T.eq (side,                 "CaptureFlagCourier",   "the side: its job")
+	T.eq (job:match ("^[^/]+"), "BeachBotRetrieveFlag", "its stage: " .. job)
 	war:SetField (StagedField ("ReturnHome"))
 	Tick (me, npc)
-	T.eq (Intention.JobOf (npc:Describe ()):match ("^[^/]+"), "ReturnHome", "the next stage")
+	T.eq (Intention.JobOf (npc:Describe ()):match ("^[^/]+"), "BeachBotReturnHome", "the next stage")
 end)
 
 -- A stage may override its role's settings (STAGES): a defender that
@@ -161,7 +164,8 @@ T.test ("a stage with its own settings travels to its goal, until the stage chan
 	T.eq (Intention.JobOf (npc:Describe ()), "Travel", "still travelling: " .. npc:Describe ())
 	war:SetField (StagedField ("RetrieveFlag"))
 	Tick (me, npc, 2)
-	T.eq (Intention.JobOf (npc:Describe ()):match ("^[^/]+"), "RetrieveFlag", "a new stage ends the trip: " .. npc:Describe ())
+	T.eq (Intention.JobOf (npc:Describe ()):match ("^[^/]+"), "BeachBotRetrieveFlag",
+		"a new stage ends the trip: " .. npc:Describe ())
 	role.STAGES = nil
 end)
 
@@ -288,11 +292,13 @@ T.test ("DrGBase asks the orders whether to attack: the humiliated hold fire", f
 	T.eq (npc:Query ("ShouldAttack", "them"), N.ANSWER_UNDEFINED, "armed: DrGBase decides")
 	me.disarmed = true
 	Tick (me, npc)
-	T.eq (npc:Query ("ShouldAttack", "them"), N.ANSWER_NO, "humiliated: no")
-	T.eq (npc:Query ("ShouldHurry"), N.ANSWER_YES, "and away")
-	T.eq (npc:Describe (), "WarSoldier/StrategyMonitor/Humiliated", "the tactical monitor and all under it buried")
+	T.eq (npc:Query ("ShouldAttack", "them"), N.ANSWER_NO,  "humiliated: no")
+	T.eq (npc:Query ("ShouldHurry"),          N.ANSWER_YES, "and away")
+	T.eq (npc:Describe (), "BeachBotMonitor/BBotStrategyMonitor/BeachBotHumiliated",
+		"the tactical monitor and all under it buried")
 	local _, frames = npc:Stack ()
-	T.eq (Debug.Tdbn (frames), "WarSoldier::TacticalMonitor<Humiliated>", "TDBN: humiliation supersedes the tactical monitor")
+	T.eq (Debug.Tdbn (frames), "BeachBotMonitor::TacticalMonitor<BeachBotHumiliated>",
+		"TDBN: humiliation supersedes the tactical monitor")
 	me.disarmed = false
 	Tick (me, npc, 2)
 	T.eq (npc:Query ("ShouldAttack", "them"),       N.ANSWER_UNDEFINED, "rearmed")
@@ -303,8 +309,8 @@ T.test ("the tactical monitor looks at an unlocked door while the player uses it
 	local door = P (120, 0)
 	local me, npc = Enlist ({ role = AiWar.PUSH, doorToOpen = door })
 	Tick (me, npc)
-	T.eq (npc:Describe ():find ("/OpenDoor", 1, true) ~= nil, true, npc:Describe ())
-	T.eq (#me.lookedAt,                                       1,    "looks toward the door")
+	T.eq (npc:Describe ():find ("/BeachBotOpenDoor", 1, true) ~= nil, true, npc:Describe ())
+	T.eq (#me.lookedAt,                                               1,    "looks toward the door")
 	Near (me.lookedAt [1].p, door, "door look target")
 	me.doorToOpen = nil
 	Tick (me, npc)
@@ -314,7 +320,7 @@ end)
 T.test ("a door that never opens does not hold the tactical monitor indefinitely", function ()
 	local me, npc = Enlist ({ role = AiWar.PUSH, doorToOpen = P (120, 0) })
 	Tick (me, npc, math.ceil ((TravelModule.STUCK_TIME + 1) / TICK))
-	T.eq (npc:Describe ():find ("/OpenDoor", 1, true) ~= nil, false, "gives the job time to recover")
+	T.eq (npc:Describe ():find ("/BeachBotOpenDoor", 1, true) ~= nil, false, "gives the job time to recover")
 end)
 
 -- Tactics in a fight.
@@ -532,8 +538,8 @@ T.test ("a soldier badly hurt gets off the cart and retreats to cover, until hea
 	T.eq (me.seated, true, "riding")
 	me.health = 30
 	Tick (me, npc)
-	T.eq (npc:Describe (), "WarSoldier/StrategyMonitor/RetreatToCover", "retreating, its squad and job waiting")
-	T.eq (me.seated,       false,                                       "off the cart")
+	T.eq (npc:Describe (), RETREATING, "retreating, its squad and job waiting")
+	T.eq (me.seated,       false,      "off the cart")
 	Tick (me, npc)
 	Near (me.moving, cover, "to cover from the threat")
 	T.eq (npc:Query ("ShouldHurry"), N.ANSWER_YES, "running")
@@ -552,7 +558,7 @@ T.test ("a soldier hurt hard in a moment retreats even with health left", functi
 	npc:Event ("OnInjured", "attacker", 20)
 	me.health = 55
 	Tick (me, npc)
-	T.eq (npc:Describe (), "WarSoldier/StrategyMonitor/RetreatToCover", "45 of 100 in a moment")
+	T.eq (npc:Describe (), RETREATING, "45 of 100 in a moment")
 end)
 
 -- Chasing
@@ -561,13 +567,13 @@ T.test ("a blocker goes after a weakened enemy to finish it, and back to work wh
 	local me, npc = Enlist ({ role = AiWar.BLOCK, team = RED, pos = P (1000, 0) })
 	me.enemy, me.enemyHandle, me.enemyPos, me.enemyHealth = true, "pusher", P (1800, 200), 0.4
 	Tick (me, npc, 2)
-	T.eq (Intention.JobOf (npc:Describe ()), "Chase", "chasing")
+	T.eq (Intention.JobOf (npc:Describe ()), "BeachBotChase", "chasing")
 	Near (me.moving, P (1800, 200), "to it")
 	T.eq (npc:Query ("ShouldHurry"),  N.ANSWER_YES, "running")
 	T.eq (npc:Query ("ThreatToKeep"), "pusher",     "keeping to the one it chases")
 	me.enemyHealth = nil
 	Tick (me, npc, 2)
-	T.eq (Intention.JobOf (npc:Describe ()) ~= "Chase", true, "killed: back to blocking")
+	T.eq (Intention.JobOf (npc:Describe ()) ~= "BeachBotChase", true, "killed: back to blocking")
 end)
 
 T.test ("a line soldier chases only a nearly dead enemy close by, and only when well itself", function ()
@@ -600,10 +606,10 @@ T.test ("a chase keeps within CHASE_LEASH of the cart", function ()
 	T.eq (npc:State ().chases, nil, "its quarry beyond the leash: no chase")
 	me.enemyPos = P (1000, 800)
 	Tick (me, npc, 2)
-	T.eq (Intention.JobOf (npc:Describe ()), "Chase", "within it: after it")
+	T.eq (Intention.JobOf (npc:Describe ()), "BeachBotChase", "within it: after it")
 	me.enemyPos = P (1000, TravelModule.CHASE_LEASH + 100)
 	Tick (me, npc, 2)
-	T.eq (Intention.JobOf (npc:Describe ()) ~= "Chase", true, "it ran past the leash: let go")
+	T.eq (Intention.JobOf (npc:Describe ()) ~= "BeachBotChase", true, "it ran past the leash: let go")
 end)
 
 T.test ("a soldier that needs to retreat does not start a chase", function ()
@@ -611,8 +617,8 @@ T.test ("a soldier that needs to retreat does not start a chase", function ()
 	me.enemy, me.enemyHandle, me.enemyPos, me.enemyHealth = true, "pusher", P (1400, 0), 0.2
 	me.health = 30
 	Tick (me, npc, 2)
-	T.eq (npc:State ().chases, nil,                                         "no chase")
-	T.eq (npc:Describe (),     "WarSoldier/StrategyMonitor/RetreatToCover", "it retreats instead")
+	T.eq (npc:State ().chases, nil,        "no chase")
+	T.eq (npc:Describe (),     RETREATING, "it retreats instead")
 end)
 
 T.test ("retreating, a soldier waits for no blocker across its path", function ()
@@ -620,18 +626,18 @@ T.test ("retreating, a soldier waits for no blocker across its path", function (
 	T.eq (npc:Query ("IsHindrance", "crate"), N.ANSWER_UNDEFINED, "at its job, a prop is the engine's to judge")
 	me.health = 20
 	Tick (me, npc, 2)
-	T.eq (npc:Describe (),                    "WarSoldier/StrategyMonitor/RetreatToCover", "retreating")
-	T.eq (npc:Query ("IsHindrance", "crate"), N.ANSWER_NO,                                 "it pushes through")
+	T.eq (npc:Describe (),                    RETREATING,  "retreating")
+	T.eq (npc:Query ("IsHindrance", "crate"), N.ANSWER_NO, "it pushes through")
 end)
 
 T.test ("a chaser that gets hurt badly still retreats", function ()
 	local me, npc = Enlist ({ role = AiWar.BLOCK, team = RED, pos = P (1000, 0) })
 	me.enemy, me.enemyHandle, me.enemyPos, me.enemyHealth = true, "pusher", P (1600, 0), 0.4
 	Tick (me, npc, 2)
-	T.eq (Intention.JobOf (npc:Describe ()), "Chase", "chasing")
+	T.eq (Intention.JobOf (npc:Describe ()), "BeachBotChase", "chasing")
 	me.health = 20
 	Tick (me, npc)
-	T.eq (npc:Describe (), "WarSoldier/StrategyMonitor/RetreatToCover", "retreat wins")
+	T.eq (npc:Describe (), RETREATING, "retreat wins")
 end)
 
 -- Squads
@@ -1486,7 +1492,7 @@ T.test ("a soldier that reaches its goal stops travelling and holds", function (
 	Tick (me, npc, 2)
 	me.pos = Doctrine.Goal (Field ({}), { team = BLUE, role = AiWar.PUSH, slot = 0 })
 	Tick (me, npc)
-	T.eq (Intention.JobOf (npc:Describe ()), "Push", "arrived")
+	T.eq (Intention.JobOf (npc:Describe ()), "BeachBotPush", "arrived")
 	local releases = me.releases
 	Tick (me, npc)
 	T.eq (me.releases > releases, true, "holds, leaving fights to the engine")
@@ -1511,7 +1517,7 @@ T.test ("a defender that sees an enemy near its post fights instead of walking",
 	local me, npc = Enlist ({ team = RED, role = AiWar.DEFEND, pos = P (1300, 0) })
 	me.enemy = true
 	Tick (me, npc)
-	T.eq (Intention.JobOf (npc:Describe ()), "EstablishLine", "fighting at the post")
+	T.eq (Intention.JobOf (npc:Describe ()), "BeachBotEstablishLine", "fighting at the post")
 end)
 
 T.test ("an escort on the way breaks off to fight once near its goal", function ()
@@ -1521,7 +1527,7 @@ T.test ("an escort on the way breaks off to fight once near its goal", function 
 	me.enemy = true
 	me.pos = P (1000, 0)
 	Tick (me, npc)
-	T.eq (Intention.JobOf (npc:Describe ()), "Escort", "stopped to fight")
+	T.eq (Intention.JobOf (npc:Describe ()), "BeachBotEscort", "stopped to fight")
 end)
 
 T.test ("a pusher rushes the cart through enemy fire", function ()
@@ -1546,7 +1552,7 @@ T.test ("a soldier that stops getting closer takes a fresh path, steps aside, an
 	Tick (me, npc, (TravelModule.STUCK_TIME + TICK) / TICK)
 	T.eq (me.marks [#me.marks].kind, Debug.MARK_SIDESTEP, "a step aside")
 	for _ = 1, TravelModule.MAX_REPATHS do Tick (me, npc, (TravelModule.STUCK_TIME + TICK) / TICK + 1) end
-	T.eq (Intention.JobOf (npc:Describe ()), "Push", "gave up")
+	T.eq (Intention.JobOf (npc:Describe ()), "BeachBotPush", "gave up")
 end)
 
 T.test ("a goal that moves far off is the soldier's goal at once, where it is now", function ()
@@ -1567,21 +1573,22 @@ end)
 T.test ("a new role changes the soldier's objective", function ()
 	local me, npc, _, member = Enlist ({ role = AiWar.PUSH, pos = Doctrine.Goal (Field ({}), { team = BLUE, role = AiWar.PUSH, slot = 0 }) })
 	Tick (me, npc)
-	T.eq (Intention.JobOf (npc:Describe ()), "Push", "pushing")
+	T.eq (Intention.JobOf (npc:Describe ()), "BeachBotPush", "pushing")
 	member.role = AiWar.ESCORT
 	Tick (me, npc)
-	T.eq (Intention.JobOf (npc:Describe ()) == "Escort" or Intention.JobOf (npc:Describe ()) == "Travel", true, "escorting")
+	local escorting = Intention.JobOf (npc:Describe ())
+	T.eq (escorting == "BeachBotEscort" or escorting == "Travel", true, "escorting")
 end)
 
 T.test ("a soldier without a role holds, and takes up one when given", function ()
 	local me, npc, _, member = Enlist ({ role = AiWar.PUSH })
 	member.role = nil
 	Tick (me, npc, 2)
-	T.eq (Intention.JobOf (npc:Describe ()), "Idle", "idle")
-	T.eq (#me.moves,                         0,      "no moves")
+	T.eq (Intention.JobOf (npc:Describe ()), "BeachBotIdle", "idle")
+	T.eq (#me.moves,                         0,              "no moves")
 	member.role = AiWar.PUSH
 	Tick (me, npc)
-	T.eq (Intention.JobOf (npc:Describe ()) ~= "Idle", true, "back to work")
+	T.eq (Intention.JobOf (npc:Describe ()) ~= "BeachBotIdle", true, "back to work")
 end)
 
 T.test ("a dead soldier's orders end", function ()
@@ -1773,14 +1780,14 @@ T.test ("the soldier's state shows its goal and how its last trip ended, for the
 end)
 
 -- Sides: the scenario's side action holds the job (ScenarioMonitor >
--- PayloadDefender > EstablishLine > Travel).
+-- PayloadDefender > BeachBotEstablishLine > Travel).
 
 T.test ("a defender's job runs under PayloadDefender, a pusher's under PayloadAttacker", function ()
 	local _, defender = Enlist ({ team = RED, role = AiWar.DEFEND, field = Field ({}) })
 	local job, squadRole, side = Intention.JobOf (defender:Describe ())
-	T.eq (side,                                "PayloadDefender", defender:Describe ())
-	T.eq (job:match ("^EstablishLine") ~= nil, true,              "its job beneath: " .. job)
-	T.eq (squadRole ~= nil,                    true,              "its squad role")
+	T.eq (side,                                        "PayloadDefender", defender:Describe ())
+	T.eq (job:match ("^BeachBotEstablishLine") ~= nil, true,              "its job beneath: " .. job)
+	T.eq (squadRole ~= nil,                            true,              "its squad role")
 	local _, pusher = Enlist ({ team = BLUE, role = AiWar.PUSH, field = Field ({}) })
 	T.eq (select (3, Intention.JobOf (pusher:Describe ())), "PayloadAttacker", pusher:Describe ())
 end)
@@ -1799,8 +1806,8 @@ T.test ("a member whose job moves it to the other side changes its side action",
 	member.role = AiWar.PUSH
 	Tick (me, npc, 2)
 	local job, _, side = Intention.JobOf (npc:Describe ())
-	T.eq (side,                             "PayloadAttacker", npc:Describe ())
-	T.eq (job == "Push" or job == "Travel", true,              "and runs its new job: " .. job)
+	T.eq (side,                                     "PayloadAttacker", npc:Describe ())
+	T.eq (job == "BeachBotPush" or job == "Travel", true,              "and runs its new job: " .. job)
 end)
 
 -- Doctrines: the jobs of a scenario (features.aiwar.scenario) ----------------
@@ -1934,7 +1941,7 @@ T.test ("a retreat or a trip for health ends as the soldier's job turns urgent",
 	me.kits = { kit }
 	me.health = 30
 	Tick (me, npc, 3)
-	T.eq (npc:Describe (), "WarSoldier/StrategyMonitor/FindHealth", "for the kit: " .. npc:Describe ())
+	T.eq (npc:Describe (), FETCHING_HEALTH, "for the kit: " .. npc:Describe ())
 	war:SetField (StubField ({ urgent = true }))
 	Tick (me, npc, 2)
 	T.eq (Intention.JobOf (npc:Describe ()) ~= nil, true, "urgent: back on its job: " .. npc:Describe ())
@@ -1942,7 +1949,7 @@ T.test ("a retreat or a trip for health ends as the soldier's job turns urgent",
 		enemyPos = P (600, 0), walkable = function () return true end })
 	them.health = 30
 	Tick (them, theirs)
-	T.eq (theirs:Describe (), "WarSoldier/StrategyMonitor/RetreatToCover", "retreating")
+	T.eq (theirs:Describe (), RETREATING, "retreating")
 	theirWar:SetField (StubField ({ urgent = true }))
 	Tick (them, theirs, 2)
 	T.eq (Intention.JobOf (theirs:Describe ()) ~= nil, true, "urgent: the retreat ends too: " .. theirs:Describe ())
@@ -1953,25 +1960,25 @@ T.test ("an urgent job hurt badly stays on its job", function ()
 	Tick (me, npc)
 	me.health = 20
 	Tick (me, npc, 2)
-	T.eq (Intention.JobOf (npc:Describe ()) ~= nil, true, "no RetreatToCover")
+	T.eq (Intention.JobOf (npc:Describe ()) ~= nil, true, "no BBotRetreatToCover")
 end)
 
 T.test ("a new doctrine changes the job's action", function ()
 	local me, npc, war = Enlist ({ role = AiWar.CAPTURE, field = StubField ({ noGoal = true }) })
 	Tick (me, npc)
-	T.eq (Intention.JobOf (npc:Describe ()), "StubOccupy", "the stub's job")
+	T.eq (Intention.JobOf (npc:Describe ()), "BeachBotStubOccupy", "the stub's job")
 	war:SetField (StubField ({ noGoal = true, doctrine = Stub ("Other") }))
 	Tick (me, npc)
-	T.eq (Intention.JobOf (npc:Describe ()), "OtherOccupy", "the other doctrine's")
+	T.eq (Intention.JobOf (npc:Describe ()), "BeachBotOtherOccupy", "the other doctrine's")
 end)
 
 T.test ("a job its doctrine lacks leaves the soldier idle", function ()
 	local me, npc = Enlist ({ role = AiWar.PUSH, field = StubField ({}) })
 	Tick (me, npc, 2)
-	T.eq (Intention.JobOf (npc:Describe ()), "Idle", "no push in the stub")
+	T.eq (Intention.JobOf (npc:Describe ()), "BeachBotIdle", "no push in the stub")
 end)
 
--- FindHealth (CTFBotGetHealth): retreating, a soldier leaves cover for a
+-- BeachBotFindHealth (CTFBotGetHealth): retreating, a soldier leaves cover for a
 -- kit once its urgency and its safety (features.aiwar.health) make 1.
 T.test ("a soldier in cover leaves for a near kit once the enemy has drawn off", function ()
 	local kit = { pos = P (300, 0), handle = "kit" }
@@ -1979,13 +1986,13 @@ T.test ("a soldier in cover leaves for a near kit once the enemy has drawn off",
 	me.kits = { kit }
 	me.health = 30
 	Tick (me, npc)
-	T.eq (npc:Describe (), "WarSoldier/StrategyMonitor/RetreatToCover", "retreating")
+	T.eq (npc:Describe (), RETREATING, "retreating")
 	me.health = 60 -- urgency 0.4: it waits for safety 0.6
 	Tick (me, npc, 2)
-	T.eq (npc:Describe (), "WarSoldier/StrategyMonitor/RetreatToCover", "the enemy too near to go")
+	T.eq (npc:Describe (), RETREATING, "the enemy too near to go")
 	me.enemyPos = P (5000, 0)
 	Tick (me, npc, 2)
-	T.eq (npc:Describe (), "WarSoldier/StrategyMonitor/FindHealth", "it has drawn off: for the kit")
+	T.eq (npc:Describe (), FETCHING_HEALTH, "it has drawn off: for the kit")
 	Near (me.moving, kit.pos, "to the kit")
 	me.kits = {}
 	Tick (me, npc, 2)
@@ -2004,7 +2011,7 @@ T.test ("a soldier calls out as it falls back to cover, and again as it leaves c
 	T.eq (#me.announced, 1, "once, while it stays in cover")
 	me.enemyPos = P (5000, 0)
 	Tick (me, npc, 2)
-	T.eq (npc:Describe (), "WarSoldier/StrategyMonitor/FindHealth")
+	T.eq (npc:Describe (), FETCHING_HEALTH)
 	T.eq (me.announced [2], Speech.CONCEPT_GET_HEALTH, "going for health")
 	T.eq (#me.announced, 2)
 end)
@@ -2015,16 +2022,16 @@ T.test ("a soldier on fire goes for health whatever the danger; one with a medic
 	me.kits = { kit }
 	me.health, me.burning = 30, true
 	Tick (me, npc, 3)
-	T.eq (npc:Describe (), "WarSoldier/StrategyMonitor/FindHealth", "burning: straight for it")
+	T.eq (npc:Describe (), FETCHING_HEALTH, "burning: straight for it")
 	local them, theirs, _, member = Enlist ({ role = AiWar.DEFEND, team = RED, covers = { P (200, 0) }, enemyPos = P (400, 0) })
 	them.kits = { kit }
 	them.health, them.burning = 30, true
 	member.medicAt = them.now + 10 -- a medic treats it
 	Tick (them, theirs, 3)
-	T.eq (theirs:Describe (), "WarSoldier/StrategyMonitor/RetreatToCover", "its medic heals it where it hides")
+	T.eq (theirs:Describe (), RETREATING, "its medic heals it where it hides")
 end)
 
--- CallMedic: under CALL_MEDIC_HEALTH a soldier calls for a medic, once a
+-- BeachBotCallMedic: under CALL_MEDIC_HEALTH a soldier calls for a medic, once a
 -- CALL_MEDIC_COOLDOWN, and goes on with what it was doing.
 T.test ("a hurt soldier calls for a medic, then gets on with its job", function ()
 	local me, npc = Enlist ({ role = AiWar.DEFEND, team = RED })
@@ -2043,19 +2050,23 @@ T.test ("a hurt soldier calls for a medic, then gets on with its job", function 
 end)
 
 T.test ("the war owns its behaviours and gives them to NextSoldier through its registry", function ()
-	local owned = { "WarSoldier", "StrategyMonitor", "TacticalMonitor", "SquadMonitor", "ScenarioMonitor", "Travel",
-		"Chase", "Idle", "Humiliated", "SeekAndDestroy", "RetreatToCover", "FindHealth", "CallMedic" }
+	local owned =
+	{
+		"BeachBotMonitor", "BBotStrategyMonitor", "TacticalMonitor", "SquadMonitor", "ScenarioMonitor", "Travel",
+		"BeachBotChase", "BeachBotIdle", "BeachBotHumiliated", "BBotSeekAndDestroy", "BBotRetreatToCover",
+		"BeachBotFindHealth", "BeachBotCallMedic"
+	}
 	for _, name in ipairs (owned) do T.eq (BEHAVIORS:Has (name), true, name .. " is registered") end
 end)
 
-T.test ("a soldier's root is the WarSoldier its compiled behaviours give", function ()
+T.test ("a soldier's root is the BeachBotMonitor its compiled behaviours give", function ()
 	local Stand = action_registry.Get ("Action"):Extend ("StandIn")
 	local war = AiWar.War.New ()
 	war:Assign ({ [BLUE] = true })
 	war:SetField (Field ({}))
 	local member = war:Enlist ("me", BLUE, true)
-	local npc = N.Npc.New (Intention, { war = war, member = member, behaviors = Behaviors ({ WarSoldier = Stand }) },
-		FS.Soldier ({}))
+	local behaviors = Behaviors ({ BeachBotMonitor = Stand })
+	local npc = N.Npc.New (Intention, { war = war, member = member, behaviors = behaviors }, FS.Soldier ({}))
 	npc:Update (TICK)
 	T.eq (npc:Describe ():match ("^StandIn") ~= nil, true, npc:Describe ())
 end)

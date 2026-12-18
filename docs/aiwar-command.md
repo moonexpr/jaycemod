@@ -23,7 +23,7 @@ files under LuaJIT; controllers feed them; entities bind; views draw.
 1. **One Commander per team, outside the soldiers.** Team strategy is decided
    once, by a pure model, and not in N copies inside N soldiers that could
    disagree and over-commit (all of them deciding to block at once). A
-   soldier's `StrategyMonitor` applies the Commander's decisions for that
+   soldier's `BBotStrategyMonitor` applies the Commander's decisions for that
    soldier and decides nothing itself. Precedent: TF2's `CTFBotSquad`
    (`sdk/server/tf/bot/tf_bot_squad.h`) is an event responder outside its
    bots, whose contained responders are its members.
@@ -38,7 +38,7 @@ files under LuaJIT; controllers feed them; entities bind; views draw.
 
    ```
    NextSoldier(
-     StrategyMonitor << TacticalMonitor(
+     BBotStrategyMonitor << TacticalMonitor(
        SquadMonitor << SquadLeader | SquadMember | Solo (
          ScenarioMonitor << PayloadAttacker | PayloadDefender (
            Push | Escort | Block | EstablishLine | Raid | Support ... ) ) ) )
@@ -73,7 +73,7 @@ files under LuaJIT; controllers feed them; entities bind; views draw.
 | Level | TF2 counterpart | Owns | Reads | Handles (events) | Answers (queries) |
 |---|---|---|---|---|---|
 | `NextSoldier` | `CTFBotMainAction` | life and death | port | — | — |
-| `StrategyMonitor` | — (new) | my job, my squad | Commander's allocation | `OnCommand*` from the Commander | — |
+| `BBotStrategyMonitor` | — (new) | my job, my squad | Commander's allocation | `OnCommand*` from the Commander | — |
 | `TacticalMonitor` | `CTFBotTacticalMonitor` | survival: humiliation, retreat to cover; open an unlocked door | my health, threats, round state, the door ahead | `OnInjured`, `OnSight`, `OnOtherKilled` | `ShouldRetreat` (default rule) |
 | `SquadMonitor` | squad branch of `CTFBotScenarioMonitor::InitialContainedAction` | leader, member or solo | squad roster | squad formed, disbanded, leader lost | — |
 | `SquadLeader` | — | the squad's intent: where it goes, bound or flank, target | squad blackboard, job | reports from members | `ShouldAttack` (squad's target first) |
@@ -84,7 +84,7 @@ files under LuaJIT; controllers feed them; entities bind; views draw.
 
 Each level is a `foundation.npc` Action. Engine features are in §5.
 
-### 1.1 StrategyMonitor
+### 1.1 BBotStrategyMonitor
 
 Its whole job is to turn the Commander's allocation into this soldier's
 `desiredJob` and `desiredSquad`, at safe moments:
@@ -102,15 +102,15 @@ Its whole job is to turn the Commander's allocation into this soldier's
 Self-preservation lives here, as it does in TF2
 (`CTFBotTacticalMonitor::Update`):
 
-- **Round lost:** the losers `SuspendFor` `Humiliated`. Their directives are
+- **Round lost:** the losers `SuspendFor` `BeachBotHumiliated`. Their directives are
   dropped, they answer `ShouldAttack` NO and `ShouldHurry` YES, and DrGBase
   keeps them away from what they fear. This is built (phase 2).
 - **Retreat:** when `ShouldRetreat` from the stack is not NO, and health is
-  under `RETREAT_HEALTH`, suspend for `RetreatToCover`: the port's
+  under `RETREAT_HEALTH`, suspend for `BBotRetreatToCover`: the port's
   `CoverSpot` away from the threat, held until healed or `RETREAT_TIME`
   passes. Not built yet.
 - **Doors:** when the player's movement trace meets an unlocked door,
-  suspend for `OpenDoor`, look at it, and let the player body press Use as
+  suspend for `BeachBotOpenDoor`, look at it, and let the player body press Use as
   it moves into the door. Locked doors are not used.
 
 A monitor's `SuspendFor` buries the monitor itself and everything under
@@ -215,7 +215,7 @@ bound) becomes a `Squad` with:
 
 | Channel | Direction | Carrier | Examples |
 |---|---|---|---|
-| Allocation | team → soldier (pulled) | Commander's allocation, applied by `StrategyMonitor` | job and squad assignment |
+| Allocation | team → soldier (pulled) | Commander's allocation, applied by `BBotStrategyMonitor` | job and squad assignment |
 | Commands | team → squad → soldier (pushed) | `OnCommand*` events with priority | surge, regroup, fall back, focus, hold |
 | Reports | soldier → squad → team | `Report(kind, pos, time, subject)` on the blackboards | sighting, under fire, line broken, cart blocked, need support |
 | Claims | soldier ↔ soldier | `Claim(kind, key, holder, expires)` on a blackboard | cover spots, posts, ring slots, flank side, a target's attacker count |
@@ -282,7 +282,7 @@ target comes from changes.
 | `Objective` per role | job actions under `ScenarioMonitor` |
 | `Objective:Fight`, `Attack`, `Defend` | squad modes (leader) and element roles (member) |
 | `Travel` stuck ladder, door watchdog | unchanged: moving actions and the port (as in TF2) |
-| `Controller:Disarm` and humiliation | `TacticalMonitor` → `Humiliated` (answers `ShouldAttack` NO) |
+| `Controller:Disarm` and humiliation | `TacticalMonitor` → `BeachBotHumiliated` (answers `ShouldAttack` NO) |
 | slot arithmetic for spots | claims |
 | `Controller:Equip` kits | kit assignment by the Commander's suitability (phase 6) |
 
@@ -294,8 +294,8 @@ Each phase ships on its own and keeps the suite green.
    stays as it is, except that attack and run go through queries. Tests:
    the query walk order against NextBot's (innermost first, buried, then
    parent); every hook in §6 reaching the stack.
-2. **The tree with today's behaviour.** Insert `StrategyMonitor`,
-   `TacticalMonitor` (with `Humiliated`), `SquadMonitor` (Solo only) and
+2. **The tree with today's behaviour.** Insert `BBotStrategyMonitor`,
+   `TacticalMonitor` (with `BeachBotHumiliated`), `SquadMonitor` (Solo only) and
    `ScenarioMonitor`. The orders tests must pass unchanged apart from
    action names in `Describe`.
 3. **Squads.** Built as:
