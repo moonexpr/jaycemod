@@ -169,7 +169,7 @@ the engine runs, logging each change as the layer looks.
 
 `body/look.rs` is `IBody::AimHeadTowards` as `PlayerBody` decides it: a request of a higher priority
 takes over, a lower one waits for the current to run out, an equal one for the head to settle.
-Lua gives its config once, in `engine.Look(soldier, { settle, steady_rate, turn_rate, interval,
+Lua gives its config once, in `engine.SetupLook(soldier, { settle, steady_rate, turn_rate, interval,
 sources })`, and is asked nothing after. Each tick `INextBot::Upkeep` reaches slot 44 of the
 soldier's intention, which runs the model and sets the eyes, with no Lua in between. Its feet go
 their way under its eyes: `Drive` turns where it walks into forward and side moves.
@@ -309,7 +309,7 @@ and `actor.intention` (`CLuaIntention`). `nextbot2.engine.Components(actor)` set
   has a plain `IVision`, with no range of its own to set.
 - **No body aims a head.** In GMod's build, IBody's `AimHeadTowards` is a stub on both
   `CLuaNextBotBody` and a player's plain `IBody`, and `IsHeadSteady` always answers yes. So
-  `actor.body`'s head methods are `body/look.rs`'s on a soldier with a head (`engine.Look`),
+  `actor.body`'s head methods are `body/look.rs`'s on a soldier with a head (`engine.SetupLook`),
   and the rest of the body (activity, hull, solid mask, eyes) is the engine's.
 - A `CKnownEntity` is 64 bytes in a `CUtlVector` that moves, so Lua is never given one: it
   gets the entity, or a table of what is known. Its handle keeps the entity's index in its low
@@ -319,10 +319,10 @@ and `actor.intention` (`CLuaIntention`). `nextbot2.engine.Components(actor)` set
 list on every call (an actor removed is refused by name, never dereferenced), and asks for the
 component each time. `actor.intention`'s methods are `engine.*`'s with the actor as itself.
 A component slot that moves in a GMod update refuses only `Components` (the reason in
-`engine.componentsRefused`), never the rest of the binding.
+`engine.ComponentsRefused`), never the rest of the binding.
 
 **Not yet.** The AI war's bot players see through the binary's CLuaNextBotVision, as
-`base_nextbot2`'s NextBots do (`nextbot2.senses.sight`), not through `actor.vision`, the
+`base_nextbot2`'s NextBots do (`nextbot2.vision`), not through `actor.vision`, the
 engine's own IVision, which reads no enemy's motion for the war's aim. `GetPrimaryKnownThreat` takes its enemies
 from the engine's `IsEnemy` (teams), not a soldier's relations. A head's `AimHeadTowards` at an
 entity looks at where its eyes are when asked, not as it moves.

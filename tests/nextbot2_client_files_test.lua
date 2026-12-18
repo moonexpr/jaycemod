@@ -1,6 +1,6 @@
 -- What of NextBot2 and NextSoldier a client is sent and runs. Clients simulate no NextBot's input controller:
 -- they draw bots, hear their steps and show the nb2_* debug view, so they are sent only the
--- modules their own files read, and the rest (actions, senses, squads, orders, the registry of
+-- modules their own files read, and the rest (actions, vision, squads, orders, the registry of
 -- actions) stays on the server, where it cannot be read or tampered with. Each loader is run in
 -- each realm over fakes that record what it sends, includes and requires, as GMod would.
 local T = dofile ("tests/harness.lua")
@@ -37,11 +37,12 @@ local CLIENT_MODULES =
 	{ "nextbot2/behavior.lua", "nextbot2.behavior", "entities/npc_pathfollower/shared.lua" },
 	{ "nextbot2/debug/model.lua", "nextbot2.debug.model", "nextbot2/debug/cl.lua" },
 	{ "nextbot2/debug/wire.lua", "nextbot2.debug.wire", "nextbot2/debug/cl.lua" },
-	{ "nextsoldier/host.lua", "nextsoldier.host", "entities/base_nextsoldier/cl_init.lua" }
+	{ "nextsoldier/host.lua", "nextsoldier.host", "entities/base_nextsoldier/cl_init.lua" },
+	{ "nextsoldier/squad/overlay.lua", "nextsoldier.squad.overlay", "nextsoldier/squad/cl_overlay.lua" }
 }
 
--- What only clients run: the debug view and its menu.
-local CLIENT_ONLY = { "nextbot2/debug/cl.lua", "nextbot2/debug/cl_menu.lua" }
+-- What only clients run: the debug view and its menu, and NextSoldier's layer's view.
+local CLIENT_ONLY = { "nextbot2/debug/cl.lua", "nextbot2/debug/cl_menu.lua", "nextsoldier/squad/cl_overlay.lua" }
 
 local function Expected (init, withInit)
 	local prefix = init:match ("^([%w_]+)/")

@@ -157,7 +157,7 @@ LEGS.engine_lua =
 				if own then return own (base, ply, ...) end
 			end
 		end
-		nextbot2.engine.Actor (run.bot, "locomotion", counting)
+		nextbot2.engine.OverrideComponent (run.bot, "locomotion", counting)
 		run.counts, run.updates = counts, 0
 		ComputePath (run, Path ("follow"))
 	end,
@@ -183,7 +183,7 @@ LEGS.engine_native =
 		-- its keys are its drive's: the class's Lua command would clear them each tick
 		controller.StartCommand = function () end
 		local path = Path ("follow")
-		nextbot2.engine.Body (bot, controller:GetBodyMeasures (bot))
+		nextbot2.engine.SetBodyMeasures (bot, controller:GetBodyMeasures (bot))
 		ComputePath (run, path, true)
 		nextbot2.engine.Drive (
 			bot,
@@ -205,7 +205,7 @@ LEGS.engine_native =
 	Finish = function (run)
 		local report = nextbot2.engine.DriveReport (run.bot)
 		if report then run.counts, run.updates = report.counts, report.updates end
-		nextbot2.engine.Undrive (run.bot)
+		nextbot2.engine.StopDriving (run.bot)
 	end
 }
 

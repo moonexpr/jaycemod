@@ -365,7 +365,7 @@ before the fix.
 `.workbench/experiments/long-ticks/` (its README has every number and how to run it): each
 tick over 100 ms of an 8v8 war of bot players on ctf_2fort caught with what ran in it (every
 hook wrapped, the binary's entries, the engine's time between hooks), and timers in the binary
-for the search, its asks of Lua, the fit and the follower (`engine.PathTimers`, off until
+for the search, its asks of Lua, the fit and the follower (`engine.FreePathClocks`, off until
 asked for). `ns_bots_follow_engine` stays 0 by default.
 
 - **The answer to "the engine follower's worst ticks are longer":** they are not its own. The
@@ -490,7 +490,7 @@ stays 0: the switch is the operator's to flip in review.
     (`IsOnGround`, `GetGroundNormal`, the step, jump and drop heights, its speeds, whether it
     climbs and jumps gaps) and a jump or climb under way; its `IBody` (`posture.rs`) a player's
     hull and solid mask. The values are `Measures` (`measures.rs`), parsed once at
-    `engine.Body`. The stuck monitor stays the engine's own.
+    `engine.SetBodyMeasures`. The stuck monitor stays the engine's own.
   - `engine.ComputePath`'s `spec.fit`: the computed path laid where the body fits, natively
     (`nb_locomotion/path_fit.rs`, `path_segments.rs`, `path_fit_bind.rs`). This is what solved
     both of the experiment's failures (the jamb and the side drop): the engine lays a path's

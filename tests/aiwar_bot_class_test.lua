@@ -37,7 +37,7 @@ local function FakeEngine ()
 	function engine.End () end
 	function engine.Stack () return {} end
 	function engine.GroupStack () return {} end
-	function engine.Actor (bot, kind) engine.puppeted [kind] = true return {} end
+	function engine.OverrideComponent (bot, kind) engine.puppeted [kind] = true return {} end
 	return engine
 end
 
@@ -106,7 +106,7 @@ local environment = setmetatable (
 		-- its vision and its body, as the engine and NextBot2 would make them
 		nextbot2 = setmetatable (
 			{
-				senses = { sight = { Vision = function (_, host) return { host = host, SetUrgency = function () end } end } },
+				vision = { Vision = function (_, host) return { host = host, SetUrgency = function () end } end },
 				body = setmetatable ({ player_body = { New = function () return {} end } }, { __index = nextbot2.body })
 			}, { __index = nextbot2 }),
 		-- the soldier's tree as the class makes one: what Npc.New was handed, its Start and Destroy

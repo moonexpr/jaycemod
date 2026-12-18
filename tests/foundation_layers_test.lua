@@ -202,15 +202,24 @@ local NEXTSOLDIER =
 	["squad/behaviors/occupy"]      = "nextsoldier",
 	["squad/behaviors/fortify"]     = "nextsoldier",
 	["squad/behaviors/snipe"]       = "nextsoldier",
-	["squad/behaviors/member"]      = "nextsoldier"
+	["squad/behaviors/member"]      = "nextsoldier",
+	["squad/overlay"]               = "nextsoldier",
+	["squad/sv_overlay"]            = "nextsoldier",
+	["squad/cl_overlay"]            = "nextsoldier"
 }
 
--- NextBot2's bot player classes, its addon's nextbots/ (nextbot2.player.LoadFolders): NextBot2's
--- own, reading nothing above it.
+-- The bot player classes in the addon's nextbots/ (nextbot2.player.LoadFolders): NextBot2's own,
+-- reading nothing above it, and nextsoldier_bot, NextSoldier's soldier as a bot player, on NextBot2
+-- and NextSoldier.
 local NEXTBOTS =
 {
-	["base_nextbot_player"] = "nextbot2",
-	["nextbot_walker/init"] = "nextbot2"
+	["base_nextbot_player"]        = "nextbot2",
+	["nextbot_walker/init"]        = "nextbot2",
+	["nextsoldier_bot/init"]       = "nextsoldier",
+	["nextsoldier_bot/sv_port"]    = "nextsoldier",
+	["nextsoldier_bot/sv_walk"]    = "nextsoldier",
+	["nextsoldier_bot/sv_legs"]    = "nextsoldier",
+	["nextsoldier_bot/sv_threats"] = "nextsoldier"
 }
 
 -- nextbot2/'s modules: NextBot2, the NextBot base NextSoldier stands on
@@ -229,6 +238,7 @@ local NEXTBOT2 =
 	["player/commands"]           = "nextbot2",
 	["player/usercmd"]            = "nextbot2",
 	["player/actors"]             = "nextbot2",
+	["iterators"]                 = "nextbot2",
 	["body/attention"]            = "nextbot2",
 	["body/gaze"]                 = "nextbot2",
 	["body/area_exposure"]        = "nextbot2",
@@ -237,8 +247,7 @@ local NEXTBOT2 =
 	["body/melee_interval"]       = "nextbot2",
 	["body/sentences"]            = "nextbot2",
 	["body/watching"]             = "nextbot2",
-	["senses"]                    = "nextbot2",
-	["senses/sight"]              = "nextbot2",
+	["vision"]                    = "nextbot2",
 	["behavior"]                  = "nextbot2",
 	["behavior/action"]           = "nextbot2",
 	["behavior/battery"]          = "nextbot2",

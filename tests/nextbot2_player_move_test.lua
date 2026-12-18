@@ -31,9 +31,9 @@ local function FakeEngine ()
 	function fake.End () end
 	function fake.Stack () return {} end
 	function fake.GroupStack () return {} end
-	function fake.Actor () return {} end
+	function fake.OverrideComponent () return {} end
 	function fake.ComputePath () end
-	function fake.Body (ply, measures) Tell ("Body", ply, measures) end
+	function fake.SetBodyMeasures (ply, measures) Tell ("SetBodyMeasures", ply, measures) end
 	-- refusing orders as the binary reads them (native/src/nb_player/drive_bind.rs, orders_at): its
 	-- time, tick and speed, and a pan
 	function fake.Drive (ply, orders)
@@ -47,7 +47,7 @@ local function FakeEngine ()
 		end
 		Tell ("Drive", ply, orders)
 	end
-	function fake.Undrive (ply) Tell ("Undrive", ply) end
+	function fake.StopDriving (ply) Tell ("StopDriving", ply) end
 	function fake.PathOutcome () return fake.outcome end
 	function fake.Event (ply, name, ...)
 		if ply == fake.ply then fake.events [#fake.events + 1] = { name = name, ... } end
@@ -157,14 +157,14 @@ T.test ("its tick gives the body its measures once, searches, and drives the fol
 	Tick (services)
 	Tick (services)
 	local fake = services.Engine
-	T.eq (Count (fake.told, "Body", ply),     1,                     "measures given once")
-	T.eq (Last (fake.told, "Body") [3],       MEASURES,              "its own")
-	T.eq (#search.asked,                      1,                     "one search")
-	T.eq (search.asked [1].spec.fit,          MEASURES,              "laid where its body fits")
-	T.eq (search.asked [1].spec.clearance,    "clearance",           "its clearance priced")
-	T.eq (search.asked [1].goal.x,            300,                   "to its goal")
-	T.eq (Last (fake.told, "Drive") [3].path, search.asked [1].path, "driven along it")
-	T.eq (#fake.events,                       0,                     "under way: nothing told")
+	T.eq (Count (fake.told, "SetBodyMeasures", ply), 1,                     "measures given once")
+	T.eq (Last (fake.told, "SetBodyMeasures") [3],   MEASURES,              "its own")
+	T.eq (#search.asked,                             1,                     "one search")
+	T.eq (search.asked [1].spec.fit,                 MEASURES,              "laid where its body fits")
+	T.eq (search.asked [1].spec.clearance,           "clearance",           "its clearance priced")
+	T.eq (search.asked [1].goal.x,                   300,                   "to its goal")
+	T.eq (Last (fake.told, "Drive") [3].path,        search.asked [1].path, "driven along it")
+	T.eq (#fake.events,                              0,                     "under way: nothing told")
 end)
 
 T.test ("the tick's budget spent, it searches again the next", function ()
@@ -198,10 +198,10 @@ T.test ("arrived: OnMoveToSuccess with its move, the follower let go", function 
 	services.Engine.outcome = "arrived"
 	Tick (services)
 	local event = services.Engine.events [1]
-	T.eq (event.name,                                   Move.SUCCESS, "success told")
-	T.eq (event [1],                                    move,         "its move")
-	T.eq (bot:GetMove (ply),                            nil,          "let go")
-	T.eq (Count (services.Engine.told, "Undrive", ply), 1,            "its keys its own again")
+	T.eq (event.name,                                       Move.SUCCESS, "success told")
+	T.eq (event [1],                                        move,         "its move")
+	T.eq (bot:GetMove (ply),                                nil,          "let go")
+	T.eq (Count (services.Engine.told, "StopDriving", ply), 1,            "its keys its own again")
 end)
 
 T.test ("the follower failed on the way: OnMoveToFailure with FAIL_STUCK", function ()
@@ -223,9 +223,9 @@ T.test ("stopped, the move ends quietly and its drive is let go", function ()
 	bot:StopMoving (ply)
 	services.Engine.outcome = "arrived"
 	Tick (services)
-	T.eq (#services.Engine.events,                      0,   "nothing told")
-	T.eq (bot:GetMove (ply),                            nil, "none kept")
-	T.eq (Count (services.Engine.told, "Undrive", ply), 1,   "undriven")
+	T.eq (#services.Engine.events,                          0,   "nothing told")
+	T.eq (bot:GetMove (ply),                                nil, "none kept")
+	T.eq (Count (services.Engine.told, "StopDriving", ply), 1,   "undriven")
 end)
 
 T.test ("a new move replaces the old quietly and is searched for afresh", function ()
@@ -306,9 +306,9 @@ T.test ("a death ends its move quietly", function ()
 	bot:FollowPath (ply, GOAL)
 	Tick (services)
 	bot:OnKilled (ply, { GetAttacker = function () end })
-	T.eq (bot:GetMove (ply),                            nil, "none kept")
-	T.eq (#services.Engine.events,                      0,   "nothing told")
-	T.eq (Count (services.Engine.told, "Undrive", ply), 1,   "undriven")
+	T.eq (bot:GetMove (ply),                                nil, "none kept")
+	T.eq (#services.Engine.events,                          0,   "nothing told")
+	T.eq (Count (services.Engine.told, "StopDriving", ply), 1,   "undriven")
 end)
 
 T.test ("while its move drives it, its keys are the drive's: no command is composed", function ()

@@ -1,5 +1,5 @@
 -- nextbot2.locomotion.flight: a physics flyer's locomotion, as nextbot2.components' interface,
--- whole in the binary (nextbot2.engine.AdoptFlight's CLuaNextBotFlight, which the native tests
+-- whole in the binary (nextbot2.engine.SetupFlight's CLuaNextBotFlight, which the native tests
 -- hold: its maths, routes and push). This holds what the Lua puts together over it: what it hands
 -- the binary as it is made, the physics box it gives the bot, its routes read once a map and hull,
 -- its tick, and its intention's ways to move as orders to the binary. The engine is a fake that
@@ -13,7 +13,7 @@ local HULL_TINY_CENTERED = 6
 
 local function Vec (x, y, z) return { x = x, y = y, z = z } end
 
--- The binary's CLuaNextBotFlight as AdoptFlight hands it back: what it was asked, in order.
+-- The binary's CLuaNextBotFlight as SetupFlight hands it back: what it was asked, in order.
 local function FakeHandle ()
 	local handle = { calls = {} }
 	local function Keep (name)
@@ -29,10 +29,10 @@ local function FakeHandle ()
 	return handle
 end
 
--- nextbot2.engine as the flyer reads it: what AdoptFlight and NodeRoutes were asked.
+-- nextbot2.engine as the flyer reads it: what SetupFlight and NodeRoutes were asked.
 local function FakeEngine ()
 	local engine = { adopted = {}, routes = {}, handle = FakeHandle () }
-	function engine.AdoptFlight (bot, config)
+	function engine.SetupFlight (bot, config)
 		engine.adopted [#engine.adopted + 1] = { bot = bot, config = config }
 		return engine.handle
 	end
@@ -134,7 +134,7 @@ end)
 
 T.test ("a binary that cannot adopt its locomotion refuses it, saying why", function ()
 	local engine = FakeEngine ()
-	function engine.AdoptFlight () error ("CLuaLocomotion is not in server.dll") end
+	function engine.SetupFlight () error ("CLuaLocomotion is not in server.dll") end
 	local ok, why = pcall (LoadFlight (engine, World ()).New, FakeBot (), Config ())
 	T.eq (ok, false)
 	T.eq (tostring (why):find ("CLuaLocomotion is not in server.dll", 1, true) ~= nil, true, tostring (why))

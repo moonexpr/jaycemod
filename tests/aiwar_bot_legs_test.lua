@@ -66,7 +66,7 @@ local environment = setmetatable (
 		},
 		nextbot2 = setmetatable (
 			{
-				senses = { sight = {} },
+				vision = {},
 				body = { player_body = {} },
 				locomotion =
 				{

@@ -32,15 +32,15 @@ local function FakeEngine (found)
 	function engine.End () end
 	function engine.Stack () return {} end
 	function engine.GroupStack () return {} end
-	function engine.Actor () return {} end
-	function engine.Body (ply, measures) engine.told [#engine.told + 1] = { "Body", ply, measures } end
+	function engine.OverrideComponent () return {} end
+	function engine.SetBodyMeasures (ply, measures) engine.told [#engine.told + 1] = { "SetBodyMeasures", ply, measures } end
 	function engine.ComputePath (path, ply, goal, spec)
 		engine.told [#engine.told + 1] = { "ComputePath", path, goal, spec }
 		path.valid = engine.found
 		return engine.found, 0
 	end
 	function engine.Drive (ply, orders) engine.told [#engine.told + 1] = { "Drive", ply, orders } end
-	function engine.Undrive (ply) engine.told [#engine.told + 1] = { "Undrive", ply } end
+	function engine.StopDriving (ply) engine.told [#engine.told + 1] = { "StopDriving", ply } end
 	return engine
 end
 
@@ -106,8 +106,8 @@ T.test ("sent somewhere, it is driven along a path fitted to its body and steers
 	local ply, services, inputController, engine = Made ()
 	local goal = { x = 150, y = 50, z = 0 }
 	local points = inputController:WalkTo (ply, goal)
-	T.eq (#points,                   2,        "the path's own points")
-	T.eq (Told (engine, "Body") [3], MEASURES, "its measures given the binary")
+	T.eq (#points,                              2,        "the path's own points")
+	T.eq (Told (engine, "SetBodyMeasures") [3], MEASURES, "its measures given the binary")
 	local compute = Told (engine, "ComputePath")
 	T.eq (compute [4].fit,       MEASURES,    "the path laid where its body fits")
 	T.eq (compute [4].clearance, "clearance", "its hull's clearance priced")
@@ -154,7 +154,7 @@ T.test ("a death, or a new life, ends the walk and its drive", function ()
 	inputController:WalkTo (ply, { x = 150, y = 50, z = 0 })
 	inputController:OnDeath (ply)
 	T.eq (inputController:WalkStatus (ply), nil, "killed: no walk")
-	T.eq (Told (engine, "Undrive") [2],     ply, "its keys its own again")
+	T.eq (Told (engine, "StopDriving") [2], ply, "its keys its own again")
 	inputController:WalkTo (ply, { x = 150, y = 50, z = 0 })
 	services.hooks.PlayerSpawn (ply)
 	T.eq (inputController:WalkStatus (ply), nil, "respawned: no walk")
@@ -171,7 +171,7 @@ end)
 -- tests before removed.
 local function Commands (allowed)
 	local services = Player.current
-	for _, ply in ipairs (Player.All ()) do services.hooks.EntityRemoved (ply) end
+	for _, ply in nextbot2.BotIterator () do services.hooks.EntityRemoved (ply) end
 	local commands, told = {}, {}
 	Walker.InstallCommands (
 		function (name, run) commands [name] = run end,
