@@ -3,7 +3,7 @@
 -- player's keys.
 local T = dofile ("tests/harness.lua")
 local Commands = nextbot2.player.commands
-local Usercmd = nextbot2.player.usercmd
+local VInputCmd = VInputCmd
 
 T.test ("a line is its commands, split at semicolons and line ends", function ()
 	local parsed = Commands.Parse ("say hello there; kill\nuse weapon_crowbar")
@@ -31,14 +31,14 @@ end)
 
 T.test ("a + command holds its key and its - lets it go; any other is not a hold", function ()
 	local held = Commands.Hold (0, "+attack")
-	T.eq (held, Usercmd.BUTTONS.attack, "held")
+	T.eq (held, VInputCmd.BUTTONS.attack, "held")
 	held = Commands.Hold (held, "+DUCK")
-	T.eq (Usercmd.Has (held, "duck"), true, "names are case-free")
+	T.eq (VInputCmd.Has (held, "duck"), true, "names are case-free")
 	held = Commands.Hold (held, "-attack")
-	T.eq (held,                          Usercmd.BUTTONS.duck, "let go")
-	T.eq (Commands.Hold (held, "-jump"), held,                 "letting go of one not held")
-	T.eq (Commands.Hold (held, "say"),   nil,                  "not a hold")
-	T.eq (Commands.Hold (held, "+fly"),  nil,                  "no such key")
+	T.eq (held,                          VInputCmd.BUTTONS.duck, "let go")
+	T.eq (Commands.Hold (held, "-jump"), held,                   "letting go of one not held")
+	T.eq (Commands.Hold (held, "say"),   nil,                    "not a hold")
+	T.eq (Commands.Hold (held, "+fly"),  nil,                    "no such key")
 end)
 
 T.finish ()

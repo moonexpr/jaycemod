@@ -299,7 +299,7 @@ T.test ("the holders define no entry method of their own, and load no more of th
 		local class, required = LoadHolder (load)
 		for _, method in ipairs ({ "Enlisted", "Discharged", "Enlistment" }) do
 			T.eq (text:match ("function [%w_]+[:.]" .. method .. "%f[^%w_]"), nil, name .. " defines no " .. method .. " itself")
-			-- npc_nextsoldier's from the trait; player_beachbot's from its base, nextsoldier_bot
+			-- npc_nextsoldier's from the trait; player_beachbot's from its base, player_nextsoldier
 			local own = type (rawget (class, method))
 
 			T.eq (own, FROM_TRAIT [name], name .. "'s own " .. method .. " is " .. FROM_TRAIT [name])

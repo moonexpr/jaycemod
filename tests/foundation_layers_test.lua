@@ -209,17 +209,17 @@ local NEXTSOLDIER =
 }
 
 -- The bot player classes in the addon's nextbots/ (nextbot2.player.LoadFolders): NextBot2's own,
--- reading nothing above it, and nextsoldier_bot, NextSoldier's soldier as a bot player, on NextBot2
+-- reading nothing above it, and player_nextsoldier, NextSoldier's soldier as a bot player, on NextBot2
 -- and NextSoldier.
 local NEXTBOTS =
 {
-	["base_nextbot_player"]        = "nextbot2",
-	["nextbot_walker/init"]        = "nextbot2",
-	["nextsoldier_bot/init"]       = "nextsoldier",
-	["nextsoldier_bot/sv_port"]    = "nextsoldier",
-	["nextsoldier_bot/sv_walk"]    = "nextsoldier",
-	["nextsoldier_bot/sv_legs"]    = "nextsoldier",
-	["nextsoldier_bot/sv_threats"] = "nextsoldier"
+	["base_nextbot_player"]           = "nextbot2",
+	["player_walker/init"]            = "nextbot2",
+	["player_nextsoldier/init"]       = "nextsoldier",
+	["player_nextsoldier/sv_port"]    = "nextsoldier",
+	["player_nextsoldier/sv_walk"]    = "nextsoldier",
+	["player_nextsoldier/sv_legs"]    = "nextsoldier",
+	["player_nextsoldier/sv_threats"] = "nextsoldier"
 }
 
 -- nextbot2/'s modules: NextBot2, the NextBot base NextSoldier stands on
@@ -236,7 +236,7 @@ local NEXTBOT2 =
 	["world/travel"]              = "nextbot2",
 	["player"]                    = "nextbot2",
 	["player/commands"]           = "nextbot2",
-	["player/usercmd"]            = "nextbot2",
+	["player/vinputcmd"]          = "nextbot2",
 	["player/components"]         = "nextbot2",
 	["npc"]                       = "nextbot2",
 	["body/attention"]            = "nextbot2",

@@ -75,7 +75,7 @@ end
 
 local TREE =
 {
-	["nextbots/"] = { { "base_nextbot_player.lua" }, { "nextbot_walker" } },
+	["nextbots/"] = { { "base_nextbot_player.lua" }, { "player_walker" } },
 	["wetsands/entities/nextbots/"] = { {}, { "player_beachbot" } }
 }
 
@@ -95,8 +95,8 @@ T.test ("an addon's class on its own file, and a part below a folder class, relo
 	dev.reload ({ files = { NEXTBOT2 .. "base_nextbot_player.lua" } })
 	T.eq (did.loaded [1].root, "nextbots/",           "the addon's root")
 	T.eq (did.loaded [1].name, "base_nextbot_player", "a file's class")
-	dev.reload ({ files = { NEXTBOT2 .. "nextbot_walker/parts/sv_walk.lua" } })
-	T.eq (did.loaded [2].name, "nextbot_walker", "a part's class is its folder's")
+	dev.reload ({ files = { NEXTBOT2 .. "player_walker/parts/sv_walk.lua" } })
+	T.eq (did.loaded [2].name, "player_walker", "a part's class is its folder's")
 end)
 
 T.test ("files of one class reload it once", function ()

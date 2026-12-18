@@ -438,7 +438,7 @@ nextbot2.body.attention: SIGNIFICANCE, New
 nextbot2.body.gaze: YAW_LIMIT, PITCH_LIMIT, LOOK_RANGE, HINT_SECONDS, TURN_RATE, Toward, Goal, Step, Approach, Turn
 nextbot2.body.melee_interval: INVALID, MAX_HIT_ANGLE, CLOSE_SHARE, New
 nextbot2.body.noise: WALK_SPEED, RUN_SPEED, CROUCH_WALK_SPEED, CROUCH_RUN_SPEED, Played, Step, MIN_BOUNCE_SPEED, MAX_SAFE_FALL_SPEED, FATAL_FALL_SPEED, HARD_LANDING_SPEED, JUMP_LANDING_VOLUME, RAPPEL_SOUNDS, RAPPEL_RUN_EVERY, Landing, HardLanding, HIDDEN_HEARING, HearingRange, Hears
-nextbot2.body.player_body: TURN_RATE, ARRIVE, STUCK_SPEED, STUCK_TIME, CROUCH_JUMP_TIME, BACKOFF_TIME, FIRE_CONE, MELEE_CONE, USE_INTERVAL, New, Hand, AngularRate, Pan, Aimed
+nextbot2.body.player_body: TURN_RATE, ARRIVE, STUCK_SPEED, STUCK_TIME, CROUCH_JUMP_TIME, BACKOFF_TIME, FIRE_CONE, MELEE_CONE, USE_INTERVAL, New, Turn, Hand, AngularRate, Pan, Aimed
 nextbot2.body.sentences: UNKNOWN_GROUP, Parse, Draw
 nextbot2.body.watching: New
 nextbot2.components: BEHAVIOR, LOCOMOTION, BODY, VISION, NAMES, INTERFACES, Conforms, Parts
@@ -448,7 +448,7 @@ nextbot2.debug.model: PATH, COST, BEHAVIOR, LOOK_AT, VISION, NAV, MARKS, NOTES, 
 nextbot2.debug.route_record: FORMAT, VERSION, New, Add, NewSearch, Area, Price, RouteOf, Finish, Write, Read, Replay, Matches
 nextbot2.debug.subjects: SUBJECT, Of, Collect
 nextbot2.debug.trace: COMPONENTS, STEP_CAP, RECENT, ANY, ParseSelection, Selects, DescribeSelection, PROBE_USAGE, ParseProbe, ParseComponents, ParseWatch, Matches, ParseStatePath, StackSteps, ObservedStep, Session, NewSession, REPORT_KEY, Report, ReportJson
-nextbot2.engine: SetManualUpdate, Update, InsertGroup, EndGroup, GroupStack, GroupPush, GroupSpacing, Separation, SetupLook, LookWatch, LookClock, LookLines, Insert, SetupNextBot2, IsNextBot2, IsNextBotPlayer, Command, Event, End, Query, Stack, ShouldHurry, GetActionCount, DrainPanicPool, SetDefaultHooks, SetActionObserver, OverrideComponent, RestoreComponent, SetupVision, SetupBody, SetupFlight, NodeRoutes, SetFactions, SetCullByPVS, AddVisibleBody, RemoveVisibleBody, TraceLine, InPVS, OverriddenComponents, DispatchVInputs, StopDispatchingVInputs, SetBodyMeasures, VInputsReport, PathOutcome, LettingGoOfLadder, SetButtonScale, ProbeResponder, ProbeQuery, ProbeComponent, ProbeComponentTally, ProbeComponentsRelease, DispatchVInputsPathRefused, PressFireButton, ReleaseFireButton, PressAltFireButton, ReleaseAltFireButton, PressMeleeButton, ReleaseMeleeButton, PressUseButton, ReleaseUseButton, PressReloadButton, ReleaseReloadButton, PressForwardButton, ReleaseForwardButton, PressBackwardButton, ReleaseBackwardButton, PressLeftButton, ReleaseLeftButton, PressRightButton, ReleaseRightButton, PressJumpButton, ReleaseJumpButton, PressCrouchButton, ReleaseCrouchButton, PressWalkButton, ReleaseWalkButton, refused, OverrideComponentRefused, ComputePath, PathStartRefused, ComputePathRefused, Travel, TravelRefused, FreePathClocks, Components, ComponentsRefused
+nextbot2.engine: SetManualUpdate, Update, InsertGroup, EndGroup, GroupStack, GroupPush, GroupSpacing, Separation, SetupLook, LookWatch, LookClock, LookLines, Insert, SetupNextBot2, IsNextBot2, IsNextBotPlayer, Command, Event, End, Query, Stack, ShouldHurry, GetActionCount, DrainPanicPool, SetDefaultHooks, SetActionObserver, OverrideComponent, RestoreComponent, SetupVision, SetupBody, SetupFlight, NodeRoutes, SetFactions, SetCullByPVS, AddVisibleBody, RemoveVisibleBody, TraceLine, InPVS, OverriddenComponents, DispatchVInputs, StopDispatchingVInputs, SetBodyMeasures, VInputsReport, PathOutcome, VInputCmd, LettingGoOfLadder, SetButtonScale, ProbeResponder, ProbeQuery, ProbeComponent, ProbeComponentTally, ProbeComponentsRelease, DispatchVInputsPathRefused, PressFireButton, ReleaseFireButton, PressAltFireButton, ReleaseAltFireButton, PressMeleeButton, ReleaseMeleeButton, PressUseButton, ReleaseUseButton, PressReloadButton, ReleaseReloadButton, PressForwardButton, ReleaseForwardButton, PressBackwardButton, ReleaseBackwardButton, PressLeftButton, ReleaseLeftButton, PressRightButton, ReleaseRightButton, PressJumpButton, ReleaseJumpButton, PressCrouchButton, ReleaseCrouchButton, PressWalkButton, ReleaseWalkButton, refused, OverrideComponentRefused, ComputePath, PathStartRefused, ComputePathRefused, Travel, TravelRefused, FreePathClocks, Components, ComponentsRefused
 nextbot2.extensions.pursuit: LEAD_MAX, FAIL_WAIT, FAIL_WAIT_MAX, SEARCH_SPAN, SEARCH_MIN, SEARCH_LINKS, GOAL_SNAP, AGE_JITTER, MODES, Mode, Lead, Away, FailWait, SearchBound, Decide, PATH_BUDGET, NewBudget, AgeScale, Direct
 nextbot2.host: NEXTBOT, Install, current
 nextbot2.locomotion.clearance: OfBody, RereadMesh, ForgetVerdicts
@@ -459,7 +459,7 @@ nextbot2.locomotion.retreat_search: MESH, DANGER_RANGE, DANGER_WEIGHT, CLIMB_WEI
 nextbot2.locomotion.straight_walk: RADIUS, FOOTING_SPACING, FOOTING_MAX, Trivial, Footing
 nextbot2.player: SERVICES, HOOK_ID, ROOT_CLASS, FOLDER, GAMEMODE_FOLDER, INIT, GLOBAL, LOADER, Register, IsRegistered, Get, Roots, LoadClass, LoadFolders, Of, InputController, Driven, Iterator, NextBots, Attach, Refresh, NO_SLOT, Refused, Create, Install, current, Locomotion, Body, Vision, COMPONENTS
 nextbot2.player.commands: Parse, Hold
-nextbot2.player.usercmd: BUTTONS, Buttons, Has, Press, Release, New, With, Steer, AnglesTo, Apply
+nextbot2.player.vinputcmd: DEGREES_PER_COUNT, SENSITIVITY, BUTTONS, Buttons, Has, Press, Release, New, With, Steer, Mouse, AnglesTo, Apply
 nextbot2.vision: HEARING_RANGE, HEARING_AIM_REACH, HeardLookAt, Factions, Vision
 nextbot2.world: CLIP_PLAYER, CLIP_NPC, ClipFor, BrushSweep
 nextbot2.world.doors: TS_AT_TOP, TS_AT_BOTTOM, TS_GOING_UP, TS_GOING_DOWN, ANY, FLOOR_THICKNESS, FLOOR_WIDTH, IsFloor, SF_USE_OPENS, SF_NO_NPCS, SF_TOUCH_OPENS, TouchOpens, IsClosed, StaysShut, BlockedTeam, IsWall, Blocks, Changed, Opens
@@ -503,7 +503,7 @@ responserules_script: DEFAULT_DELAY, Load
 method takes the player first, `me`), so a behaviour written to it runs on either;
 `tests/nextbot2_body_contract_test.lua` holds both bodies to it. `nextsoldier.behavior`'s `PORT`
 is the soldier port, which `tests/fake_soldier.lua` fakes. The bot player classes,
-`base_nextbot_player` and `nextbot_walker/`, are in `lua/nextbots/` and are not modules.
+`base_nextbot_player` and `player_walker/`, are in `lua/nextbots/` and are not modules.
 
 ## navgenplus index
 

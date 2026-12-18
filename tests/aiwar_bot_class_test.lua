@@ -192,8 +192,8 @@ T.test ("its class is on NextBot2's base, its tree left to the war and its compo
 	T.eq (Player.Of (ply), NAME, "a bot of it")
 	T.eq (#engine.inserted, before, "no root of its own: the war inserts each life's tree")
 	T.eq (next (engine.puppeted), nil, "its components the engine's own")
-	T.eq (rawget (Class, "Base"), "nextsoldier_bot", "on NextSoldier's soldier bot")
-	T.eq (rawget (Player.Get ("nextsoldier_bot"), "Base"), Player.ROOT_CLASS, "itself on base_nextbot_player")
+	T.eq (rawget (Class, "Base"), "player_nextsoldier", "on NextSoldier's soldier bot")
+	T.eq (rawget (Player.Get ("player_nextsoldier"), "Base"), Player.ROOT_CLASS, "itself on base_nextbot_player")
 	T.eq (Class.Folder, ROOT .. NAME, "from WetSands' nextbots/")
 end)
 

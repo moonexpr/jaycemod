@@ -1,4 +1,4 @@
--- nextsoldier_bot: NextSoldier's soldier as a bot player, a NextBot2 player class in the addon's
+-- player_nextsoldier: NextSoldier's soldier as a bot player, a NextBot2 player class in the addon's
 -- nextbots/ (a folder: init.lua and the port's parts it includes), lifted from WetSands'
 -- player_beachbot, which now derives from it. Its class is on base_nextbot_player and answers
 -- nextbot2.contract's CORE; its port answers nextsoldier.behavior.PORT, walks on the kept move,
@@ -11,7 +11,7 @@ local Contract = nextbot2.contract
 local SoldierBehavior = nextsoldier.behavior
 local Danger = nextsoldier.behavior.danger
 
-local NAME = "nextsoldier_bot"
+local NAME = "player_nextsoldier"
 local FOLDER = "addons/nextsoldier/lua/nextbots/" .. NAME .. "/"
 local PARTS = { "sv_port.lua", "sv_walk.lua", "sv_legs.lua", "sv_threats.lua" }
 
@@ -309,7 +309,7 @@ end)
 
 T.test ("WetSands' bot soldier derives from it", function ()
 	local text = ReadFile ("addons/sandcastle/gamemodes/wetsands/entities/nextbots/player_beachbot/init.lua")
-	T.eq (text:find ('BOT.Base = "nextsoldier_bot"', 1, true) ~= nil, true, "its base")
+	T.eq (text:find ('BOT.Base = "player_nextsoldier"', 1, true) ~= nil, true, "its base")
 end)
 
 T.finish ()

@@ -104,7 +104,7 @@ local function BaseCode ()
 	return table.concat (parts, "\n")
 end
 
--- Its modules, its entities and its bot player classes (lua/nextbots/: nextsoldier_bot among them).
+-- Its modules, its entities and its bot player classes (lua/nextbots/: player_nextsoldier among them).
 T.test ("NextSoldier reads nothing of the gamemode or wartactics, whose host hands it what it needs", function ()
 	local paths = Lines ("find " .. ADDON .. "lua/nextsoldier " .. ADDON .. "lua/entities " .. ADDON ..
 		"lua/nextbots -name '*.lua'")

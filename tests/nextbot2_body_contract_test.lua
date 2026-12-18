@@ -611,7 +611,7 @@ local SEEING = setmetatable ({ Vision = { range = 500, fieldOfView = 120 } }, { 
 
 T.test ("a bot player whose class declares no sight is given no vision, and pays nothing", function ()
 	WithSpawning (function (made)
-		for _, of in ipairs ({ class, Player.Get ("nextbot_walker") }) do
+		for _, of in ipairs ({ class, Player.Get ("player_walker") }) do
 			local inputController, ply = Bot (Vec (0, 0, 0), of)
 			inputController:OnSpawn (ply)
 			T.eq (#made,                                            0,     "no vision made")
