@@ -86,18 +86,19 @@ everyone. `battle_brawlers.Tick (now)` is the first, and takes the war's share o
 2026-12-18), its `Tick` added beside what it has: `RegisterDirector`, `LoadDirector`,
 `FindDirector`, `IsRunning`, `PORT` (what a soldier asks and tells the director), `FIELDS` (what a
 soldier reads). Its callers (about 10 files, and the workbench's state and probes) move to
-`battle_brawlers.*`. `LoadDirector` stops asking the feature loader and includes the war's library
-itself.
+`battle_brawlers.*`. `LoadDirector` stops asking the feature loader and includes the unit's own
+parts.
 
 **Its size, on `indev`:** `features/aiwar/` 52 files, 12,502 lines; the soldier's actions
 (`entities/soldier/`) 8, 2,563; its bodies, `npc_nextsoldier/` 8, 1,066, `player_beachbot/` 5, 942,
 `base_nextsoldier_npc` and `_combat` 567; `war_director` 69. About 17,700 lines in Wetsands, beside
 wartactics (24 files, 4,118 lines, its own addon).
 
-**What it keeps, as its own libraries** (the census's pieces 2-4, `docs/research/features-census/aiwar.md`):
-`aiwar` (the running war, root plus parts, loaded by `battle_brawlers`), `aiwar_scenarios` (how
-soldiers play each mode), `aiwar_rules` (factions, kinds, roles, slots, profiles); the soldier's
-folder and bodies; the bot quota (`sv_bot_quota` over `wartactics.bot_quota`: only the war makes bot
+**What it keeps, as the parts of its folder** (`wetsands/gamemode/battle_brawlers/`; the census's
+pieces 2-4, `docs/research/features-census/aiwar.md`, which proposed them as libraries before units
+were decided): the running war (`features/aiwar/sv.lua` and its parts), how soldiers play each mode
+(the scenario variants), the war's rules (factions, kinds, roles, slots, profiles); beside it, the
+soldier's folder and bodies, which stay entities; the bot quota (`sv_bot_quota` over `wartactics.bot_quota`: only the war makes bot
 players today); relations and difficulty (`sv_relations`); its commands, reports and probes; its
 scheduler (`WS.SlowTransactions`, `WS.Deadline`), which becomes an instance of foundation's
 `list.schedule` the war owns, not a global (its 2 readers outside the war, `sh_events` and rounds'
