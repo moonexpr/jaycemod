@@ -29,15 +29,12 @@ foundation; everything else is Sandcastle's). The decisions below are the operat
    both teams are unavailable by default"). `TEAM_GREEN = 4`, `TEAM_YELLOW = 5` beside
    `TEAM_RED`, `TEAM_BLUE`: yellow is the number Wetsands' Halloween team already has
    (`games.gameplay.teams`' `HALLOWEEN = 5`, TF2's `TF_TEAM_HALLOWEEN`), so no saved number moves.
-   Both are set up (`team.SetUp`, a name and a colour) but closed: not joinable, not in the team
-   menu, never auto-assigned, until a game opens them. Halloween's bosses and skeletons stand on
-   yellow; opening it to players is a game's choice, not Halloween's.
-   Done (sandcastle 07aeb3a): a game opens a team by listing it in its rules' `OpenTeams`;
-   `team_manager.IsOpen (team)` reads them (over the pure `Opens (team, opened)`), and
-   `GM:PlayerCanJoinTeam` refuses a closed team. Not yet: Sandcastle's team menu
-   (`cl_team_menu.lua`'s `TEAMS`), `jointeam`'s names and `logic_sc_teamrules`' auto-assign and
-   scramble know RED and BLU alone, so an opened green is joinable only by `changeteam`; and the
-   two colours are placeholders.
+   Both are set up (`team.SetUp`, a name and a colour) and not joinable: no player joins either,
+   and nothing opens them, (the operator, 2026-12-18: "players still cannot join yellow or green
+   though, we have no plan for this yet. we do not have game design for teams greater than 2 for
+   players"). Base's `PlayerRequestTeam` refuses a team set up not
+   joinable before anything else, and Wetsands' `jointeam` names neither. Halloween's bosses and
+   skeletons stand on yellow, set there by code, not by joining. The colours are placeholders.
 
 ## The subsystems
 
@@ -49,7 +46,7 @@ Wetsands has for it today.
 |---|---|---|---|---|
 | Games | service, `game_manager` (exists) | `RegisterClass`, `Active`, `GetCurrentScenario ():GetRules ()`; game classes in `gamerules/` | features' modes, `WS.Rules` | |
 | Rounds | service, `round_manager` (exists) | `State`, `InSetup`, `SetWaiting`, `EndRound`, `WinningTeam`; grows overtime, freeze, stalemate as the round, a timer's win (the SDK plan's slice 3) | `WS.State`, `STATE`, `Active`, `InSetup`, `InOvertime`, `features/rounds` | 26, 5 |
-| Teams | service, `team_manager` (exists); extension `Entity:Team`/`SetTeam` (exists) | `EnemyOf`, `SideOf`, `RegisterClass`; grows `Members (team)` and which teams are open (green and yellow closed by default, decision 5) | `WS.TeamOf`, `TeamNumber`, `SetTeamMember`, `SetPlayerTeam`, `EnemyOf`, `TeamMembers`, `TEAM_*` | 35, 11 |
+| Teams | service, `team_manager` (exists); extension `Entity:Team`/`SetTeam` (exists) | `EnemyOf`, `SideOf`, `RegisterClass`; grows `Members (team)`; green and yellow no player's (decision 5) | `WS.TeamOf`, `TeamNumber`, `SetTeamMember`, `SetPlayerTeam`, `EnemyOf`, `TeamMembers`, `TEAM_*` | 35, 11 |
 | Conditions | extension, Player (decision 4) | `AddCondition`, `InCondition`, `RemoveCondition`, `Stun`, `IsLoser` | `sv_teams_conditions.lua`, `gameplay.players`' conditions | 17, 1 |
 | Events | service, `game_events` (exists) | as now, plus transactions (decision 3) | `WS.Events`, `sh_events.lua` | 54, 3 |
 | Objectives | service, the capture points' (`tf_objective_resource` or `control_points`) | who holds which point, a point's progress | `features/capture` | |
@@ -157,4 +154,4 @@ features (`npc` 18 times): those go as their owners do, by the retirement plan's
   `announcer`, `hud`, `holiday` and the objectives service are proposals: each becomes a global only
   if its readers, counted then, show many systems acting through it; otherwise it is a library.
 - `ServerIdle`'s home.
-- The green and yellow teams' colours, and the menu, `jointeam`, auto-assign and scramble for an opened one.
+- The green and yellow teams' colours.
