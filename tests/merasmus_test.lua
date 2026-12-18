@@ -7,10 +7,11 @@ local HalloweenBoss = T.require ("features.haunting.halloween_boss")
 local Actor = npc.actor
 local Combatant = npc.combatant
 local Players = gameplay.players
+local Conditions = conditions
 local Teams = gameplay.teams
 
 local V = FakeCombatant.Vector
-local COND = Players.COND
+local COND = Conditions.COND
 local TICK = 0.1
 local EPSILON = 1e-6
 local GESTURE_TIME = 1 -- the fake's gesture length unless a scene sets one
@@ -751,13 +752,13 @@ T.test ("10 s into his attack, each team's longest-spared player in a preferred 
 	T.eq (given [1].duration, 15,    "for 15 s")
 	T.eq (given [2].player,   blueA, "BLU's one in a preferred area")
 	local stun = s.me:Called ("StunPlayer") [1]
-	T.eq (stun [1],                              redB,                     "stunned")
-	T.eq (stun [2],                              15,                       "for the bomb's time")
-	T.eq (stun [3],                              0,                        "not slowed")
-	T.eq (stun [4],                              Players.STUN.LOSER_STATE, "but helpless")
-	T.eq (redB.conds [COND.HALLOWEEN_BOMB_HEAD], true,                     "a bomb head")
-	T.eq (redB.conds [COND.SPEED_BOOST],         true,                     "and fast")
-	T.eq (s.me:Shared ().bombHeadStamps [redB],  s.me:Now (),              "remembered across Merasmuses")
+	T.eq (stun [1],                              redB,                        "stunned")
+	T.eq (stun [2],                              15,                          "for the bomb's time")
+	T.eq (stun [3],                              0,                           "not slowed")
+	T.eq (stun [4],                              Conditions.STUN.LOSER_STATE, "but helpless")
+	T.eq (redB.conds [COND.HALLOWEEN_BOMB_HEAD], true,                        "a bomb head")
+	T.eq (redB.conds [COND.SPEED_BOOST],         true,                        "and fast")
+	T.eq (s.me:Shared ().bombHeadStamps [redB],  s.me:Now (),                 "remembered across Merasmuses")
 	Tick (s, 4)
 	T.eq (#FiredNamed (s.me, BossEvents.HALLOWEEN_BOMB_HEAD), 2, "no more within 16 s")
 end)

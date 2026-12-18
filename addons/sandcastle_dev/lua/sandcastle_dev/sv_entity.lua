@@ -4,7 +4,7 @@
 --   true unless false) or the way it faces; its own hull swept out from target, so a wall stops
 --   it short (where the sweep starts inside something, it is put at the spot unswept). Its
 --   motion is stopped. Returns where it stands and its yaw.
---   PLAYER:AddCondition(cond[, timeout]) puts the player in a TF2 condition (WS.AddCondition) for
+--   PLAYER:AddCondition(cond[, timeout]) puts the player in a TF2 condition (Entity:AddCondition, Sandcastle's) for
 --   timeout seconds, -1 (the default) for good; PLAYER:RemoveCondition(cond) takes it away. cond
 --   is its number or its name (URINE, TF_COND_URINE); one the game has not is refused.
 local Place = dev.require ("sandcastle_dev_place")
@@ -51,13 +51,13 @@ function ENTITY:Teleport (target, facingTowards)
 end
 
 function PLAYER:AddCondition (value, timeout)
-	local cond = Condition.Parse (WS.PlayerRules.COND, value)
+	local cond = Condition.Parse (conditions.COND, value)
 	if not cond then dev.Fail ("no condition " .. tostring (value)) end
-	WS.AddCondition (self, cond, timeout or WS.PlayerRules.PERMANENT)
+	self:AddCondition (cond, timeout or conditions.PERMANENT)
 end
 
 function PLAYER:RemoveCondition (value)
-	local cond = Condition.Parse (WS.PlayerRules.COND, value)
+	local cond = Condition.Parse (conditions.COND, value)
 	if not cond then dev.Fail ("no condition " .. tostring (value)) end
-	WS.RemoveCondition (self, cond)
+	self:RemoveCondition (cond)
 end

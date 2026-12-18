@@ -8,10 +8,11 @@ local Zombie = T.require ("features.haunting.zombie")
 local Actor = npc.actor
 local Spawner = T.require ("features.npc.spawner")
 local Players = gameplay.players
+local Conditions = conditions
 local Teams = gameplay.teams
 
 local V = FC.Vector
-local C = Players.COND
+local C = Conditions.COND
 
 local START = 1
 local TICK = 0.1

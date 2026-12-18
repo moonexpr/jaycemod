@@ -113,7 +113,16 @@ server with `dev.reload` where the change runs in game.
 
 ### Wave 2: what Sandcastle lacks, before anything goes up into it
 
-- **TF2's conditions**, which spells, the wheel, hazards, attributes and the bosses read.
+- ~~**TF2's conditions**, which spells, the wheel, hazards, attributes and the bosses read.~~ Done
+  (2026-12-18): Sandcastle's `conditions` library (`includes/modules/conditions.lua`: the vocabulary,
+  the rules and the client effects, from `games.gameplay.players` and its `condition_effects`), the
+  Entity extension (`includes/extensions/entity/conditions.lua`: on Entity, not Player, since
+  soldiers and bosses hold conditions too; a player inherits it) and the clock in the gameplay
+  unit (`gameplay/`, door `gameplay_system`, ticked from Sandcastle's `GM:Think`). The `WS.*Condition`
+  functions are gone; their 45 callers call the entity. The NW2 names are `sc_cond_<n>`,
+  `sc_stun_flags`, `sc_stun_speed_reduction`, `sc_speed_boosted`. Wetsands keeps the round's bonus and
+  last-stand crits and the losers' weapons (`WS.ThinkRoundConditions`, from its `GM:Think`) until
+  its round goes up. The extension and the unit have no test of their own (test creation paused).
 - **`PatchMap` under Wetsands** (the SDK plan's slice 5): no game's runs while `ws_gamerules` replaces
   `sc_gamerules`, so no game class moved up works under Wetsands before it.
 - **The round's missing states** (the SDK plan's slice 3 step 1): intermission, TF2's sudden death,

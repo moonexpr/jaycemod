@@ -20,6 +20,8 @@ function T.LoadGameManager ()
 end
 T.LoadGameManager ()
 dofile ("addons/sandcastle/gamemodes/sandcastle/gamemode/includes/modules/team_manager.lua")
+-- TF2's conditions, Sandcastle's global library, as the gamemode loads it.
+dofile ("addons/sandcastle/gamemodes/sandcastle/gamemode/includes/modules/conditions.lua")
 dofile ("addons/sandcastle/gamemodes/sandcastle/gamemode/gamerules/game_default.lua")
 dofile ("addons/sandcastle/gamemodes/sandcastle/gamemode/gamerules/game_ctf.lua")
 

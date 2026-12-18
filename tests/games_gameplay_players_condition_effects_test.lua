@@ -1,9 +1,10 @@
 local T = dofile ("tests/harness.lua")
 local P = gameplay.players
+local Conditions = conditions
 local Teams = gameplay.teams
-local Effects = T.require ("games.gameplay.players.condition_effects")
+local Effects = conditions
 
-local C = P.COND
+local C = Conditions.COND
 
 -- A holder's conditions as the client sees them: the time each ends.
 local function Ends (map) return function (cond) return map [cond] or 0 end end
@@ -23,7 +24,7 @@ end)
 
 -- CTFPlayerShared::UpdateCritBoostEffect: every crit boost is one effect.
 T.test ("every crit boost shows the one crit effect", function ()
-	for _, cond in ipairs (P.CRIT_BOOSTS) do
+	for _, cond in ipairs (Conditions.CRIT_BOOSTS) do
 		T.eq (Names (Effects.Shown (Ends ({ [cond] = 10 }), 0)), "crit", "crit boost " .. cond)
 	end
 	T.eq (Names (Effects.Shown (Ends ({ [C.CRITBOOSTED] = 10, [C.CRITBOOSTED_BONUS_TIME] = 10 }), 0)), "crit", "shown once")
