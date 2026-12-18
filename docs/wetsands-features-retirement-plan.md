@@ -1,6 +1,7 @@
 # Retiring Wetsands' feature model: plan
 
-Status: wave 0 done (the freeze, nodegraph, system, combat); wave 1 next. The census this plan acts on is
+Status: wave 0 done (the freeze, nodegraph, system, combat); wave 1 next. Decision 0 (what
+Wetsands is) widened the end state after wave 0. The census this plan acts on is
 `docs/research/features-census/` (one record per feature, `loader.md`, and the README's table),
 read on `indev`.
 
@@ -15,7 +16,13 @@ foundation is untouched.
 
 ## The operator's decisions
 
-1. **A destination per feature**, no blanket default.
+0. **What Wetsands is:** "the only thing that is truly wetsands is nextbot2 and the aiwar (called
+   battle brawlers)", and foundation. Read here as: NextBot2 and the soldier on it (the
+   `nextsoldier` addon, NextSoldier included), Battle Brawlers (the AI war: `features/aiwar/`,
+   `war_director`, the soldier entities and `entities/soldier/`, and the tactics engine
+   `wartactics`), and foundation. Everything else is Sandcastle's, and Sandcastle stands on no
+   foundation. NavGen+, vfs, Team Tint and the rest stay addons of their own, neither gamemode's.
+1. **A destination per feature**, no blanket default, within decision 0.
 2. **Upstream directly:** TF2's and CS:S's game modes, the HL2 and Black Mesa games and the
    Halloween family go into Sandcastle as they are dissolved, never first into a Wetsands home:
    Sandcastle holds every game a map plays, not TF2's alone. Sandcastle's existing games (`game_payload`, `game_ctf`, `game_mvm`,
@@ -139,11 +146,28 @@ hazards, spells, tag, graveyard, and the bosses rewritten on GMod's NextBot. Wit
 round `game_manager.Active` runs only that round's game, so a `game_halloween` would stop; what
 must run beside every game belongs to the service and the entities.
 
-### Wave 5: what stays Wetsands'
+### Wave 5: what stays Wetsands', Battle Brawlers and NextBot2
 
-npc's route searches a service
-(`nav_routes`, name open); nbdebug by `docs/nb2-debug-retire-ws-nb-plan.md`; aiwar after the BeachBot
-plan's step 14 (`war_director` stays; the director becomes libraries).
+aiwar after the BeachBot plan's step 14 (`war_director` stays; the director becomes libraries);
+npc's route searches a service of the war's (`nav_routes`, name open); nbdebug by
+`docs/nb2-debug-retire-ws-nb-plan.md`, the war's overlay to the war; hostage's `groups.lua` and
+flag's soldier mixin to the war (wave 3).
+
+### After the features: the rest of Wetsands, up and off foundation
+
+Retiring the feature loader moves only `features/`. By decision 0 the rest of Wetsands that is
+not Battle Brawlers or NextBot2 goes up too: the `games.*` models in `includes/` (about 16,000
+lines in 96 files: rounds, players, conditions, combat, projectiles, economy, capture...), most of
+the 114 root glue files (about 14,000 lines: HUD, menus, loadout, economy, teams, spawns), the
+`player_combatant` classes, and the entities that are not the war's. Rounds' `map_rotation` and
+`round_text`, the census's Wetsands libraries, and gamemode's leftovers go up with them, and so,
+in the end, does `includes/extensions/util_gameplay.lua`. Each is re-expressed in Sandcastle's
+terms off foundation: 63 Wetsands files outside the war read a foundation global today. Where a
+moved system needs a structure foundation gives (a queue, a countdown, a state machine,
+`transaction`), it is written in its Sandcastle home, or its owner is reshaped to need none.
+Sandcastle's `keyvalues`, which reads foundation's where foundation has loaded, is the precedent
+for an embedded copy and the warning against many. `tests/ws_sandcastle_stands_alone_test.lua`
+gains foundation's globals once nothing in Sandcastle's tree reads them.
 
 ### The end
 
@@ -152,6 +176,13 @@ The loader, `WS.Feature` and its kin, `features/`, the `system_feature_load` eve
 deleted; CLAUDE.md's layout and indexes rewritten to match.
 
 ## Risks
+
+- **Decision 0 makes the retirement the smaller half.** `features/` outside the war is about 23,700
+  lines; the `games.*` models and root glue above are about 30,000 more, and much of both is
+  written on foundation. Taking it off foundation is a rewrite of its data structures, not a move,
+  and Wetsands' LuaJIT tests that drive those models through `T.require` and foundation's globals
+  move or are rewritten with it. The waves above are ordered for the loader; the rest needs its own
+  plan once wave 3 shows what Sandcastle's round and games can carry.
 
 - **Upstream directly ties most of the retirement to the SDK plan.** Waves 3 and 4 cannot start
   before wave 2, and wave 2 is the SDK plan's unbuilt work. The shim may live long; the freeze keeps
