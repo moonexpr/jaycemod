@@ -270,10 +270,10 @@ T.test ("the components are published on nextbot2.player, and nextbot2.player.ac
 	T.eq (package.loaded ["nextbot2.player.actors"], nil,               "nor a module of that name")
 end)
 
-T.test ("a class supplies a kind's table by ComponentClass and reaches its own by GetComponent", function ()
+T.test ("a class supplies a kind's table by GetComponentClass and reaches its own by GetComponent", function ()
 	local ply, engine, _, inputController = Made ("test_player")
 	for _, kind in ipairs ({ "locomotion", "body", "vision" }) do
-		T.eq (inputController:ComponentClass (ply, kind), Player.COMPONENTS [kind], kind .. ": the base's")
+		T.eq (inputController:GetComponentClass (ply, kind), Player.COMPONENTS [kind], kind .. ": the base's")
 		T.eq (inputController:GetComponent (ply, kind),   Handed (engine, kind), kind .. ": the one handed the engine")
 	end
 	local base = Player.Get ("base_nextbot_player")
@@ -286,7 +286,7 @@ end)
 T.test ("a class answering no table for a kind leaves that component the engine's own", function ()
 	Player.Register ("test_player_plain", { Base = "test_player" })
 	local Plain = Player.Get ("test_player_plain")
-	function Plain:ComponentClass (me, kind)
+	function Plain:GetComponentClass (me, kind)
 		if kind ~= "body" then return Player.COMPONENTS [kind] end
 	end
 	local ply, engine, _, inputController = Made ("test_player_plain")
