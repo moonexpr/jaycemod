@@ -13,7 +13,8 @@ itself. The plan that acts on it is written after the census, not here.
    merged into its existing games (`game_payload`, `game_ctf`, `game_mvm`,
    `game_control_points`) where they exist. Wetsands keeps the AI war and its
    own presentation. *Corrected after the census:* Sandcastle holds the CS:S
-   modes as well, with their sides and map entities, and its hostages are GMod
+   modes as well, with their sides and map entities, and the HL2 and Black
+   Mesa games (`game_team_class` and its classes), and its hostages are GMod
    NextBots that Wetsands replaces with `npc_civilian`
    (`docs/wetsands-features-retirement-plan.md`, decisions 2 and 3). The defuse
    and hostage records' "Proposed destination" were read under the earlier
