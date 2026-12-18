@@ -202,7 +202,10 @@ local NEXTSOLDIER =
 	["squad/behaviors/occupy"]      = "nextsoldier",
 	["squad/behaviors/fortify"]     = "nextsoldier",
 	["squad/behaviors/snipe"]       = "nextsoldier",
-	["squad/behaviors/member"]      = "nextsoldier"
+	["squad/behaviors/member"]      = "nextsoldier",
+	["squad/overlay"]               = "nextsoldier",
+	["squad/sv_overlay"]            = "nextsoldier",
+	["squad/cl_overlay"]            = "nextsoldier"
 }
 
 -- The bot player classes in the addon's nextbots/ (nextbot2.player.LoadFolders): NextBot2's own,
