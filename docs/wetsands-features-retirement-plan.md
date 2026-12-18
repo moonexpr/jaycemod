@@ -65,7 +65,7 @@ server with `dev.reload` where the change runs in game.
   worked their team out in `GetTeamNumber` now answer instead (`base_nextsoldier_combat` already
   did; `tests/ws_entities_team_test.lua` holds the rest to it). The combatant and spell caster
   ports keep their `TeamOf`, answering `t:Team ()`. `InRespawnRoom` is `base_nextsoldier_combat`'s.
-  `Explode` is `util.TFBlastDamage` (`sv_blast_damage.lua`, `tests/ws_blast_damage_test.lua`),
+  `Explode` is `util.TFBlastDamage` (`includes/extensions/util_gameplay.lua`, `tests/games_util_gameplay_test.lua`),
   defined by Wetsands over `gameplay.combat`'s `Explosion` for now: the model has five readers,
   Merasmus and three test files among them, so it goes up to Sandcastle with the Halloween family in
   wave 4, the utility with it under the same name, and no caller changes twice.
@@ -99,7 +99,7 @@ into Sandcastle's games and ports. capture's "who holds which point" becomes a s
 
 holiday (a `holiday` service, and a game class only for what is a game), boss_timer, wheel,
 hazards, spells, tag, graveyard, and the bosses rewritten on GMod's NextBot. With them go
-`gameplay.combat`'s `Explosion` and `util.TFBlastDamage` (`sv_blast_damage.lua`), into Sandcastle's
+`gameplay.combat`'s `Explosion` and `util.TFBlastDamage` (`includes/extensions/util_gameplay.lua`), into Sandcastle's
 `includes/extensions/`, reading `tf_weapon_criticals` and `mp_friendlyfire` as
 `logic_sc_teamrules` reads the latter (`GetConVar` or `CreateConVar`). Open: during a bonus
 round `game_manager.Active` runs only that round's game, so a `game_halloween` would stop; what
