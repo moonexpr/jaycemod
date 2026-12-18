@@ -58,7 +58,6 @@ end
 -- modules that hold their defaults.
 local function IndirectDefaults (defaults)
 	defaults.mp_aiwar_team_size = tostring (T.require ("features.aiwar.model").TEAM_SIZE_DEFAULT)
-	defaults.ws_nodegraph_max_nodes = tostring (nodegraph.MAX_NODES)
 	defaults.tf_max_active_zombie = tostring (T.require ("features.haunting.zombie").MAX_ACTIVE_DEFAULT)
 	defaults.tf_flag_caplimit = tostring (T.require ("features.flag.model").CAPLIMIT_DEFAULT)
 	defaults.ws_mvm_setup_time = tostring (T.require ("features.mvm.model").SETUP_SECONDS)
@@ -71,14 +70,14 @@ local function IndirectDefaults (defaults)
 end
 
 -- The creating calls IndirectDefaults resolves: the bosses' table, the
--- zombie cap, the flag cap limit, MvM's setup time, the soldiers' difficulty, the node graph cap, the war's team size,
+-- zombie cap, the flag cap limit, MvM's setup time, the soldiers' difficulty, the war's team size,
 -- the overlay's parts;
 -- the rounds' helper ConVarOrCreate, its definition and its CreateConVar;
 -- and sh_core's replicating CreateConVar and the client's copy of a server
 -- convar (system_server_convars), and shared.lua's wrapper of CreateConVar
 -- (which keeps Sandcastle's own gameplay mode off), which create none of
 -- their own.
-local INDIRECT_CALLS = 13
+local INDIRECT_CALLS = 12
 
 T.test ("every convar the code creates is in the cfg at its default", function ()
 	local defaults, indirect = CodeDefaults ()

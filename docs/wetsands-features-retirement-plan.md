@@ -1,0 +1,123 @@
+# Retiring Wetsands' feature model: plan
+
+Status: wave 0 under way (the freeze, nodegraph, system, combat). The census this plan acts on is
+`docs/research/features-census/` (one record per feature, `loader.md`, and the README's table),
+read on `indev`.
+
+## What is retired
+
+`wetsands/gamemode/includes/system/features.lua` and what stands on it: `WS.Feature`,
+`WS.FeatureParts`, `WS.FeatureLoaded`, `WS.FeatureLoader`, the `system_feature_load` event,
+`features/<name>/`, the `features.<name>.<module>` names, and the harness's `T.FeatureTree` and
+`T.FeatureParts`. With them go the `games.*` models (`gameplay.*`, `npc.*`, `system.*`) that are a
+system's own model rather than a service: each folds into its owner as its readers move.
+foundation is untouched.
+
+## The operator's decisions
+
+1. **A destination per feature**, no blanket default.
+2. **Upstream directly:** TF2's game modes and the Halloween family go into Sandcastle as they are
+   dissolved, never first into a Wetsands home. Sandcastle's existing games (`game_payload`,
+   `game_ctf`, `game_mvm`, `game_control_points`) take what duplicates them.
+3. **Halloween's bosses on GMod's own NextBot** when they go up, not on NextBot2 or NextSoldier:
+   Sandcastle keeps standing on no foundation.
+4. **Leaves first**; rounds and capture move with `docs/wetsands-sdk-ports-plan.md`'s slices 3-6.
+5. **The global table holds only widely used services and utilities.** A service is an interface many
+   systems act through onto a shared resource (`nav_notes`, `war_director`, `round_manager`); a
+   utility is stateless helpers. A system's model of its own rules or state is not global.
+6. **Libraries are few and self-contained**, grouped by what changes and is used together; never
+   many modules each doing one operation.
+7. The defects the census found are left recorded, not fixed here.
+
+## The end state, in Sandcastle's words
+
+| What a feature held | Where it goes |
+|---|---|
+| A game a map plays | `gamerules/game_<name>.lua`, `game_manager` |
+| The round, its timers, its states | `round_manager`, `sc_gamerules`, the SDK entity ports |
+| A map entity's rules | the entity's own code (a folder entity where it is large) |
+| What many systems act through | a service global in `includes/modules/<name>.lua` |
+| Stateless helpers many read | a utility global, an extension of GMod's table where one fits (`util`) |
+| A system's model, shared by a few files | a library, `includes/<name>.lua`, `GAMEMODE:Include` |
+| What entities mix in | a trait, `includes/trait_<name>.lua` |
+| A HUD, a menu, a console command | root glue (`sh_`/`sv_`/`cl_` files), or the game's `CreatePanel` |
+
+## The shim, and how it only shrinks
+
+Until the last feature goes, the loader stays, closed: it loads only the features it lists
+(`features.lua`'s `REMAINING`) and refuses any other name, so no feature is added while the rest
+leave. Retiring a feature removes its line; `tests/games_system_features_test.lua` holds the list
+to the folders on disk, both ways. The loader goes when the list is empty.
+
+## Waves
+
+Each wave's work is test first (`check_lua.sh` for the groups touched), then checked on the dev
+server with `dev.reload` where the change runs in game.
+
+### Wave 0: the freeze and the free leaves (this session)
+
+- **The freeze**: `REMAINING`, as above.
+- **nodegraph**: deleted with `sh_nodegraph.lua`, its settings line, its test and its `OFF` entry.
+  foundation's `nodegraph` stays (NextBot2's flyer reads `.ain` files with it).
+- **system**: the `con_spew` completion into `logging.lua`, its root glue; `init.lua`'s
+  `WS.Feature ("system")` goes.
+- **combat**: `TeamOf` deleted (callers use `Entity:Team` or `trait_teamplay`'s owner rule);
+  `InRespawnRoom` into `base_nextsoldier_combat`; `Explode` and the `Explosion` model one Sandcastle
+  utility, `util.TFRadiusDamage`, read by both gamemodes. Its record's risks hold: the five entities
+  keeping a team of their own keep it on `Entity:Team` too, first; no test covers the controller,
+  so one is written before it moves.
+
+### Wave 1: what the first library and the first upstream piece need
+
+- `GAMEMODE:Include` searches the deriving gamemode's `includes/` before Sandcastle's
+  (`sandcastle/gamemode/includes/libraries.lua`), so a Wetsands library can be one.
+- `dev.reload` reloads a library `GAMEMODE:Include` holds, in place.
+- What the loader did for clients, done without it: a client part loads from the game's
+  `CreatePanel`, an entity's `cl_init`, or root glue; `resources.lua` becomes the game class's or the
+  entity's precache.
+- The twelve `.workbench/experiments` calling `WS.Feature ("aiwar")` named, and a test that scans them.
+
+### Wave 2: what Sandcastle lacks, before anything goes up into it
+
+- **TF2's conditions**, which spells, the wheel, hazards, attributes and the bosses read.
+- **`PatchMap` under Wetsands** (the SDK plan's slice 5): no game's runs while `ws_gamerules` replaces
+  `sc_gamerules`, so no game class moved up works under Wetsands before it.
+- **The round's missing states** (the SDK plan's slice 3 step 1): intermission, TF2's sudden death,
+  switching teams, the round hooks Wetsands' features listen on. The rounds record's caller map is
+  the list: 12 callers with no home after slices 3-6, 12 more in part.
+
+### Wave 3: the round and the TF2 modes (with the SDK plan's slices 3-6)
+
+rounds, capture, gamemode, world, editors; with them payload, flag, mvm, koth, arena and builder
+into Sandcastle's games and ports. capture's "who holds which point" becomes a service
+(`tf_objective_resource`, or a `control_points` global).
+
+### Wave 4: Halloween, up
+
+holiday (a `holiday` service, and a game class only for what is a game), boss_timer, wheel,
+hazards, spells, tag, graveyard, and the bosses rewritten on GMod's NextBot. Open: during a bonus
+round `game_manager.Active` runs only that round's game, so a `game_halloween` would stop; what
+must run beside every game belongs to the service and the entities.
+
+### Wave 5: what stays Wetsands'
+
+defuse and hostage as Wetsands game classes on `game_elimination`; npc's route searches a service
+(`nav_routes`, name open); nbdebug by `docs/nb2-debug-retire-ws-nb-plan.md`; aiwar after the BeachBot
+plan's step 14 (`war_director` stays; the director becomes libraries).
+
+### The end
+
+The loader, `WS.Feature` and its kin, `features/`, the `system_feature_load` event,
+`T.FeatureTree` and `T.FeatureParts` deleted; the `games.*` namespaces with no module left
+deleted; CLAUDE.md's layout and indexes rewritten to match.
+
+## Risks
+
+- **Upstream directly ties most of the retirement to the SDK plan.** Waves 3 and 4 cannot start
+  before wave 2, and wave 2 is the SDK plan's unbuilt work. The shim may live long; the freeze keeps
+  it from growing meanwhile.
+- **A rename passing for a retirement.** A feature moved to a library with its controller's tables
+  intact, still reached by name from entities, retires nothing. Each move is judged by its callers:
+  do they act through a service, or still reach into a model?
+- **Team semantics in combat:** a projectile with an owner and no team of its own becomes its
+  owner's team under `trait_teamplay`; `base_hazard_bomb` credits by attacker.

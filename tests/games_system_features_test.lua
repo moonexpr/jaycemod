@@ -48,6 +48,11 @@ end
 
 local P = Features.PartPath
 
+-- The features these tests' loaders may load: the fixtures' names. The game's
+-- loader is given Features.REMAINING instead.
+local NAMES = { a = true, b = true, combat = true, holiday = true, hud = true, nope = true, npc = true,
+	rounds = true, spells = true, war = true, wheel = true }
+
 T.test ("part paths follow features/<name>/<part>.lua", function ()
 	T.eq (P ("npc", SV), "features/npc/sv.lua")
 	T.eq (P ("npc", CL), "features/npc/cl.lua")
@@ -64,7 +69,7 @@ T.test ("server: first call loads sh then sv and returns the controller", functi
 			[P ("npc", SV)] = Returns (controller)
 		}
 	)
-	local loader = Features.New (SV, port)
+	local loader = Features.New (SV, port, NAMES)
 	T.eq (loader:Feature ("npc"),  controller,                            "controller")
 	T.eq (List (port.runs),        P ("npc", SH) .. "," .. P ("npc", SV), "runs")
 	T.eq (List (loader:Loaded ()), "npc",                                 "loaded")
@@ -73,7 +78,7 @@ end)
 T.test ("server: later calls return the same controller without loading again", function ()
 	local controller = {}
 	local port = FakePort ({ [P ("npc", SV)] = Returns (controller) })
-	local loader = Features.New (SV, port)
+	local loader = Features.New (SV, port, NAMES)
 	loader:Feature ("npc")
 	T.eq (loader:Feature ("npc"),  controller, "same controller")
 	T.eq (#port.runs,              1,          "sv ran once")
@@ -82,7 +87,7 @@ end)
 
 T.test ("whether a feature is loaded can be asked without loading it", function ()
 	local port = FakePort ({ [P ("npc", SV)] = Returns ({}) })
-	local loader = Features.New (SV, port)
+	local loader = Features.New (SV, port, NAMES)
 	T.eq (loader:IsLoaded ("npc"), false, "not yet")
 	T.eq (#port.runs,              0,     "and asking loads nothing")
 	loader:Feature ("npc")
@@ -91,13 +96,13 @@ end)
 
 T.test ("server: the shared part is optional", function ()
 	local port = FakePort ({ [P ("combat", SV)] = Returns ({}) })
-	Features.New (SV, port):Feature ("combat")
+	Features.New (SV, port, NAMES):Feature ("combat")
 	T.eq (List (port.runs), P ("combat", SV), "only sv ran")
 end)
 
 T.test ("server: an unknown feature errors naming its missing sv.lua", function ()
 	local port = FakePort ({})
-	local loader = Features.New (SV, port)
+	local loader = Features.New (SV, port, NAMES)
 	Has (ErrorOf (function () loader:Feature ("nope") end), P ("nope", SV), "error")
 	T.eq (#loader:Loaded (), 0, "nothing recorded")
 end)
@@ -109,14 +114,14 @@ T.test ("server: a feature with a client part but no sv.lua is unknown to the se
 			[P ("hud", CL)] = Returns ({})
 		}
 	)
-	local loader = Features.New (SV, port)
+	local loader = Features.New (SV, port, NAMES)
 	Has (ErrorOf (function () loader:Feature ("hud") end), P ("hud", SV), "error")
 	T.eq (#port.runs, 0, "sh did not run either")
 end)
 
 T.test ("server: an sv.lua that returns no table errors naming the file", function ()
 	local port = FakePort ({ [P ("npc", SV)] = Returns (nil) })
-	local loader = Features.New (SV, port)
+	local loader = Features.New (SV, port, NAMES)
 	Has (ErrorOf (function () loader:Feature ("npc") end), P ("npc", SV), "error")
 end)
 
@@ -130,7 +135,7 @@ T.test ("server: tells clients about each new feature with a client part, once, 
 			[P ("holiday", SH)] = Returns (true)
 		}
 	)
-	local loader = Features.New (SV, port)
+	local loader = Features.New (SV, port, NAMES)
 	loader:Feature ("npc")
 	loader:Feature ("combat")
 	loader:Feature ("holiday")
@@ -148,7 +153,7 @@ T.test ("server: a joining client receives every loaded feature with a client pa
 			[P ("spells", CL)] = Returns ({})
 		}
 	)
-	local loader = Features.New (SV, port)
+	local loader = Features.New (SV, port, NAMES)
 	T.eq (#loader:ClientFeatures (), 0, "none before any load")
 	loader:Feature ("spells")
 	loader:Feature ("combat")
@@ -172,7 +177,7 @@ T.test ("a feature that depends on another loads it first, and it loads once", f
 			[P ("spells", CL)] = Returns ({})
 		}
 	)
-	loader = Features.New (SV, port)
+	loader = Features.New (SV, port, NAMES)
 	loader:Feature ("spells")
 	T.eq (List (loader:Loaded ()), "combat,npc,spells", "dependencies first")
 	T.eq (List (port.told),        "combat,npc,spells", "clients told in the same order")
@@ -187,7 +192,7 @@ T.test ("a feature that requires itself while loading errors, naming it", functi
 			[P ("b", SV)] = function () loader:Feature ("a"); return {} end
 		}
 	)
-	loader = Features.New (SV, port)
+	loader = Features.New (SV, port, NAMES)
 	Has (ErrorOf (function () loader:Feature ("a") end), '"a"', "error")
 	T.eq (#loader:Loaded (), 0, "neither recorded")
 end)
@@ -198,7 +203,7 @@ T.test ("a feature whose load failed names its own error on every later call, an
 			[P ("war", SV)] = function () error ("the war needs the speech addon", 0) end
 		}
 	)
-	local loader = Features.New (SV, port)
+	local loader = Features.New (SV, port, NAMES)
 	Has (ErrorOf (function () loader:Feature ("war") end), "the war needs the speech addon", "the first call")
 	local later = ErrorOf (function () loader:Feature ("war") end)
 	Has (later, "the war needs the speech addon", "a later call")
@@ -217,7 +222,7 @@ T.test ("client: loads sh then cl once and returns the view", function ()
 			[P ("npc", CL)] = Returns (view)
 		}
 	)
-	local loader = Features.New (CL, port)
+	local loader = Features.New (CL, port, NAMES)
 	T.eq (loader:Feature ("npc"),  view,                                  "view")
 	T.eq (loader:Feature ("npc"),  view,                                  "same view")
 	T.eq (List (port.runs),        P ("npc", SH) .. "," .. P ("npc", CL), "runs")
@@ -226,7 +231,7 @@ end)
 
 T.test ("client: a feature with only a shared part loads it and has no view", function ()
 	local port = FakePort ({ [P ("holiday", SH)] = Returns (true) })
-	local loader = Features.New (CL, port)
+	local loader = Features.New (CL, port, NAMES)
 	T.eq (loader:Feature ("holiday"), nil, "no view")
 	loader:Feature ("holiday")
 	T.eq (List (port.runs),        P ("holiday", SH), "sh ran once")
@@ -234,27 +239,27 @@ T.test ("client: a feature with only a shared part loads it and has no view", fu
 end)
 
 T.test ("client: a feature with neither cl.lua nor sh.lua errors naming both", function ()
-	local loader = Features.New (CL, FakePort ({}))
+	local loader = Features.New (CL, FakePort ({}), NAMES)
 	local err = ErrorOf (function () loader:Feature ("combat") end)
 	Has (err, P ("combat", CL), "error")
 	Has (err, P ("combat", SH), "error")
 end)
 
 T.test ("client: a cl.lua that returns no table errors naming the file", function ()
-	local loader = Features.New (CL, FakePort ({ [P ("npc", CL)] = Returns (nil) }))
+	local loader = Features.New (CL, FakePort ({ [P ("npc", CL)] = Returns (nil) }), NAMES)
 	Has (ErrorOf (function () loader:Feature ("npc") end), P ("npc", CL), "error")
 end)
 
 T.test ("client: never tells anyone", function ()
 	local port = FakePort ({ [P ("npc", CL)] = Returns ({}) })
-	Features.New (CL, port):Feature ("npc")
+	Features.New (CL, port, NAMES):Feature ("npc")
 	T.eq (#port.told, 0, "told")
 end)
 
 -- Records -----------------------------------------------------------------
 
 T.test ("the loaded list is a copy", function ()
-	local loader = Features.New (SV, FakePort ({ [P ("npc", SV)] = Returns ({}) }))
+	local loader = Features.New (SV, FakePort ({ [P ("npc", SV)] = Returns ({}) }), NAMES)
 	loader:Feature ("npc")
 	loader:Loaded () [2] = "forged"
 	loader:ClientFeatures () [1] = "forged"
@@ -268,25 +273,40 @@ T.test ("the memory report gives KB and the loaded features in order", function 
 			[P ("combat", SV)] = Returns ({}),
 			[P ("npc", SV)] = Returns ({})
 		}
-	))
+	), NAMES)
 	loader:Feature ("npc")
 	loader:Feature ("combat")
 	local report = loader:MemoryReport (2048.25, 1024.5)
-	Has (report,                                               "2048 KB",     "report")
-	Has (report,                                               "1024 KB",     "report")
-	Has (report,                                               "npc, combat", "report")
-	Has (Features.New (CL, FakePort ({})):MemoryReport (1, 1), "none",        "empty report")
+	Has (report,                                                      "2048 KB",     "report")
+	Has (report,                                                      "1024 KB",     "report")
+	Has (report,                                                      "npc, combat", "report")
+	Has (Features.New (CL, FakePort ({}), NAMES):MemoryReport (1, 1), "none",        "empty report")
 end)
 
--- A feature on Features.OFF is switched off: asking for it refuses by name
--- and runs none of its files.
-T.test ("a feature that is off is refused and none of its files run", function ()
-	local port = FakePort ({ [Features.PartPath ("nodegraph", SV)] = Returns ({}) })
-	local loader = Features.New (SV, port)
-	T.eq (Features.OFF.nodegraph, true, "the node graph is off for now")
-	T.eq (ErrorOf (function () loader:Feature ("nodegraph") end), 'feature "nodegraph" is switched off (games.system.features OFF)')
+-- The feature model is closed: a loader loads only the names it was given,
+-- and refuses any other by name, running none of its files.
+T.test ("a name the loader was not given is refused and none of its files run", function ()
+	local port = FakePort ({ [P ("nodegraph", SV)] = Returns ({}) })
+	local loader = Features.New (SV, port, { npc = true })
+	T.eq (ErrorOf (function () loader:Feature ("nodegraph") end),
+		'feature "nodegraph" is not one of the remaining features: the feature model is closed '
+			.. "(docs/wetsands-features-retirement-plan.md)")
 	T.eq (#port.runs, 0, "nothing ran")
 	T.eq (loader:IsLoaded ("nodegraph"), false)
+end)
+
+-- REMAINING is the game's list: the feature folders on disk, no more, no less,
+-- so retiring a feature removes its line and adding one cannot go unnoticed.
+T.test ("the remaining features are exactly the feature folders on disk", function ()
+	local listing = assert (io.popen ("ls -1 '" .. T.ROOT .. Features.ROOT .. "'"))
+	local onDisk = {}
+	for name in listing:lines () do onDisk [#onDisk + 1] = name end
+	listing:close ()
+	local listed = {}
+	for name in pairs (Features.REMAINING) do listed [#listed + 1] = name end
+	table.sort (onDisk)
+	table.sort (listed)
+	T.eq (List (listed), List (onDisk))
 end)
 
 -- Realms and shipping --------------------------------------------------------
@@ -471,7 +491,7 @@ T.test ("a feature's resources go to each kind's handler as it loads, before its
 			[P ("wheel", CL)] = Returns ({})
 		}
 	)
-	local loader = Features.New (CL, port)
+	local loader = Features.New (CL, port, NAMES)
 	local sounds, keepSounds = Keeper ()
 	local models, keepModels = Keeper ()
 	loader:Handle (Features.SOUNDSCAPES, keepSounds)
@@ -489,7 +509,7 @@ T.test ("a handler registered after a feature loaded is handed that feature's re
 			[P ("wheel", CL)] = Returns ({})
 		}
 	)
-	local loader = Features.New (CL, port)
+	local loader = Features.New (CL, port, NAMES)
 	loader:Feature ("wheel")
 	local sounds, keepSounds = Keeper ()
 	loader:Handle (Features.SOUNDSCAPES, keepSounds)
@@ -504,7 +524,7 @@ T.test ("a kind no handler takes on this realm is skipped; a feature without res
 			[P ("rounds", SV)] = Returns ({})
 		}
 	)
-	local loader = Features.New (SV, port)
+	local loader = Features.New (SV, port, NAMES)
 	T.eq (type (loader:Feature ("wheel")),  "table", "the server takes no soundscapes, and loads it")
 	T.eq (type (loader:Feature ("rounds")), "table", "no resources.lua")
 end)
@@ -516,7 +536,7 @@ T.test ("a resource kind the loader does not know is refused, naming the feature
 			[P ("wheel", SV)] = Returns ({})
 		}
 	)
-	local loader = Features.New (SV, port)
+	local loader = Features.New (SV, port, NAMES)
 	local err = ErrorOf (function () loader:Feature ("wheel") end)
 	Has (err, "wheel",  "the feature")
 	Has (err, "sounds", "the kind")
