@@ -2,7 +2,7 @@
 
 <!-- Written by `dt devtools/index`: edit the tools' first lines, not this file. -->
 
-## Tools (35)
+## Tools (36)
 
 | Tool | What |
 |---|---|
@@ -12,6 +12,7 @@
 | `bin/check/check_names.py` | Check Sandcastle's own names in Lua: no TF2 in them, and every networked var has both ends. |
 | `bin/check/check_totals.sh` | check_totals.sh BASE: the LuaJIT test total never drops, commit by commit. |
 | `bin/check/lua_format.py` | Format Lua (GLua) the way notcake formats gcompute and glib. |
+| `bin/check/nextsoldier_index.py` | Write NextSoldier's module index into CLAUDE.md from its reference_tool.py --index, at the pinned commit. |
 | `bin/check/run_lua_tests.sh` | Run the given test files (tests/*_test.lua) under LuaJIT from the repo |
 | `bin/check/suites.lua` | The test suites grouped by major system: tests/suites.lua names each |
 | `bin/gamemode_art.py` | Render the gamemode's menu art from its SVG master. |
