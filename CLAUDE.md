@@ -424,7 +424,7 @@ from NextSoldier's reference by `.workbench/bin/check/nextsoldier_index.py`, whi
 while the block or the commit is stale. What each name does is on its page of the reference,
 `addons/nextsoldier/docs/reference/`.
 
-<!-- nextsoldier-index: begin ac3093c18e38615150dfa7aa8b2ea325feae33f4 -->
+<!-- nextsoldier-index: begin b8b022b51dfe7c8d74e5cd3d3b4046fa7449bf48 -->
 ```text
 action_registry: ROOT, Register, Pending, Get, Responders, Unanswered, Check, New, Exists, BaseOf, GetAll
 nav_notes: KINDS, FILTER_KEYS, AVOID_FACTOR, PREFER_FACTOR, FIND_RADIUS, New, Parted, FindAt, Iterator, Annotator
