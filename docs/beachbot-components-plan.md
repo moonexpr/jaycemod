@@ -546,6 +546,9 @@ Open product questions:
   are unreached: no change from today's default (bots), but a capability lost. (a) Drop medics and
   that code; (b) bot players take the role (a stance's count, or TF2's medic class). Recommended:
   (b) if MvM's medics matter, else (a); the plan leaves the code untouched until answered.
+  **Answer (the operator, 2026-12-18): "these roles become player classes."** A role such as medic
+  is what a bot player is, by its player class, not a war role handed out by `PickRole`. It needs a
+  plan of its own; until then this plan leaves the medic code untouched.
 
 ## 8. Judgment calls (technical, made here; revisit if wrong)
 
