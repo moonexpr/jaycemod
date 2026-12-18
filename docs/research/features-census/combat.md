@@ -92,7 +92,7 @@ None.
    beside `CFuncRespawnRoom`), e.g. `func_respawnroom`'s `ENT.Contains (point)` read through
    `scripted_ents.Get`; cost: a second reader is needed to justify it, and none exists.
 3. **`Explode` and the `Explosion` model** (about 150 lines merged) → **Sandcastle utility global**,
-   extending GMod's `util` beside `util.BlastDamage`: `util.TFRadiusDamage (config)` (name
+   extending GMod's `util` beside `util.BlastDamage`: `util.TFBlastDamage (config)` (name
    contestable), in `includes/extensions/util/radius_damage.lua` beside Sandcastle's `entity` and
    `player` extensions. What it serves: TF2's radius damage with falloff, crits, self-damage and the
    blast's trace. Verbs: the one call, plus `CRIT_MULTIPLIER`, `HALF_FALLOFF`. Callers in both

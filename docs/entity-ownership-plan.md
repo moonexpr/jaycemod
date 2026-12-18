@@ -190,7 +190,7 @@ Moves:
   - `E/halloween_zapper/`: ZAP;
   - `E/base_hazard_bomb/` (new base, `ENT.Base = "base_anim"`): the model's
     drive (`OnTakeDamage`, `Touch`, `Think`), `Credited`, EXPLODE and FIZZLE
-    (`BlastPoint`, `Scorch`, the blast through `util.TFRadiusDamage`),
+    (`BlastPoint`, `Scorch`, the blast through `util.TFBlastDamage`),
     and `SetUpBody`; `E/tf_pumpkin_bomb/` and `E/tf_generic_bomb/` on it, each
     only its keyvalues, its variant and its inputs;
   - `E/trigger_ignite/`: only its model's path changes.
