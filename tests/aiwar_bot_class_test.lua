@@ -41,7 +41,7 @@ local function FakeEngine ()
 	return engine
 end
 
--- The war director as the class reaches it (war_director.FindDirector), recording what it is told.
+-- The war director as the class reaches it (battle_brawlers.FindDirector), recording what it is told.
 local function FakeWar ()
 	local war = { war = {}, paused = false, told = {} }
 	function war:EnlistBot (ply) self.told [#self.told + 1] = { "EnlistBot", ply } end
@@ -92,7 +92,7 @@ local environment = setmetatable (
 				error ("the class loaded the feature " .. tostring (name))
 			end
 		},
-		war_director =
+		battle_brawlers =
 		{
 			FindDirector = function () return registered end,
 			IsRunning = function () return registered ~= nil and registered.war ~= nil end

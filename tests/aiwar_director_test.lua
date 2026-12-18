@@ -1,5 +1,5 @@
 -- The war director: the AI war's orchestrator, one object a map, reached through the global
--- library war_director (Wetsands' includes/modules/war_director.lua). It issues directives; each
+-- library battle_brawlers (Wetsands' includes/modules/battle_brawlers.lua). It issues directives; each
 -- soldier runs its directed intention (its entry's intention), and asks and tells the director
 -- through the port the library defines.
 local T = dofile ("tests/harness.lua")
@@ -94,8 +94,8 @@ end)
 -------------------------------------------------------------------------------
 -- The library
 
-local LIBRARY = WETSANDS .. "gamemode/includes/modules/war_director.lua"
-local PUBLIC = { "FIELDS", "FindDirector", "IsRunning", "LoadDirector", "METHODS", "PORT", "RegisterDirector" }
+local LIBRARY = WETSANDS .. "gamemode/includes/modules/battle_brawlers.lua"
+local PUBLIC = { "FIELDS", "FindDirector", "IsRunning", "LoadDirector", "METHODS", "PORT", "RegisterDirector", "Tick" }
 local METHODS =
 {
 	"AddGadget", "AnnounceLine", "AnnounceStance", "CallMedicLine", "CountGadgets", "DischargeSoldier",
@@ -125,9 +125,9 @@ local function WithoutLoader (fn)
 	if not ok then error (err, 0) end
 end
 
-T.test ("war_director is the library's table, with the port and four functions as its public names", function ()
-	local library = T.WarDirector ()
-	T.eq (library, package.loaded.war_director, "the module war_director")
+T.test ("battle_brawlers is the library's table, with the port and five functions as its public names", function ()
+	local library = T.BattleBrawlers ()
+	T.eq (library, package.loaded.battle_brawlers, "the module battle_brawlers")
 	local names = {}
 	for key in pairs (library) do
 		if type (key) == "string" and key:find ("^%u") then names [#names + 1] = key end
@@ -142,7 +142,7 @@ T.test ("war_director is the library's table, with the port and four functions a
 end)
 
 T.test ("before anything registers there is no director and no war, and asking loads nothing", function ()
-	local library = T.WarDirector ()
+	local library = T.BattleBrawlers ()
 	WithoutLoader (function ()
 		T.eq (library.FindDirector (), nil,   "no director")
 		T.eq (library.IsRunning (),    false, "no war")
@@ -150,7 +150,7 @@ T.test ("before anything registers there is no director and no war, and asking l
 end)
 
 T.test ("a director is held to the port whole, taken twice, and a second one is refused", function ()
-	local library = T.WarDirector ()
+	local library = T.BattleBrawlers ()
 	local lacking = FakeDirector ()
 	lacking.IsKitReachable, lacking.ReportFallen = nil, nil
 	local refusal = ErrorOf (library.RegisterDirector, lacking)
@@ -171,7 +171,7 @@ T.test ("a director is held to the port whole, taken twice, and a second one is 
 end)
 
 T.test ("a war is running while the registered director has one", function ()
-	local library = T.WarDirector ()
+	local library = T.BattleBrawlers ()
 	local director = FakeDirector ()
 	library.RegisterDirector (director)
 	WithoutLoader (function ()
@@ -184,12 +184,12 @@ T.test ("a war is running while the registered director has one", function ()
 end)
 
 T.test ("the library's file run again keeps the director it was given", function ()
-	local library = T.WarDirector ()
+	local library = T.BattleBrawlers ()
 	local director = FakeDirector ()
 	library.RegisterDirector (director)
 	local stale = library.FindDirector
 	dofile (LIBRARY)
-	T.eq (war_director,                  library,  "the same table")
+	T.eq (battle_brawlers,                  library,  "the same table")
 	T.eq (library.FindDirector ~= stale, true,     "its functions made again")
 	T.eq (library.FindDirector (),       director, "the director kept")
 	library.RegisterDirector (director)
@@ -198,13 +198,13 @@ end)
 
 T.test ("the server includes the library by a line of its own, and no file sends it to clients by name", function ()
 	local init = Read (WETSANDS .. "gamemode/init.lua")
-	local _, lines = init:gsub ('\nInclude %("includes/modules/war_director%.lua"%)', "")
+	local _, lines = init:gsub ('\nInclude %("includes/modules/battle_brawlers%.lua"%)', "")
 	T.eq (lines, 1, "one Include line in init.lua")
 	local senders = Readers (LuaFiles ({ WETSANDS, "addons/sandcastle/gamemodes/sandcastle/" }),
-		{ "(AddCSLuaFile%s*%([^)]*war_director[^)]*%))" })
+		{ "(AddCSLuaFile%s*%([^)]*battle_brawlers[^)]*%))" })
 	T.eq (table.concat (senders, "\n"), "", "AddCSLuaFile of it")
 	for _, root in ipairs ({ "shared.lua", "cl_init.lua" }) do
-		T.eq (Read (WETSANDS .. "gamemode/" .. root):find ("war_director", 1, true), nil, root .. " names it")
+		T.eq (Read (WETSANDS .. "gamemode/" .. root):find ("battle_brawlers", 1, true), nil, root .. " names it")
 	end
 	local suites = dofile (".workbench/bin/check/suites.lua").New (dofile ("tests/suites.lua"), { "aiwar_director" })
 	T.eq (table.concat (suites:Changed ({ LIBRARY }), " "), "war", "the suites' group for it")
@@ -275,7 +275,7 @@ T.test ("the soldier's side reads none of the war's reading of the map", functio
 end)
 
 T.test ("the port is closed: the soldier's side reads the director by the port's names alone", function ()
-	local library = T.WarDirector ()
+	local library = T.BattleBrawlers ()
 	local known = {}
 	for _, name in ipairs (library.METHODS) do known [name] = true end
 	for _, name in ipairs (library.FIELDS) do known [name] = true end
@@ -291,7 +291,7 @@ T.test ("the port is closed: the soldier's side reads the director by the port's
 end)
 
 T.test ("the director is loaded through the feature loader, by the library alone", function ()
-	local library = T.WarDirector ()
+	local library = T.BattleBrawlers ()
 	local director, asked = {}, {}
 	local before = rawget (_G, "WS")
 	WS = { Feature = function (name)
@@ -317,7 +317,7 @@ T.test ("the soldier's side asks the library only what loads nothing", function 
 end)
 
 T.test ("every method of the port is one the soldier's side calls", function ()
-	local library = T.WarDirector ()
+	local library = T.BattleBrawlers ()
 	local called = {}
 	local files = SoldierFiles ()
 	for _, path in ipairs (files) do

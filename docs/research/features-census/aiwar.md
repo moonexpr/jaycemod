@@ -23,9 +23,9 @@ On `indev` the feature is the director alone:
 - The soldier's behaviours are `entities/soldier/`.
 - Each body's half of the soldier port, and its enlistment, belong to the body:
   `entities/nextbots/player_beachbot/` and `entities/entities/npc_nextsoldier/`.
-- Everything outside the folder reaches the director through the global service `war_director`
-  (`includes/modules/war_director.lua`, 69 lines).
-- That service is the only file that names the feature (`war_director.lua:57-59`). Two cases hold
+- Everything outside the folder reaches the director through the global service `battle_brawlers`
+  (`includes/modules/battle_brawlers.lua`, 69 lines).
+- That service is the only file that names the feature (`battle_brawlers.lua:57-59`). Two cases hold
   this: `tests/aiwar_director_test.lua:293-312`.
 
 **Size:** 12,502 lines in 52 files. On `main` it was 15,948 lines in 58 files. The feature has no
@@ -45,7 +45,7 @@ The war's code outside the folder:
 
 | What | Files | Lines |
 |---|---|---|
-| `war_director` (service global, server only) | 1 | 69 |
+| `battle_brawlers` (service global, server only) | 1 | 69 |
 | `entities/soldier/` (the war's actions, server only) | 8 | 2,563 |
 | `entities/nextbots/player_beachbot/` (the bot body: its port, walk, legs, threats, enlistment) | 5 | 942 |
 | `entities/entities/npc_nextsoldier/` (the NPC body, its port and enlistment) | 8 | 1,066 |
@@ -135,7 +135,7 @@ parts add 195 methods (`function Controller:`). The parts run in one environment
   (`features/builder/sv.lua:241,248`).
 
 **GM method:** `GM:RoundPlayersReady` in `sh_aiwar.lua:199-202`. It finds the director with
-`war_director.FindDirector ()` and calls `CompileRegistries`.
+`battle_brawlers.FindDirector ()` and calls `CompileRegistries`.
 
 **Console commands:**
 - Registered in `F/sv_commands.lua`:
@@ -149,7 +149,7 @@ parts add 195 methods (`function Controller:`). The parts run in one environment
 - Registered in `F/sv_hazards.lua:281,294`: `ns_hazards_print`, `ns_hazards_clear`.
 - Registered in root glue `sh_aiwar.lua`: `mp_aiwar_start`, `mp_aiwar_end` and
   `mp_aiwar_slots_{size,remove,leader,member,unpin,print}`. Each reaches the director through
-  `war_director.LoadDirector ()`.
+  `battle_brawlers.LoadDirector ()`.
 
 **Convars:**
 - Created by the feature:
@@ -195,7 +195,7 @@ parts add 195 methods (`function Controller:`). The parts run in one environment
 
 ## Inbound: who uses it
 
-**Through the service, `war_director`.** Its `PORT` is 19 `METHODS` and 5 `FIELDS` (`behaviors`,
+**Through the service, `battle_brawlers`.** Its `PORT` is 19 `METHODS` and 5 `FIELDS` (`behaviors`,
 `carts`, `doors`, `plans`, `war`). The soldier's side reads the director by those names only
 (`tests/aiwar_director_test.lua:277-291`). Gamemode callers:
 - `sh_aiwar.lua`:
@@ -382,10 +382,10 @@ which clients are not sent.
 
 ## Tests
 
-75 of the 533 files in `tests/` name the war: `features/aiwar`, `war_director`, the soldier folder,
+75 of the 533 files in `tests/` name the war: `features/aiwar`, `battle_brawlers`, the soldier folder,
 `player_beachbot` or `trait_soldier`. The `war` group in `tests/suites.lua:64-75` maps to itself
 `F/`, `entities/soldier/`, `player_beachbot/`, `npc_nextsoldier/`, `sh_aiwar.lua`,
-`cl_aiwar_slots.lua`, `trait_soldier.lua` and `war_director.lua`.
+`cl_aiwar_slots.lua`, `trait_soldier.lua` and `battle_brawlers.lua`.
 
 - **40 files require a module by name** (`T.require ("features.aiwar.<m>")`). They are coupled to
   the module's name only. Among them:
@@ -446,13 +446,13 @@ Nothing in Sandcastle runs bots with minds or fights a war. The two meet only at
 ## Proposed destination
 
 The director is an overlay on whatever game the map applies, so it cannot be a game class. One piece
-of it already passes the global-table test: `war_director`. The rest is the war's internal model. It
+of it already passes the global-table test: `battle_brawlers`. The rest is the war's internal model. It
 goes to libraries, to entity code, or to an addon.
 
 | # | Piece | Kind | Name | Merged from | ~Lines | Readers |
 |---|---|---|---|---|---|---|
-| 1 | The door to the war | **Wetsands service global** (stays) | `war_director` | `includes/modules/war_director.lua` | 70 | see note 1 below |
-| 2 | The running war, server side | **Wetsands library**, server only, root plus parts | `aiwar` (`includes/aiwar.lua`, `includes/aiwar/*.lua`) | `sv.lua` and the 25 parts. `spawns` goes into the map part; `marks` and `camps` into the marks part; `inspect` into the report part; `sightlines` into the bots part, which `sv_snipers` reads it from; `sniper`'s `Goal` and `Odds` into the snipers part; `looks` into the bots part until R3 deletes it | 7,750 | `war_director` alone (plus the dev reload and the tests) |
+| 1 | The door to the war | **Wetsands service global** (stays) | `battle_brawlers` | `includes/modules/battle_brawlers.lua` | 70 | see note 1 below |
+| 2 | The running war, server side | **Wetsands library**, server only, root plus parts | `aiwar` (`includes/aiwar.lua`, `includes/aiwar/*.lua`) | `sv.lua` and the 25 parts. `spawns` goes into the map part; `marks` and `camps` into the marks part; `inspect` into the report part; `sightlines` into the bots part, which `sv_snipers` reads it from; `sniper`'s `Goal` and `Odds` into the snipers part; `looks` into the bots part until R3 deletes it | 7,750 | `battle_brawlers` alone (plus the dev reload and the tests) |
 | 3 | How the soldiers play each mode | **Wetsands library**, server only, root plus one part per variant | `aiwar_scenarios` | `scenario` 63 (its `Register` lines become the root) and `scenario/*` 2,686 | 2,750 | library 2 (`sv_field`, `sv_war`); tests |
 | 4 | Who fights: factions, kinds, roles, stances, waves, phases, slots, profiles | **Wetsands library**, shared | `aiwar_rules` | `model` 966, `slots` 281, `profiles` 84 | 1,330 | `sh_aiwar`, `cl_aiwar_slots`, `includes/settings`, `cl_kill_feed`, library 9, libraries 2 and 3, the actions (`doctrine`, `intention`, `carnage`), `npc_nextsoldier` (`shared`, `init`) |
 | 5 | Who a bot is, and how well it plays | **Wetsands library**, shared | `bot_persona` | `marksmanship` 125, `games.system.names` 93, `games.system.personalities` 474. The last two come off the global table | 690 | `player_beachbot` (`ProfileFor`, `MarksmanshipFor`, `SightFor`), `sh_votes` (the levels), `sh_nextsoldier_host` (`For`), library 2 (`names.Pick`, `For`) |
@@ -477,7 +477,7 @@ Two neighbouring `games.*` folds that the war owns:
 
 ### Why each piece goes where it does
 
-1. **`war_director` is a service.**
+1. **`battle_brawlers` is a service.**
    - **What it serves:** the running war, one object per map.
    - **Its verbs:** `RegisterDirector`, `LoadDirector`, `FindDirector`, `IsRunning`, plus the
      port's 19 methods and 5 fields.
@@ -486,7 +486,7 @@ Two neighbouring `games.*` folds that the war owns:
      `me.director`.
    - **Its callers in tooling:** the workbench's `sv_state` and 9 probes, `rooms_dump`, and the
      follower-gaps and long-ticks experiments.
-   - It holds no rule (`war_director.lua:8-10`). It is widely used and it is a service, so it
+   - It holds no rule (`battle_brawlers.lua:8-10`). It is widely used and it is a service, so it
      passes the test.
    - **The one change it needs:** `LoadDirector` stops calling `WS.Feature ("aiwar")` and loads
      library 2 itself. It includes the library's root and keeps it in its own table, as it keeps
@@ -502,7 +502,7 @@ Two neighbouring `games.*` folds that the war owns:
    - The parts must stay separate files. The tactical-world parts alone declare 297 top-level
      locals, and `sv_map` declares 54 (counted by script). As one chunk they would exceed LuaJIT's
      200 locals per function.
-   - **Contestable: who loads it.** Loaded by `war_director`, it needs no change in Sandcastle and
+   - **Contestable: who loads it.** Loaded by `battle_brawlers`, it needs no change in Sandcastle and
      keeps the war's one door. Reached by `GAMEMODE:Include ("aiwar")`, it needs `libraries.lua` to
      search the derived gamemode (`loader.md`) and opens a second way in.
    - **Contestable: a GMod half of wartactics.** About 3,070 lines of the director are the GMod side
@@ -629,13 +629,13 @@ Not proposed here, because both are the npc agent's:
 7. **Live reload.**
    - `dev.reload` reloads the feature in place. `Adopt` keeps the six part objects and the calendar
      (`F/sv.lua:139-209`).
-   - A library that `war_director` includes has no reload rule yet (`loader.md`). The project's
+   - A library that `battle_brawlers` includes has no reload rule yet (`loader.md`). The project's
      live-test rule (`.claude/rules/live-server.md`) needs one before library 2 lands.
-   - `war_director` itself already has the `library` kind.
+   - `battle_brawlers` itself already has the `library` kind.
 8. **`GAMEMODE:Include` searches only Sandcastle**
    (`addons/sandcastle/gamemodes/sandcastle/gamemode/includes/libraries.lua:12`).
    - That blocks libraries 3, 4, 5 and 9 as written.
-   - It does not block library 2, if `war_director` loads it.
+   - It does not block library 2, if `battle_brawlers` loads it.
 9. **nbdebug owns the war's view.**
    - It defines `game_aiwar_debug` and `game_aiwar_rooms`, and it loads
      `features.nbdebug.aiwar_overlay`.

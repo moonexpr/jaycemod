@@ -70,7 +70,7 @@ return
 			"addons/wartactics/", G .. "features/aiwar/", E .. "nextbots/player_beachbot/",
 			E .. "entities/npc_nextsoldier/", E .. "soldier/",
 			G .. "sh_aiwar.lua", G .. "cl_aiwar_slots.lua", G .. "includes/trait_soldier.lua",
-			G .. "includes/modules/war_director.lua"
+			G .. "includes/modules/battle_brawlers.lua"
 		}
 	},
 	{

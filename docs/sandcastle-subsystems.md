@@ -89,6 +89,12 @@ soldier reads). Its callers (about 10 files, and the workbench's state and probe
 `battle_brawlers.*`. `LoadDirector` stops asking the feature loader and includes the unit's own
 parts.
 
+**Done (sandcastle 0ff6a09, PR #26):** the rename, `Tick (now)` (the war's `Think` hook is now the
+director's `Tick`), and Wetsands' `GM:Think` calling it after Sandcastle's. The door stays at
+`includes/modules/battle_brawlers.lua` until the war's parts move into
+`wetsands/gamemode/battle_brawlers/`: the workbench's `dev.reload` reloads a global there as a
+library, keeping the registered director, and would need a unit's door taught to it.
+
 **Its size, on `indev`:** `features/aiwar/` 52 files, 12,502 lines; the soldier's actions
 (`entities/soldier/`) 8, 2,563; its bodies, `npc_nextsoldier/` 8, 1,066, `player_beachbot/` 5, 942,
 `base_nextsoldier_npc` and `_combat` 567; `war_director` 69. About 17,700 lines in Wetsands, beside

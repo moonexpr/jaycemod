@@ -29,7 +29,7 @@ local function Load (war)
 	local env = setmetatable (
 		{
 			WS = ws,
-			war_director = { FindDirector = function () return director end },
+			battle_brawlers = { FindDirector = function () return director end },
 			hook = { Add = function (event, _, fn) hooks [event] = fn end },
 			CurTime = function () return 100 end
 		}, { __index = _G })

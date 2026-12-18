@@ -92,7 +92,7 @@ def window(server: Server) -> dict:
 def run_leg(server: Server, leg: Leg, before: Path | None) -> dict:
     server.lua_file(HERE / "catch.lua")
     server.rcon(f"ns_bots_follow_engine {leg.follow}")
-    server.lua("war_director.LoadDirector ()")
+    server.lua("battle_brawlers.LoadDirector ()")
     server.rcon(f"ns_soldiers_actor bot; mp_aiwar_team_size {leg.team_size}; tf_bot_quota {leg.team_size * 2}")
     server.rcon("mp_timelimit 0; mp_winlimit 0; mp_maxrounds 0")
     watch = f"return LongTicks.Start ({leg.seconds}, {leg.threshold_ms / 1000})"

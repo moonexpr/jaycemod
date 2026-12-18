@@ -655,16 +655,16 @@ function T.Wiring ()
 	return wiring
 end
 
--- Wetsands' war_director library (includes/modules/war_director.lua), loaded afresh as a map's
--- load runs it: a new table with no director registered, the global war_director too. A test that
+-- Wetsands' battle_brawlers library (includes/modules/battle_brawlers.lua), loaded afresh as a map's
+-- load runs it: a new table with no director registered, the global battle_brawlers too. A test that
 -- loads the war's controller more than once gives each load one, as each map has its own.
-T.WAR_DIRECTOR = T.ROOT .. "includes/modules/war_director.lua"
+T.BATTLE_BRAWLERS = T.ROOT .. "includes/modules/battle_brawlers.lua"
 
-function T.WarDirector ()
-	package.loaded.war_director = nil
-	rawset (_G, "war_director", nil)
-	dofile (T.WAR_DIRECTOR)
-	return war_director
+function T.BattleBrawlers ()
+	package.loaded.battle_brawlers = nil
+	rawset (_G, "battle_brawlers", nil)
+	dofile (T.BATTLE_BRAWLERS)
+	return battle_brawlers
 end
 
 function T.test (name, fn)

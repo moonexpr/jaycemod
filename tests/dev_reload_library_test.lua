@@ -2,13 +2,13 @@
 -- includes/modules/<name>.lua is a global library declared with a named module, included by a line
 -- of the gamemode's root, so it is no games module and no root file to refuse. Its reload compiles
 -- its file and runs it again in place, once: module keeps the table, and the table keeps what the
--- library holds (war_director's director). One this map has not loaded is skipped. Run under fakes
+-- library holds (battle_brawlers's director). One this map has not loaded is skipped. Run under fakes
 -- of GMod's libraries: each file a reload ran is kept, in order, for the test to read.
 local T = dofile ("tests/harness.lua")
 
 local RELOAD = "addons/sandcastle_dev/lua/sandcastle_dev/sv_reload.lua"
 local MOUNTS = "addons/sandcastle_dev/lua/sandcastle_dev/sv_mounts.lua"
-local LIBRARY = "wetsands/gamemode/includes/modules/war_director.lua"
+local LIBRARY = "wetsands/gamemode/includes/modules/battle_brawlers.lua"
 local REPO_LIBRARY = "addons/sandcastle/gamemodes/" .. LIBRARY
 local UNLOADED = "addons/sandcastle/gamemodes/wetsands/gamemode/includes/modules/fake_library.lua"
 
@@ -24,7 +24,7 @@ local FOLDERS =
 {
 	["wetsands/gamemode/"] = { { "init.lua", "shared.lua" }, { "features", "includes" } },
 	["wetsands/gamemode/includes/"] = { {}, { "modules" } },
-	["wetsands/gamemode/includes/modules/"] = { { "fake_library.lua", "war_director.lua" }, {} },
+	["wetsands/gamemode/includes/modules/"] = { { "fake_library.lua", "battle_brawlers.lua" }, {} },
 	["nextbots/"] = { {}, {} }
 }
 
@@ -86,14 +86,14 @@ local function Workbench ()
 end
 
 T.test ("a loaded library's file is compiled and run again in place, once", function ()
-	T.WarDirector ()
+	T.BattleBrawlers ()
 	local dev, did = Workbench ()
 	local result = dev.reload ({ files = { REPO_LIBRARY, LIBRARY } })
 	T.eq (table.concat (result.refused, "; "), "",             "refused")
 	T.eq (table.concat (result.skipped, "; "), "",             "skipped")
 	T.eq (table.concat (did.ran, ", "),        LIBRARY,        "its file run once, however often it is named")
 	T.eq (#result.reloaded,                    1,              "one reload")
-	T.eq (result.reloaded [1].library,         "war_director", "reported by its name")
+	T.eq (result.reloaded [1].library,         "battle_brawlers", "reported by its name")
 	T.eq (result.ok,                           true,           "the reload passed")
 end)
 
@@ -109,7 +109,7 @@ end)
 
 T.test ("a file below a library's folder is no library", function ()
 	local dev, did = Workbench ()
-	local result = dev.reload ({ files = { "wetsands/gamemode/includes/modules/deeper/war_director.lua" } })
+	local result = dev.reload ({ files = { "wetsands/gamemode/includes/modules/deeper/battle_brawlers.lua" } })
 	T.eq (#did.ran,         0, "nothing run")
 	T.eq (#result.reloaded, 0, "nothing reloaded")
 end)

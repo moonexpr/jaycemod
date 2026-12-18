@@ -43,7 +43,7 @@
 --     keyed by one another's tables, so none is left stale. A changed file this map has not
 --     loaded is skipped
 --   a library of the gamemode's (gamemode/includes/modules/<name>.lua, a global declared with a
---     named module, as war_director): its file compiled and run again in place, once; module keeps
+--     named module, as battle_brawlers): its file compiled and run again in place, once; module keeps
 --     the table, and the table what the library holds. One this map has not loaded is skipped
 -- Refused, with the reason: the gamemode's root files (GMod's own
 -- refresh runs the whole gamemode again), cl_ and sh_ files (clients keep

@@ -3,7 +3,7 @@
 Read on `indev` (jaycemod `102b75d`, sandcastle `d4d85f7`, nextsoldier `b8b022b`, wartactics
 `c475c1a`). `G/` is `gamemodes/wetsands/gamemode/`, `E/` is `gamemodes/wetsands/entities/entities/`,
 `S/` and `SE/` are Sandcastle's `gamemode/` and `entities/entities/`. No file of this feature changed
-between `main` and `indev`; what changed is around it (the soldier's folder, `war_director`, the
+between `main` and `indev`; what changed is around it (the soldier's folder, `battle_brawlers`, the
 placement rule).
 
 **What it is:** TF2's Halloween NPCs as `npc.nextbot` variants: MONOCULUS (`eyeball_boss`), the

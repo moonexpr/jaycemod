@@ -97,8 +97,8 @@ end
 
 function Watch.Start (seconds)
 	if Watch.run and not Watch.run.done then return "a window is open" end
-	local war = war_director.FindDirector ()
-	if not (war and war_director.IsRunning ()) then return "no war is running" end
+	local war = battle_brawlers.FindDirector ()
+	if not (war and battle_brawlers.IsRunning ()) then return "no war is running" end
 	local run =
 	{
 		started = CurTime (),

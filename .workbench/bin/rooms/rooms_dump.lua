@@ -9,7 +9,7 @@
 -- (the controller's TeamSpawns: TF2's team spawns, CS:S's terrorist and
 -- counter-terrorist ones). The objectives: the areas under a capture area, a flag, a
 -- hostage, a rescue zone or a bomb target, and the payload's track.
-local Controller = war_director.LoadDirector ()
+local Controller = battle_brawlers.LoadDirector ()
 local graph, windows = Controller:RoomGraph ({ CheckYield = function () end })
 local areas = {}
 for id, area in pairs (graph) do areas [tostring (id)] = area end

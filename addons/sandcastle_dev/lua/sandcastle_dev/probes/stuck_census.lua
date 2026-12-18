@@ -46,7 +46,7 @@ local RUNNING = { [7] = true, [4] = true } -- STALEMATE (arena, hostage), RND_RU
 
 timer.Create ("stuck_census", SAMPLE, 0, function ()
 	local running = RUNNING [WS.Feature ("rounds"):State ()] == true
-	local war = war_director.FindDirector ()
+	local war = battle_brawlers.FindDirector ()
 	for ent in pairs (war and war.soldiers or {}) do
 		if IsValid (ent) and ent:IsPlayer () and ent:Alive () then
 			local soldier = war:Enlistment (ent).soldier

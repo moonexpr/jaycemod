@@ -230,7 +230,7 @@ Check: `check_lua.sh war features ws addons tooling`. Live: by map change (an en
 of the re-saved `quick_1` with no `lua_errors`. Risk: medium.
 
 Accepted when: `git -C addons/sandcastle grep -nE 'ns_soldiers_actor|SOLDIER_CLASS|WarTrace|:Draft \(|Reinforce \('`
-finds nothing; `npc_nextsoldier/` names no `war_director`, `entities.soldier`, `trait_soldier`; `A/`
+finds nothing; `npc_nextsoldier/` names no `battle_brawlers`, `entities.soldier`, `trait_soldier`; `A/`
 branches on `IsPlayer ()` for no soldier; the live checks pass.
 
 ### Step 3. `npc_nextsoldier` is `npc_beach_combatant`
@@ -597,7 +597,7 @@ passes; reaction times inside step 15's range.
 
 Deleted: `C/sv_port.lua` whole (what the legs' port still overrides moves to `C/init.lua`'s
 `CreateSoldierPort`); the `plans` scheduler (`A/sv.lua:139`, `A/sv_bots.lua`'s `PLAN_SECONDS` and
-`plans:Run`, `plans` in `war_director.FIELDS`). Tests adapted: `aiwar_bot_class_test`,
+`plans:Run`, `plans` in `battle_brawlers.FIELDS`). Tests adapted: `aiwar_bot_class_test`,
 `aiwar_bot_legs_test`, `aiwar_controller_test`, `aiwar_director_test`. Check: `check_lua.sh
 nextsoldier war`. Live: the live check on two maps; the bench; `ns_hazards_print` shows no area
 newly forcing respawns. Risk: high.

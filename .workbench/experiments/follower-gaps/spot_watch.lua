@@ -45,7 +45,7 @@ local function DescribeBot (ent, soldier)
 end
 
 function SpotWatch.Look (x, y, z, reach)
-	local war, at = war_director.FindDirector (), Vector (x, y, z)
+	local war, at = battle_brawlers.FindDirector (), Vector (x, y, z)
 	local out = {}
 	for ent in pairs (war.soldiers) do
 		if IsValid (ent) and ent:IsPlayer () and ent:Alive () and ent:GetPos ():Distance (at) <= reach then

@@ -394,9 +394,9 @@ end
 local function Load (w)
 	local chunk = assert (loadfile (SOURCE))
 	local env = Env (w)
-	-- the map's war_director library, which the root registers its controller with
-	w.director = T.WarDirector ()
-	rawset (env, "war_director", w.director)
+	-- the map's battle_brawlers library, which the root registers its controller with
+	w.director = T.BattleBrawlers ()
+	rawset (env, "battle_brawlers", w.director)
 	local controller = setfenv (chunk, env) ()
 	controller.slotList.store = MemoryStore ()
 	controller.hazardWatch.store = MemoryStore ()
@@ -414,7 +414,7 @@ local function Reload (w, live)
 	local source, count = io.open (SOURCE):read ("*a"):gsub ("\nlocal Controller =%s*{", "\nlocal Controller = __dev_adopt {", 1)
 	T.eq (count, 1, "the root has a controller literal to adopt")
 	local env = Env (w)
-	rawset (env, "war_director", w.director)
+	rawset (env, "battle_brawlers", w.director)
 	rawset (env, "__dev_adopt",  function (fresh)
 		for key, value in pairs (fresh) do
 			if live [key] == nil then live [key] = value end
@@ -598,11 +598,11 @@ T.test ("a held soldier sweeps for a door only within reach of it", function ()
 	T.near (swept.endpos.x, 96, 1e-6, "swept 96 u toward it")
 end)
 
--- The war director's port (Wetsands' war_director library): what a soldier asks and tells the
+-- The war director's port (Wetsands' battle_brawlers library): what a soldier asks and tells the
 -- controller, which is the director.
 T.test ("the controller answers the war director's port whole", function ()
 	local controller = Load (World ())
-	local ok, err = pcall (function () return T.WarDirector ().PORT:Check (controller) end)
+	local ok, err = pcall (function () return T.BattleBrawlers ().PORT:Check (controller) end)
 	T.eq (ok, true, tostring (err))
 end)
 

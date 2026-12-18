@@ -39,7 +39,7 @@ sandcastle `d4d85f7`).
   a changed file as a feature root, part or module (`:276`, the module's name
   `features.<f>.<file>`) and reloads a feature in place (`ReloadFeature`, `:378`),
   keeping the controller the entities hold. On `indev` it also reloads a Wetsands global library (`gamemode/includes/modules/<name>.lua`,
-  `war_director`) and the soldier's folder (`entities/soldier/`). A library cached by
+  `battle_brawlers`) and the soldier's folder (`entities/soldier/`). A library cached by
   `GAMEMODE:Include` still has no reload rule: the first feature migrated to one needs it, or
   it cannot be tested live by the project's own rule (`.claude/rules/live-server.md`).
 - `.workbench/server_lua/hotswap.lua`: stubs `WS.Feature` to an inert table and
@@ -72,9 +72,9 @@ Sandcastle already uses "controller" for something else: `sandcastle/gamemode/co
 `game_manager` reads (`ControllerInput`). Wetsands' "feature controller" is a
 per-feature server root. Retiring the second leaves the word to the first.
 
-## The first service on `indev`: `war_director`
+## The first service on `indev`: `battle_brawlers`
 
-`gamemode/includes/modules/war_director.lua` (69 lines), Wetsands' first global library: the
+`gamemode/includes/modules/battle_brawlers.lua` (69 lines), Wetsands' first global library: the
 AI war's director "reached by name, as rounds are through round_manager". It holds none of the
 war's rules or state, only which table the director is (the aiwar feature's root registers itself
 as it runs), checked against a port once. By the operator's test (widely used, and a service or a

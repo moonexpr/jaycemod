@@ -99,8 +99,8 @@ end
 
 function P.Start (seconds, hooksOnly)
 	if P.run and not P.run.done then return "a window is open" end
-	local controller = war_director.FindDirector ()
-	if not war_director.IsRunning () then return "no war is running" end
+	local controller = battle_brawlers.FindDirector ()
+	if not battle_brawlers.IsRunning () then return "no war is running" end
 	local run =
 	{
 		controller = controller,
