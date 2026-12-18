@@ -1,5 +1,5 @@
 -- What the war's bots standing by a spot are doing (README.md): each bot within `reach` of the
--- point, with its path's first points, its drive's report and the doors beside it.
+-- point, with its path's first points, its VInputs' report and the doors beside it.
 --
 --   dt gmod/lua -f spot_watch.lua                             defines SpotWatch
 --   dt gmod/lua 'return SpotWatch.Look (x, y, z, reach)'
@@ -39,7 +39,7 @@ local function DescribeBot (ent, soldier)
 	else
 		out [2] = "  path " .. (path and "invalid" or "none")
 	end
-	local report = nextbot2.engine.DriveReport (ent)
+	local report = nextbot2.engine.VInputsReport (ent)
 	out [3] = "  drive " .. (report and util.TableToJSON (report) or "none")
 	return table.concat (out, "\n")
 end

@@ -1,8 +1,8 @@
 -- base_nextbot_player's kept move: BOT:FollowPath, ChasePath, PrecisePath, StopMoving, GetMove,
 -- the bot player's half of nextbot2.locomotion.move's contract. The bot asks once; its input
--- controller searches, drives the engine's follower along the path and tells its behaviours how
--- the move ended (OnMoveToSuccess (me, move), OnMoveToFailure (me, move, reason)), as
--- base_nextbot2's locomotion does. Over fakes of the services, the player and the binary.
+-- controller searches, dispatches its VInputs to the engine's follower along the path and tells
+-- its behaviours how the move ended (OnMoveToSuccess (me, move), OnMoveToFailure (me, move,
+-- reason)), as base_nextbot2's locomotion does. Over fakes of the services, the player and the binary.
 local T = dofile ("tests/harness.lua")
 local Player = nextbot2.player
 local Move = nextbot2.locomotion.move
@@ -34,22 +34,22 @@ local function FakeEngine ()
 	function fake.OverrideComponent () return {} end
 	function fake.ComputePath () end
 	function fake.SetBodyMeasures (ply, measures) Tell ("SetBodyMeasures", ply, measures) end
-	-- refusing orders as the binary reads them (native/src/nb_player/drive_bind.rs, orders_at): its
-	-- time, tick and speed, and a pan
-	function fake.Drive (ply, orders)
+	-- refusing commands as the binary reads them (native/src/nb_player/vinputs_bind.rs, commands_at):
+	-- its time, tick and speed, and a pan
+	function fake.DispatchVInputs (ply, commands)
 		for _, name in ipairs ({ "now", "interval", "speed" }) do
-			if type (orders [name]) ~= "number" then error ("the orders' " .. name .. " is not a number", 2) end
+			if type (commands [name]) ~= "number" then error ("the commands' " .. name .. " is not a number", 2) end
 		end
-		local pan = orders.pan
-		if pan == nil then error ("the orders have no pan", 2) end
+		local pan = commands.pan
+		if pan == nil then error ("the commands have no pan", 2) end
 		for _, name in ipairs ({ "frequency", "damping", "pursuit" }) do
-			if type (pan [name]) ~= "number" then error ("the orders' pan has no " .. name, 2) end
+			if type (pan [name]) ~= "number" then error ("the commands' pan has no " .. name, 2) end
 		end
-		Tell ("Drive", ply, orders)
+		Tell ("DispatchVInputs", ply, commands)
 	end
-	function fake.StopDriving (ply) Tell ("StopDriving", ply) end
+	function fake.StopDispatchingVInputs (ply) Tell ("StopDispatchingVInputs", ply) end
 	function fake.PathOutcome () return fake.outcome end
-	-- whether the binary has a bot its drive left on a ladder jump off it this tick
+	-- whether the binary has a bot its dispatch left on a ladder jump off it this tick
 	function fake.LettingGoOfLadder (ply) return fake.lettingGo == ply end
 	function fake.Event (ply, name, ...)
 		if ply == fake.ply then fake.events [#fake.events + 1] = { name = name, ... } end
@@ -153,20 +153,20 @@ T.test ("asked the same again, the move under way answers", function ()
 	T.eq (bot:FollowPath (ply, GOAL), move, "the same move")
 end)
 
-T.test ("its tick gives the body its measures once, searches, and drives the follower along the path", function ()
+T.test ("its tick gives the body its measures once, searches, and dispatches its VInputs along the path", function ()
 	local ply, bot, services = Made ()
 	bot:FollowPath (ply, GOAL)
 	Tick (services)
 	Tick (services)
 	local fake = services.Engine
-	T.eq (Count (fake.told, "SetBodyMeasures", ply), 1,                     "measures given once")
-	T.eq (Last (fake.told, "SetBodyMeasures") [3],   MEASURES,              "its own")
-	T.eq (#search.asked,                             1,                     "one search")
-	T.eq (search.asked [1].spec.fit,                 MEASURES,              "laid where its body fits")
-	T.eq (search.asked [1].spec.clearance,           "clearance",           "its clearance priced")
-	T.eq (search.asked [1].goal.x,                   300,                   "to its goal")
-	T.eq (Last (fake.told, "Drive") [3].path,        search.asked [1].path, "driven along it")
-	T.eq (#fake.events,                              0,                     "under way: nothing told")
+	T.eq (Count (fake.told, "SetBodyMeasures", ply),    1,                     "measures given once")
+	T.eq (Last (fake.told, "SetBodyMeasures") [3],      MEASURES,              "its own")
+	T.eq (#search.asked,                                1,                     "one search")
+	T.eq (search.asked [1].spec.fit,                    MEASURES,              "laid where its body fits")
+	T.eq (search.asked [1].spec.clearance,              "clearance",           "its clearance priced")
+	T.eq (search.asked [1].goal.x,                      300,                   "to its goal")
+	T.eq (Last (fake.told, "DispatchVInputs") [3].path, search.asked [1].path, "dispatched along it")
+	T.eq (#fake.events,                                 0,                     "under way: nothing told")
 end)
 
 T.test ("the tick's budget spent, it searches again the next", function ()
@@ -174,11 +174,11 @@ T.test ("the tick's budget spent, it searches again the next", function ()
 	bot:FollowPath (ply, GOAL)
 	search.answer = nil
 	Tick (services)
-	T.eq (Count (services.Engine.told, "Drive", ply), 0, "nothing driven")
+	T.eq (Count (services.Engine.told, "DispatchVInputs", ply), 0, "nothing dispatched")
 	search.answer = true
 	Tick (services)
-	T.eq (#search.asked,                              2, "asked again")
-	T.eq (Count (services.Engine.told, "Drive", ply), 1, "then driven")
+	T.eq (#search.asked,                                        2, "asked again")
+	T.eq (Count (services.Engine.told, "DispatchVInputs", ply), 1, "then dispatched")
 end)
 
 T.test ("no way there: OnMoveToFailure with its move and FAIL_NO_PATH_EXISTS", function ()
@@ -200,10 +200,10 @@ T.test ("arrived: OnMoveToSuccess with its move, the follower let go", function 
 	services.Engine.outcome = "arrived"
 	Tick (services)
 	local event = services.Engine.events [1]
-	T.eq (event.name,                                       Move.SUCCESS, "success told")
-	T.eq (event [1],                                        move,         "its move")
-	T.eq (bot:GetMove (ply),                                nil,          "let go")
-	T.eq (Count (services.Engine.told, "StopDriving", ply), 1,            "its keys its own again")
+	T.eq (event.name,                                                  Move.SUCCESS, "success told")
+	T.eq (event [1],                                                   move,         "its move")
+	T.eq (bot:GetMove (ply),                                           nil,          "let go")
+	T.eq (Count (services.Engine.told, "StopDispatchingVInputs", ply), 1,            "its keys its own again")
 end)
 
 T.test ("the follower failed on the way: OnMoveToFailure with FAIL_STUCK", function ()
@@ -225,23 +225,23 @@ T.test ("given up stuck past its limit: OnMoveToFailure with FAIL_STUCK, the fol
 	services.Engine.outcome = "stuck"
 	Tick (services)
 	local event = services.Engine.events [1]
-	T.eq (event.name,                                       Move.FAILURE,    "failure told")
-	T.eq (event [1],                                        move,            "its move")
-	T.eq (event [2],                                        Move.FAIL_STUCK, "stuck")
-	T.eq (bot:GetMove (ply),                                nil,             "let go")
-	T.eq (Count (services.Engine.told, "StopDriving", ply), 1,               "its keys its own again")
+	T.eq (event.name,                                                  Move.FAILURE,    "failure told")
+	T.eq (event [1],                                                   move,            "its move")
+	T.eq (event [2],                                                   Move.FAIL_STUCK, "stuck")
+	T.eq (bot:GetMove (ply),                                           nil,             "let go")
+	T.eq (Count (services.Engine.told, "StopDispatchingVInputs", ply), 1,               "its keys its own again")
 end)
 
-T.test ("stopped, the move ends quietly and its drive is let go", function ()
+T.test ("stopped, the move ends quietly and its VInputs are no longer dispatched", function ()
 	local ply, bot, services = Made ()
 	bot:FollowPath (ply, GOAL)
 	Tick (services)
 	bot:StopMoving (ply)
 	services.Engine.outcome = "arrived"
 	Tick (services)
-	T.eq (#services.Engine.events,                          0,   "nothing told")
-	T.eq (bot:GetMove (ply),                                nil, "none kept")
-	T.eq (Count (services.Engine.told, "StopDriving", ply), 1,   "undriven")
+	T.eq (#services.Engine.events,                                     0,   "nothing told")
+	T.eq (bot:GetMove (ply),                                           nil, "none kept")
+	T.eq (Count (services.Engine.told, "StopDispatchingVInputs", ply), 1,   "no longer dispatched")
 end)
 
 T.test ("a new move replaces the old quietly and is searched for afresh", function ()
@@ -294,7 +294,7 @@ T.test ("a precise move's path is laid to the precise mode's tolerance and looka
 	local ply, bot, services = Made ()
 	bot:PrecisePath (ply, GOAL)
 	Tick (services)
-	local path = Last (services.Engine.told, "Drive") [3].path
+	local path = Last (services.Engine.told, "DispatchVInputs") [3].path
 	T.eq (path.tolerance, Pursuit.Mode ("precise").tolerance, "its tolerance")
 	T.eq (path.lookahead, Pursuit.Mode ("precise").lookahead, "its lookahead")
 end)
@@ -303,7 +303,7 @@ T.test ("a move's own tolerance is the one its path is laid to", function ()
 	local ply, bot, services = Made ()
 	bot:PrecisePath (ply, GOAL, { tolerance = 2 })
 	Tick (services)
-	T.eq (Last (services.Engine.told, "Drive") [3].path.tolerance, 2, "the move's")
+	T.eq (Last (services.Engine.told, "DispatchVInputs") [3].path.tolerance, 2, "the move's")
 end)
 
 T.test ("a follow after a precise move lays the one kept path to the follow mode again", function ()
@@ -312,7 +312,7 @@ T.test ("a follow after a precise move lays the one kept path to the follow mode
 	Tick (services)
 	bot:FollowPath (ply, { x = 0, y = 500, z = 0 })
 	Tick (services)
-	local path = Last (services.Engine.told, "Drive") [3].path
+	local path = Last (services.Engine.told, "DispatchVInputs") [3].path
 	T.eq (path.tolerance, Pursuit.Mode ("follow").tolerance, "follow's tolerance")
 	T.eq (path.lookahead, Pursuit.Mode ("follow").lookahead, "follow's lookahead")
 end)
@@ -322,12 +322,12 @@ T.test ("a death ends its move quietly", function ()
 	bot:FollowPath (ply, GOAL)
 	Tick (services)
 	bot:OnKilled (ply, { GetAttacker = function () end })
-	T.eq (bot:GetMove (ply),                                nil, "none kept")
-	T.eq (#services.Engine.events,                          0,   "nothing told")
-	T.eq (Count (services.Engine.told, "StopDriving", ply), 1,   "undriven")
+	T.eq (bot:GetMove (ply),                                           nil, "none kept")
+	T.eq (#services.Engine.events,                                     0,   "nothing told")
+	T.eq (Count (services.Engine.told, "StopDispatchingVInputs", ply), 1,   "no longer dispatched")
 end)
 
-T.test ("while its move drives it, its keys are the drive's: no command is composed", function ()
+T.test ("while its move's VInputs are dispatched, its keys are the engine's: no command is composed", function ()
 	local ply, bot, services = Made ()
 	local composed = 0
 	bot.ComposeUserCmd = function ()
@@ -338,13 +338,13 @@ T.test ("while its move drives it, its keys are the drive's: no command is compo
 	bot:FollowPath (ply, GOAL)
 	Tick (services)
 	bot:StartCommand (ply, cmd)
-	T.eq (composed, 0, "none while driven")
+	T.eq (composed, 0, "none while dispatched")
 	bot:StopMoving (ply)
 	bot:StartCommand (ply, cmd)
 	T.eq (composed, 1, "its own again once let go")
 end)
 
-T.test ("a bot its drive left on a ladder jumps off it whatever its class's command says", function ()
+T.test ("a bot its dispatch left on a ladder jumps off it whatever its class's command says", function ()
 	local ply, bot, services = Made ()
 	bot.ComposeUserCmd = function () return nextbot2.player.usercmd.New ({ forward = 100 }) end
 	bot.OnUserCmd = function () return nextbot2.player.usercmd.New ({ forward = 100 }) end

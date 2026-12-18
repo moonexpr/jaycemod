@@ -189,7 +189,7 @@ T.test ("a class loaded again reaches its live bots' input controllers (Refresh)
 	Player.Install (
 		{
 			CreateBot = function () return {} end,
-			Engine = { Insert = function () end, Drive = function () end, ComputePath = function () end },
+			Engine = { Insert = function () end, DispatchVInputs = function () end, ComputePath = function () end },
 			Now = function () return 0 end,
 			Angle = function () return {} end,
 			RunConCommand = function () return false end,

@@ -77,7 +77,6 @@ T.test ("the trait is WetSands', and the war's parts that held its half are gone
 	T.eq (type (trait),                        "table",    "it returns its table")
 	T.eq (type (trait.CreatePort),             "function", "CreatePort")
 	T.eq (type (trait.CreateEntity),           "function", "CreateEntity")
-	T.eq (type (trait.CreateInputController),  "function", "CreateInputController")
 	T.eq (trait.ARRIVED,                       64,         "ARRIVED")
 	T.eq (table.concat (loaded.globals, ", "), "",         "it sets no global")
 end)
@@ -121,7 +120,7 @@ T.test ("CreatePort gives a class exactly the shared half; a method the class de
 	T.eq (class:Position (), "its own", "its own replaces the shared one")
 end)
 
-T.test ("CreateEntity gives an entity class its entry's three methods; CreateInputController a BOT's", function ()
+T.test ("CreateEntity gives an entity class its entry's three methods", function ()
 	local trait = LoadTrait ().trait
 	local ENT = {}
 	trait.CreateEntity (ENT)
@@ -133,15 +132,6 @@ T.test ("CreateEntity gives an entity class its entry's three methods; CreateInp
 	T.eq (ent.state.enlisted, entry, "in its state")
 	ent:Discharged ()
 	T.eq (ent:Enlistment (), nil, "discharged, none")
-	local BOT = {}
-	trait.CreateInputController (BOT)
-	T.eq (table.concat (Sorted (BOT), " "), "Discharged Enlisted Enlistment", "the input controller's")
-	local inputController, ply = setmetatable ({ state = {} }, { __index = BOT }), {}
-	inputController:Enlisted (ply, entry)
-	T.eq (inputController:Enlistment (ply), entry, "enlisted, the input controller's entry")
-	T.eq (inputController.state.enlisted,   entry, "in the input controller's state, not the player's")
-	inputController:Discharged (ply)
-	T.eq (inputController:Enlistment (ply), nil, "discharged, none")
 end)
 
 -- A port of a class given the trait, over a body and a controller that record what they are asked.
@@ -293,7 +283,10 @@ local HOLDERS =
 	ws_bot_soldier = function (env) return nextbot2.player.LoadClass (T.NextBotLoader (env), BOT_ROOT, BOT_NAME) end
 }
 
-T.test ("the holders take their entry's methods from the trait, and load no more of the war for it", function ()
+-- What each holder's own class table holds of the entry's methods: the trait's, or none (its base's).
+local FROM_TRAIT = { npc_nextsoldier = "function", ws_bot_soldier = "nil" }
+
+T.test ("the holders define no entry method of their own, and load no more of the war for it", function ()
 	local sources =
 	{
 		npc_nextsoldier = NPC_INIT,
@@ -305,8 +298,11 @@ T.test ("the holders take their entry's methods from the trait, and load no more
 		file:close ()
 		local class, required = LoadHolder (load)
 		for _, method in ipairs ({ "Enlisted", "Discharged", "Enlistment" }) do
-			T.eq (text:match ("function [%w_]+[:.]" .. method .. "%f[^%w_]"), nil,        name .. " defines no " .. method .. " itself")
-			T.eq (type (class [method]),                                      "function", name .. " has " .. method)
+			T.eq (text:match ("function [%w_]+[:.]" .. method .. "%f[^%w_]"), nil, name .. " defines no " .. method .. " itself")
+			-- npc_nextsoldier's from the trait; ws_bot_soldier's from its base, nextsoldier_bot
+			local own = type (rawget (class, method))
+
+			T.eq (own, FROM_TRAIT [name], name .. "'s own " .. method .. " is " .. FROM_TRAIT [name])
 		end
 		T.eq (required, HOLDER_FEATURES [name], name .. ": the war's models required as it loads")
 	end

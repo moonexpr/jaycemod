@@ -39,8 +39,10 @@ local function FakeEngine (found)
 		path.valid = engine.found
 		return engine.found, 0
 	end
-	function engine.Drive (ply, orders) engine.told [#engine.told + 1] = { "Drive", ply, orders } end
-	function engine.StopDriving (ply) engine.told [#engine.told + 1] = { "StopDriving", ply } end
+	function engine.DispatchVInputs (ply, commands)
+		engine.told [#engine.told + 1] = { "DispatchVInputs", ply, commands }
+	end
+	function engine.StopDispatchingVInputs (ply) engine.told [#engine.told + 1] = { "StopDispatchingVInputs", ply } end
 	function engine.PathOutcome () return engine.outcome end
 	return engine
 end
@@ -65,6 +67,13 @@ local function FakePath ()
 	function path:IsValid () return self.valid end
 	function path:GetAllSegments () return { { pos = { x = 60, y = 50, z = 0 } }, { pos = { x = 150, y = 50, z = 0 } } } end
 	return path
+end
+
+-- Its base's search under the tick's shared budget, which here never runs out: the engine's own
+-- search, the walker's fake engine's. The harness's own is put back as the file ends.
+local ComputeBudgeted = Path.ComputeBudgeted
+function Path.ComputeBudgeted (path, ply, goal, spec)
+	return Player.current.Engine.ComputePath (path, ply, goal, spec)
 end
 
 local MEASURES = { stepHeight = 18, hullWidth = 32 }
@@ -112,7 +121,7 @@ T.test ("sent somewhere, it is driven along a path fitted to its body and steers
 	local compute = Told (engine, "ComputePath")
 	T.eq (compute [4].fit,       MEASURES,    "the path laid where its body fits")
 	T.eq (compute [4].clearance, "clearance", "its hull's clearance priced")
-	local orders = Told (engine, "Drive") [3]
+	local orders = Told (engine, "DispatchVInputs") [3]
 	T.eq (orders.path,                      compute [2],                       "driven along that path")
 	T.eq (orders.speed,                     class.LocomotionDefaults.RunSpeed, "at its run")
 	T.eq (orders.target,                    nil,                               "and sent to no point")
@@ -175,15 +184,15 @@ T.test ("somewhere the engine finds no path to, it does not set out", function (
 	local ply, _, inputController, engine = Made (false)
 	T.eq (inputController:WalkTo (ply, { x = 250, y = 50, z = 40 }), nil,                "no route")
 	T.eq (inputController:WalkStatus (ply),                          Walker.UNREACHABLE, "said so")
-	T.eq (Told (engine, "Drive"),                                    nil,                "and it is not driven")
+	T.eq (Told (engine, "DispatchVInputs"),                          nil,                "and it is not driven")
 end)
 
 T.test ("a death, or a new life, ends the walk and its drive", function ()
 	local ply, services, inputController, engine = Made ()
 	inputController:WalkTo (ply, { x = 150, y = 50, z = 0 })
 	inputController:OnDeath (ply)
-	T.eq (inputController:WalkStatus (ply), nil, "killed: no walk")
-	T.eq (Told (engine, "StopDriving") [2], ply, "its keys its own again")
+	T.eq (inputController:WalkStatus (ply),            nil, "killed: no walk")
+	T.eq (Told (engine, "StopDispatchingVInputs") [2], ply, "its keys its own again")
 	inputController:WalkTo (ply, { x = 150, y = 50, z = 0 })
 	services.hooks.PlayerSpawn (ply)
 	T.eq (inputController:WalkStatus (ply), nil, "respawned: no walk")
@@ -259,5 +268,7 @@ T.test ("on a server that makes no bot player, nb2_walker_add adds none and says
 	T.eq (#services.made,                                           0,    "none made")
 	T.eq (told [1]:find ("no binary in a harness", 1, true) ~= nil, true, "the binding's own reason")
 end)
+
+Path.ComputeBudgeted = ComputeBudgeted
 
 T.finish ()
