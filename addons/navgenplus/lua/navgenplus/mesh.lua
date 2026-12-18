@@ -5,10 +5,11 @@
 -- ramps (navgenplus.mesh.ramps) and bridges its seams (navgenplus.mesh.links). Once a mesh is
 -- loaded, it is repaired where the generator left it short (Repair, when mp_nav_repair): the
 -- map's ladders it lacks built (GMod's generator changes level once it has saved, so a run's
--- work after it is lost), the mesh smoothed (navgenplus.mesh.smooth, when mp_nav_smooth), broken
--- stairs made ramps, the seams linked where a walker crosses and sprint jumps laid across gaps a
--- running jump clears. Before the links are laid again the hook NavGenPlusRelinking (RELINKING)
--- runs: what was measured of the mesh may no longer hold. A repair that changes them runs
+-- work after it is lost) and each listed by the areas at its ends, the mesh smoothed
+-- (navgenplus.mesh.smooth, when mp_nav_smooth), broken stairs made ramps, the seams linked where
+-- a walker crosses and sprint jumps laid across gaps a running jump clears. Before the links are
+-- laid again the hook NavGenPlusRelinking (RELINKING) runs: what was measured of the mesh may no
+-- longer hold. A repair that changes them runs
 -- NavGenPlusLinked (LINKED): routes planned before may lack the ways just linked. The commands are navgenplus.commands'.
 -- A part reloaded live is bound here by its table, so reload this file after it.
 --
@@ -20,7 +21,8 @@
 -- Smooth(done[, again]) -> spiked corners, wall notches, holes and slivers smoothed once for each
 --   nav file saved (again: even so), then done(); Smoothed() -> whether this nav file was
 -- BuildLadders() -> the map's ladders the mesh lacks built, saved; how many
--- Repair() -> the repairs a loaded mesh gets: ladders, smoothing, stairs, then the bridging
+-- Repair() -> the repairs a loaded mesh gets: ladders (built, and listed by the areas at their
+--   ends), smoothing, stairs, then the bridging
 -- Generate(ply) -> generates for ply (nil: the console) when the host allows; whether it started
 -- Idle() -> generates for an idle server on a map with no mesh; whether it started
 -- RebuildLadders(ply) -> the map's ladders built again over the mesh as it stands
@@ -91,6 +93,7 @@ end
 
 function Mesh.Repair ()
 	Ladders.Build ()
+	Ladders.Reconnect ()
 	if Convars.SMOOTH:GetBool () then
 		Smoothing.Smooth (RepairStairsThenBridge)
 	else
