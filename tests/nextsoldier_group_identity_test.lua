@@ -748,7 +748,8 @@ T.test ("an engine behaviour counts as empty by its main tree alone", function (
 		Stack = function () return { { name = "Root", depth = 1 } } end,
 		GroupStack = function () return { { name = "NextLegs", depth = 1 }, { name = "LegsWait", depth = 2 } } end
 	}
-	T.eq (Action.EngineBehavior (ENT, { name = "First" }, "actor", "KIND", engine):IsEmpty (), true, "the group's tree does not keep it going")
+	local behavior = Action.EngineBehavior (ENT, { name = "First" }, "actor", "KIND", engine)
+	T.eq (behavior:IsEmpty (), true, "the group's tree does not keep it going")
 end)
 
 T.test ("a squad endangered evacuates away from the danger, once", function ()
