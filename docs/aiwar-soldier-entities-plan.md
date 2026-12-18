@@ -829,7 +829,7 @@ as a local function. The text below the table keeps the names of its time.
 | `Trait.ARRIVED` | `64`, as `A/sv_soldier.lua` returns it today. `A/sv.lua` hands it to `sv_report` |
 | `Trait.CreatePort (class)` | Copies every shared method into `class`, a port class, and returns `class`. The class's own methods are defined after this call, so each one replaces the shared method of the same name, as inheritance does today |
 | `Trait.CreateEntity (ENT)` | An entity class's `ENT:Enlisted (entry)`, `ENT:Discharged ()` and `ENT:Enlistment ()`, on `self.state.enlisted` (`base_nextbot2`'s per-bot table) |
-| `Trait.CreateInputController (BOT)` | The same three in a NextBot2 input controller's form, `BOT:Enlisted (me, entry)`, `BOT:Discharged (me)` and `BOT:Enlistment (me)`, on the input controller's `self.state.enlisted` |
+| `Trait.CreateInputController (BOT)` | Removed since: the same three in a NextBot2 input controller's form, `BOT:Enlisted (me, entry)`, `BOT:Discharged (me)` and `BOT:Enlistment (me)`, are `nextsoldier_bot`'s, which `ws_bot_soldier` derives from, on the input controller's `self.state.enlisted` |
 
 Both forms add functions to the class and nothing else. A table on
 `ENT` would be copied into each entity (§4.1.2, step 6's first fault), and
@@ -1258,7 +1258,8 @@ is the port slice 5 gives the director, and a test records the three names.
   soldier's entry (`entry.npc.state`).
 - The soldier holds its entry since slices 1 to 3: an NPC in
   `self.state.enlisted`, a bot in its input controller's (`trait_soldier.lua`'s
-  `CreateEntity` and `CreateInputController`). The roster holds `true`.
+  `CreateEntity`; `nextsoldier_bot`'s `Enlisted`, `Discharged` and `Enlistment`).
+  The roster holds `true`.
 - `state.host` is `HOST`, built once as `intention.lua` loads. It moves with
   that file.
 - `me`, in every hook, is the soldier's port (`entry.soldier`). The folder

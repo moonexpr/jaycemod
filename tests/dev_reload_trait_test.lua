@@ -48,7 +48,7 @@ local TEXTS =
 	["wetsands/entities/entities/npc_nextsoldier/shared.lua"] = "ENT.Base = \"base_nextsoldier\"",
 	["wetsands/entities/entities/npc_nextsoldier/sv_port.lua"] = INCLUDE .. ".CreatePort (Port)",
 	["nextbots/base_nextbot_player.lua"] = "BOT.Base = nil",
-	["wetsands/entities/nextbots/ws_bot_soldier/init.lua"] = INCLUDE .. ".CreateInputController (BOT)",
+	["wetsands/entities/nextbots/ws_bot_soldier/init.lua"] = "local Trait = " .. INCLUDE,
 	["wetsands/entities/nextbots/ws_bot_soldier/sv_port.lua"] = INCLUDE .. ".CreatePort (BotSoldier)"
 }
 
