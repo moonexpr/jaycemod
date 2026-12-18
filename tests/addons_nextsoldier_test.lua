@@ -163,9 +163,10 @@ T.test ("NextSoldier loads by plain includes, a line a file, each its own module
 	T.eq (#order > 0, true, "the lines were read")
 end)
 
--- nextbot2's exports are its collections and the iterators over its live bots (B17), which GMod's
--- own player.Iterator and ents.Iterator set beside their libraries' functions as these are
-T.test ("the collections and the iterators are the addon's only exports, each file a part at its path", function ()
+-- nextbot2's exports are its collections and nextbot2.Iterator, which walks both kinds of its live
+-- bots (B17); the NPCs' iterator and the bot players' are on their collections, nextbot2.npc and
+-- nextbot2.player, as GMod's own player.Iterator is on its library
+T.test ("the collections and nextbot2.Iterator are the addon's only exports, each file a part at its path", function ()
 	local function Keys (library)
 		local keys = {}
 		for key in pairs (library) do keys [#keys + 1] = key end
@@ -174,8 +175,8 @@ T.test ("the collections and the iterators are the addon's only exports, each fi
 	end
 	T.eq (
 		Keys (nextbot2),
-		"BotIterator,Iterator,NPCIterator,"
-			.. "behavior,body,bots,components,contract,debug,extensions,host,locomotion,player,vision,world"
+		"Iterator,"
+			.. "behavior,body,components,contract,debug,extensions,host,locomotion,npc,player,vision,world"
 	)
 	T.eq (Keys (nextsoldier), "behavior,body,host,locomotion,squad")
 	T.eq (nextbot2.world.doors,             package.loaded ["nextbot2.world.doors"], "a part is its module")
@@ -283,10 +284,10 @@ end)
 
 T.test ("the base takes the one model its profile gives and falls as a player falls", function ()
 	local base = BaseCode ()
-	T.eq (base:find ("bot:SetModel(profile.Model)", 1, true) ~= nil,            true, "its model")
-	T.eq (base:find ("Models", 1, true),                                        nil,  "no list to draw one from")
-	T.eq (base:find ("loco:SetGravity(SV_GRAVITY:GetFloat())", 1, true) ~= nil, true, "a player's gravity")
-	T.eq (base:find ('GetConVar("sv_gravity")', 1, true) ~= nil,                true, "sv_gravity's")
+	T.eq (base:find ("bot:SetModel(profile.Model)", 1, true) ~= nil,              true, "its model")
+	T.eq (base:find ("Models", 1, true),                                          nil,  "no list to draw one from")
+	T.eq (base:find ("loco:SetGravity (SV_GRAVITY:GetFloat ())", 1, true) ~= nil, true, "a player's gravity")
+	T.eq (base:find ('GetConVar ("sv_gravity")', 1, true) ~= nil,                 true, "sv_gravity's")
 end)
 
 T.test ("a path's climb lands past the ledge's foot, and plans its path again from there", function ()
@@ -306,9 +307,9 @@ end)
 T.test ("a hard landing slows the body while it recovers", function ()
 	local base = BaseCode ()
 	local war = SoldierCode ()
-	T.eq (base:find ("self:Recovering(gait, now)", 1, true) ~= nil, true, "its speed each tick")
+	T.eq (base:find ("self:Recovering (gait, now)", 1, true) ~= nil, true, "its speed each tick")
 	-- its locomotion notices the fall itself and tells the class by a hook; no class tells the bot
-	T.eq (base:find ("Model.Fall(", 1, true) ~= nil,           true, "its fall kept each tick")
+	T.eq (base:find ("Model.Fall (", 1, true) ~= nil,          true, "its fall kept each tick")
 	T.eq (base:find ("function ENT:OnFallImpact%s*%(") ~= nil, true, "its class told of a hard landing")
 	T.eq (base:find ("function ENT:HardLanding%s*%("),         nil,  "no HardLanding for a class to call")
 	T.eq (war:find (":HardLanding%s*%("),                      nil,  "nor does the war's soldier call one")

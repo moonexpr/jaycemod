@@ -15,25 +15,27 @@ end)
 T.test ("it is given to a soldier beside its main tree, by NextBot2's engine", function ()
 	local placed
 	local engine = { InsertGroup = function (ent, action, me) placed = { ent, action, me } end }
-	local kinds = { NextLegs = function () return "root" end }
-	T.eq (GroupIdentity.Give ("ent", engine, kinds, "me"), true,   "given")
-	T.eq (placed [1],                                      "ent",  "on it")
-	T.eq (placed [2],                                      "root", "its root")
-	T.eq (placed [3],                                      "me",   "told to whoever it is told to")
+	local ent, root, me = {}, {}, {}
+	local kinds = { NextLegs = function () return root end }
+	T.eq (GroupIdentity.Give (ent, engine, kinds, me), true, "given")
+	T.eq (placed [1],                                  ent,  "on it")
+	T.eq (placed [2],                                  root, "its root")
+	T.eq (placed [3],                                  me,   "told to whoever it is told to")
 end)
 
 T.test ("where either binary lacks its part, a soldier goes without", function ()
 	local engine = { InsertGroup = function () error ("nothing is inserted") end }
-	local kinds = { NextLegs = function () return "root" end }
-	T.eq (GroupIdentity.Give ("ent", {}, kinds, "me"),   false, "an engine with no second tree")
-	T.eq (GroupIdentity.Give ("ent", nil, kinds, "me"),  false, "no engine")
-	T.eq (GroupIdentity.Give ("ent", engine, {}, "me"),  false, "a soldier's binary with no NextLegs")
-	T.eq (GroupIdentity.Give ("ent", engine, nil, "me"), false, "no soldier's binary")
+	local kinds = { NextLegs = function () return {} end }
+	local ent, me = {}, {}
+	T.eq (GroupIdentity.Give (ent, {}, kinds, me),   false, "an engine with no second tree")
+	T.eq (GroupIdentity.Give (ent, nil, kinds, me),  false, "no engine")
+	T.eq (GroupIdentity.Give (ent, engine, {}, me),  false, "a soldier's binary with no NextLegs")
+	T.eq (GroupIdentity.Give (ent, engine, nil, me), false, "no soldier's binary")
 end)
 
 T.test ("it can be started on what it is given, for a soldier with no other tree", function ()
 	local given
-	local kinds = { NextLegs = function (config) given = config return "root" end }
+	local kinds = { NextLegs = function (config) given = config return {} end }
 	GroupIdentity.InitialAction (kinds, nextsoldier.behavior.gib_behaviors.LegsAtEase:New ())
 	T.eq (given.initial.name, "LegsAtEase", "what it was given")
 end)
@@ -746,7 +748,8 @@ T.test ("an engine behaviour counts as empty by its main tree alone", function (
 		Stack = function () return { { name = "Root", depth = 1 } } end,
 		GroupStack = function () return { { name = "NextLegs", depth = 1 }, { name = "LegsWait", depth = 2 } } end
 	}
-	T.eq (Action.EngineBehavior (ENT, "first", "actor", "KIND", engine):IsEmpty (), true, "the group's tree does not keep it going")
+	local behavior = Action.EngineBehavior (ENT, { name = "First" }, "actor", "KIND", engine)
+	T.eq (behavior:IsEmpty (), true, "the group's tree does not keep it going")
 end)
 
 T.test ("a squad endangered evacuates away from the danger, once", function ()

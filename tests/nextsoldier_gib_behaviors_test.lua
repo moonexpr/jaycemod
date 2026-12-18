@@ -66,7 +66,7 @@ end
 
 T.test ("its root is the engine's own, waiting first", function ()
 	local given
-	local engine = { NextLegs = function (config) given = config return "root" end }
+	local engine = { NextLegs = function (config) given = config return {} end }
 	GroupIdentity.InitialAction (engine)
 	T.eq (given.initial.name, "LegsWait", "it starts by waiting")
 end)
