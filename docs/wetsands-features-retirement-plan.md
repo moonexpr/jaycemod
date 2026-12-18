@@ -99,7 +99,9 @@ server with `dev.reload` where the change runs in game.
 - What the loader did for clients, done without it: a client part loads from the game's
   `CreatePanel`, an entity's `cl_init`, or root glue; `resources.lua` becomes the game class's or the
   entity's precache.
-- The twelve `.workbench/experiments` calling `WS.Feature ("aiwar")` named, and a test that scans them.
+- Done (2026-12-18): the 14 experiments that asked for the war as `WS.Feature ("aiwar")` ask
+  `battle_brawlers.LoadDirector ()` (or `FindDirector ()`, where they only read a loaded war). The
+  test that would hold them to it waits for test creation to resume.
 
 ### Wave 2: what Sandcastle lacks, before anything goes up into it
 

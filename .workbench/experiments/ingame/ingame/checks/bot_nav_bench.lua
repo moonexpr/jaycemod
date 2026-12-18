@@ -41,9 +41,9 @@ return function (t)
 	local function Restore ()
 		for name, value in pairs (saved) do RunConsoleCommand (name, value) end
 	end
-	if not WS.Feature ("aiwar").war then game.ConsoleCommand ("mp_aiwar_start\n") end
+	if not battle_brawlers.LoadDirector ().war then game.ConsoleCommand ("mp_aiwar_start\n") end
 	local aiwar = t:WaitFor (START_TIMEOUT, function ()
-		local feature = WS.Feature ("aiwar")
+		local feature = battle_brawlers.LoadDirector ()
 		return feature.war and Bot (feature) and feature
 	end)
 	t:Check ("the war has a bot soldier", aiwar ~= nil, "")

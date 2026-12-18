@@ -72,7 +72,7 @@ return function (t)
 	RunConsoleCommand ("mp_bonusroundtime",                 tostring (BONUS_TIME))
 	RunConsoleCommand ("mp_arena_override_cap_enable_time", tostring (NEVER))
 	RunConsoleCommand ("mp_arena_round_time",               tostring (TIE_TIME))
-	local aiwar = WS.Feature ("aiwar")
+	local aiwar = battle_brawlers.LoadDirector ()
 	-- soldiers that may not die: their health kept out of any burst's reach
 	-- (an EntityTakeDamage hook may never run: an earlier one can answer);
 	-- held soldiers (entity -> position) kept where they stand

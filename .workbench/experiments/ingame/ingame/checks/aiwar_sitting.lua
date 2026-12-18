@@ -20,7 +20,7 @@ return function (t)
 	-- mp_aiwar_start loads the feature on a map that has not yet
 	game.ConsoleCommand ("mp_aiwar_start\n")
 	local aiwar = t:WaitFor (START_TIMEOUT, function ()
-		local feature = t:Feature ("aiwar")
+		local feature = battle_brawlers.FindDirector ()
 		return feature and feature.war and feature
 	end)
 	t:Check ("the war starts", aiwar ~= nil, "")

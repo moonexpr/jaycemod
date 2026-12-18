@@ -139,7 +139,7 @@ FOLLOWER_REPORT = "return NSBench and NSBench[%(key)s] or ''"
 BENCH_BOT = """
 local function BenchBot()
 	local ent = NSBenchBot
-	local entry = IsValid(ent) and WS.Feature("aiwar").soldiers[ent]
+	local entry = IsValid(ent) and battle_brawlers.LoadDirector ().soldiers[ent]
 	return ent, entry and entry.soldier
 end
 """
@@ -149,7 +149,7 @@ end
 FIND_BOT = BENCH_BOT + """
 local chosen = BenchBot()
 chosen = IsValid(chosen) and chosen:Alive() and chosen or nil
-for ent, entry in pairs(WS.Feature("aiwar").soldiers or {}) do
+for ent, entry in pairs(battle_brawlers.LoadDirector ().soldiers or {}) do
 	if IsValid(ent) and ent:IsPlayer() and ent:Alive() and entry.soldier.Pin then
 		if not chosen then
 			chosen = ent
@@ -169,7 +169,7 @@ return chosen and chosen:Nick() or ''
 # had more trims them one a think, and would kick the bench's bot meanwhile.
 SETTLED = """
 local alive, quota = 0, GetConVarNumber("tf_bot_quota")
-for ent in pairs(WS.Feature("aiwar").soldiers or {}) do
+for ent in pairs(battle_brawlers.LoadDirector ().soldiers or {}) do
 	if IsValid(ent) and ent:IsPlayer() and ent:Alive() then alive = alive + 1 end
 end
 return tostring(WS.State() == %(running)d and alive >= quota and #player.GetBots() <= quota)
@@ -178,7 +178,7 @@ ROUND_RUNNING = 4  # gamerules_roundstate_t's GR_STATE_RND_RUNNING (games.gamepl
 
 # Every bot soldier unpinned and hurtable again.
 RELEASE_ALL = """
-for ent, entry in pairs(WS.Feature("aiwar").soldiers or {}) do
+for ent, entry in pairs(battle_brawlers.LoadDirector ().soldiers or {}) do
 	if IsValid(ent) and ent:IsPlayer() and entry.soldier.Unpin then
 		entry.soldier:Unpin()
 		ent:GodDisable()
@@ -342,7 +342,7 @@ async def settle(server: instances.GameServer) -> bool:
     """Puts the round running and waits until the war is ready for errands
     (SETTLED) for SETTLE_FOR seconds running: the round running, every bot
     enlisted."""
-    if (await server.lua("return WS.Feature('aiwar').war ~= nil")).returns[0] != "true":
+    if (await server.lua("return battle_brawlers.LoadDirector().war ~= nil")).returns[0] != "true":
         await server.rcon("mp_aiwar_start")
     # the round put running as a restore does (no pre-round freeze): one left
     # won or stalemated (arena stalemates again after a restart) never runs again
