@@ -3,7 +3,7 @@
 -- profile, its root in the engine's Behavior, its life; and what a player has besides: the
 -- console commands it runs and the user command it is given. The input controller is handed the player as
 -- me, as an action is; nothing of it goes in the player. Its components (locomotion, body,
--- vision) answer the engine from Lua actors (nextbot2.engine.OverrideComponent). Over fakes of the engine
+-- vision) answer the engine from Lua tables (nextbot2.engine.OverrideComponent). Over fakes of the engine
 -- and of the player.
 local T = dofile ("tests/harness.lua")
 local Player = nextbot2.player
@@ -45,6 +45,8 @@ local function FakeEngine ()
 	-- what a bot player's keys and walks are the engine's by (nextbot2.player.Refused asks for them)
 	function engine.Drive () end
 	function engine.ComputePath () end
+	-- no drive left it on a ladder
+	function engine.LettingGoOfLadder () return false end
 	function engine.Stack () return {} end
 	function engine.GroupStack () return {} end
 	function engine.OverrideComponent (bot, kind, puppet)
@@ -82,8 +84,8 @@ local function Made (class, fields)
 	return ply, engine, services, Player.InputController (ply)
 end
 
--- The actor of kind the engine was handed for a bot (Made's engine).
-local function ActorOf (engine, kind) return engine.puppeted [kind].puppet end
+-- The component of kind the engine was handed for a bot (Made's engine).
+local function Handed (engine, kind) return engine.puppeted [kind].puppet end
 
 -- A class's own behaviour, deriving from the base's root, as base_nextbot2's classes do.
 local BaseRoot = action_registry.Get ("NextBotPlayer")
@@ -138,7 +140,7 @@ T.test ("a name is registered once a class is, whatever its base, and not before
 	T.eq (Player.IsRegistered ("test_never_registered"), false, "a name never registered")
 end)
 
-T.test ("a bot of a class gets its input controller, its root and its actors, and its health is the game's", function ()
+T.test ("a class's bot gets its input controller, root and components, and its health is the game's", function ()
 	local ply, engine, _, inputController = Made ("test_player")
 	T.eq (Player.Of (ply),           "test_player", "it is one")
 	T.eq (inputController ~= nil,    true,          "its input controller")
@@ -150,11 +152,11 @@ T.test ("a bot of a class gets its input controller, its root and its actors, an
 	T.eq (root.me,          ply,              "handing its actions the player")
 	T.eq (root.action.name, "TestPlayerRoot", "its class's behaviour")
 	for _, kind in ipairs ({ "locomotion", "body", "vision" }) do
-		T.eq (engine.puppeted [kind] and engine.puppeted [kind].bot, ply, kind .. " actored")
+		T.eq (engine.puppeted [kind] and engine.puppeted [kind].bot, ply, kind .. " overridden")
 	end
-	local loco = ActorOf (engine, "locomotion")
-	T.eq (loco.inputController,        inputController, "its locomotion's actor is its input controller's")
-	T.eq (getmetatable (loco).__index, nextbot2.player.actors.Locomotion, "the base's locomotion")
+	local loco = Handed (engine, "locomotion")
+	T.eq (loco.inputController,        inputController,            "its locomotion is its input controller's")
+	T.eq (getmetatable (loco).__index, nextbot2.player.Locomotion, "the base's locomotion")
 end)
 
 T.test ("nothing of its input controller goes in the player: GMod's own methods cannot hide one", function ()
@@ -246,13 +248,51 @@ T.test ("no slot for a bot makes none", function ()
 	T.eq (why, Player.NO_SLOT, "and why: the game's, not the binary's")
 end)
 
-T.test ("a kind the binary does not actor is driven from Lua alone and says why; the rest are actored", function ()
+T.test ("a kind the binary does not override is driven from Lua and says why; the rest are overridden", function ()
 	local why = "ILocomotion's slot order is not yet read from the binary"
 	local ply, engine, _, inputController = Made ("test_player", { OverrideComponentRefused = { locomotion = why } })
-	T.eq (engine.puppeted.locomotion,                            nil, "locomotion not actored")
-	T.eq (inputController.state.actors.refused.locomotion,       why, "why")
-	T.eq (engine.puppeted.body and engine.puppeted.body.bot,     ply, "its body actored")
-	T.eq (engine.puppeted.vision and engine.puppeted.vision.bot, ply, "its vision actored")
+	T.eq (engine.puppeted.locomotion,                            nil, "locomotion not overridden")
+	T.eq (inputController.state.components.refused.locomotion,   why, "why")
+	T.eq (engine.puppeted.body and engine.puppeted.body.bot,     ply, "its body overridden")
+	T.eq (engine.puppeted.vision and engine.puppeted.vision.bot, ply, "its vision overridden")
+end)
+
+-- The components are tables of methods on the collection itself, by the engine's names for them
+-- in COMPONENTS; no module of their own.
+T.test ("the components are published on nextbot2.player, and nextbot2.player.actors is gone", function ()
+	T.eq (type (Player.Locomotion),                  "table",           "Locomotion")
+	T.eq (type (Player.Body),                        "table",           "Body")
+	T.eq (type (Player.Vision),                      "table",           "Vision")
+	T.eq (Player.COMPONENTS.locomotion,              Player.Locomotion, "COMPONENTS: locomotion")
+	T.eq (Player.COMPONENTS.body,                    Player.Body,       "body")
+	T.eq (Player.COMPONENTS.vision,                  Player.Vision,     "vision")
+	T.eq (Player.actors,                             nil,               "no actors on the collection")
+	T.eq (package.loaded ["nextbot2.player.actors"], nil,               "nor a module of that name")
+end)
+
+T.test ("a class supplies a kind's table by GetComponentClass and reaches its own by GetComponent", function ()
+	local ply, engine, _, inputController = Made ("test_player")
+	for _, kind in ipairs ({ "locomotion", "body", "vision" }) do
+		T.eq (inputController:GetComponentClass (ply, kind), Player.COMPONENTS [kind], kind .. ": the base's")
+		T.eq (inputController:GetComponent (ply, kind), Handed (engine, kind), kind .. ": the one handed the engine")
+	end
+	local base = Player.Get ("base_nextbot_player")
+	T.eq (base.Actor,                   nil, "no Actor")
+	T.eq (base.ActorOf,                 nil, "no ActorOf")
+	T.eq (base.ActorComponents,         nil, "no ActorComponents")
+	T.eq (inputController.state.actors, nil, "no state.actors")
+end)
+
+T.test ("a class answering no table for a kind leaves that component the engine's own", function ()
+	Player.Register ("test_player_plain", { Base = "test_player" })
+	local Plain = Player.Get ("test_player_plain")
+	function Plain:GetComponentClass (me, kind)
+		if kind ~= "body" then return Player.COMPONENTS [kind] end
+	end
+	local ply, engine, _, inputController = Made ("test_player_plain")
+	T.eq (engine.puppeted.body,                          nil,             "its body not overridden")
+	T.eq (inputController:GetComponent (ply, "body"),    nil,             "and it has none")
+	T.eq (Handed (engine, "locomotion").inputController, inputController, "its locomotion overridden")
 end)
 
 -- The command it presses this tick, as StartCommand writes it.
@@ -282,7 +322,7 @@ T.test ("its root sets its pace each update: its run, held to its walk while its
 	root:Update (ply, 0.1)
 	T.eq (inputController.state.loco.pace, inputController.LocomotionDefaults.WalkSpeed, "held to its walk")
 	T.eq (root:ShouldRetreat (ply),        nextbot2.behavior.action.ANSWER_YES,          "it would rather retreat")
-	ActorOf (engine, "locomotion"):Approach (ply, Vec (1000, 0, 0), 1)
+	Handed (engine, "locomotion"):Approach (ply, Vec (1000, 0, 0), 1)
 	T.near (Pressed (ply).forward, inputController.LocomotionDefaults.WalkSpeed, 1e-6, "its command at that pace")
 	nextbot2.behavior.battery.Enable (false)
 end)
@@ -359,7 +399,7 @@ end)
 
 T.test ("sent somewhere through its locomotion, it runs at it, looking where it goes", function ()
 	local ply, engine, _, inputController = Made ("test_player")
-	local Loco = ActorOf (engine, "locomotion")
+	local Loco = Handed (engine, "locomotion")
 	T.eq (Loco:Approach (ply, Vec (0, 1000, 0), 1), true, "the engine's call handled")
 	T.eq (Loco:IsAttemptingToMove (ply),            true, "moving")
 	local set = Pressed (ply)
@@ -373,7 +413,7 @@ end)
 
 T.test ("it walks at a walk, and jumps once when asked", function ()
 	local ply, engine, _, inputController = Made ("test_player")
-	local Loco = ActorOf (engine, "locomotion")
+	local Loco = Handed (engine, "locomotion")
 	Loco:Walk (ply)
 	T.eq (Loco:IsRunning (ply), false, "walking")
 	Loco:Approach (ply, Vec (1000, 0, 0), 1)
@@ -386,7 +426,7 @@ end)
 
 T.test ("its goal reached, it stands and is let go", function ()
 	local ply, engine = Made ("test_player")
-	local Loco = ActorOf (engine, "locomotion")
+	local Loco = Handed (engine, "locomotion")
 	Loco:Approach (ply, Vec (nextbot2.body.player_body.ARRIVE - 1, 0, 0), 1)
 	local set = Pressed (ply)
 	T.eq (set.forward,                   0,     "stands")
@@ -395,25 +435,25 @@ end)
 
 T.test ("turned by its locomotion, it looks level that way, this tick only", function ()
 	local ply, engine = Made ("test_player")
-	ActorOf (engine, "locomotion"):FaceTowards (ply, Vec (0, 1000, -500))
+	Handed (engine, "locomotion"):FaceTowards (ply, Vec (0, 1000, -500))
 	local set = Pressed (ply)
 	T.near (set.angles.y, 90, 1e-6, "that way")
-	T.eq (set.angles.p,                                        0,     "level")
-	T.eq (ActorOf (engine, "body"):IsHeadAimingOnTarget (ply), false, "not an aim")
-	T.eq (Pressed (ply).angles,                                nil,   "once")
+	T.eq (set.angles.p,                                       0,     "level")
+	T.eq (Handed (engine, "body"):IsHeadAimingOnTarget (ply), false, "not an aim")
+	T.eq (Pressed (ply).angles,                               nil,   "once")
 end)
 
 T.test ("aimed at an entity, it looks at its centre", function ()
 	local ply, engine = Made ("test_player")
 	local target = { WorldSpaceCenter = function () return Vec (-1000, 0, 64) end }
-	ActorOf (engine, "body"):AimHeadTowardsEntity (ply, target, 1, 1, "test")
+	Handed (engine, "body"):AimHeadTowardsEntity (ply, target, 1, 1, "test")
 	T.near (math.abs (Pressed (ply).angles.y), 180, 1e-6, "-x")
 end)
 
 T.test ("its head aims where its body is told, over where it goes", function ()
 	local ply, engine, _, inputController = Made ("test_player")
-	local Body = ActorOf (engine, "body")
-	ActorOf (engine, "locomotion"):Approach (ply, Vec (1000, 0, 0), 1)
+	local Body = Handed (engine, "body")
+	Handed (engine, "locomotion"):Approach (ply, Vec (1000, 0, 0), 1)
 	T.eq (Body:AimHeadTowards (ply, Vec (0, -1000, 64), 1, 1, "test"), true, "handled")
 	local set = Pressed (ply)
 	T.near (set.angles.y, -90,                                          1e-6, "looks at it")
@@ -423,7 +463,7 @@ end)
 
 T.test ("an aim lasts its duration; a lower priority does not take it before", function ()
 	local ply, engine, services = Made ("test_player")
-	local Body = ActorOf (engine, "body")
+	local Body = Handed (engine, "body")
 	Body:AimHeadTowards (ply, Vec (0, 1000, 64),  2, 1, "important")
 	Body:AimHeadTowards (ply, Vec (0, -1000, 64), 1, 1, "boring")
 	T.near (Pressed (ply).angles.y, 90, 1e-6, "the important one")
@@ -433,7 +473,7 @@ end)
 
 T.test ("crouched by its body's posture, it ducks", function ()
 	local ply, engine = Made ("test_player")
-	local Body = ActorOf (engine, "body")
+	local Body = Handed (engine, "body")
 	Body:SetDesiredPosture (ply, Body.CROUCH)
 	T.eq (Body:GetDesiredPosture (ply),                Body.CROUCH, "desired")
 	T.eq (Usercmd.Has (Pressed (ply).buttons, "duck"), true,        "ducks")
@@ -469,9 +509,9 @@ T.test ("a user command that is not one is refused as it is given", function ()
 	T.eq (pcall (inputController.SetUserCmd, inputController, ply, { forwrad = 1 }), false, "refused")
 end)
 
-T.test ("its actors answer the engine from its input controller's profile", function ()
+T.test ("its components answer the engine from its input controller's profile", function ()
 	local ply, engine, _, inputController = Made ("test_player")
-	local Loco, Body, Vision = ActorOf (engine, "locomotion"), ActorOf (engine, "body"), ActorOf (engine, "vision")
+	local Loco, Body, Vision = Handed (engine, "locomotion"), Handed (engine, "body"), Handed (engine, "vision")
 	T.eq (Loco:GetRunSpeed (ply),   300,                                           "run")
 	T.eq (Loco:GetWalkSpeed (ply),  inputController.LocomotionDefaults.WalkSpeed,  "walk")
 	T.eq (Loco:GetStepHeight (ply), inputController.LocomotionDefaults.StepHeight, "step")

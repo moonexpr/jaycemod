@@ -6,7 +6,8 @@
 -- values of type () their tags admit, none listed for `any`, and a return naming a class with
 -- methods says so (`class`), so the methods of an object a function makes are wrapped as it is
 -- returned. A call off its contract is reported, never raised, so the code under test runs as it
--- would: the harness's T.test fails the test it was made in.
+-- would: the harness's T.test fails the test it was made in. A call the function refuses, raising
+-- an error, is not reported: the refusal is the contract's other half.
 local Witness = {}
 Witness.__index = Witness
 
@@ -61,21 +62,40 @@ function Witness:Follow (class, value)
 	end
 end
 
--- A function that calls fn and holds the call to its contract.
+-- Whether fn reads the frames above its own (action_registry.Register takes its caller's file for
+-- the owner): debug.getinfo, or the debug library, among its upvalues.
+local function ReadsFrames (fn)
+	local index = 1
+	while true do
+		local name, value = debug.getupvalue (fn, index)
+		if name == nil then return false end
+		if value == debug.getinfo or value == debug then return true end
+		index = index + 1
+	end
+end
+
+-- A function that calls fn and holds the call to its contract. A parameter off its tag is reported
+-- only once fn has returned: a call fn refuses by raising an error is its contract kept. A call on
+-- its contract into a function that reads its caller's frame is a tail call, so the function finds
+-- its caller where it would without the witness; its returns go unchecked.
 function Witness:Wrap (fn, call, name)
 	local witness = self
 	local offset = call.receiver and 1 or 0
+	local readsFrames = ReadsFrames (fn)
 	local function Wrapper (...)
 		local arguments = Pack (...)
 		witness.seen [name] = true
+		local off = {}
 		for _, parameter in ipairs (call.parameters) do
 			local value = arguments [parameter.at + offset]
 			if not Admits (parameter.types, value) then
-				witness:Report (call, name, string.format ("parameter %s is a %s, its tag admits %s", parameter.name,
-					type (value), Describe (parameter.types)))
+				off [#off + 1] = string.format ("parameter %s is a %s, its tag admits %s", parameter.name, type (value),
+					Describe (parameter.types))
 			end
 		end
+		if readsFrames and #off == 0 then return fn (...) end
 		local results = Pack (fn (...))
+		for _, what in ipairs (off) do witness:Report (call, name, what) end
 		for place, returned in ipairs (call.returns) do
 			local value = results [place]
 			if not Admits (returned.types, value) then

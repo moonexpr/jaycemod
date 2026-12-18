@@ -852,6 +852,7 @@ local function NavArea (id, x0, y0, x1, y1, z)
 	function a:GetHidingSpots () return {} end
 	function a:IsConnected (other) return self.links [other] == true end
 	function a:ConnectTo (other) self.links [other] = true end
+	function a:GetLadders () return {} end
 	return a
 end
 

@@ -7,6 +7,14 @@ local T = dofile ("tests/harness.lua")
 
 local D_HT, D_FR, D_LI, D_NU = 1, 2, 3, 4
 
+-- The engine's vision is a userdata: under plain LuaJIT, a newproxy whose fields are a fake's.
+local function Handle (fake)
+	local handle = newproxy (true)
+	local meta = getmetatable (handle)
+	meta.__index, meta.__newindex = fake, fake
+	return handle
+end
+
 -- A vision keeping every call made of it; Disposition answers what it was set to say.
 local function Vision ()
 	local vision = { calls = {}, answer = { D_NU, 0 } }
@@ -15,7 +23,7 @@ local function Vision ()
 	end
 	function vision:Factions () return { "combine" } end
 	function vision:Disposition (other) return self.answer [1], self.answer [2] end
-	return vision
+	return Handle (vision)
 end
 
 -- The file loaded over its own ENT, with a host whose soldiers hate their faction's enemy.

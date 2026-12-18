@@ -24,9 +24,22 @@ local function Area (id, x, y, z, ladders)
 	function a:GetZ () return z end
 	function a:GetClosestPointOnArea (p) return V (p.x, p.y, z) end
 	function a:GetLadders () return self.ladders end
+	-- the ladders it lists up (0) and down (1), as GMod's GetLaddersAtSide gives them
+	a.sides = { [0] = {}, [1] = {} }
+	function a:GetLaddersAtSide (side) return self.sides [side] end
 	function a:GetHidingSpots () return {} end
 	function a:IsConnected (other) return self.links [other] == true end
-	function a:ConnectTo (other) self.links [other] = true end
+	-- a ladder is listed down from an area above its middle, up from one below, as Valve's
+	-- CNavArea::ConnectTo (CNavLadder) lists it
+	function a:ConnectTo (other)
+		if other.isLadder then
+			local side = z > (other.top.z + other.bottom.z) / 2 and 1 or 0
+			table.insert (self.sides [side], other)
+			table.insert (self.ladders,      other)
+			return
+		end
+		self.links [other] = true
+	end
 	function a:Remove () self.removed = true end
 	return a
 end
@@ -304,11 +317,38 @@ end)
 
 T.test ("one with a nav ladder at its foot already is left alone, and nothing is saved", function ()
 	local ent = SimpleLadder (MINS, MAXS, 1)
-	local existing = { GetBottom = function () return V (1700, 3180, 8) end }
+	-- a nav ladder at that foot, joined to no area: nothing at its ends to list it
+	local existing = { GetBottom = function () return V (1700, 3180, 8) end, GetID = function () return 1 end }
+	local ends = { "GetBottomArea", "GetTopForwardArea", "GetTopLeftArea", "GetTopRightArea", "GetTopBehindArea" }
+	for _, name in ipairs (ends) do
+		existing [name] = function () end
+	end
 	local s = load ({ entities = { ent }, opens = { [ent] = "-1" }, areas = { Area (1, 1700, 3150, 8, { existing }), TOP } })
 	s.Load ()
 	T.eq (#s.ladders, 0)
 	T.eq (s.saved,    0)
+end)
+
+-- A mesh can hold a ladder whose ends name their areas while an area at an end lists it nowhere
+-- (gm_construct's ladder 1: its top area lists no ladder down, so no search took it down).
+T.test ("a ladder an area at its end does not list is listed there as the mesh loads, and saved", function ()
+	local foot, top = Area (11, 1700, 3150, 8), Area (12, 1700, 3215, 256)
+	local ladder = { isLadder = true, top = V (1700, 3180, 256), bottom = V (1700, 3180, 8) }
+	function ladder:GetID () return 1 end
+	function ladder:GetBottom () return self.bottom end
+	function ladder:GetBottomArea () return foot end
+	function ladder:GetTopForwardArea () return top end
+	function ladder:GetTopLeftArea () end
+	function ladder:GetTopRightArea () end
+	function ladder:GetTopBehindArea () end
+	foot:ConnectTo (ladder)
+	local s = load ({ areas = { foot, top } })
+	s.Load ()
+	T.eq (#top:GetLaddersAtSide (1), 1, "listed down from its top")
+	T.eq (top:GetLaddersAtSide (1) [1], ladder)
+	T.eq (#foot:GetLaddersAtSide (0),           1, "its foot's own left as it was")
+	T.eq (s.saved,                              1, "saved")
+	T.eq (navgenplus.mesh.ladders.Reconnect (), 0, "listed once: nothing more to list")
 end)
 
 -- GMod's generator changes level when it is done, so what a run does after it never runs: the
@@ -498,6 +538,7 @@ local function Piece (id, x0, y0, x1, y1, zLowY, zHighY)
 	end
 	function a:GetZ () return (self.corners [0].z + self.corners [2].z) / 2 end
 	function a:AddAttributes () end
+	function a:GetLadders () return {} end
 	function a:GetAdjacentAreas () return self.out end
 	function a:IsConnected (o) for _, x in ipairs (self.out) do if x == o then return true end end return false end
 	function a:ConnectTo (o) if not self:IsConnected (o) then self.out [#self.out + 1] = o end end

@@ -25,7 +25,7 @@ local function FakePlayer (name)
 end
 
 -- The binary's engine, as a walker asks it: what it was told, in order. found: whether its
--- searches find their goals.
+-- searches find their goals; outcome: what PathOutcome answers.
 local function FakeEngine (found)
 	local engine = { told = {}, found = found }
 	function engine.Insert () end
@@ -41,6 +41,7 @@ local function FakeEngine (found)
 	end
 	function engine.Drive (ply, orders) engine.told [#engine.told + 1] = { "Drive", ply, orders } end
 	function engine.StopDriving (ply) engine.told [#engine.told + 1] = { "StopDriving", ply } end
+	function engine.PathOutcome () return engine.outcome end
 	return engine
 end
 
@@ -131,15 +132,43 @@ T.test ("its keys are its drive's while it follows", function ()
 	T.eq (composed, 0, "no command composed in Lua")
 end)
 
-T.test ("its path let go at its goal is a walk reached, elsewhere one stuck", function ()
+T.test ("how its walk stands is the engine's word on its path, wherever the walker stands", function ()
 	local ply, _, inputController, engine = Made ()
 	local goal = { x = 150, y = 50, z = 0 }
 	inputController:WalkTo (ply, goal)
-	local path = Told (engine, "ComputePath") [2]
-	path.valid = false
-	T.eq (inputController:WalkStatus (ply), Walker.STUCK, "its follower gave up short of the goal")
-	ply.pos = { x = 140, y = 50, z = 0 }
-	T.eq (inputController:WalkStatus (ply), Walker.REACHED, "there")
+	T.eq (inputController:WalkStatus (ply), Walker.MOVING, "under way until the follower lets it go")
+	-- at a ladder's foot under its goal, within reach across the ground and in height
+	ply.pos = { x = 150, y = 50, z = -79 }
+	engine.outcome = "failed"
+	T.eq (inputController:WalkStatus (ply), Walker.STUCK, "let go short of it, however near it stands")
+	engine.outcome = "stuck"
+	T.eq (inputController:WalkStatus (ply), Walker.STUCK, "given up, stuck on the way")
+	ply.pos = { x = 0, y = 0, z = 0 }
+	engine.outcome = "arrived"
+	T.eq (inputController:WalkStatus (ply), Walker.REACHED, "arrived, wherever the engine's goal had it stop")
+end)
+
+T.test ("a walk whose path something other than its follower let go of is over, short of its goal", function ()
+	local ply, _, inputController, engine = Made ()
+	inputController:WalkTo (ply, { x = 150, y = 50, z = 0 })
+	-- invalidated by Lua, or by the mesh changing under it: the follower ran on it and let it go of nothing
+	Told (engine, "ComputePath") [2].valid = false
+	T.eq (engine.outcome,                   nil,          "the engine has no word on it")
+	T.eq (inputController:WalkStatus (ply), Walker.STUCK, "not under way, and not arrived")
+	engine.outcome = "arrived"
+	T.eq (inputController:WalkStatus (ply), Walker.REACHED, "the engine's word, where it has one, first")
+end)
+
+T.test ("the path its follower walks it along is among its paths, its locomotion's", function ()
+	local ply, _, inputController, engine = Made ()
+	T.eq (#inputController:GetPaths (ply), 0, "none before it is sent")
+	inputController:WalkTo (ply, { x = 150, y = 50, z = 0 })
+	local paths = inputController:GetPaths (ply)
+	T.eq (#paths,          1,                                "its one path")
+	T.eq (paths [1].path,  Told (engine, "ComputePath") [2], "the followed path")
+	T.eq (paths [1].owner, "locomotion",                     "its locomotion's")
+	inputController:StopFollowing (ply)
+	T.eq (#inputController:GetPaths (ply), 0, "none once let go")
 end)
 
 T.test ("somewhere the engine finds no path to, it does not set out", function ()
@@ -171,7 +200,7 @@ end)
 -- tests before removed.
 local function Commands (allowed)
 	local services = Player.current
-	for _, ply in nextbot2.BotIterator () do services.hooks.EntityRemoved (ply) end
+	for _, ply in nextbot2.player.Iterator () do services.hooks.EntityRemoved (ply) end
 	local commands, told = {}, {}
 	Walker.InstallCommands (
 		function (name, run) commands [name] = run end,

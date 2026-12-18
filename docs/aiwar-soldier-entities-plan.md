@@ -2379,7 +2379,7 @@ Where the build departs from the plan:
   `behavior/sv_intention.lua`**, the entity's bridge to its intention, and
   the port is still made in `sv_port.lua` (`CreateSoldierPort`).
 - **`DebugSubject`'s class moved with `BOT:DebugSubject`** (step 2), its
-  `Sight` the port class's `SIGHT` taken as the subject is made; the hook
+  `GetVisionParameters` the port class's `SIGHT` taken as the subject is made; the hook
   offers a bot whatever its entry holds, where it asked `entry.soldier.vision`
   first (every bot's port has one).
 - **Fixtures of two tests outside the plan's list changed** (step 3):

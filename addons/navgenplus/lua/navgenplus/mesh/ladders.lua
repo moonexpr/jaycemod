@@ -10,6 +10,10 @@
 --   Create(ladders) -> created, skipped: each made a nav ladder, connected, the mesh saved when
 --     any was
 --   Build() -> the ladders the mesh lacks (none at their feet) built; how many
+--   Reconnect() -> each ladder listed by the areas at its ends, where one lists it nowhere (its
+--     foot's ladders up, its top's down, as Valve's CNavArea::ConnectTo lists a ladder): a
+--     search takes a ladder only from an area that lists it. How many ends were listed; the mesh
+--     saved where any was
 --   Rebuild(say) -> every nav ladder removed and the map's built again over the mesh as it
 --     stands, its areas kept and the map not reset; saved, as a generation saves them. A
 --     ladder removed does not go at once, its areas holding it till then, so the new ones wait
@@ -325,6 +329,38 @@ end
 local function Stands (foot, ladder)
 	return abs (foot.x - ladder.bottom.x) <= SAME_FOOT and abs (foot.y - ladder.bottom.y) <= SAME_FOOT
 		and abs (foot.z - ladder.bottom.z) <= SAME_FOOT
+end
+
+-- The sides of an area a ladder is listed at (CNavLadder's LADDER_UP and LADDER_DOWN), and the
+-- ends of a ladder each is listed at.
+local LADDER_UP, LADDER_DOWN = 0, 1
+local TOP_AREAS = { "GetTopForwardArea", "GetTopLeftArea", "GetTopRightArea", "GetTopBehindArea" }
+
+local function Lists (area, side, ladder)
+	for _, listed in ipairs (area:GetLaddersAtSide (side)) do
+		if listed:GetID () == ladder:GetID () then return true end
+	end
+	return false
+end
+
+function Ladders.Reconnect ()
+	local joined = 0
+	for _, ladder in ipairs (Existing ()) do
+		local ends = { { ladder:GetBottomArea (), LADDER_UP } }
+		for _, name in ipairs (TOP_AREAS) do ends [#ends + 1] = { ladder [name] (ladder), LADDER_DOWN } end
+		for _, at in ipairs (ends) do
+			local area, side = at [1], at [2]
+			if IsValid (area) and not Lists (area, side, ladder) then
+				area:ConnectTo (ladder)
+				joined = joined + 1
+			end
+		end
+	end
+	if joined > 0 then
+		navmesh.Save ()
+		print (format ("Navigation mesh: %d ladder ends listed by their areas", joined))
+	end
+	return joined
 end
 
 function Ladders.Build ()

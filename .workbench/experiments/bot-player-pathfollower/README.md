@@ -162,7 +162,7 @@ GMod's own method takes a player's INextBot where the entity is no NextBot (read
   (`nextbot_walker`'s `WalkTo`). The war's port adds `StandOnRoute` and `RoundCorners` to this;
   the walker has `Steering`'s `Steer` only.
 - `engine_lua`: the engine's `PathFollower`, run from a Lua Think hook, the bot's `ILocomotion`
-  answered by its Lua actor (`nextbot2.player.actors`), keys made in Lua.
+  answered by its Lua component (`nextbot2.player.Locomotion`), keys made in Lua.
 - `engine_native`: the engine's `PathFollower`, run from the bot's Upkeep, its `ILocomotion`
   answered in Rust, its keys made by the native drive. No Lua in the tick.
 - `engine_native_up`: the same, `GetGroundNormal` answered straight up.

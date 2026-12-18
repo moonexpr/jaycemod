@@ -876,7 +876,7 @@ end
 
 T.test ("killed, every OnNPCKilled hook finds its entry, and then the war hears it fell", function ()
 	local base = ReadFile (NEXTBOT2 .. "init.lua")
-	local run, death = base:find ('hook.Run("OnNPCKilled"', 1, true), base:find ("self:OnDeath(dmg)", 1, true)
+	local run, death = base:find ('hook.Run ("OnNPCKilled"', 1, true), base:find ("self:OnDeath (dmg)", 1, true)
 	T.eq (run ~= nil and death ~= nil and run < death, true, "base_nextbot2's OnKilled runs the hooks before OnDeath")
 	local war, hooks = FakeWar ()
 	liveWar = war
