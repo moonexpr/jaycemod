@@ -112,12 +112,12 @@ local Track = math.polyline
 local STATE = T.require ("games.gameplay.rounds.state")
 
 local TICK = 0.25
-local SEEK = "WarSoldier/StrategyMonitor/SeekAndDestroy"
+local SEEK = "BeachBotMonitor/BBotStrategyMonitor/BBotSeekAndDestroy"
 -- A trip buries the action that took it: the trip shows, a level up. The
 -- hunt's trips are weak: they give way to any enemy at hand.
-local TRIP = "WarSoldier/StrategyMonitor/WeakTravel"
-local HIDE_TRIP = "WarSoldier/StrategyMonitor/Travel"
-local HUMILIATED = "WarSoldier/StrategyMonitor/Humiliated"
+local TRIP = "BeachBotMonitor/BBotStrategyMonitor/BeachBotWeakTravel"
+local HIDE_TRIP = "BeachBotMonitor/BBotStrategyMonitor/Travel"
+local HUMILIATED = "BeachBotMonitor/BBotStrategyMonitor/BeachBotHumiliated"
 local SPAWNS =
 {
 	[RED] = { P (3000, 0), P (3000, 800), P (-2000, 0) },
@@ -188,7 +188,7 @@ T.test ("the winners leave their jobs to seek and destroy, and will neither retr
 	local war = NewWar (CarnageField (nil, BLUE))
 	local me, npc = Enlist (war, { walkable = function () return true end })
 	Tick (me, npc, 2)
-	T.eq (Runs (npc, "SeekAndDestroy"),                       true,         "seeking: " .. npc:Describe ())
+	T.eq (Runs (npc, "BBotSeekAndDestroy"),                   true,         "seeking: " .. npc:Describe ())
 	T.eq (npc:Describe () == SEEK or npc:Describe () == TRIP, true,         "its jobs buried: " .. npc:Describe ())
 	T.eq (npc:Query ("ShouldRetreat"),                        N.ANSWER_NO,  "no retreat")
 	T.eq (npc:Query ("ShouldHurry"),                          N.ANSWER_YES, "hurrying")
@@ -209,8 +209,8 @@ T.test ("a hunter runs at a loser it sees and reports it; another hunter goes wh
 	T.eq (me.holding, true, "close enough: it holds and fires")
 	local other, otherNpc = Enlist (war, { handle = "second", slot = 1, walkable = function () return true end })
 	Tick (other, otherNpc, 3)
-	T.eq (otherNpc:Describe (),              TRIP, "on a hunt trip")
-	T.eq (Runs (otherNpc, "SeekAndDestroy"), true, "for the hunt")
+	T.eq (otherNpc:Describe (),                  TRIP, "on a hunt trip")
+	T.eq (Runs (otherNpc, "BBotSeekAndDestroy"), true, "for the hunt")
 	Near (otherNpc:State ().goal, P (900, 0), "to the sighting")
 	T.eq (other.gait, Doctrine.RUN, "at a run")
 end)
@@ -219,8 +219,8 @@ T.test ("with nothing seen, a hunter makes for a losers' spawn by its slot", fun
 	local war = NewWar (CarnageField (nil, BLUE))
 	local me, npc = Enlist (war, { slot = 4, walkable = function () return true end })
 	Tick (me, npc, 3)
-	T.eq (npc:Describe (),              TRIP, "travelling")
-	T.eq (Runs (npc, "SeekAndDestroy"), true, "for the hunt")
+	T.eq (npc:Describe (),                  TRIP, "travelling")
+	T.eq (Runs (npc, "BBotSeekAndDestroy"), true, "for the hunt")
 	Near (npc:State ().goal, SPAWNS [RED] [4 % 3 + 1], "the spawn its slot picks")
 end)
 
@@ -299,8 +299,8 @@ T.test ("a loser with no winner in sight runs to its nearest spawn and hides the
 	local me, npc = Enlist (war, { team = RED, walkable = function () return true end })
 	me.disarmed = true
 	Tick (me, npc, 3)
-	T.eq (npc:Describe (),          HIDE_TRIP, "on its way")
-	T.eq (Runs (npc, "Humiliated"), true,      "humiliated")
+	T.eq (npc:Describe (),                  HIDE_TRIP, "on its way")
+	T.eq (Runs (npc, "BeachBotHumiliated"), true,      "humiliated")
 	Near (npc:State ().goal, P (-2000, 0), "its nearest spawn")
 	T.eq (me.gait, Doctrine.RUN, "running")
 	me.pos = P (-2000 + Hunt.HIDE_ARRIVE - 10, 0)
@@ -317,10 +317,10 @@ T.test ("the hunt ends with the round: frozen, then running, gives the soldier i
 	local war = NewWar (CarnageField (nil, BLUE))
 	local me, npc = Enlist (war, { walkable = function () return true end })
 	Tick (me, npc, 2)
-	T.eq (Runs (npc, "SeekAndDestroy"), true, "hunting")
+	T.eq (Runs (npc, "BBotSeekAndDestroy"), true, "hunting")
 	war:SetField (CarnageField (AiWar.PHASES.frozen, nil))
 	Tick (me, npc, 2)
-	T.eq (Runs (npc, "SeekAndDestroy"), false, "the hunt is over")
+	T.eq (Runs (npc, "BBotSeekAndDestroy"), false, "the hunt is over")
 	war:SetField (CarnageField (AiWar.PHASES.running, nil))
 	Tick (me, npc, 2)
 	T.eq (Intention.JobOf (npc:Describe ()) ~= nil, true, "back to its job: " .. npc:Describe ())
@@ -332,12 +332,12 @@ T.test ("a winner retreating to cover when the hunt begins leaves it within a ti
 	Tick (me, npc)
 	me.health = 20
 	Tick (me, npc)
-	T.eq (npc:Describe (), "WarSoldier/StrategyMonitor/RetreatToCover", "retreating")
+	T.eq (npc:Describe (), "BeachBotMonitor/BBotStrategyMonitor/BBotRetreatToCover", "retreating")
 	war:SetField (CarnageField (nil, BLUE))
 	Tick (me, npc)
-	T.eq (npc:Describe () ~= "WarSoldier/StrategyMonitor/RetreatToCover", true, "left it")
+	T.eq (npc:Describe () ~= "BeachBotMonitor/BBotStrategyMonitor/BBotRetreatToCover", true, "left it")
 	Tick (me, npc)
-	T.eq (Runs (npc, "SeekAndDestroy"), true, "hunting")
+	T.eq (Runs (npc, "BBotSeekAndDestroy"), true, "hunting")
 end)
 
 T.test ("a stalemate has no winner: nobody hunts, and orders stop", function ()
@@ -345,7 +345,7 @@ T.test ("a stalemate has no winner: nobody hunts, and orders stop", function ()
 	local war = NewWar (CarnageField (phase, nil))
 	local me, npc = Enlist (war, { walkable = function () return true end })
 	Tick (me, npc, 3)
-	T.eq (Runs (npc, "SeekAndDestroy"),             false, "no hunt")
+	T.eq (Runs (npc, "BBotSeekAndDestroy"),         false, "no hunt")
 	T.eq (Intention.JobOf (npc:Describe ()) ~= nil, true,  "its job action, idle under the round's end")
 	T.eq (#me.moves,                                0,     "standing")
 end)
@@ -354,7 +354,7 @@ T.test ("in sudden death both sides hunt, with no winner", function ()
 	local war = NewWar (CarnageField (AiWar.PhaseOf (true, STATE.STALEMATE), nil))
 	local me, npc = Enlist (war, { walkable = function () return true end })
 	Tick (me, npc, 2)
-	T.eq (Runs (npc, "SeekAndDestroy"),                     true, "BLU hunts")
+	T.eq (Runs (npc, "BBotSeekAndDestroy"),                 true, "BLU hunts")
 	T.eq (Situation.Hunting (war:Field (), { team = RED }), true, "and so does RED")
 end)
 
@@ -362,7 +362,7 @@ T.test ("the losers do not hunt the winners", function ()
 	local war = NewWar (CarnageField (nil, BLUE))
 	local me, npc = Enlist (war, { team = RED, walkable = function () return true end })
 	Tick (me, npc, 2)
-	T.eq (Runs (npc, "SeekAndDestroy"), false, "RED lost")
+	T.eq (Runs (npc, "BBotSeekAndDestroy"), false, "RED lost")
 end)
 
 T.finish ()

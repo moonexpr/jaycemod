@@ -200,19 +200,21 @@ end)
 -- The actions the folder registers, each with what it derives from.
 local ACTIONS =
 {
-	Travel = "Action", Chase = "Action", Objective = "Action", Idle = "Action", WeakTravel = "Travel",
-	Humiliated = "Action", SeekAndDestroy = "Action", RetreatToCover = "Action", FindHealth = "Action",
-	CallMedic = "Action", OpenDoor = "Action", StrategyMonitor = "Action", WarSoldier = "Action",
-	SniperLurk = "Action", SniperAttack = "Action"
+	Travel = "Action", BeachBotChase = "Action", Objective = "Action", BeachBotIdle = "Action",
+	BeachBotWeakTravel = "Travel", BeachBotHumiliated = "Action", BBotSeekAndDestroy = "Action",
+	BBotRetreatToCover = "Action", BeachBotFindHealth = "Action", BeachBotCallMedic = "Action",
+	BeachBotOpenDoor = "Action", BBotStrategyMonitor = "Action", BeachBotMonitor = "Action",
+	BeachBotSniperLurk = "Action", BeachBotSniperAttack = "Action"
 }
 
 -- The file of the folder that extends each.
 local ACTION_FILES =
 {
-	Travel = "travel", Chase = "travel", OpenDoor = "travel", Objective = "objective", Idle = "objective",
-	RetreatToCover = "retreat", FindHealth = "retreat", CallMedic = "retreat", Humiliated = "carnage",
-	SeekAndDestroy = "carnage", WeakTravel = "carnage", SniperLurk = "sniper", SniperAttack = "sniper",
-	StrategyMonitor = "intention", WarSoldier = "intention"
+	Travel = "travel", BeachBotChase = "travel", BeachBotOpenDoor = "travel", Objective = "objective",
+	BeachBotIdle = "objective", BBotRetreatToCover = "retreat", BeachBotFindHealth = "retreat",
+	BeachBotCallMedic = "retreat", BeachBotHumiliated = "carnage", BBotSeekAndDestroy = "carnage",
+	BeachBotWeakTravel = "carnage", BeachBotSniperLurk = "sniper", BeachBotSniperAttack = "sniper",
+	BBotStrategyMonitor = "intention", BeachBotMonitor = "intention"
 }
 
 T.test ("the folder registers the war's fifteen actions by the names and bases they had", function ()

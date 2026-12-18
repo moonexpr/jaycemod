@@ -35,7 +35,7 @@ NS offers a mode four things, and a mode gives NS three:
 | NS offers | AIWar gives |
 |---|---|
 | the soldier tree (`NextSoldier` … `Travel`) and the soldier port | **jobs**: a doctrine of job strategies (`Goal`, `Zone`, `Urgent`, `Line`, `arrive`, `leash`, `rushes`), as `orders`' `ROLES` are today |
-| squads (fire teams, leaders, claims) and their tactics (contact, bound, flank, fall back) | **allocation**: each soldier's job and side, pulled by `StrategyMonitor` |
+| squads (fire teams, leaders, claims) and their tactics (contact, bound, flank, fall back) | **allocation**: each soldier's job and side, pulled by `BBotStrategyMonitor` |
 | lanes, posts and battle lines, planned over the nav mesh | **the field**: fronts, objectives and threats as positions, never carts or points |
 | the debugging tools (overlay, reports, tuning) | **round events**: won or lost, so the tactical monitor can humiliate or hunt |
 
@@ -47,13 +47,13 @@ side of a doctrine.
 
 | Today | Goes to | Why |
 |---|---|---|
-| `aiwar/orders.lua`: the tree, monitors, `Travel`, `Chase`, `RetreatToCover`, squad roles, `Objective`'s fight (`Fight`, `Attack`, `Defend`, `Regroup`, `FollowLeader`, `Roam`, cover claims) | `ns/orders.lua` | soldier behavior |
+| `aiwar/orders.lua`: the tree, monitors, `Travel`, `BeachBotChase`, `BBotRetreatToCover`, squad roles, `Objective`'s fight (`Fight`, `Attack`, `Defend`, `Regroup`, `FollowLeader`, `Roam`, cover claims) | `ns/orders.lua` | soldier behavior |
 | `aiwar/orders.lua`: `ROLES` (Push, Escort, Block, Defend, Raid, Support, Medic), `PAYLOAD`, `Focus`, `EnemyLine`, cart helpers | `aiwar/doctrine/payload.lua` | payload's jobs read carts |
 | `aiwar/scenario/control_points.lua`'s point doctrine | `aiwar/doctrine/points.lua` | the same, for points |
 | `aiwar/soldier.lua` (the port) | `ns/soldier.lua` | |
 | `aiwar/squad.lua`, `tactics.lua`, `lanes.lua`, `posts.lua`, `zone.lua` | `ns/` | tactics and planning |
 | `aiwar/overlay.lua` (box layout) | `ns/overlay.lua` (joining the parts) | |
-| `aiwar/hunt.lua` | stays in AIWar; NS gets `Humiliated` and `SeekAndDestroy` as actions a mode may run | who hunts whom is the mode's call |
+| `aiwar/hunt.lua` | stays in AIWar; NS gets `BeachBotHumiliated` and `BBotSeekAndDestroy` as actions a mode may run | who hunts whom is the mode's call |
 | `aiwar/track.lua` | stays in AIWar | payload track geometry |
 | `aiwar.lua`: fire teams, `JoinFireTeam`, `FireTeamMembers`, claims | `ns/roster.lua` | squads are NS |
 | `aiwar.lua`: factions, roles, stances, defense share, waves, phases | stays | the mode |

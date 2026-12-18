@@ -201,7 +201,7 @@ T.test ("TDBN names a control point defender's job, its side by short name, and 
 	local s = battle.soldiers [1]
 	local _, frames = s.intention:Stack ()
 	local job, role = Intention.JobOf (s.intention:Describe ())
-	T.eq (Debug.Tdbn (frames), job .. " ( CPDefender ( WarSoldier::" .. role .. " ) )", s.intention:Describe ())
+	T.eq (Debug.Tdbn (frames), job .. " ( CPDefender ( BeachBotMonitor::" .. role .. " ) )", s.intention:Describe ())
 end)
 
 T.test ("A/D: attackers take only offense roles, defenders only defense roles", function ()
@@ -579,8 +579,8 @@ T.test ("5CP: both sides take mid and shuffle on it; once BLU has it, RED defend
 	T.eq (#capturers > 0, true, "RED has capturers")
 	battle:Tick (field, 40)
 	for _, s in ipairs (capturers) do
-		T.eq (FP.InZone (s.me.pos, mid), true, s.member.handle .. " inside mid")
-		T.eq (s.intention:State ().inZone,     true, s.member.handle .. " knows it")
+		T.eq (FP.InZone (s.me.pos, mid),   true, s.member.handle .. " inside mid")
+		T.eq (s.intention:State ().inZone, true, s.member.handle .. " knows it")
 	end
 	local s = capturers [1]
 	local seen = {}

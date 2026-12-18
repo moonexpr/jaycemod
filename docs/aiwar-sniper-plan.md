@@ -11,7 +11,7 @@ the Source SDK checkout at `~/Repositories/source-sdk-2013` has no TFBot):
 | `behavior/sniper/tf_bot_sniper_lurk.cpp` | Walk home by the safest route; at home, scope in and wait; bored after `tf_bot_sniper_patience_duration` (10 s, ±10 %) without a target: pick a new home. Prefers `func_tfbot_hint` sniper hints (one owner each; "hot" hints that see an enemy first; after a kill nearby a hint within 500). Opportunistic: stops on the way to snipe what it sees. Melee within `tf_bot_sniper_melee_range` (200). |
 | `behavior/sniper/tf_bot_sniper_attack.cpp` | Scoped on a seen threat; retreat to cover within `tf_bot_sniper_flee_range` (400) or when hurt in the last second; lingers 5 s after losing it. Aims head, else chest, else feet (`SelectTargetPoint`, three traces). Immediate threats first: an enemy sniper aiming at it (dot > 0.8), a sentry facing it, a medic. |
 | `tf_bot.cpp` `SetupSniperSpotAccumulation`, `AccumulateSniperSpots` | Over the goal (the payload cart, the bot's control point): *theater* areas, those the enemy reaches no later than the goal (incursion distance); *vantage* areas, those it reaches no later than the goal + 750 when defending, − 750 when attacking. Each frame, 10 random vantage × theater samples; a pair at least 1000 apart with a clear line of fire at eye height (60) is a spot, its *advantage* the enemy's incursion distance to the vantage minus to the theater. Keeps the best 10. Recomputed when the cart moves 500. |
-| `tf_bot_scenario_monitor.cpp` | A sniper runs `SniperLurk` in place of the scenario's job, but in CTF, where snipers go after the flag. |
+| `tf_bot_scenario_monitor.cpp` | A sniper runs `BeachBotSniperLurk` in place of the scenario's job, but in CTF, where snipers go after the flag. |
 | `tf_bot.cpp` `GetThreatDanger`, `tf_bot_vision.cpp` | An enemy beyond 1000 is no danger to a sniper; bots see 6000. A sniper rifle's attack range is unbounded. Closer than 750 it takes its SMG. |
 
 A defect in TF2's to avoid copying: the spot epsilon check (`tf_bot_sniper_spot_epsilon`)
@@ -46,13 +46,13 @@ medic's is fixed. NPC soldiers have no class and do not snipe.
 ### The tree
 
 `ScenarioMonitor` asks the host's `Sides`; for a `SNIPER` member `SideFor`
-answers `SniperLurk`, except under the CTF doctrine, where a sniper takes a job
+answers `BeachBotSniperLurk`, except under the CTF doctrine, where a sniper takes a job
 like anyone (TF2's choice).
 
 ```text
-TacticalMonitor > SquadMonitor > Solo > ScenarioMonitor > SniperLurk
-                                                           └ SuspendFor SniperAttack (a seen threat)
-                                                              └ SuspendFor RetreatToCover (within 400, or hurt < 1 s)
+TacticalMonitor > SquadMonitor > Solo > ScenarioMonitor > BeachBotSniperLurk
+                                                           └ SuspendFor BeachBotSniperAttack (a seen threat)
+                                                              └ SuspendFor BBotRetreatToCover (within 400, or hurt < 1 s)
 ```
 
 ### Spots: `wartactics.sniper_spots` (pure, new)
@@ -86,16 +86,16 @@ their team and `StartDisabled`, and answer `IsFor(team)`. Owned through a
 within 500; otherwise a hot hint (an enemy has a line to it), else a free one,
 else double up.
 
-### SniperLurk and SniperAttack (`entities/soldier/sniper.lua`; first `features/aiwar/nextsoldier/sniper.lua`)
+### BeachBotSniperLurk and BeachBotSniperAttack (`entities/soldier/sniper.lua`; first `features/aiwar/nextsoldier/sniper.lua`)
 
 Actions registered through `nextbot2.behavior.action`, on the soldier port:
 
-- `SniperLurk`: `OnStart` sets the bored timer; `Update` as TF2's (home within
+- `BeachBotSniperLurk`: `OnStart` sets the bored timer; `Update` as TF2's (home within
   25, scope, bored → new home and a negative call-out, `Travel` to home by the
   safest route otherwise); `OnSuspend`/`OnEnd` unscope and release the hint;
   `OnResume` picks a new home. Answers `ShouldAttack` yes, `ShouldRetreat`
   undefined, `ThreatToKeep` the immediate threat if there is one.
-- `SniperAttack`: the linger timer (5 s, ±25 %), flee and hurt retreats, scoped.
+- `BeachBotSniperAttack`: the linger timer (5 s, ±25 %), flee and hurt retreats, scoped.
 
 Scoping is a port method, `Scope(level)`: the bot presses `IN_ATTACK2` until the
 weapon's `GetZoom()` reads the level (one press a look, never held).
@@ -129,7 +129,7 @@ Each step test first, then live on the dev server (`dev.reload`), then a commit.
    and no fire team (`tests/features_aiwar_*`).
 3. The doctrines' `SniperGoal` (payload, control points, koth) and the
    controller's search on the calendar; `ns_sniper_spots_print`.
-4. `SniperLurk` and `SniperAttack`, statechart tests over `tests/fake_soldier.lua`
+4. `BeachBotSniperLurk` and `BeachBotSniperAttack`, statechart tests over `tests/fake_soldier.lua`
    (home, bored, scope, flee, resume, hint release); `SideFor`'s branch.
 5. The port's `Scope`, the aim point, the vision range, `Arms`' close switch,
    `Danger`'s personal space.
@@ -147,11 +147,11 @@ flag's home; 0 sends CTF snipers after the flag, as TF2 does.
   (calendar system `snipers`), on the walks the room classes now keep (`Classes ().walks`).
 - `AiWar.SNIPER`, in no fire team (`AiWar.LONE`); a `player_combatant_sniper` bot takes it at
   enlistment unless the doctrine says `SNIPES = false` (CTF).
-- `SniperLurk`, `SniperAttack`, `SniperRetreat` (`entities/soldier/sniper.lua`); the goal
+- `BeachBotSniperLurk`, `BeachBotSniperAttack`, `SniperRetreat` (`entities/soldier/sniper.lua`); the goal
   and home picking in `features/aiwar/sniper.lua`.
 - The port's `Scope(level)`: a bot player steps its CS:S gun's zoom as the key does; an NPC has none.
 - Vision 6000 for a sniper bot; an explicit `ShouldAttack` yes lets a bot fire on an enemy its
-  danger tiers call no danger yet (so far: snipers, and `SeekAndDestroy`'s hunters).
+  danger tiers call no danger yet (so far: snipers, and `BBotSeekAndDestroy`'s hunters).
 - `bot_hint_sniper_spot` hints come first.
 
 Missions (2026-12-07, the operator: snipers too taken with the flag): a sniper's movement is its

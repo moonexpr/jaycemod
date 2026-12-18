@@ -169,7 +169,7 @@ and shrinks by a ladder, each step held as occupation is:
   The director asks the gamerules to apply it, and the gamerules decide:
   while the round is over they refuse it (a declined transaction, its
   refusal the round's end). So the winners breaking into the losers' spawn
-  to finish their SeekAndDestroy is a breach as any other, its penalty
+  to finish their BBotSeekAndDestroy is a breach as any other, its penalty
   issued and refused. The hunt's routes then go into the losers' restricted
   ground instead of ending at its door (`wartactics.hunt` today: "routes
   refuse enemy spawn rooms").
@@ -282,7 +282,7 @@ The layer stands on the rooms, so they hold first:
   engineer or support soldier sets up claims its room (as a teleporter's
   exit will, once there are teleporters).
 - A class keeps its meaning when the round ends: the winners breaking into
-  the losers' spawn for their SeekAndDestroy is a breach.
+  the losers' spawn for their BBotSeekAndDestroy is a breach.
 - The breach penalty, until the director decides penalties: the
   compromised team respawns sooner and spawns ubercharged and crit boosted
   until it claims back its restricted spawn and the rooms around it. The
