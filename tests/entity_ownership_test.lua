@@ -21,7 +21,7 @@ local RETIRED = {}
 -- folder and class, whichever shape the entity has.
 local LAZY =
 {
-	{ WETSANDS, "func_croc" },
+	{ SANDCASTLE, "func_croc" },
 	{ WETSANDS, "halloween_fortune_teller" },
 	{ WETSANDS, "tf_point_weapon_mimic" },
 	{ WETSANDS, "ent_projectile_pipe" },

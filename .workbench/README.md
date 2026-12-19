@@ -2,7 +2,7 @@
 
 <!-- Written by `dt devtools/index`: edit the tools' first lines, not this file. -->
 
-## Tools (36)
+## Tools (37)
 
 | Tool | What |
 |---|---|
@@ -21,6 +21,7 @@
 | `bin/luals_meta.py` | Write foundation's globals as LuaLS sees them, so the editor knows list.queue and the rest. |
 | `bin/map_census.py` | Census of the entity classes TF2 maps use that Sandcastle does not provide. |
 | `bin/map_view.py` | Render a view of a .vmf to a PNG, through hammer-mcp's render_vmf_view. |
+| `bin/merge_indev.sh` | Merges the work branch into indev and pushes it, Sandcastle first, then jaycemod's pointer to it. |
 | `bin/native_linux.py` | Build the repo's binary modules for GMod's Linux server (srcds.py --runtime docker). |
 | `bin/nextbot_layout.py` | NextSoldier's engine layout, read and checked offline: the vtable slots and field offsets |
 | `bin/ns_fixture_map.py` | Build ns_fixture, the NextSoldier pathing fixture map, through hammer-mcp. |

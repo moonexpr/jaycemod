@@ -113,6 +113,10 @@ server with `dev.reload` where the change runs in game.
 
 ### Wave 2: what Sandcastle lacks, before anything goes up into it
 
+- **`PatchMap` under Wetsands** waits on the round swap (slice 3 steps 2-3), not the other way
+  round: Wetsands' stand-apart `game_teamplay` and `game_control_points` exist because its own
+  rounds and capture bindings would fight Sandcastle's proxies. It lands with wave 3's rounds.
+
 - ~~**TF2's conditions**, which spells, the wheel, hazards, attributes and the bosses read.~~ Done
   (2026-12-18): Sandcastle's `conditions` library (`includes/modules/conditions.lua`: the vocabulary,
   the rules and the client effects, from `games.gameplay.players` and its `condition_effects`), the
@@ -123,11 +127,23 @@ server with `dev.reload` where the change runs in game.
   `sc_stun_flags`, `sc_stun_speed_reduction`, `sc_speed_boosted`. Wetsands keeps the round's bonus and
   last-stand crits and the losers' weapons (`WS.ThinkRoundConditions`, from its `GM:Think`) until
   its round goes up. The extension and the unit have no test of their own (test creation paused).
-- **`PatchMap` under Wetsands** (the SDK plan's slice 5): no game's runs while `ws_gamerules` replaces
+- **`PatchMap` under Wetsands** (the SDK plan's slice 5, see above): no game's runs while `ws_gamerules` replaces
   `sc_gamerules`, so no game class moved up works under Wetsands before it.
-- **The round's missing states** (the SDK plan's slice 3 step 1): intermission, TF2's sudden death,
+- ~~**The round's missing states**~~ Done (2026-12-18, unchecked in game; the SDK plan's slice 3 step 1): intermission, TF2's sudden death,
   switching teams, the round hooks Wetsands' features listen on. The rounds record's caller map is
   the list: 12 callers with no home after slices 3-6, 12 more in part.
+
+### Wave 4 (begun): hazards, up
+
+Done (2026-12-19): the hazards' models are Sandcastle's libraries (`includes/hazards.lua` and
+`includes/hazards/<name>.lua`, plain files returning their table, read by `GAMEMODE:Include`;
+converted from `module (...)` by `.workbench/bin/unmodule.py`), their entities
+(`base_hazard_bomb`, `tf_pumpkin_bomb`, `tf_generic_bomb`, `func_croc`, `halloween_zapper`,
+`trigger_ignite`) Sandcastle's, the feature gone. The pumpkin is on `TEAM_YELLOW`. The particles
+are registered by `base_hazard_bomb/shared.lua` on every map (they were loaded by the first hazard
+on one). `util.PlayersInside` and `util.IsAliveInGame` are Sandcastle's (`util_gameplay.lua`);
+Wetsands' `WS.*` names alias them. The harness gives tests `T.GAMEMODE:Include`, on Sandcastle's
+`libraries.lua`. Unchecked in game.
 
 ### Wave 2b: the team-class games, up
 

@@ -1,7 +1,7 @@
 local T = dofile("tests/harness.lua")
-local Hazards = gameplay.hazards
-local Croc = T.require("games.gameplay.hazards.croc")
-local Teams = gameplay.teams
+local Hazards = T.GAMEMODE:Include("hazards")
+local Croc = T.GAMEMODE:Include("hazards/croc")
+local Teams = team_manager
 local Actor = npc.actor
 
 local NONE, ANIMATE, HURT = Hazards.NONE, Hazards.ANIMATE, Hazards.HURT
@@ -142,7 +142,7 @@ end)
 local SANDCASTLE = "addons/sandcastle/gamemodes/sandcastle/entities/entities/"
 local WETSANDS = "addons/sandcastle/gamemodes/wetsands/entities/entities/"
 local W8_BINDINGS = {
-	WETSANDS .. "func_croc/init.lua",
+	SANDCASTLE .. "func_croc/init.lua",
 	WETSANDS .. "halloween_fortune_teller/init.lua",
 	WETSANDS .. "tf_point_weapon_mimic/init.lua",
 	WETSANDS .. "ent_projectile_pipe.lua",
