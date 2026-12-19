@@ -533,3 +533,34 @@ Not run and knowingly stale: every test reading the moved libraries or entities 
 paths (capture, flag, mvm, payload, admin_notices, defuse, editors, builder and their entities),
 `tests/library_parts_test.lua` (capture's root moved), `tests/suites.lua`'s claims on the moved files,
 `client_shipping_test`'s sample.
+
+### Grey, the fifth team: MvM's bots (2026-12-19, unchecked)
+
+The operator: "add a fifth team called grey too", "mvm bots will use grey", and, asked whether the
+human invaders go grey too: "Bots grey, humans BLU". `TEAM_GREY = 6` (Sandcastle's `shared.lua`,
+`team_manager.GREY`, the harness), set up closed like green and yellow, coloured (128, 128, 128).
+TF2 has no team 6, so no map's `TeamNum` names it.
+
+Grey and BLU are one side: `team_manager.Side (team)` (grey → BLU, any other its own) and
+`Allied (a, b)`; `EnemyOf` and `FriendlySpared` go through them. Readers changed to compare sides:
+`trait_teamplay`'s `AllowsTeam` (so every teamplay entity: capture zones, resupply, pickups,
+no-grenade zones), `filter_activator_tfteam`, `mapobj_cart_dispenser`, `util.TFBlastDamage`'s
+teammates, `round_host`'s sound to others and spawn points, `item_teamflag`'s carrier team (the
+bomb's whole model sees a grey carrier as BLU: carrying, the spawn-room drop, scoring, the zone),
+`tf_populator`'s invaders and spawn check, `mvm/sv`'s invaders in spawn, `game_mvm` (bots made on
+grey, the cap counting BLU's humans and grey's bots, the capture's team by side), and Wetsands'
+`gameplay.teams` (filters, visualizers, resupply, broadcasts, humiliation, bonus crits, the menu).
+Doubts:
+
+- **Not covered**: any team test written as `a:Team () == b:Team ()` outside those (I searched for
+  the common spellings only); NextBot relations and the war's factions (`WS.TeamOf`,
+  `nextbot2.vision`'s `Factions`), which decide whom a bot shoots; the scoreboard, which may list
+  grey's bots under a grey heading or not at all; HUD team colours, so the robots show grey, not
+  BLU (TF2's robots are BLU's colour).
+- `team.SetSpawnPoint` is set for RED and BLU only: a grey bot's `Spawn ()` may pick
+  `info_player_start` before the populator moves it. Harmless if the populator always moves it.
+- `GAME.Upkeep` now counts only bots it made (`robots`), not every `IsBot ()` on the team.
+- Humans can now fill BLU to the invaders' whole cap (bots no longer count against BLU's
+  `TeamCaps`), and the upkeep puts bots out as they do: the intended trade, but unchecked.
+- A capture's score event carries the carrier's side (BLU), so the score is BLU's; grey's own score
+  stays 0.

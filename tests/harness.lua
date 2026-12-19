@@ -12,6 +12,7 @@ GR_STATE_INIT, GR_STATE_PREGAME, GR_STATE_STARTGAME, GR_STATE_PREROUND = 0, 1, 2
 GR_STATE_RND_RUNNING, GR_STATE_TEAM_WIN, GR_STATE_RESTART, GR_STATE_STALEMATE = 4, 5, 6, 7
 GR_STATE_GAME_OVER, GR_STATE_BONUS, GR_STATE_BETWEEN_RNDS = 8, 9, 10
 TEAM_GREEN, TEAM_YELLOW = 4, 5
+TEAM_GREY = 6
 baseclass = baseclass or { Set = function () end }
 -- game_manager, loaded afresh as the game loads it: GMod's include while it loads, for its clocks
 -- (a gamemode's folder is on the LUA path). The library.
