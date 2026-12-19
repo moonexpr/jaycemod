@@ -195,6 +195,15 @@ CS:S's modes in wave 3 then stand on them.
 
 ### Wave 3: the round, the TF2 modes and the CS:S modes (with the SDK plan's slices 3-6)
 
+**The round goes up whole** (the operator, 2026-12-19, in place of porting each feature into
+Sandcastle's round coroutine): Wetsands' TF2 round engine becomes Sandcastle's round, its model,
+controller and entities moved up and untangled from `WS` as they go, so the code that runs today
+keeps running; Sandcastle alone then plays TF2's flow. First moved: the model and its timer,
+Sandcastle's `round_rules` and `round_rules/timer` (`GR_STATE_*` now in Sandcastle's `shared.lua`,
+both realms), which Wetsands reads by the old names (`games.gameplay.rounds`, `.timer`) until its
+readers move. Next: `limits` (on `gameplay.economy`), the mode strategies, then the controller
+(`includes/rounds/`) as Sandcastle's `round_manager`, its old coroutine round deleted.
+
 rounds, capture, gamemode, world, editors; with them payload, flag, mvm, koth, arena and builder
 into Sandcastle's games and ports. capture's "who holds which point" becomes a service
 (`tf_objective_resource`, or a `control_points` global).
