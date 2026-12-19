@@ -466,3 +466,18 @@ through `WS.MapIO`, Sandcastle's is the body its `EntityKeyValue` hook now calls
 `EntityKeyValue` for `ent:SetKeyValue` too, in which case Sandcastle records `func_bomb_target`'s
 made areas twice (harmless for plain keys, which overwrite; an `On...` output would be listed twice).
 Its tests (`features_defuse_*`) still read Wetsands' paths.
+
+### Editors, and what stays (2026-12-19, unchecked)
+
+The `editors` library (what Game Rules and Round Timer change) is Sandcastle's; it reads only the
+host. Its entities (`edit_gamerules`, `edit_roundtimer`, `ws_editor`, `ws_gameplay_settings`) and
+their framework (`sh_editors*.lua`, `WS.EditorAction`, `sh_admin_properties.lua`) stay Wetsands':
+they gate every action on Wetsands' permissions (`WS.Can`, `system.permissions`, `WS.ADMIN_*`).
+**Decide:** does Sandcastle take the permissions system (games' `system.permissions`), or a plain
+`ply:IsAdmin ()` host method, so the editors can follow?
+
+`gamemode` (the ready-up, tournament panel, the sandbox/warm-up/gameplay state machine,
+`games.system.gamemode`) stays too, for now: it is a second answer to what Sandcastle's
+`sandcastle_gameplay` mode already decides ("Wetsands is always in Gameplay mode": it refuses
+Sandbox), and `gamemode/gameplay.lua` reads `gameplay.economy`, a Wetsands subsystem. Moving it is
+reconciling two state machines, not a move. **Decide:** which one Sandcastle keeps.
