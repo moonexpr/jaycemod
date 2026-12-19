@@ -1,13 +1,15 @@
 #!/usr/bin/env python3
 """Rewrites Wetsands library files moved into Sandcastle: WS services to round_host, team numbers, modules to plain libraries.
 
-Usage: sand_migrate.py [--map OLD=NEW ...] FILE...
+Usage: sand_migrate.py [--lazy] [--map OLD=NEW ...] FILE...
 
 Each FILE is rewritten in place. A `--map` names a module moved with it
 (`--map includes.capture.hud=capture/hud`, `--map games.gameplay.capture.area=capture/area`),
 so `WS.require ("OLD")` and `require ("OLD")` become `(GAMEMODE or GM):Include ("NEW")`.
 What is left for a hand (a WS name, a published games namespace, `WS.Events.Define`) is listed
-per file on stdout; the script decides nothing about it.
+per file on stdout; the script decides nothing about it. --lazy is for a file that loads before
+the gamemode has (an entity): round_host is reached through a function, `Host ().X`, never
+included at the file's top level.
 """
 import re
 import sys
@@ -39,9 +41,9 @@ PLAIN = [
     (r"\bWS\.MapIO\b", "Host.MapIO ()"),
     (r"\bWS\.Events\.Fire \(", "Host.Event ("),
     (r"\bWS\.Events\.Listen \(", "Host.Listen ("),
-    (r'\bWS\.require \("games\.gameplay\.rounds\.state"\)', '(GAMEMODE or GM):Include ("round_rules").STATE'),
-    (r"\bgameplay\.rounds\b", '(GAMEMODE or GM):Include ("round_rules")'),
-    (r"\bgameplay\.teams\b", "team_manager"),
+    (r'\b(?:WS\.)?require \("games\.gameplay\.rounds\.state"\)', '(GAMEMODE or GM):Include ("round_rules").STATE'),
+    (r"(?<![.\w])gameplay\.rounds\b(?!\.)", '(GAMEMODE or GM):Include ("round_rules")'),
+    (r"(?<![.\w])gameplay\.teams\b(?!\.)", "team_manager"),
     (
         r'\bWS\.IncludeParts \(getfenv \(1\), "includes/([a-z_]+)/"\)',
         r'include ("sandcastle/gamemode/includes/libraries.lua").Parts (getfenv (1), "sandcastle/gamemode/includes/\1/")',
@@ -49,7 +51,7 @@ PLAIN = [
 ]
 
 
-def Migrate(text, moved):
+def Migrate(text, moved, lazy=False):
     for state in STATES:
         text = re.sub(r"\bWS\.STATE\.%s\b" % state, "GR_STATE_" + state, text)
     for name in HOST:
@@ -64,8 +66,16 @@ def Migrate(text, moved):
         text = re.sub(r"^local require = require\n", "", text, flags=re.M)
         text = re.sub(r"^module \(\.\.\.\)$", "local _M = {}\nsetfenv (1, _M)", text, count=1, flags=re.M)
         text = text.rstrip("\n") + "\n\nreturn _M\n"
-    if "Host." in text and not re.search(r"^local Host = ", text, re.M):
-        line = 'local Host = (GAMEMODE or GM):Include ("round_host")\n'
+    if lazy:
+        text = re.sub(r"^local Host = \(GAMEMODE or GM\):Include \(\"round_host\"\)\n", "", text, flags=re.M)
+        text = re.sub(r"\bHost\.(?=[A-Za-z_])", "Host ().", text)
+    marker = "local function Host ()" if lazy else "local Host = "
+    if "Host" in text and re.search(r"\bHost \(\)\.|\bHost\.", text) and not re.search("^" + re.escape(marker), text, re.M):
+        line = (
+            'local function Host () return GAMEMODE:Include ("round_host") end\n'
+            if lazy
+            else 'local Host = (GAMEMODE or GM):Include ("round_host")\n'
+        )
         # After the leading comment block, before the first code line.
         match = re.search(r"^(?!--)(?!\s*$)", text, re.M)
         at = match.start() if match else 0
@@ -81,17 +91,19 @@ def Leftovers(text):
 
 
 def Main(argv):
-    moved, files = {}, []
+    moved, files, lazy = {}, [], False
     it = iter(argv)
     for arg in it:
-        if arg == "--map":
+        if arg == "--lazy":
+            lazy = True
+        elif arg == "--map":
             old, new = next(it).split("=", 1)
             moved[old] = new
         else:
             files.append(arg)
     for path in files:
         with open(path) as f:
-            text = Migrate(f.read(), moved)
+            text = Migrate(f.read(), moved, lazy)
         with open(path, "w") as f:
             f.write(text)
         left = Leftovers(text)

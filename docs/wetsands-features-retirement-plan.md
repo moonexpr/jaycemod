@@ -394,3 +394,23 @@ To check:
   alone has no such global. It belongs in foundation or Sandcastle.
 - The parts runner is `libraries.lua`'s new `Libraries.Parts (env, folder)`.
 - `tf_caplinear` is created by the capture library alone now (sc_gamerules created it too).
+
+### tf_logic_koth and the flag library
+
+`tf_logic_koth` moved into Sandcastle's `entities/` now that capture is there; it reaches
+`round_host` lazily (`Host ()`), as an entity file must (`sand_migrate.py --lazy`).
+
+The flag library was never a second copy: it was Wetsands' answers on Sandcastle's `game_ctf` and
+`item_teamflag` (team members carrying, the mode deciding captures, CTF's announcer and crits). It
+moved up whole as Sandcastle's (`flag`, `flag/model`, `flag/sv`, `flag/cl`), and the hook that
+includes it as a map adds a flag moved from Wetsands' `init.lua` to Sandcastle's
+(`sand_flag_library`). `flag/soldier.lua` (what a soldier's behaviours ask of the flags) stays
+Wetsands' at `includes/flag/soldier.lua`, which `Include ("flag/model")` passes over to reach
+Sandcastle's. To check:
+
+- Sandcastle alone now runs the library on every flag map: its crits (`tf_ctf_bonus_time`),
+  announcer and mode rules apply to plain Sandcastle too. Is that wanted, or should the library be
+  Sandcastle's but only a TF2 mode's?
+- `flag/cl.lua` reads `TFHud.ObjectiveSpan`/`ObjectiveLift` (the TF2 HUD moved up earlier) and NW2
+  `ws_mvm`.
+- `flag/model.lua` reads `world.snapshot` (see capture).
