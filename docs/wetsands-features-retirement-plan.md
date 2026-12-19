@@ -105,10 +105,10 @@ server with `dev.reload` where the change runs in game.
   worked their team out in `GetTeamNumber` now answer instead (`base_nextsoldier_combat` already
   did; `tests/ws_entities_team_test.lua` holds the rest to it). The combatant and spell caster
   ports keep their `TeamOf`, answering `t:Team ()`. `InRespawnRoom` is `base_nextsoldier_combat`'s.
-  `Explode` is `util.TFBlastDamage` (`includes/extensions/util_gameplay.lua`, `tests/games_util_gameplay_test.lua`),
-  defined by Wetsands over `gameplay.combat`'s `Explosion` for now: the model has five readers,
-  Merasmus and three test files among them, so it goes up to Sandcastle with the Halloween family in
-  wave 4, the utility with it under the same name, and no caller changes twice.
+  `Explode` is `util.TFBlastDamage`, Sandcastle's (`includes/extensions/util_gameplay.lua`,
+  `tests/games_util_gameplay_test.lua`), moved up in wave 4 with `gameplay.combat`'s `Explosion`,
+  which is `util.TFExplosion` beside it (Merasmus reads it; the harness publishes it as a client
+  loads it). `gameplay.combat`'s root is gone; its nine parts are required by name.
 
 ### Wave 1: what the first library and the first upstream piece need
 
@@ -213,10 +213,12 @@ beside `sv_nav.lua` unless they become NavGen+'s.
 ### Wave 4: Halloween, up
 
 holiday (a `holiday` service, and a game class only for what is a game), boss_timer, wheel,
-hazards, spells, tag, graveyard, and the bosses rewritten on GMod's NextBot. With them go
-`gameplay.combat`'s `Explosion` and `util.TFBlastDamage` (`includes/extensions/util_gameplay.lua`), into Sandcastle's
-`includes/extensions/`, reading `tf_weapon_criticals` and `mp_friendlyfire` as
-`logic_sc_teamrules` reads the latter (`GetConVar` or `CreateConVar`). Open: during a bonus
+hazards, spells, tag, graveyard, and the bosses rewritten on GMod's NextBot. Done first:
+`gameplay.combat`'s `Explosion` and `util.TFBlastDamage` are Sandcastle's (`util.TFExplosion`,
+`util.TFBlastDamage` in its `includes/extensions/util_gameplay.lua`), reading
+`tf_weapon_criticals` and `mp_friendlyfire` as `logic_sc_teamrules` reads the latter (`GetConVar`
+or `CreateConVar`); this also gave Sandcastle's own `base_hazard_bomb` the utility it called and
+only Wetsands defined. Open: during a bonus
 round `game_manager.Active` runs only that round's game, so a `game_halloween` would stop; what
 must run beside every game belongs to the service and the entities.
 

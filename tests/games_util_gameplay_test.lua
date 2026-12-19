@@ -1,15 +1,13 @@
--- util.TFBlastDamage (includes/extensions/util_gameplay.lua): CTFGameRules::RadiusDamage, a
--- games.gameplay.combat Explosion run against the world: the entities in the
--- radius, the trace to each, and the damage dealt. Once the combat feature's
--- Explode; the world here is fakes, the Explosion's own rules are
--- games_gameplay_combat_test's.
+-- TF2's blast, Sandcastle's util (includes/extensions/util_gameplay.lua): util.TFExplosion, its
+-- rules (CTFRadiusDamageInfo), and util.TFBlastDamage, CTFGameRules::RadiusDamage, the explosion
+-- run against the world: the entities in the radius, the trace to each, and the damage dealt. The
+-- world here is fakes.
 local T = dofile ("tests/harness.lua")
 local Fake = dofile ("tests/fake_actor.lua")
-local Combat = gameplay.combat
 local Teams = gameplay.teams
 
 local V = Fake.Vector
-local ROOT = "addons/sandcastle/gamemodes/wetsands/gamemode/"
+local FILE = "addons/sandcastle/gamemodes/sandcastle/gamemode/includes/extensions/util_gameplay.lua"
 local RED, BLUE = Teams.RED, Teams.BLUE
 local DMG_BLAST, DMG_ACID = 64, 1048576
 local WORLD = { world = true }
@@ -41,15 +39,16 @@ local function World (entities, toggles)
 	local env = setmetatable (
 		{
 			SERVER = true,
+			Vector = V,
 			MASK_SHOT = 0x4600400B,
 			CONTENTS_HITBOX = 0x40000000,
 			DMG_BLAST = DMG_BLAST,
 			DMG_ACID = DMG_ACID,
-			WS =
-			{
-				CritsEnabled = function () return toggles.crits ~= false end,
-				FriendlyFire = function () return toggles.friendlyFire == true end
-			},
+			GetConVar = function (name)
+				local on = name == "tf_weapon_criticals" and toggles.crits ~= false or
+					name == "mp_friendlyfire" and toggles.friendlyFire == true
+				return { GetBool = function () return on end }
+			end,
 			IsValid = function (ent) return ent ~= nil and not ent.removed end,
 			game = { GetWorld = function () return WORLD end },
 			ents =
@@ -84,9 +83,24 @@ local function World (entities, toggles)
 				end
 			}
 		}, { __index = _G })
-	setfenv (assert (loadfile (ROOT .. "includes/extensions/util_gameplay.lua")), env) ()
+	setfenv (assert (loadfile (FILE)), env) ()
 	return env.util.TFBlastDamage
 end
+
+-- The rules alone, as a client loads them.
+local function LoadRules ()
+	local env = setmetatable (
+		{
+			SERVER = false,
+			Vector = V,
+			util = {},
+			GetConVar = function () return { GetBool = function () return true end } end
+		}, { __index = _G })
+	setfenv (assert (loadfile (FILE)), env) ()
+	return env.util
+end
+
+local Rules = LoadRules ()
 
 local function Blast (fields)
 	local config = { origin = V (0, 0, 0), radius = 100, damage = 90, attackerTeam = RED }
@@ -95,7 +109,7 @@ local function Blast (fields)
 end
 
 local function Expected (config, ent)
-	return Combat.Explosion.New (config):DamageTo (
+	return Rules.TFExplosion (config):DamageTo (
 		{
 			team = ent:Team (),
 			isAttacker = false,
@@ -104,6 +118,199 @@ local function Expected (config, ent)
 		}
 	)
 end
+
+-- The explosion's rules (CTFRadiusDamageInfo::CalculateFalloff and ApplyToEntity)
+
+local RADIUS = 146 -- a rocket's
+local DAMAGE = 90
+
+local function Explosion (overrides)
+	local config =
+	{
+		origin = V (0, 0, 0),
+		radius = RADIUS,
+		damage = DAMAGE,
+		attackerTeam = Teams.RED,
+		attacker = "attacker",
+		halfFalloff = false,
+		forceFriendlyFire = false,
+		crit = false
+	}
+	for k, v in pairs (overrides or {}) do config [k] = v end
+	return Rules.TFExplosion (config)
+end
+
+-- A BLU player in the open unless the case says otherwise.
+local function Victim (overrides)
+	local victim =
+	{
+		team = Teams.BLUE,
+		isAttacker = false,
+		distance = 0,
+		visible = true
+	}
+	for k, v in pairs (overrides or {}) do victim [k] = v end
+	return victim
+end
+
+-- CTFRadiusDamageInfo::CalculateFalloff and ApplyToEntity
+
+T.test ("full damage at the centre, damage times damage/radius at the edge", function ()
+	local e = Explosion ()
+	T.near (e:DamageTo (Victim ({ distance = 0 })),          DAMAGE,                                  1e-9, "centre")
+	T.near (e:DamageTo (Victim ({ distance = RADIUS })),     DAMAGE * DAMAGE / RADIUS,                1e-9, "edge")
+	T.near (e:DamageTo (Victim ({ distance = RADIUS / 2 })), (DAMAGE + DAMAGE * DAMAGE / RADIUS) / 2, 1e-9, "halfway")
+end)
+
+T.test ("half falloff halves the damage at the edge", function ()
+	local e = Explosion ({ halfFalloff = true })
+	T.near (e:DamageTo (Victim ({ distance = 0 })),          DAMAGE,        1e-9, "centre")
+	T.near (e:DamageTo (Victim ({ distance = RADIUS })),     DAMAGE / 2,    1e-9, "edge")
+	T.near (e:DamageTo (Victim ({ distance = RADIUS / 2 })), DAMAGE * 0.75, 1e-9, "halfway")
+end)
+
+T.test ("beyond the radius the damage stays at the edge's", function ()
+	local e = Explosion ({ halfFalloff = true })
+	T.near (e:DamageTo (Victim ({ distance = 2 * RADIUS })), DAMAGE / 2, 1e-9, "clamped")
+end)
+
+T.test ("a crit triples what the falloff leaves", function ()
+	local e = Explosion (
+		{
+			halfFalloff = true,
+			crit = true
+		}
+	)
+	T.near (e:DamageTo (Victim ({ distance = RADIUS })), DAMAGE / 2 * 3, 1e-9, "crit edge")
+end)
+
+T.test ("an explosion with no radius hurts nobody", function ()
+	T.eq (Explosion ({ radius = 0 }):DamageTo (Victim ()), nil, "no radius")
+end)
+
+-- Sides
+
+T.test ("an enemy is hurt, a teammate is not, and the attacker hurts itself", function ()
+	local e = Explosion ()
+	T.eq (e:DamageTo (Victim ({ team = Teams.BLUE })), DAMAGE, "enemy")
+	T.eq (e:DamageTo (Victim ({ team = Teams.RED })),  nil,    "teammate")
+	T.eq (e:DamageTo (Victim (
+		{
+			team = Teams.RED,
+			isAttacker = true
+		}
+	)), DAMAGE, "self")
+	T.eq (e:DamageTo (Victim ({ team = Teams.HALLOWEEN })), DAMAGE, "a skeleton")
+end)
+
+T.test ("a blast sparing its attacker hurts it no more than a teammate (a sentry's rocket, its builder)", function ()
+	local e = Explosion ({ spareAttacker = true })
+	T.eq (e:DamageTo (Victim ({ team = Teams.RED, isAttacker = true })), nil,    "its builder")
+	T.eq (e:DamageTo (Victim ({ team = Teams.BLUE })),                   DAMAGE, "enemy")
+end)
+
+T.test ("forced friendly fire hurts teammates too", function ()
+	local e = Explosion ({ forceFriendlyFire = true })
+	T.eq (e:DamageTo (Victim ({ team = Teams.RED })), DAMAGE, "teammate")
+end)
+
+T.test ("a Halloween explosion spares Halloween NPCs and hurts both teams", function ()
+	local e = Explosion ({ attackerTeam = Teams.HALLOWEEN })
+	T.eq (e:DamageTo (Victim ({ team = Teams.HALLOWEEN })), nil,    "skeleton")
+	T.eq (e:DamageTo (Victim ({ team = Teams.RED })),       DAMAGE, "red")
+	T.eq (e:DamageTo (Victim ({ team = Teams.BLUE })),      DAMAGE, "blue")
+end)
+
+T.test ("an explosion with no team has no teammates", function ()
+	local e = Explosion ({ attackerTeam = Teams.UNASSIGNED })
+	T.eq (e:DamageTo (Victim ({ team = Teams.UNASSIGNED })), DAMAGE, "a teamless prop")
+end)
+
+-- Line of sight: nothing passes through the world.
+
+T.test ("a victim the blast cannot see is not hurt, whatever its side", function ()
+	local e = Explosion ({ forceFriendlyFire = true })
+	T.eq (e:DamageTo (Victim ({ visible = false })), nil, "enemy behind a wall")
+	T.eq (e:DamageTo (Victim (
+		{
+			team = Teams.RED,
+			isAttacker = true,
+			visible = false
+		}
+	)), nil, "self behind a wall")
+end)
+
+-- Distance: the nearer of the centre and the origin; a direct hit is 0.
+
+T.test ("the distance is to the nearer of the victim's centre and origin", function ()
+	local e = Explosion ({ origin = V (0, 0, 100) })
+	T.eq (e:DistanceTo (V (30, 40, 100), V (30, 40, 64)),       50, "centre nearer")
+	T.eq (e:DistanceTo (V (0, 0, 36), V (0, 0, 90)),            10, "origin nearer")
+	T.eq (e:DistanceTo (V (30, 40, 100), V (30, 40, 64), true), 0,  "direct hit")
+end)
+
+T.test ("a whole blast: a rocket among a crowd", function ()
+	local e = Explosion ({ origin = V (0, 0, 0) })
+	local crowd =
+	{
+		{
+			name = "enemy at the blast",
+			team = Teams.BLUE,
+			center = V (0, 0, 36),
+			origin = V (0, 0, 0),
+			visible = true,
+			expected = DAMAGE
+		},
+		{
+			name = "enemy hit directly",
+			team = Teams.BLUE,
+			center = V (100, 0, 36),
+			origin = V (100, 0, 0),
+			visible = true,
+			direct = true,
+			expected = DAMAGE
+		},
+		{
+			name = "enemy at the edge",
+			team = Teams.BLUE,
+			center = V (RADIUS, 0, 36),
+			origin = V (RADIUS, 0, 0),
+			visible = true,
+			expected = DAMAGE * DAMAGE / RADIUS
+		},
+		{
+			name = "enemy behind a wall",
+			team = Teams.BLUE,
+			center = V (50, 0, 36),
+			origin = V (50, 0, 0),
+			visible = false
+		},
+		{
+			name = "teammate",
+			team = Teams.RED,
+			center = V (10, 0, 36),
+			origin = V (10, 0, 0),
+			visible = true
+		}
+	}
+	for _, v in ipairs (crowd) do
+		local amount = e:DamageTo (
+			{
+				team = v.team,
+				isAttacker = false,
+				distance = e:DistanceTo (v.center, v.origin, v.direct),
+				visible = v.visible
+			}
+		)
+		if v.expected then
+			T.near (amount, v.expected, 1e-9, v.name)
+		else
+			T.eq (amount, nil, v.name)
+		end
+	end
+end)
+
+-- The blast against the world
 
 T.test ("an enemy in the radius takes the Explosion's damage as a blast, credited to the attacker", function ()
 	local attacker = Entity (V (500, 0, 0), RED)
@@ -162,7 +369,7 @@ end)
 T.test ("a crit is tripled and carries DMG_ACID, Source's DMG_CRITICAL", function ()
 	local enemy = Entity (V (0, 0, 0), BLUE)
 	World ({ enemy }) (Blast ({ crit = true }))
-	T.eq (enemy.taken [1].damage, 90 * Combat.CRIT_MULTIPLIER,   "tripled")
+	T.eq (enemy.taken [1].damage, 90 * 3,                        "tripled")
 	T.eq (enemy.taken [1].type,   bit.bor (DMG_BLAST, DMG_ACID), "DMG_BLAST and DMG_ACID")
 end)
 

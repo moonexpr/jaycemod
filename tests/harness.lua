@@ -22,6 +22,19 @@ T.LoadGameManager ()
 dofile ("addons/sandcastle/gamemodes/sandcastle/gamemode/includes/modules/team_manager.lua")
 -- TF2's conditions, Sandcastle's global library, as the gamemode loads it.
 dofile ("addons/sandcastle/gamemodes/sandcastle/gamemode/includes/modules/conditions.lua")
+-- TF2's blast rules, util.TFExplosion, as a client reads Sandcastle's util extension: the rules
+-- alone, without the server's util.TFBlastDamage. A test faking util replaces the table.
+do
+	local blast = setmetatable (
+		{
+			SERVER = false,
+			util = {},
+			Vector = function () end,
+			GetConVar = function () return { GetBool = function () return true end } end
+		}, { __index = _G })
+	setfenv (assert (loadfile ("addons/sandcastle/gamemodes/sandcastle/gamemode/includes/extensions/util_gameplay.lua")), blast) ()
+	util = { TFExplosion = blast.util.TFExplosion }
+end
 dofile ("addons/sandcastle/gamemodes/sandcastle/gamemode/gamerules/game_default.lua")
 dofile ("addons/sandcastle/gamemodes/sandcastle/gamemode/gamerules/game_ctf.lua")
 

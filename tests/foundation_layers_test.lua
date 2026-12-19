@@ -140,7 +140,6 @@ local GAMES =
 	["gameplay/fortune"] = "gameplay",
 	["gameplay/class_roster"] = "gameplay",
 	["gameplay/loadout"] = "gameplay",
-	["gameplay/combat"] = "gameplay",
 	["gameplay/combat/weapon_mimic"] = "gameplay",
 	["gameplay/combat/weapon_slot_filter"] = "gameplay",
 	["gameplay/combat/fixed_spread"] = "gameplay",
