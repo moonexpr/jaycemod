@@ -201,8 +201,18 @@ controller and entities moved up and untangled from `WS` as they go, so the code
 keeps running; Sandcastle alone then plays TF2's flow. First moved: the model and its timer,
 Sandcastle's `round_rules` and `round_rules/timer` (`GR_STATE_*` now in Sandcastle's `shared.lua`,
 both realms), which Wetsands reads by the old names (`games.gameplay.rounds`, `.timer`) until its
-readers move. Next: `limits` (on `gameplay.economy`), the mode strategies, then the controller
-(`includes/rounds/`) as Sandcastle's `round_manager`, its old coroutine round deleted.
+readers move. Then `round_rules/limits`, and the control points and destruction modes and the
+round HUD's wording (`round_rules/control_points`, `destruction`, `text`), each read by its old
+name too. Then the controller's server half (`includes/rounds/sv.lua` and its `sv_*` parts),
+Sandcastle's now, which asks the gamemode running it what it needs through the library
+`round_host`: Sandcastle's answers from GMod and `team_manager`, Wetsands' own (`includes/round_host.lua`)
+from its WS services, the AI war's fact watch among them. Wetsands' `includes/rounds.lua` root
+includes Sandcastle's server half beside its own client half (`cl.lua`, `cl_limits.lua`) and events
+(`sh.lua`). Sandcastle's own answers have gaps, recorded and not filled: no respawn status or
+modifiers, no doors, no map outputs on engine entities (logic_auto's `OnMultiNewRound`), no team
+balance, the match leader by score alone (Wetsands' `gameplay.standing` reads the objective's
+progress too), announcements as plain centre text. Next: the client half, then
+`sv_round_manager.lua` as Sandcastle's `round_manager`, its old coroutine round deleted.
 
 rounds, capture, gamemode, world, editors; with them payload, flag, mvm, koth, arena and builder
 into Sandcastle's games and ports. capture's "who holds which point" becomes a service

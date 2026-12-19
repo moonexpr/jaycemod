@@ -170,7 +170,8 @@ local CONTROLLER_METHODS =
 }
 
 T.test ("the rounds controller defines every method other features call", function ()
-	local source = T.RealmSource ("rounds", "sv")
+	-- the server's half is Sandcastle's
+	local source = T.LibraryTree ("addons/sandcastle/gamemodes/sandcastle/gamemode/").RealmSource ("rounds", "sv")
 	for _, name in ipairs (CONTROLLER_METHODS) do
 		T.eq (source:find ("function Controller:" .. name .. "%s*%(") ~= nil, true, name)
 	end

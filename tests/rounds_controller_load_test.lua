@@ -1,4 +1,4 @@
--- The rounds controller's root, includes/rounds/sv.lua, loaded once in a
+-- The rounds controller's root, Sandcastle's includes/rounds/sv.lua, loaded once in a
 -- fake GMod: its top level runs, and what it wires (hooks, console
 -- commands, convar callbacks, timers, event listeners) is recorded by
 -- T.Wiring. The recorded keys are the controller's wiring as it stands; a
@@ -13,9 +13,7 @@ local T = dofile ("tests/harness.lua")
 local Teams = gameplay.teams
 local STATE = T.require ("games.gameplay.rounds.state")
 
-local SOURCE = T.ROOT .. "includes/rounds/sv.lua"
-
--- the wiring of includes/rounds/sv.lua, sorted
+-- the wiring of the controller's root, sorted
 local WIRING =
 {
 	"concommand mp_forcewin",
@@ -94,7 +92,7 @@ local function Load (overrides, wsFields)
 			end
 		}
 	)
-	local controller = setfenv (assert (loadfile (SOURCE)), env) ()
+	local controller = T.LoadRoundsController (env, overrides.GAMEMODE or Inert)
 	return controller, wiring, ws
 end
 
