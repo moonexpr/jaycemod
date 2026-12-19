@@ -1,5 +1,5 @@
 local T = dofile ("tests/harness.lua")
-local Tag = T.require ("includes.tag.model")
+local Tag = T.GAMEMODE:Include ("tag/model")
 local Teams = gameplay.teams
 local Holiday = T.GAMEMODE:Include ("holiday/model")
 local Halloween = T.GAMEMODE:Include ("holiday/halloween")
