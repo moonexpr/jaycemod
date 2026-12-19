@@ -6,7 +6,11 @@ local T = { passed = 0, failed = 0 }
 T.ROOT = "addons/sandcastle/gamemodes/wetsands/gamemode/"
 
 -- Sandcastle's, which the game's models read.
-TEAM_RED, TEAM_BLUE, TF_TEAM_UNASSIGNED = 2, 3, 0
+TEAM_RED, TEAM_BLUE, TF_TEAM_UNASSIGNED, TF_TEAM_SPECTATOR = 2, 3, 0, 1
+-- Sandcastle's round states (its shared.lua)
+GR_STATE_INIT, GR_STATE_PREGAME, GR_STATE_STARTGAME, GR_STATE_PREROUND = 0, 1, 2, 3
+GR_STATE_RND_RUNNING, GR_STATE_TEAM_WIN, GR_STATE_RESTART, GR_STATE_STALEMATE = 4, 5, 6, 7
+GR_STATE_GAME_OVER, GR_STATE_BONUS, GR_STATE_BETWEEN_RNDS = 8, 9, 10
 TEAM_GREEN, TEAM_YELLOW = 4, 5
 baseclass = baseclass or { Set = function () end }
 -- game_manager, loaded afresh as the game loads it: GMod's include while it loads, for its clocks
