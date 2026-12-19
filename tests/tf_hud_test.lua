@@ -1,11 +1,12 @@
--- ws.tf_hud: TF2's HUD as cooler-hud v2.6 lays it out, in TF2's
+-- tf_hud (Sandcastle's): TF2's HUD as cooler-hud v2.6 lays it out, in TF2's
 -- proportional units of a 480-tall screen: scalable images
 -- (ScalableImagePanel's nine pieces), the team scores centred above the
 -- round timer, the timer panel (HudObjectiveTimePanel.res) with its
 -- progress pie (CTFProgressBar), KOTH's two clocks, the respawn label
 -- (spectator.res), the win panel (winpanel.res) and the boss meter.
 local T = dofile ("tests/harness.lua")
-local Hud = T.GAMEMODE:Include ("tf_hud")
+dofile ("addons/sandcastle/gamemodes/sandcastle/gamemode/includes/modules/tf_hud.lua")
+local Hud = tf_hud
 
 local RED, BLUE = 2, 3
 
