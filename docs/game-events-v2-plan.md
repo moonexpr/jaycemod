@@ -155,7 +155,7 @@ The check is the same for every kind; what differs is what a hit means.
   stale always-loaded file: it is reported, and its events can't be stopped.
 - **The report line names both kinds:**
 
-  `network error: gamemode/features/capture/cl.lua differs from the server's; events it touches (not stopped): game: teamplay_capture_blocked; system (major 1): teamplay_point_captured`
+  `network error: gamemode/includes/capture/cl.lua differs from the server's; events it touches (not stopped): game: teamplay_capture_blocked; system (major 1): teamplay_point_captured`
 
 ### Decision (c): the library's own traffic is recovery traffic
 
@@ -231,7 +231,7 @@ frozen fixture gains or loses it.
 ```lua
 local Events = WS.Events
 
--- features/capture/sv.lua
+-- includes/capture/sv.lua
 -- CTeamControlPoint::InternalSetOwner: a team took the point (not a reset
 -- to nobody, nor the owner a round starts with).
 Events.System.Fire("teamplay_point_captured", {
@@ -240,12 +240,12 @@ Events.System.Fire("teamplay_point_captured", {
 	team = team, -- the team that took it
 })
 
--- features/capture/cl.lua
+-- includes/capture/cl.lua
 Events.System.Listen("teamplay_point_captured", "ws_capture_view", function(fields)
 	...
 end)
 
--- features/nbdebug/sv.lua
+-- includes/nbdebug/sv.lua
 Events.Game.Fire("nb_debug_state", {
 	...
 }, { to = ply })
@@ -839,8 +839,8 @@ which is the second agent.
 | `gamemode/ws/sh_events.lua` | **Rewritten.** The adapter: `net`, recipients (`to`), readiness, the wrapper's install, the scanner's `Think`, reports, and the library events. It has no convar (decision 3). It keeps inert `Define` and type constructors until C. `Request` goes. |
 | `gamemode/ws/sh_core.lua` | On the server, `WS.require` and `FeatureFiles:Run` read the text and record the run hash for sent files. Files compiled before the adapter exists are queued, and recorded when it starts. |
 | `gamemode/init.lua` | `include("shared.lua")` moves above the two `AddCSLuaFile` lines, so the wrapper sees every send. |
-| Every `Fire` call with a third argument (`sh_core.lua:82`, `features/nbdebug/sv.lua` ×6 and any others the scan finds) | The argument becomes `{ to = ... }`. Behaviour is unchanged. |
-| The three sites whose event had a `Default` (`features/capture/sv.lua` `cappers`, `ws/sv_world.lua` `others` and `team`) | Each sends the value the default supplied, or the listener treats `nil` the same way. Behaviour is unchanged. |
+| Every `Fire` call with a third argument (`sh_core.lua:82`, `includes/nbdebug/sv.lua` ×6 and any others the scan finds) | The argument becomes `{ to = ... }`. Behaviour is unchanged. |
+| The three sites whose event had a `Default` (`includes/capture/sv.lua` `cappers`, `ws/sv_world.lua` `others` and `team`) | Each sends the value the default supplied, or the listener treats `nil` the same way. Behaviour is unchanged. |
 | `.workbench/bin/gmod_client.py`, `test_gmod_client.py` | New, A's second commit. It launches and closes the GMod client in the bottle "Team Fortress 2" for T1 to T5. §3's safeguards are its tested behaviour (A.5). |
 | `.workbench/bin/gev2_marker.py`, `test_gev2_marker.py` | New. It sets and restores the uncommitted marker lines that T1, T2 and E's client check put in an addon file (§3). |
 | `.workbench/bin/gev2_probe.py` | Gains `run --client NAME...`: the probe runs on every connected client (§3). Its output lands in `.workbench/artifacts/gev2-research/client/`. |
@@ -1027,7 +1027,7 @@ Rates:Names() -> { name... }         -- sorted, for handshake and events_accepte
 ```lua
 FileKey.FromSource(source, folder) -> FileKey | nil     -- nil: not ours
 FileKey.Resolve(callerSource, arg, folder) -> FileKey | nil   -- AddCSLuaFile(arg) as called from callerSource
-key.path                             -- "gamemode/features/capture/cl.lua", "entities/entities/merasmus.lua"
+key.path                             -- "gamemode/includes/capture/cl.lua", "entities/entities/merasmus.lua"
 key.feature                          -- "capture", or nil: always loaded
 key.kind                             -- KIND_INCLUDED | KIND_COMPILED | KIND_ENTITY
 key:LuaPath(folder)                  -- "sandcastle/gamemode/...", for file.Read(..., "LUA")
@@ -1268,7 +1268,7 @@ A string over 65,535 bytes is `too_large`.
   its chat, in this form, with the game and system events listed apart
   (decision b):
 
-  `network error: gamemode/features/capture/cl.lua differs from the server's; events it touches (not stopped): game: teamplay_capture_blocked; system (major 1): teamplay_point_captured`
+  `network error: gamemode/includes/capture/cl.lua differs from the server's; events it touches (not stopped): game: teamplay_capture_blocked; system (major 1): teamplay_point_captured`
 
   It stops nothing (operator decision 3), and it fires
   `code_touched { events }`.
@@ -1667,17 +1667,17 @@ the other, and the architect evaluates B once both are in.
 |---|---|---|
 | `ws/sh_core.lua` | `feature_load` | Its two sites (`:55`, `:82`) become one function holding the site, `FeatureFiles:TellClients(names, to)` |
 | `ws/sh_announcer.lua`, `ws/sv_world.lua` | `teamplay_broadcast_audio`, `announcement` | `BroadcastSound` and `BroadcastSoundToOthers` call one local function holding the single site; the two `Define`s go |
-| `ws/sh_gameplay.lua`, `features/gamemode/sv.lua` | `gameplay_chat`, `gameplay_transition_cancelled` | `Define`s go; sites documented |
-| `features/capture/{sh,sv,cl}.lua` | `teamplay_point_captured`, `teamplay_capture_blocked` | same |
-| `features/rounds/{sh,sv,cl}.lua` | `teamplay_timer_time_added` | same |
+| `ws/sh_gameplay.lua`, `includes/gamemode/sv.lua` | `gameplay_chat`, `gameplay_transition_cancelled` | `Define`s go; sites documented |
+| `includes/capture/{sh,sv,cl}.lua` | `teamplay_point_captured`, `teamplay_capture_blocked` | same |
+| `includes/rounds/{sh,sv,cl}.lua` | `teamplay_timer_time_added` | same |
 | `ws/{sh,sv,cl}_npc_ragdolls.lua` | `npc_ragdoll_create` | same |
 
 **B2: the npc feature and the debug overlays** (20 events).
 
 | Files | Events | What changes |
 |---|---|---|
-| `foundation/npc/halloween_boss.lua` (`METHODS`), `foundation/npc/{merasmus,eyeball_boss,headless_hatman}.lua`, `entities/entities/halloween_base_boss.lua`, `features/npc/{sh,sv,cl}.lua`, `foundation/npc/boss_events.lua` | the 12 boss events | See "The boss port" below. |
-| `features/nbdebug/{sh,sv,cl}.lua`, `features/aiwar/sv.lua` (the `aiwar_debug` site only) | 6 `nb_debug_*`, `aiwar_debug` | `Define`s go; sites documented; `Optional` fields simply left out when absent |
+| `foundation/npc/halloween_boss.lua` (`METHODS`), `foundation/npc/{merasmus,eyeball_boss,headless_hatman}.lua`, `entities/entities/halloween_base_boss.lua`, `includes/npc/{sh,sv,cl}.lua`, `foundation/npc/boss_events.lua` | the 12 boss events | See "The boss port" below. |
+| `includes/nbdebug/{sh,sv,cl}.lua`, `battle_brawlers/sv.lua` (the `aiwar_debug` site only) | 6 `nb_debug_*`, `aiwar_debug` | `Define`s go; sites documented; `Optional` fields simply left out when absent |
 | `ws/sh_nodegraph.lua`, `features/nodegraph/sv.lua` | `nodegraph_debug` | same |
 | `tests/{merasmus,eyeball_boss,headless_hatman,halloween_boss,boss_events,nbdebug_contract}_test.lua` and the fakes they use | | Updated to the new port, with per-file counts kept (B.3) |
 
@@ -1696,9 +1696,9 @@ the other, and the architect evaluates B once both are in.
     head sites and so keeps one `Fire` site.
 - **The binding.** `halloween_base_boss.lua` implements each method by
   calling the npc controller (`WS.Feature("npc"):<Method>(...)`).
-- **The sites.** `features/npc/sv.lua` holds each literal `Fire` site, so
+- **The sites.** `includes/npc_manager/sv.lua` holds each literal `Fire` site, so
   the events belong to the `npc` feature, beside the view that hears them.
-- **The view.** `features/npc/cl.lua` drops the loop over `BossEvents.NAMES`
+- **The view.** `includes/npc_manager/cl.lua` drops the loop over `BossEvents.NAMES`
   for 11 literal `Listen`s (plus the bomb head's). Each passes its literal
   name to `View:PlayBossCue`.
 - **The names list.** `BossEvents.NAMES` goes if nothing else uses it;
@@ -1978,17 +1978,17 @@ and let the client listener pick and play.
 
 | Site | Line or rule | Decision | Event the client listens to |
 |---|---|---|---|
-| `features/rounds/sv.lua:193,196,197` (`PlayWinSong`) | stalemate; each side's win or loss | **Move** | `teamplay_round_win` (TF2's: `team`, `winreason`, `full_round`, ...) |
-| `features/rounds/sv.lua:762` (`RoundWinLines`) | the mode's win lines | **Move** | `teamplay_round_win`, plus the fields `RoundWinLines` reads (for example `multiple_trains`) |
-| `features/rounds/sv.lua:203,204,206` (`AnnounceTimeAdded`) | the credited team's lines | **Move** | `teamplay_timer_time_added` (exists) |
-| `features/rounds/sv.lua:767` | sudden death | **Move** | `teamplay_suddendeath_begin` |
-| `features/rounds/sv.lua:665` (`CapSounds`) | `PlaySpecialCapSounds` | **Move** | `teamplay_point_captured`, plus the fields the mode's `CapSounds` reads |
-| `features/rounds/sv.lua:330` | the overtime nag | Stay | (TF2 broadcasts it) |
-| `features/rounds/sv.lua:927` (`VoiceTo`) | the map's `PlayVO*` inputs | Stay | (the map names the sound) |
-| `features/capture/sv.lua:330` | the capture model's "others" line | Stay | (already a client-side hearing rule) |
-| `features/holiday/sv.lua:169` | the fortune's broadcast | **To `holiday_broadcast_audio`** (game) | (the model's pick; Halloween) |
-| `features/gamemode/sv.lua:57` | the admin's transition line | Stay | (an admin command; its cancel needs the server's record) |
-| `features/wheel/sv.lua:106,114` | the Wheel's lines | **To `holiday_broadcast_audio`** (game) | (the model's pick; Halloween) |
+| `includes/rounds/sv.lua:193,196,197` (`PlayWinSong`) | stalemate; each side's win or loss | **Move** | `teamplay_round_win` (TF2's: `team`, `winreason`, `full_round`, ...) |
+| `includes/rounds/sv.lua:762` (`RoundWinLines`) | the mode's win lines | **Move** | `teamplay_round_win`, plus the fields `RoundWinLines` reads (for example `multiple_trains`) |
+| `includes/rounds/sv.lua:203,204,206` (`AnnounceTimeAdded`) | the credited team's lines | **Move** | `teamplay_timer_time_added` (exists) |
+| `includes/rounds/sv.lua:767` | sudden death | **Move** | `teamplay_suddendeath_begin` |
+| `includes/rounds/sv.lua:665` (`CapSounds`) | `PlaySpecialCapSounds` | **Move** | `teamplay_point_captured`, plus the fields the mode's `CapSounds` reads |
+| `includes/rounds/sv.lua:330` | the overtime nag | Stay | (TF2 broadcasts it) |
+| `includes/rounds/sv.lua:927` (`VoiceTo`) | the map's `PlayVO*` inputs | Stay | (the map names the sound) |
+| `includes/capture/sv.lua:330` | the capture model's "others" line | Stay | (already a client-side hearing rule) |
+| `includes/holiday/sv.lua:169` | the fortune's broadcast | **To `holiday_broadcast_audio`** (game) | (the model's pick; Halloween) |
+| `includes/gamemode/sv.lua:57` | the admin's transition line | Stay | (an admin command; its cancel needs the server's record) |
+| `includes/wheel/sv.lua:106,114` | the Wheel's lines | **To `holiday_broadcast_audio`** (game) | (the model's pick; Halloween) |
 | `entities/entities/merasmus.lua:140,147` | Merasmus's lines | **To `holiday_broadcast_audio`** (game) | (the model's pick; Halloween) |
 | `entities/entities/team_train_watcher.lua:342` | the cart warning | Stay | (TF2 broadcasts it; no TF2 event) |
 
@@ -1999,7 +1999,7 @@ and let the client listener pick and play.
 | `ws/sv_teams.lua:137` | Move | `teamplay_alert` (TF2's `alert_type`) |
 | `ws/sv_teams.lua:155` | Move | `teamplay_teambalanced_player` (TF2's `player`, `team`) |
 | `ws/sv_teams.lua:108` | Move | TF2's event if `modevents.res` has one, else Sandcastle's own, `to = ply` |
-| `features/tag/sv.lua:29,30,31` | Move | TF2's tag events where `modevents.res` has them, else Sandcastle's own. The notice text is built on the client from shared `foundation` constants. |
+| `includes/tag/sv.lua:29,30,31` | Move | TF2's tag events where `modevents.res` has them, else Sandcastle's own. The notice text is built on the client from shared `foundation` constants. |
 
 The other 17 text sites stay: admin replies, console reports, the editor
 tool, and `npc/cl.lua:84`, which is already client-side.
@@ -2010,7 +2010,7 @@ server builds this text and fires it as text:
 - `announcement { text, team }`, through `WS.Announce`
   (`ws/sv_world.lua:117`);
 - `gameplay_chat { title, lines }`, from one site
-  (`features/gamemode/sv.lua:72`).
+  (`includes/gamemode/sv.lua:72`).
 
 Both events are retired. The server fires facts on Sandcastle's own events
 (TF2 has none for these), and client listeners build the same text. The
@@ -2018,16 +2018,16 @@ lines are at 29a6070.
 
 | Site | Text today | After |
 |---|---|---|
-| `features/gamemode/sv.lua:109` (`OpenTransition`) | `gameplay_chat`: `Gameplay.Describe(MapInfo())`, plus "Gameplay mode begins in N seconds; then choose a team." | `gameplay_transition_started { map, trains, race, points, rounds, flags, seconds }`. The listener in `ws/sh_gameplay.lua`'s client block calls `Gameplay.Describe` and adds the line. |
-| `features/gamemode/sv.lua:133` (`NOTICE_REQUEST_CHAT`) and `:134` (`NOTICE_REQUEST_ANNOUNCEMENT`) | the AI war's `Story()` (`features/aiwar/sv.lua:2001`): a chat title and lines, or an announcement | `story` becomes facts (`{ size }`; the factions follow from the teams), and one site fires `gameplay_requested { source, notice, story }`. A pure function in `foundation/` (for example a new `foundation/aiwar/story.lua`) builds the text. It is called by the chat listener (`ws/sh_gameplay.lua`) and by the announcement listener (`features/rounds/cl.lua`, beside `View:Announce`). |
-| `features/gamemode/sv.lua:136` (`NOTICE_CALLED_OFF`) | `gameplay_chat`: "Game called off. Carry on." | The existing `gameplay_transition_cancelled` listener adds the line. |
-| `features/gamemode/sv.lua:141` (`NOTICE_SANDBOX`) | `WS.Announce("Gameplay mode has ended. Sandbox mode until a new game begins.")` | `gameplay_sandbox_entered {}`, announced by its listener in `features/rounds/cl.lua` |
-| `ws/sv_world.lua:117` (`WS.Announce`), and `announcement` in `ws/sh_announcer.lua` and `features/rounds/cl.lua` | | Removed. The client's `View:Announce` stays, and `features/capture/cl.lua:266` keeps calling it. |
+| `includes/gamemode/sv.lua:109` (`OpenTransition`) | `gameplay_chat`: `Gameplay.Describe(MapInfo())`, plus "Gameplay mode begins in N seconds; then choose a team." | `gameplay_transition_started { map, trains, race, points, rounds, flags, seconds }`. The listener in `ws/sh_gameplay.lua`'s client block calls `Gameplay.Describe` and adds the line. |
+| `includes/gamemode/sv.lua:133` (`NOTICE_REQUEST_CHAT`) and `:134` (`NOTICE_REQUEST_ANNOUNCEMENT`) | the AI war's `Story()` (`battle_brawlers/sv.lua:2001`): a chat title and lines, or an announcement | `story` becomes facts (`{ size }`; the factions follow from the teams), and one site fires `gameplay_requested { source, notice, story }`. A pure function in `foundation/` (for example a new `foundation/aiwar/story.lua`) builds the text. It is called by the chat listener (`ws/sh_gameplay.lua`) and by the announcement listener (`includes/rounds/cl.lua`, beside `View:Announce`). |
+| `includes/gamemode/sv.lua:136` (`NOTICE_CALLED_OFF`) | `gameplay_chat`: "Game called off. Carry on." | The existing `gameplay_transition_cancelled` listener adds the line. |
+| `includes/gamemode/sv.lua:141` (`NOTICE_SANDBOX`) | `WS.Announce("Gameplay mode has ended. Sandbox mode until a new game begins.")` | `gameplay_sandbox_entered {}`, announced by its listener in `includes/rounds/cl.lua` |
+| `ws/sv_world.lua:117` (`WS.Announce`), and `announcement` in `ws/sh_announcer.lua` and `includes/rounds/cl.lua` | | Removed. The client's `View:Announce` stays, and `includes/capture/cl.lua:266` keeps calling it. |
 
 - The admin replies (`Tell`, `NOTICE_REFUSED` and `NOTICE_DENIED`) stay
   server-side text, like every other admin reply.
 - The sounds beside these notices (`PlayToAll`) are the admin's transition
-  lines, which stay (the `features/gamemode/sv.lua:57` row above).
+  lines, which stay (the `includes/gamemode/sv.lua:57` row above).
 - B1 documents the `gameplay_chat` and `announcement` sites first, and D
   then retires them.
 
@@ -2036,8 +2036,8 @@ lines are at 29a6070.
 - The rule that picks the line moves into (or already is) a pure
   `foundation/` function, which both the old server path and the new
   client listener can be tested against.
-- The listener lives in the feature's `cl.lua` (`features/rounds/cl.lua`,
-  `features/capture/cl.lua`), in `ws/cl_teams.lua` for team text, or
+- The listener lives in the feature's `cl.lua` (`includes/rounds/cl.lua`,
+  `includes/capture/cl.lua`), in `ws/cl_teams.lua` for team text, or
   in `ws/sh_gameplay.lua`'s client block for gameplay chat.
 - New events get their one literal site with comments, and pass the site
   rules.
@@ -2074,9 +2074,9 @@ lines are at 29a6070.
    rows call `WS.BroadcastHolidaySound(` instead:
    `grep -rnE 'WS\.BroadcastHolidaySound\(' addon --include='*.lua' | grep -v 'function WS' | wc -l`
    prints 5. And
-   `grep -nE 'WS\.BroadcastSound' addons/sandcastle/gamemodes/sandcastle/gamemode/features/rounds/sv.lua`
+   `grep -nE 'WS\.BroadcastSound' addons/sandcastle/gamemodes/sandcastle/gamemode/includes/rounds/sv.lua`
    shows only the nag and `VoiceTo` lines.
-3. `grep -nE 'PrintMessage\(|ChatPrint\(' addons/sandcastle/gamemodes/sandcastle/gamemode/ws/sv_teams.lua addons/sandcastle/gamemodes/sandcastle/gamemode/features/tag/sv.lua`
+3. `grep -nE 'PrintMessage\(|ChatPrint\(' addons/sandcastle/gamemodes/sandcastle/gamemode/ws/sv_teams.lua addons/sandcastle/gamemodes/sandcastle/gamemode/includes/tag/sv.lua`
    prints nothing. The repo-wide count of `:ChatPrint(` plus `PrintMessage(`
    is 17.
 4. `luajit tests/events_sites_test.lua` passes. The new events appear in the
@@ -2099,8 +2099,8 @@ lines are at 29a6070.
      prints nothing. It prints 6 lines at 29a6070, and B1 leaves 4.
 8. No server file builds the moved text:
    `grep -rlE 'AI war declared|Game called off|Gameplay mode has ended|Gameplay mode begins in|Gameplay\.Describe\(' addon --include='*.lua' | grep -E '/sv(_[^/]*)?\.lua$'`
-   prints nothing. At 29a6070 it prints `features/gamemode/sv.lua` and
-   `features/aiwar/sv.lua`.
+   prints nothing. At 29a6070 it prints `includes/gamemode/sv.lua` and
+   `battle_brawlers/sv.lua`.
 9. `luajit tests/gameplay_notices_test.lua` passes, and contains the four
    test names in D.2.
 10. `luajit tests/events_system_test.lua` passes, and the fixture lists
@@ -2149,7 +2149,7 @@ writer finishing the docs.
   `MapRun` in `ingame_tests.py`, with `test_ingame_tests.py` updated. It
   stages staleness **without editing any addon file**:
   1. It replaces the drift record's sent and run references for
-     `gamemode/features/capture/cl.lua` with a different hash.
+     `gamemode/includes/capture/cl.lua` with a different hash.
   2. It waits one full scan cycle.
   3. It asserts the scanner reports the key as stale.
   4. It calls the server's `client_ready` trigger path for a fake sender
@@ -2166,12 +2166,12 @@ writer finishing the docs.
   8. It restores the references.
 - **The client's staged stale file** (with the client, and §3's markers):
   1. Start the server on koth_viaduct and wait for start-up.
-  2. Set a comment marker in `features/capture/cl.lua` and
+  2. Set a comment marker in `includes/capture/cl.lua` and
      `lua_refresh_file` it. It is a `CompileFile`d file, so the server
      keeps running the old text while later joiners get the new one (T2).
   3. Wait one scan cycle, then launch the client.
   4. The client's log has the `network error:` line for
-     `gamemode/features/capture/cl.lua`, naming `teamplay_point_captured`
+     `gamemode/includes/capture/cl.lua`, naming `teamplay_point_captured`
      and `teamplay_capture_blocked` as touched and not stopped. The
      server's log has its one line for that player.
   5. Close the client, restore the marker, and stop the server.
@@ -2243,7 +2243,7 @@ writer finishing the docs.
    - `tests/events_paths_test.lua` has T4's client form as a case, if it
      differs from the three.
    - The client's staged stale file (E.1) passes: the client's log has the
-     `network error:` line for `gamemode/features/capture/cl.lua`, and the
+     `network error:` line for `gamemode/includes/capture/cl.lua`, and the
      server's log has one line for that player.
    - Every client log has 0 Lua errors. For each
      `.workbench/artifacts/gev2-research/client/client_console-*.log`,
@@ -2371,8 +2371,8 @@ addon file that the server reads through main.
 
 | Test | When | What it settles | What each result changes |
 |---|---|---|---|
-| **T1** | early A; again in E | With `sv_allowcslua 0`, does the client run the copy the server sent rather than its local copy, for `include` and for `CompileFile` (`WS.require`, the feature loader)? And after joining, do the client's `cache/lua` names match the server's `util.SHA256(text .. "\0"):sub(1, 40)` list for every sent file? **Staging** (the install is shared, so the copies can differ only in time): (1) set the marker `WS_T1_INCLUDE = "sent-<nonce>"` in `ws/cl_teams.lua` (`include`d) and `WS_T1_COMPILE = "sent-<nonce>"` in `features/capture/cl.lua` (`CompileFile`d); (2) start the server with `--no-lua-refresh` on koth_viaduct, which loads `capture`; (3) rewrite both markers to `"disk-<nonce>"`; (4) launch the client; (5) the probe reports both globals, and the cache check runs. | **Pass:** both read `sent-`, and the cache holds the `sent-` texts. The engine guarantee holds, and the server-side check is complete. **`disk-`, with the cache holding the `disk-` text:** the server serves disk text even without a refresh. The guarantee still holds, and T2 should choose `SERVED_DISK`. **`disk-` with no matching cache entry, or a mix:** the premise of §4 is false. The architect re-plans A.4 with the operator before detection is built (A.6 item 11). The codec, rates and stop rules are unaffected. |
-| **T2** | early A; again in E | After `lua_refresh_file` of `features/capture/cl.lua`, and after a plain save (in case autorefresh fires under CrossOver), each with a new marker: does the connected client gain the new cache entry, and does a client that joins next (a second launch) run the new text? | **New text for later joiners after a refresh, and after a plain save:** `SERVED_DISK` is exact. **After a refresh only:** keep `SERVED_DISK`, and the report says "differs on disk; stale for clients that load it after a refresh". **Never before a map change:** set `SERVED_SENT`, and drift can then come only from lazily compiled server modules. |
+| **T1** | early A; again in E | With `sv_allowcslua 0`, does the client run the copy the server sent rather than its local copy, for `include` and for `CompileFile` (`WS.require`, the feature loader)? And after joining, do the client's `cache/lua` names match the server's `util.SHA256(text .. "\0"):sub(1, 40)` list for every sent file? **Staging** (the install is shared, so the copies can differ only in time): (1) set the marker `WS_T1_INCLUDE = "sent-<nonce>"` in `ws/cl_teams.lua` (`include`d) and `WS_T1_COMPILE = "sent-<nonce>"` in `includes/capture/cl.lua` (`CompileFile`d); (2) start the server with `--no-lua-refresh` on koth_viaduct, which loads `capture`; (3) rewrite both markers to `"disk-<nonce>"`; (4) launch the client; (5) the probe reports both globals, and the cache check runs. | **Pass:** both read `sent-`, and the cache holds the `sent-` texts. The engine guarantee holds, and the server-side check is complete. **`disk-`, with the cache holding the `disk-` text:** the server serves disk text even without a refresh. The guarantee still holds, and T2 should choose `SERVED_DISK`. **`disk-` with no matching cache entry, or a mix:** the premise of §4 is false. The architect re-plans A.4 with the operator before detection is built (A.6 item 11). The codec, rates and stop rules are unaffected. |
+| **T2** | early A; again in E | After `lua_refresh_file` of `includes/capture/cl.lua`, and after a plain save (in case autorefresh fires under CrossOver), each with a new marker: does the connected client gain the new cache entry, and does a client that joins next (a second launch) run the new text? | **New text for later joiners after a refresh, and after a plain save:** `SERVED_DISK` is exact. **After a refresh only:** keep `SERVED_DISK`, and the report says "differs on disk; stale for clients that load it after a refresh". **Never before a map change:** set `SERVED_SENT`, and drift can then come only from lazily compiled server modules. |
 | **T3** | after A merges; again in E | The wire through real `net`, in both directions, with A's codec: every tag of A.3, `""`, a NUL string, the caps, `WriteUInt` at 32 bits with values ≥ 2^31, and `ReadData` with NUL bytes | The fake buffer is the only other evidence for the read side. Any mismatch is a codec defect, fixed in A (or, in E, before E passes). |
 | **T4** | early A; again in E | `debug.getinfo(fn, "S").source` on the client, for a server-sent file, a feature view and an entity | If it is a fourth form, `FileKey.FromSource` gains it as a test case in A. Attribution on the client depends on it. |
 | **T5** | E | The largest unreliable message that reliably arrives: 200, 500, 1000, 1200, 2000 and 4000 bytes, 100 of each, idle and under load | Sets `UNRELIABLE_MAX_BYTES`. No event is unreliable yet, so nothing waits on it. |
@@ -2514,7 +2514,7 @@ near the top. The researcher's two product questions were decisions 1 and
   error paths; the cost is a microsecond window in which the file could
   change between the read and the compile.
 - **The boss port.** It gets one method per event, and the `Fire` sites
-  live in `features/npc/sv.lua`, not in the entity. That way the events
+  live in `includes/npc_manager/sv.lua`, not in the entity. That way the events
   belong to the `npc` feature beside the view that hears them. The
   alternative is literal sites in `halloween_base_boss.lua`, which would
   make the events always loaded.

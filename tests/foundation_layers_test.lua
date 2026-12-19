@@ -2,12 +2,12 @@
 -- (docs/research/foundation-admission-rule.md): every module is in one of
 -- six categories, ranked bottom-up, or is pending a move out of
 -- foundation. A category may require only itself and the categories below
--- it, in any tree, and no tree requires a feature or a ws/ file.
+-- it, in any tree, and no tree requires a library, the Battle Brawlers unit or a ws/ file.
 local T = dofile ("tests/harness.lua")
 
 local FOUNDATION = T.File ("foundation/")
 local FOUNDATION_PREFIX = "^foundation%."
-local OUTSIDE_PREFIXES = { "^features%.", "^includes%." }
+local OUTSIDE_PREFIXES = { "^battle_brawlers%.", "^includes%." }
 
 local RANK =
 {
@@ -109,7 +109,7 @@ local GAMES =
 	["npc/actor"] = "formalisms",
 	["npc/combatant"] = "formalisms",
 	["system/events"] = "formalisms",
-	["system/features"] = "formalisms",
+	["system/realms"] = "formalisms",
 	["system/gamemode"] = "formalisms",
 	["system/idle"] = "formalisms",
 	["system/spawn_manager"] = "formalisms",
@@ -364,8 +364,13 @@ local function Modules (tree)
 		if not path:match (INDEX) and not path:match (INIT) then
 			local module = path:sub (#tree.dir + 1, -#".lua" - 1)
 			if tree.prefix == "^games%." then
+				-- a namespace's module: a folder its index (sh_init.lua) publishes, not a library's
+				local namespace = path:sub (#tree.dir + 1):match ("^(.-)/[^/]+%.lua$")
+				local indexed = namespace and io.open (tree.dir .. namespace:match ("^[^/]+") .. "/sh_init.lua")
+					or namespace and namespace:match ("^extensions/") and io.open (tree.dir .. namespace:match ("^extensions/[^/]+") .. "/sh_init.lua")
+				if indexed then indexed:close () end
 				module = module:gsub ("^extensions/", "")
-				if module:find ("/", 1, true) and path:sub (1, #LIBRARIES) ~= LIBRARIES then modules [module] = true end
+				if indexed and module:find ("/", 1, true) and path:sub (1, #LIBRARIES) ~= LIBRARIES then modules [module] = true end
 			else
 				modules [module] = true
 			end
@@ -436,7 +441,7 @@ T.test ("a gamemode library uses foundation's structures and formalisms alone", 
 	T.eq (count > 0, true, "the libraries were found")
 end)
 
-T.test ("foundation, games, nextsoldier and wartactics require nothing from features or ws", function ()
+T.test ("foundation, games, nextsoldier and wartactics require nothing from the libraries or ws", function ()
 	for _, tree in ipairs (TREES) do
 		for module in pairs (Modules (tree)) do
 			for _, name in ipairs (Requires (tree, module)) do

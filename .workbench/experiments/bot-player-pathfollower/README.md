@@ -126,7 +126,7 @@ count does not see: `GetFeet` (the plain one answers the player's origin: read b
   (832 times on a route through the spawn door from Lua). The spawn's doors open on a trigger.
   The engine marks the area under a shut door blocked, and its search stops there: with the war
   not running, `Path:Compute` found no way out of the spawn until those marks were cleared by
-  hand (areas 75, 1998, 2639; the war's blockers clear them, `features/npc/sv_blockers.lua`).
+  hand (areas 75, 1998, 2639; the war's blockers clear them, `includes/npc_manager/sv_blockers.lua`).
 - **Stuck:** the plain `ILocomotion`'s stuck monitor works for a bot player once `Approach` is
   left to run on it and `GetDesiredSpeed` is answered: 55 `OnStuck` events in the minute at the
   door, none on a clean run. Nothing in the spike acts on them. The drive's own stuck rule

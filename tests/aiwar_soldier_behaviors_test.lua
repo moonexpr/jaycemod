@@ -3,8 +3,8 @@
 local T = dofile ("tests/harness.lua")
 local FS = dofile ("tests/fake_soldier.lua")
 local N = npc.nextbot
-local Debug = T.require ("features.nbdebug.model")
-local AiWar = T.require ("features.aiwar.model")
+local Debug = T.require ("includes.nbdebug.model")
+local AiWar = T.require ("battle_brawlers.model")
 local Doctrine = T.require ("entities.soldier.doctrine")
 local TravelModule = T.require ("entities.soldier.travel")
 local ObjectiveModule = T.require ("entities.soldier.objective")
@@ -1810,7 +1810,7 @@ T.test ("a member whose job moves it to the other side changes its side action",
 	T.eq (job == "BeachBotPush" or job == "Travel", true,              "and runs its new job: " .. job)
 end)
 
--- Doctrines: the jobs of a scenario (features.aiwar.scenario) ----------------
+-- Doctrines: the jobs of a scenario (battle_brawlers.scenario) ----------------
 
 T.test ("the payload doctrine is today's roles, and the shared goal helpers are public", function ()
 	T.eq (Doctrine.PAYLOAD.NAME,  "payload",      "named")
@@ -1979,7 +1979,7 @@ T.test ("a job its doctrine lacks leaves the soldier idle", function ()
 end)
 
 -- BeachBotFindHealth (CTFBotGetHealth): retreating, a soldier leaves cover for a
--- kit once its urgency and its safety (features.aiwar.health) make 1.
+-- kit once its urgency and its safety (battle_brawlers.health) make 1.
 T.test ("a soldier in cover leaves for a near kit once the enemy has drawn off", function ()
 	local kit = { pos = P (300, 0), handle = "kit" }
 	local me, npc = Enlist ({ role = AiWar.DEFEND, team = RED, covers = { P (200, 0) }, enemyPos = P (600, 0) })

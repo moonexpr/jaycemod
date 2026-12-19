@@ -7,7 +7,7 @@ local T = dofile ("tests/harness.lua")
 
 local MOUNTS = "addons/sandcastle_dev/lua/sandcastle_dev/sv_mounts.lua"
 local RELOAD = "addons/sandcastle_dev/lua/sandcastle_dev/sv_reload.lua"
-local LANES = "wetsands/gamemode/features/aiwar/sv_lanes.lua"
+local LANES = "wetsands/gamemode/battle_brawlers/sv_lanes.lua"
 
 local STRING =
 {
@@ -64,9 +64,9 @@ local function Workbench (tree, times)
 			WS =
 			{
 				LoaderFile = function (path) return "wetsands/gamemode/" .. path end,
-				require = function () end,
-				FeatureLoaded = function () return false end
+				require = function () end
 			},
+			battle_brawlers = { FindDirector = function () return nil end },
 			nextbot2 = { player = player },
 			gmod = { GetGamemode = function () return {} end },
 			string = setmetatable (STRING, { __index = string }),
@@ -86,7 +86,7 @@ end
 local function Summary (result)
 	local reloaded = {}
 	for i, done in ipairs (result.reloaded) do
-		reloaded [i] = tostring (done.nextbot or done.entity or done.feature or done.module)
+		reloaded [i] = tostring (done.nextbot or done.entity or done.controller or done.module)
 	end
 	return table.concat (
 		{
@@ -103,12 +103,12 @@ T.test ("the workbench mounts itself: W its addon, W/lua the LUA root", function
 	T.eq (vfs.ResolvePath ("W/lua/sandcastle_dev/sv_reload.lua", "MOD"), RELOAD,                         "W, its addon")
 end)
 
-T.test ("a feature's file by its virtual path reloads as its LUA path does", function ()
+T.test ("a war's file by its virtual path reloads as its LUA path does", function ()
 	local dev = Workbench (Tree ())
 	local byVirtualPath = dev.reload ({ files = { "A/sv_lanes.lua" } })
 	local byLuaPath = dev.reload ({ files = { LANES } })
-	T.eq (Summary (byVirtualPath),   Summary (byLuaPath),                           "the same reload")
-	T.eq (byVirtualPath.skipped [1], "the aiwar feature is not loaded on this map", "taken as the war's file")
+	T.eq (Summary (byVirtualPath),   Summary (byLuaPath),                                       "the same reload")
+	T.eq (byVirtualPath.skipped [1], "the battle_brawlers library is not included on this map", "taken as the war's file")
 end)
 
 T.test ("a virtual path is stamped under its LUA path", function ()

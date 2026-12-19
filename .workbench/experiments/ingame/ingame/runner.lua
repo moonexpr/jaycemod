@@ -86,11 +86,11 @@ end
 -- Features, without loading one the map did not ----------------------------------
 
 function Context:Loaded (name)
-	return WS.FeatureLoader.loaded [name] == true
+	return GAMEMODE:IsIncluded (name)
 end
 
 function Context:Feature (name)
-	if self:Loaded (name) then return WS.Feature (name) end
+	if self:Loaded (name) then return GAMEMODE:Include (name) end
 end
 
 -- Bots -------------------------------------------------------------------------------

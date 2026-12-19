@@ -1,6 +1,6 @@
 -- No gamemode file calls a local function above its declaration: Lua reads
 -- such a call as a global, nil at run time, so it fails only when that line
--- runs (features/npc/sv_routes.lua called AreasOf before declaring it, and
+-- runs (includes/npc_manager/sv_routes.lua called AreasOf before declaring it, and
 -- every finished route search died, leaving the AI war without lanes). A
 -- forward declaration (`local Name` above both) is the way to call one
 -- declared later.

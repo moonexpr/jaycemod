@@ -1,4 +1,4 @@
--- ws_aiwar_sitting_enabled (features/aiwar/sv.lua): with the war on a
+-- ws_aiwar_sitting_enabled (battle_brawlers/sv.lua): with the war on a
 -- payload map, pushers sit on the cart; turning the convar off gets every
 -- one off, and none sits again while it is off.
 -- args: { timeout = seconds to wait for a seated soldier }

@@ -63,11 +63,11 @@ return
 	},
 	{
 		name = "war",
-		about = "the AI war: the tactics engine (its addon), features/aiwar and the soldier's folder",
+		about = "the AI war: the tactics engine (its addon), battle_brawlers and the soldier's folder",
 		tests = { "wartactics_*", "addons_wartactics", "aiwar_*", "features_aiwar_*" },
 		sources =
 		{
-			"addons/wartactics/", G .. "features/aiwar/", E .. "nextbots/player_beachbot/",
+			"addons/wartactics/", G .. "battle_brawlers/", E .. "nextbots/player_beachbot/",
 			E .. "entities/npc_nextsoldier/", E .. "soldier/",
 			G .. "sh_aiwar.lua", G .. "cl_aiwar_slots.lua", G .. "includes/trait_soldier.lua",
 			G .. "includes/modules/battle_brawlers.lua"
@@ -90,8 +90,8 @@ return
 			G .. "includes/gameplay/teams",
 			G .. "init.lua", S .. "init.lua", G .. "shared.lua", S .. "shared.lua", G .. "player_class/", S .. "player_class/",
 			G .. "sv_spawn_manager.lua", G .. "sv_teams.lua",
-			G .. "features/rounds/", G .. "features/world/", G .. "features/capture/", G .. "features/koth/", G .. "features/flag/",
-			G .. "features/payload/", G .. "features/arena/", G .. "features/mvm/", G .. "features/gamemode/",
+			G .. "includes/rounds", G .. "includes/world", G .. "includes/capture", G .. "includes/koth", G .. "includes/flag",
+			G .. "includes/payload", G .. "includes/arena", G .. "includes/mvm", G .. "includes/gamemode",
 			"tests/fake_objective.lua", "tests/fake_points.lua",
 			E .. "entities/team_", E .. "entities/tf_logic_", E .. "entities/game_", E .. "entities/trigger_capture_area",
 			E .. "entities/tf_gamerules", E .. "entities/ws_gamerules", E .. "entities/edit_", SE .. "entities/info_player_",
@@ -107,14 +107,21 @@ return
 	},
 	{
 		name = "features",
-		about = "the other features: haunting bosses, holiday, spells, hazards, hostage, defuse, npc, nbdebug, tag, wheel",
+		about = "the other libraries: haunting bosses, holiday, spells, hazards, hostage, defuse, npc, nbdebug, tag, wheel",
 		tests =
 		{
 			"features_*", "boss_*", "croc", "eyeball_boss", "ghost", "halloween_boss", "headless_hatman", "merasmus",
 			"zombie", "fortune", "holiday_on_holiday", "spells_cast", "tag", "wheel", "trigger_ignite", "npc_*",
 			"ns_debug_panel", "nbdebug_contract", "fgd_sandcastle"
 		},
-		sources = { G .. "features/", G .. "vendor/", E, SE, "tests/fake_actor.lua", "tests/fake_builder.lua", "tests/fake_combatant.lua", "tests/fake_caster.lua" }
+		sources =
+		{
+			G .. "includes/boss_timer", G .. "includes/builder", G .. "includes/defuse", G .. "includes/editors",
+			G .. "includes/graveyard", G .. "includes/haunting", G .. "includes/holiday", G .. "includes/hostage",
+			G .. "includes/nbdebug", G .. "includes/spells", G .. "includes/tag", G .. "includes/wheel",
+			G .. "includes/npc_manager",
+			G .. "vendor/", E, SE, "tests/fake_actor.lua", "tests/fake_builder.lua", "tests/fake_combatant.lua", "tests/fake_caster.lua"
+		}
 	},
 	{
 		name = "ws",
@@ -152,7 +159,7 @@ return
 		tests =
 		{
 			"dev_*", "server_*", "harness", "suites", "loader_locals", "local_before_use", "hook_names",
-			"client_load_order", "client_shipping", "content_downloads", "cfg_defaults", "feature_parts",
+			"client_load_order", "client_shipping", "content_downloads", "cfg_defaults", "library_parts",
 			"gamemode_manifest", "entity_baseclass", "entity_io", "entity_ownership"
 		},
 		sources =

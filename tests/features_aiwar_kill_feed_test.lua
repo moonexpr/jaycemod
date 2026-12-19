@@ -1,9 +1,9 @@
--- features.aiwar.kill_feed: GMod's death notices name an NPC "#<class>" with
+-- battle_brawlers.kill_feed: GMod's death notices name an NPC "#<class>" with
 -- team -1 (an NPC's colour); the AI war's soldiers, named "#<kind>"
 -- (Notice), are shown in their team's colour.
 local T = dofile ("tests/harness.lua")
-local Feed = T.require ("features.aiwar.kill_feed")
-local AiWar = T.require ("features.aiwar.model")
+local Feed = T.require ("battle_brawlers.kill_feed")
+local AiWar = T.require ("battle_brawlers.model")
 local RED, BLUE = 2, 3
 
 T.test ("a soldier's notice takes the team its faction fights for: its home without a war", function ()

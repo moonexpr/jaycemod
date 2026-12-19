@@ -1,4 +1,4 @@
--- The MvM mode (features.mvm.model): tf_logic_mann_vs_machine makes the
+-- The MvM mode (includes.mvm.model): tf_logic_mann_vs_machine makes the
 -- game Mann vs. Machine over every other game type its maps carry (their
 -- bombs are item_teamflags, mvm_mannhattan's gates control points). BLU
 -- carries its own bomb, a delivery scores nothing (the map's relays end the
@@ -6,8 +6,8 @@
 -- ready-up; its end starts the wave, which hands the bomb to an invader in
 -- its spawn room, and invaders in their spawn room cannot be hurt.
 local T = dofile ("tests/harness.lua")
-local Mvm = T.require ("features.mvm.model")
-local Flag = T.require ("features.flag.model")
+local Mvm = T.require ("includes.mvm.model")
+local Flag = T.require ("includes.flag.model")
 local FlagState = dofile ("addons/sandcastle/gamemodes/sandcastle/entities/entities/item_teamflag/state.lua")
 local Teams = gameplay.teams
 local Players = gameplay.players
@@ -21,7 +21,7 @@ local function P (x, y) return { x = x, y = y, z = 0 } end
 
 T.test ("MvM outranks the game types its maps also carry", function ()
 	T.eq (Mvm.Mode.NAME, "mvm", "named")
-	for _, path in ipairs ({ "features.rounds.control_points", "features.payload.round", "features.koth.model" }) do
+	for _, path in ipairs ({ "includes.rounds.control_points", "includes.payload.round", "includes.koth.model" }) do
 		T.eq (Mvm.Mode.PRIORITY > T.require (path).Mode.PRIORITY, true, "over " .. path)
 	end
 	T.eq (Mvm.Mode.PRIORITY > Flag.Mode.PRIORITY, true, "over CTF")

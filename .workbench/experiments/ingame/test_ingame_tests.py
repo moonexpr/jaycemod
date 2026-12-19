@@ -25,8 +25,8 @@ from ingame_tests import (
 
 LOG = """Dynamic prop roof_chimneys: no sequence named:spinslow
 
-[ERROR] gamemodes/sandcastle/gamemode/features/capture/sv.lua:12: attempt to index a nil value
-  1. Think - gamemodes/sandcastle/gamemode/features/capture/sv.lua:12
+[ERROR] gamemodes/sandcastle/gamemode/includes/capture/sv.lua:12: attempt to index a nil value
+  1. Think - gamemodes/sandcastle/gamemode/includes/capture/sv.lua:12
    2. unknown - lua/includes/modules/hook.lua:96
 
 Unknown command "cl_hud_round_timer_y"
@@ -43,9 +43,9 @@ class LuaErrors(unittest.TestCase):
         errors = lua_errors(LOG)
         self.assertEqual(len(errors), 2)
         self.assertEqual(errors[0].message,
-                         "gamemodes/sandcastle/gamemode/features/capture/sv.lua:12: attempt to index a nil value")
+                         "gamemodes/sandcastle/gamemode/includes/capture/sv.lua:12: attempt to index a nil value")
         self.assertEqual(errors[0].stack, (
-            "1. Think - gamemodes/sandcastle/gamemode/features/capture/sv.lua:12",
+            "1. Think - gamemodes/sandcastle/gamemode/includes/capture/sv.lua:12",
             "2. unknown - lua/includes/modules/hook.lua:96",
         ))
 

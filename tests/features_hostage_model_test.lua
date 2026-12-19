@@ -1,10 +1,10 @@
--- The hostage rescue rules (features.hostage.model): CS:S's hostage rescue
+-- The hostage rescue rules (includes.hostage.model): CS:S's hostage rescue
 -- as a value. Hostages are held, follow a rescuer, are rescued at a zone or
 -- are killed; the rescuers win once none is left unresolved and at least half
 -- were rescued, and otherwise the round runs on to the other side's win by
 -- time or elimination.
 local T = dofile ("tests/harness.lua")
-local Hostage = T.require ("features.hostage.model")
+local Hostage = T.require ("includes.hostage.model")
 
 local function Refused (fn, ...)
 	local ok, err = pcall (fn, ...)

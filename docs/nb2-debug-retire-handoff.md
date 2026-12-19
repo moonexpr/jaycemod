@@ -6,7 +6,7 @@ For an agent picking this up in a fresh checkout, without the dev server. Read
 ## The goal
 
 Wetsands (the gamemode in `addons/sandcastle/gamemodes/wetsands/`) has its own copy of the
-NextBot debug layer: `features/nbdebug`, `sv_nbdebug.lua` and `cl_nb_menu.lua`, with the commands
+NextBot debug layer: `includes/nbdebug`, `sv_nbdebug.lua` and `cl_nb_menu.lua`, with the commands
 `ws_nb_select`, `ws_nb_debug`, `ws_nb_debug_filter`, `ws_nb_dump` and `ws_nb_behavior_print`.
 NextBot2 (`addons/nextsoldier/lua/nextbot2/debug/`) has the same layer as `nb2_debug_select`,
 `nb2_debug`, `nb2_debug_filter`, `nb2_dump` and `nb2_behavior_print`, and it can already show the
@@ -17,7 +17,7 @@ You're done when:
 
 - `git grep` over `addons/sandcastle/gamemodes/wetsands`, `tests/` and `addons/nextsoldier/lua`
   finds none of these:
-  - `features.nbdebug`, `features/nbdebug`
+  - `features.nbdebug`, `includes/nbdebug`
   - `ws_nb_`
   - `NBDebugState`, `NBDebugNpcs`
   - `NPCMark`, `NPCPathComputed`
@@ -51,17 +51,17 @@ Work on `nb2-debug-retire` in both sandcastle and the parent; the parent's branc
 
 ## What's already true, so you don't need to re-derive it
 
-- **`nextbot2.debug.model` holds what Wetsands reads of `features.nbdebug.model`, but for `AIWAR`.**
+- **`nextbot2.debug.model` holds what Wetsands reads of `includes.nbdebug.model`, but for `AIWAR`.**
   Checked live: every constant and function Wetsands reads (`MARK_*`, `MOVE_GROUND`, `MoveOfSegment`,
   `NewCostRecorder`, `NewPathReport`, `SOURCE_ENGINE`, `SOURCE_ROUTE`, the layers) is there and the
   same; only `DUMP_DIR` differs. `AIWAR` has left NextBot2's model (B14): the war's overlay is drawn
-  there in the custom slot `GAME1`, which Wetsands claims (`features.nbdebug.war_slot`). Swapping
-  `WS.require ("features.nbdebug.model")` for `nextbot2.debug.model` therefore means reading `GAME1`
+  there in the custom slot `GAME1`, which Wetsands claims (`includes.nbdebug.war_slot`). Swapping
+  `WS.require ("includes.nbdebug.model")` for `nextbot2.debug.model` therefore means reading `GAME1`
   where Wetsands reads `AIWAR`.
 - **The subject port** (`addons/nextsoldier/lua/nextbot2/debug/subjects.lua`). nb2_debug asks each bot
   for `Stack`, `Watch`, `PathWatch`, `Vision`, `GetVisionParameters` and `Look`. A host offers its bots with
   `hook.Add ("NextBot2DebugBots", name, function (found) found [ent] = subject end)`.
-  - The war's subject is `DebugSubject` in `features/aiwar/sv_bots.lua`. Its `PathWatch` is empty
+  - The war's subject is `DebugSubject` in `battle_brawlers/sv_bots.lua`. Its `PathWatch` is empty
     today; plan step 4 makes it set `ent.DebugPathWatch`, which `ws_bot_navigator` reads.
 - **The hooks nb2_debug hears:**
   - `OnPathComputed (ent, report)`: path reports;

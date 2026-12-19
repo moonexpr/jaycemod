@@ -16,7 +16,7 @@ While the war runs (`mp_aiwar_start`), TF2's quota convars keep the bots:
 | `tf_bot_quota` | `0` | How many bots, counted as the mode says |
 | `tf_bot_quota_mode` | `normal` | `normal`: that many bots; `fill`: players on the game teams topped up to it; `match`: that many bots for each human |
 | `tf_bot_join_after_player` | `1` | No bots until a human is on a game team (set `0` on a server with no humans) |
-| `tf_bot_difficulty` | `1` | Their reaction time, aim error and spread, as the NPC soldiers' (`features.aiwar.marksmanship`) |
+| `tf_bot_difficulty` | `1` | Their reaction time, aim error and spread, as the NPC soldiers' (`battle_brawlers.marksmanship`) |
 
 A bot joins the team a player would be auto-assigned to, spawns in its
 team's respawn waves, and is enlisted as it spawns; one is added or kicked
@@ -39,7 +39,7 @@ role, weapon, target, speed and contact.
 | `nextbot2.locomotion.route_walk` | `nextbot2/locomotion/route_walk.lua` | A route walked waypoint by waypoint, as the orders walk theirs: a waypoint passed within `RADIUS` when the next is in a clear line, one round a corner only within `ON`, and the farthest of the next `LOOKAHEAD` in a clear line made for |
 | `BotSoldier` (`BOT.warPort`) | `entities/nextbots/player_beachbot/sv_port.lua`, with `sv_walk.lua`, `sv_legs.lua` and `sv_threats.lua` beside it | The soldier port over a bot player, its class's own (the shared half the soldier trait's, copied in), kept across a reload of the class so a live bot's port takes the new methods. It plans its own way, as DrGBase does (`PlansRoutes` true: the orders give it the goal): its route is asked of the engine's own search on the bot itself (NextBot2's, below) and cleaned up for its body off the look, priced as TF2's bots are (blocked and shut areas, enemy spawn rooms, a player's step, crouch jump, safe drop and ladders, its body's fit), planned again on a timer and when the orders ask (`Repath`). Hops only where a crouch jump clears, no seats or poses |
 | The bot's class | `entities/nextbots/player_beachbot/init.lua` | Each bot's own, on its input controller: its enlistment made and ended as the war director enlists and discharges it (`CreateEnlistment`, `EndEnlistment`: its port, its directed intention, its legs), its kit (`EquipKit`: model, loadout), its look around, its keys each tick (`StartCommand`), what it hears of its life |
-| Controller part | `features/aiwar/sv_bots.lua` | What spans the bots: keeps the quota, enlists bots as they spawn and discharges them as they die (each bot's class making its own enlistment), looks every 0.2 s (each look the class's `LookAround`, a job of the war's calendar), the bots' looks spread over the ticks (field of view, line of sight, attackers and anyone within earshot), asks the orders `ShouldAttack` and `SelectMoreDangerousThreat`, and writes each bot's keys in `StartCommand` |
+| Controller part | `battle_brawlers/sv_bots.lua` | What spans the bots: keeps the quota, enlists bots as they spawn and discharges them as they die (each bot's class making its own enlistment), looks every 0.2 s (each look the class's `LookAround`, a job of the war's calendar), the bots' looks spread over the ticks (field of view, line of sight, attackers and anyone within earshot), asks the orders `ShouldAttack` and `SelectMoreDangerousThreat`, and writes each bot's keys in `StartCommand` |
 
 The rest of the controller treats a bot as a player: the engine and
 DrGBase relate to it by its team, so the relationship passes, factions,

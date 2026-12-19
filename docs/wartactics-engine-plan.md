@@ -16,7 +16,7 @@ The code under `addons/wartactics/` is a library, not an engine.
 - `wartactics/` is about 3,900 lines of stateless modules. Only `intel`,
   `hazards`, `mission` and the scenario registry construct anything, and
   none of it has a clock.
-- The state and the tick are in `features/aiwar/`, about 12,500 lines: 40
+- The state and the tick are in `battle_brawlers/`, about 12,500 lines: 40
   parts writing some 80 fields onto one controller table, driven by seven
   separate `Think` and `Tick` hooks, each with its own interval
   (`sv_field.lua` 0.25 s, `sv_intel.lua` 1 s, `sv_bots.lua` 0.2 s a bot, ...).
@@ -76,7 +76,7 @@ On `main`, pushed. Each has its tests, written first.
 |---|---|
 | `5ab19a13` | `dev.reload` reloads feature roots again (the reformat had broken its adoption of the live controller) |
 | `4c333a7a` | `aiwar_tick_probe.lua` |
-| `d84019b8` | Looks spread over the ticks (`features.aiwar.looks`); the map's buildings and monsters kept a look's interval (`sv_fighters.lua`); routes priced natively; the whole route plan run off the look on `Controller.plans`, a `list.schedule` at 2 ms a tick |
+| `d84019b8` | Looks spread over the ticks (`battle_brawlers.looks`); the map's buildings and monsters kept a look's interval (`sv_fighters.lua`); routes priced natively; the whole route plan run off the look on `Controller.plans`, a `list.schedule` at 2 ms a tick |
 | `d13ac5d5` | Nav ladders in `graph.meshsearch`, both twins |
 | `defab284` | The map's ladders in the mesh snapshot, a walker's body as a search rule, ladders as waypoints |
 | `9b027a3b` | A bot's routes come from the war's own asynchronous search (`npcs:RequestRoute`); `ns_bots_routes_engine 1` keeps the engine's for comparison |
@@ -133,7 +133,7 @@ On `main`, pushed. Each has its tests, written first.
    rooms count as a passage, or a link through it priced as open).
 3. **`sv_next_soldiers.lua`'s soldier** still plans in its look with the
    engine's search. Move it onto the same `PlanRoute` and `MeshSearch`, which
-   belong in `features/npc/bot_steering.lua` beside `StandOnRoute`, not in
+   belong in `includes/npc_manager/bot_steering.lua` beside `StandOnRoute`, not in
    the war's class.
 4. **Done 2026-11-12: the fixed benchmark** (`ba389f6f`).
    `.workbench/bin/aiwar_bench.py --save NAME` saves a warmed war as a
@@ -161,7 +161,7 @@ On `main`, pushed. Each has its tests, written first.
    stuck is not measured yet: the bench has no such count).
 5. **Done 2026-11-12: the searches keep to their slice** (`a113c8a` in
    `addons/sandcastle`). The smaller step for a request with a body
-   (`features.npc.search_step`) went in first and was not shown to help:
+   (`includes.npc_manager.search_step`) went in first and was not shown to help:
    timed live, the steps were bounded (max 0.5 ms) but the answer was not.
    A route's points (`RouteWaypoints`) were laid out in the search's task in
    one go, p99 2.4 ms and up to 10.7 ms. They are laid out now in the war's
@@ -179,7 +179,7 @@ On `main`, pushed. Each has its tests, written first.
 
 Known gaps in the workbench, found on the way:
 
-- `WS.require` on a feature root (`features.aiwar.sv`) silently builds a
+- `WS.require` on a feature root (`battle_brawlers.sv`) silently builds a
   second controller and rebinds every hook to it. It should refuse.
 - `dev.reload` replaces a class a feature part returns (`BotSoldier`) but
   leaves live instances on the old one. It patches module classes only.
@@ -239,7 +239,7 @@ is a sibling formalism, with no game nouns:
 - **lateness as output**: each job's delay past its due time, so a starved
   budget is a number to read and not a hitch to feel.
 
-`features.aiwar.looks` (`Share`, `Due`) is this policy for one kind of job
+`battle_brawlers.looks` (`Share`, `Due`) is this policy for one kind of job
 and would be replaced by it. So would the seven hooks' private intervals.
 
 A look today is five jobs under one timer, and they want different periods:
@@ -338,7 +338,7 @@ fire-team table.
 
 ## 6a. The controller split into its parts' objects (for review)
 
-The operator, 2026-11-12: the war's controller (`features/aiwar/sv.lua`)
+The operator, 2026-11-12: the war's controller (`battle_brawlers/sv.lua`)
 is bloated; plan a refactor before any code. Nothing here is built.
 
 ### What it is now, measured
@@ -414,7 +414,7 @@ and checked live with `dev.reload`:
 
 1. `sv_bots.lua`'s looks (`lookFighters`, `lookFightersAt`, and the
    calendar's looks system): the change in flight, and the smallest.
-   Done 2026-11-12: `Controller.looks`, `features.aiwar.looks`' `New` and
+   Done 2026-11-12: `Controller.looks`, `battle_brawlers.looks`' `New` and
    `Adopt`, set again at every load of the root (checked live with
    `dev.reload`). On the way: `sv_marks.lua`'s `NoteKill` assigns
    `self.camps`, which the root does not declare (`feature_parts_test` (h),
@@ -514,7 +514,7 @@ The operator, 2026-11-12, to be done once §6a's split is finished:
   `addons/wartactics/lua/simulation/`, beside `wartactics/` in the addon's
   `lua/`, not inside it. Its members are the tactical world model's
   objects: lanes, rooms, room hints and the annotations (intel; marks and
-  camps, moved in from `features/aiwar/`, which are pure models). Still to
+  camps, moved in from `battle_brawlers/`, which are pure models). Still to
   settle when it is built: its published name (`simulation.<module>`, by a
   `sh_init.lua` of its own as `wartactics/` has), its rank in
   `tests/foundation_layers_test.lua` (with wartactics, which reads it, or
@@ -523,14 +523,14 @@ The operator, 2026-11-12, to be done once §6a's split is finished:
   feature's top level: `feature_parts_test` (b) forbids a part in a
   subfolder.
 - **`ns_behaviors.lua` (2,408 lines) split into
-  `features/aiwar/nextsoldier_behavior/`**, a file a chart state:
+  `battle_brawlers/nextsoldier_behavior/`**, a file a chart state:
   `travel`, `chase`, `objective`, `idle`, `humiliated`,
   `seek_and_destroy`, `retreat_to_cover` (with `find_health` and
   `call_medic`, which share it), `open_door`; the shared helpers and
   constants (about the first 660 lines: rings, roles, the payload
   doctrine, `Goal`, `Focus`) in a core file; an init assembling them
   under the old module's exports, so the 18 files requiring
-  `features.aiwar.ns_behaviors` change one name.
+  `battle_brawlers.ns_behaviors` change one name.
 
 ## 6b. A soldier's attention by its stress (planned, not built)
 

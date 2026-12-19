@@ -96,21 +96,21 @@ local environment = setmetatable (
 			TEAM_BLUE = 3,
 			SetPlayerTeam = function () end,
 			require = function (name)
-				if name == "features.flag.soldier" then return { Apply = function () end } end
+				if name == "includes.flag.soldier" then return { Apply = function () end } end
 				return T.require (name)
 			end,
 			ClipMasks = function () return { brushes = 1 } end,
-			NavHullClearance = function () return clearance end,
-			Feature = function ()
-				return
-				{
-					NavMeshReady = function () return ready end,
-					RefreshBlockers = function () refreshed = refreshed + 1 end,
-					SpawnRooms = function () return rooms end,
-					navUncrossable = uncrossable
-				}
-			end
+			NavHullClearance = function () return clearance end
 		},
+		GAMEMODE = T.FakeGamemode (function ()
+			return
+			{
+				NavMeshReady = function () return ready end,
+				RefreshBlockers = function () refreshed = refreshed + 1 end,
+				SpawnRooms = function () return rooms end,
+				navUncrossable = uncrossable
+			}
+		end),
 		nav_notes = setmetatable (
 			{
 				Annotator = function ()

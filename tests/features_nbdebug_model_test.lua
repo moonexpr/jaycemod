@@ -1,7 +1,7 @@
--- features.nbdebug.model: the NextBot debug layer's rules (ws_nb_debug,
+-- includes.nbdebug.model: the NextBot debug layer's rules (ws_nb_debug,
 -- after the engine's nb_ commands).
 local T = dofile ("tests/harness.lua")
-local Debug = T.require ("features.nbdebug.model")
+local Debug = T.require ("includes.nbdebug.model")
 local N = npc.nextbot
 local Path = graph.meshsearch
 
@@ -23,7 +23,7 @@ local ZOMBIE =
 	key = "zombie",
 	index = 45,
 	class = "tf_zombie",
-	variant = "features.haunting.zombie"
+	variant = "includes.haunting.zombie"
 }
 local HATMAN =
 {
@@ -573,7 +573,7 @@ T.test ("a dump holds the request, the result, the explored areas and the timing
 			map = "plr_hightower",
 			index = 45,
 			class = "tf_zombie",
-			variant = "features.haunting.zombie"
+			variant = "includes.haunting.zombie"
 		}, Debug.NewPathReport (Report ()))
 	T.eq (doc.map,                       "plr_hightower",                    "map")
 	T.eq (doc.npc.index,                 45,                                 "npc")
@@ -599,10 +599,10 @@ T.test ("a position is a vector whatever type GMod gives it, and a number is not
 		if v == gmodVector then return "Vector" end
 		return realType (v)
 	end
-	package.loaded ["features.nbdebug.model"] = nil
-	local ok, Fresh = pcall (T.require, "features.nbdebug.model")
+	package.loaded ["includes.nbdebug.model"] = nil
+	local ok, Fresh = pcall (T.require, "includes.nbdebug.model")
 	type = realType
-	package.loaded ["features.nbdebug.model"] = nil
+	package.loaded ["includes.nbdebug.model"] = nil
 	T.eq (ok,                                       true,  tostring (Fresh))
 	T.eq (Fresh.IsVector (gmodVector),              true,  "a GMod Vector")
 	T.eq (Fresh.IsVector ({ x = 1, y = 2, z = 3 }), true,  "a position table")

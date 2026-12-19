@@ -84,15 +84,15 @@ say so to the Rust side and the contract changes; do not work around it in Lua.
 - Factions of non-soldiers, pushed where they change: players in WetSands' host
   (`sh_nextsoldier_host.lua`, `PlayerFactions`: on spawn and `PlayerChangedTeam`); DrGBase NPCs
   and gadgets in `sh_factions.lua`'s `Join`/`Leave`.
-- `features/aiwar/sv_relations.lua`: relations per gadget and monster through
+- `battle_brawlers/sv_relations.lua`: relations per gadget and monster through
   `vision:SetRelation`.
 - The war's bot players keep `hostility = "teams"`.
 
 **Step 4, ranked threats.**
 
-- `features/aiwar/ns_behaviors.lua`: `Chase` pins its target (`vision:Pin(self.target)` on
+- `battle_brawlers/ns_behaviors.lua`: `Chase` pins its target (`vision:Pin(self.target)` on
   start, `vision:Pin(nil)` on end) in place of `SelectMoreDangerousThreat`.
-- `features/aiwar/sv_bots.lua`: `soldier.better` and `BotOpinion.MoreDangerous` go (the
+- `battle_brawlers/sv_bots.lua`: `soldier.better` and `BotOpinion.MoreDangerous` go (the
   ranking is the query's pick, then the nearer).
 - `base_nextbot2/vision/sv_vision.lua`: `IsMoreDangerous` and `NativeOpinion.MoreDangerous`
   go; `threats = "ranked"` in every host.
@@ -107,7 +107,7 @@ say so to the Rust side and the contract changes; do not work around it in Lua.
   if they cannot be followed by change: still no call inside a look); `OnLooked` in the events
   loop spends the battery (`SpendBattery("ScanCost", quickness ^ ScanCurve)`), in place of
   `NativeOpinion.Looked`.
-- `features/aiwar/sv_bots.lua`: `BotOpinion.Urgency`/`Looked` go; `SetUrgency(URGENCY)` once.
+- `battle_brawlers/sv_bots.lua`: `BotOpinion.Urgency`/`Looked` go; `SetUrgency(URGENCY)` once.
 - `pacing = "set"` in every host.
 
 **Step 6, the port gone (both halves in one change, `15df9a5`).** `host.opinion` is refused, the

@@ -375,7 +375,7 @@ T.test ("a difficulty vote names one of the levels", function ()
 end)
 
 T.test ("the levels are the soldiers' marksmanship levels, in order", function ()
-	local Marksmanship = T.require ("features.aiwar.marksmanship")
+	local Marksmanship = T.require ("battle_brawlers.marksmanship")
 	T.eq (Vote.DifficultyLevel ("easy"),   Marksmanship.EASY,   "easy")
 	T.eq (Vote.DifficultyLevel ("normal"), Marksmanship.NORMAL, "normal")
 	T.eq (Vote.DifficultyLevel ("hard"),   Marksmanship.HARD,   "hard")

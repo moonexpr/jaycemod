@@ -1,10 +1,10 @@
 # Retiring Wetsands' ws_nb_* for NextBot2's nb2_debug
 
-Wetsands' debug layer (`features/nbdebug`, `sv_nbdebug.lua`, `cl_nb_menu.lua`: `ws_nb_select`,
+Wetsands' debug layer (`includes/nbdebug`, `sv_nbdebug.lua`, `cl_nb_menu.lua`: `ws_nb_select`,
 `ws_nb_debug`, `ws_nb_debug_filter`, `ws_nb_dump`, `ws_nb_behavior_print`) is a copy of NextBot2's
 (`addons/nextsoldier/lua/nextbot2/debug`: `nb2_debug_select`, `nb2_debug`, `nb2_debug_filter`,
 `nb2_dump`, `nb2_behavior_print`). The copy goes and NextBot2's serves every bot. The operator's
-calls (2026-12-02): teach nb2 bot players first; drop the old `features/npc` NPCs' debug view.
+calls (2026-12-02): teach nb2 bot players first; drop the old `includes/npc` NPCs' debug view.
 
 ## Done
 
@@ -12,7 +12,7 @@ calls (2026-12-02): teach nb2 bot players first; drop the old `features/npc` NPC
   goes through a subject (`nextbot2.debug.subjects`' `SUBJECT`: `Stack`, `Watch`, `PathWatch`,
   `Vision`, `GetVisionParameters`, `Look`). base_nextbot2's bots and NextBotPlayers answer from their entities.
   A host offers the bots the engine knows only as players through
-  `hook.Run ("NextBot2DebugBots", found)`. The war offers each bot soldier (`features/aiwar/sv_bots.lua`),
+  `hook.Run ("NextBot2DebugBots", found)`. The war offers each bot soldier (`battle_brawlers/sv_bots.lua`),
   so `nb2_debug VISION` draws a war soldier's sight cone, sightings and enemy. Checked live on
   cp_gravelpit: all the war's bot players collected, each with its stack and vision.
 - **nb2's context menu** shows on bot players, publishes `nextbot2.debug.menu` (`SelectOption`,
@@ -30,13 +30,13 @@ names: `features/war_overlay/sv.lua`). It does steps 1, 2 and 5 below; the rest 
    `game_aiwar_rooms` and `game_aiwar_debug` events and adds `game_aiwar_overlay { shown }`.
    `sv.lua`'s `Toggle (ply)` sets `ply.wsAiwarDebug` and tells the viewer. `cl.lua` keeps only the
    war's drawing: soldiers, squads, contacts, lanes, battle lines, rooms, and the soldiers' boxes.
-2. **Delete** `features/nbdebug/{sv,model,cl_marks}.lua`, `sv_nbdebug.lua` and `cl_nb_menu.lua`,
+2. **Delete** `includes/nbdebug/{sv,model,cl_marks}.lua`, `sv_nbdebug.lua` and `cl_nb_menu.lua`,
    and their `Include`/`Load`/`AddCSLuaFile` lines. Repoint `cl_aiwar_slots.lua` at
    `nextbot2.debug.menu` and `nextbot2.debug.wire.Allowed`.
-3. **Repoint the readers of `features.nbdebug.model` at `nextbot2.debug.model`**, a superset
+3. **Repoint the readers of `includes.nbdebug.model` at `nextbot2.debug.model`**, a superset
    (checked live: every constant and function they read is there, the same):
-   - `features/aiwar/ns_behaviors.lua`, `sv_soldier.lua`, `sv_posts.lua`, `sv_obstacles.lua`;
-   - `features/npc/sv_profile.lua`;
+   - `battle_brawlers/ns_behaviors.lua`, `sv_soldier.lua`, `sv_posts.lua`, `sv_obstacles.lua`;
+   - `includes/npc_manager/sv_profile.lua`;
    - `sh_nextsoldier_host.lua` (`Host:PathDebug`);
    - `entities/entities/ws_bot_navigator.lua`.
 4. **Hooks:**
@@ -44,10 +44,10 @@ names: `features/war_overlay/sv.lua`). It does steps 1, 2 and 5 below; the rest 
    - `ws_bot_navigator`'s `NPCPathComputed` becomes `OnPathComputed`, which nb2 hears.
    - The war's subject `PathWatch` sets `ent.DebugPathWatch`, which the navigator reads, so PATH and
      COST come back for bot soldiers.
-   - Drop the `NBDebugNpcs` answerers: `features/npc/sv.lua` and `features/aiwar/sv_commands.lua`.
+   - Drop the `NBDebugNpcs` answerers: `includes/npc_manager/sv.lua` and `battle_brawlers/sv_commands.lua`.
    - `sv_next_soldiers.lua` offers its soldiers through `NextBot2DebugBots`, a subject on its
      `soldier.debug`.
-5. **`ws_aiwar_debug`** (`features/aiwar/sv_commands.lua`) calls
+5. **`ws_aiwar_debug`** (`battle_brawlers/sv_commands.lua`) calls
    `WS.Feature ("war_overlay"):Toggle (ply)`. Comments in `sv_report.lua`, `sv_rooms.lua` and
    `sv_classes.lua` name `features/war_overlay`.
 6. **`cl_ns_debug.lua`** (the Debug NextSoldier panel):
@@ -72,4 +72,4 @@ names: `features/war_overlay/sv.lua`). It does steps 1, 2 and 5 below; the rest 
 - LOOK_AT for bot players: the old layer showed `engine.LookLines`. The war's subject's `Look` is
   nil until a bot player has a networked look.
 - Two box overlays above a war soldier when both are on: nb2's and the war overlay's.
-- `features/npc`'s NPCs have no debug view (the operator's call).
+- `includes/npc`'s NPCs have no debug view (the operator's call).

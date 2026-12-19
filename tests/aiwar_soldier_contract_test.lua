@@ -1,4 +1,4 @@
--- The AI war controller (features/aiwar's server realm, with the half of the soldier port it
+-- The AI war controller (battle_brawlers's server realm, with the half of the soldier port it
 -- shares with every body, the soldier trait) and its soldier entities
 -- (npc_nextsoldier, every file of its folder) agree on the fields the controller sets on a
 -- soldier to steer it: each one the controller writes (self.ent.X = ...)
@@ -15,7 +15,7 @@ local function ReadFile (path)
 	return text
 end
 
-local controller = T.RealmSource ("aiwar", "sv")
+local controller = T.RealmSource ("battle_brawlers", "sv")
 local trait = ReadFile (ROOT .. "includes/trait_soldier.lua")
 local function ReadFolder (folder)
 	local parts, list = {}, assert (io.popen ("find " .. folder .. " -name '*.lua' | sort"))

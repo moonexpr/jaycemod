@@ -56,16 +56,16 @@ own round off.
 ### Wetsands (`addons/sandcastle/gamemodes/wetsands/`): the reference behaviour
 
 - `gamemode/includes/gameplay/rounds.lua` (1,873 lines) is the round model,
-  with its parts in `rounds/`. `gamemode/features/rounds/` (about 2,800
+  with its parts in `rounds/`. `gamemode/includes/rounds/` (about 2,800
   lines) is its controller: `sv.lua`, `sv_effects.lua`, `sv_timers.lua`,
   `sv_gamerules.lua`.
 - **Bonus round:**
   - It is `TEAM_WIN` for `mp_bonusroundtime` (default 15, range 5–15;
-    `MIN_BONUS_ROUND_TIME = 5`), declared in `features/rounds/sv.lua`.
+    `MIN_BONUS_ROUND_TIME = 5`), declared in `includes/rounds/sv.lua`.
   - Its hooks are `RoundBonus (winner, reason)` as it starts and
     `RoundBonusEnd` as the state leaves it (`sv_effects.lua`).
   - `bonus_freeze` holds everyone briefly so they read the rules.
-  - The AI war's soldiers hunt the losers (`features/aiwar/sv_relations.lua`
+  - The AI war's soldiers hunt the losers (`battle_brawlers/sv_relations.lua`
     on `RoundWin`).
 - **Setup:**
   - `Controller:SetSetup (on)` in `sv_timers.lua` runs `RoundSetupEnd` when

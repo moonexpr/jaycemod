@@ -25,8 +25,8 @@ local function War ()
 end
 
 T.test ("the class loads with no war's feature", function ()
-	T.eq (package.loaded ["features.aiwar.scenario"], nil, "the war's scenarios")
-	T.eq (package.loaded ["features.aiwar.model"],    nil, "the war's model")
+	T.eq (package.loaded ["battle_brawlers.scenario"], nil, "the war's scenarios")
+	T.eq (package.loaded ["battle_brawlers.model"],    nil, "the war's model")
 end)
 
 T.test ("a variant inherits what it does not override", function ()

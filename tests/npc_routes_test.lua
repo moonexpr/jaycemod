@@ -1,9 +1,9 @@
--- The npc controller's routes (features/npc/sv_routes.lua): the whole-mesh searches the war's
+-- The npc controller's routes (includes/npc_manager/sv_routes.lua): the whole-mesh searches the war's
 -- planners ask (lanes, setup gates) on the navsearch snapshot, and the bosses' path cost. Over
 -- fakes of the nav mesh and of graph.meshsearch, which keep what they were asked.
 local T = dofile ("tests/harness.lua")
 
-local SOURCE = T.ROOT .. "features/npc/sv_routes.lua"
+local SOURCE = T.ROOT .. "includes/npc_manager/sv_routes.lua"
 local Pathfinder = graph.pathfinder
 local RED = 2
 
@@ -163,7 +163,7 @@ T.test ("a request through the blockers is told nothing they close", function ()
 end)
 
 T.test ("a watched NPC's request runs on the mesh as any other: no Lua pathfinder, a step of the mesh's", function ()
-	local SearchStep = T.require ("features.npc.search_step")
+	local SearchStep = T.require ("includes.npc_manager.search_step")
 	local world = World ()
 	world.controller.pathWatch [9] = { costs = true }
 	local _, search = world:Request ()

@@ -29,10 +29,10 @@ base's of the same class):
 | `team_round_timer` | 71 | the rounds feature (`BindTimer`, `TimerInput`) |
 | `tf_gamerules`, `ws_gamerules` | | the rounds feature (`WS.Rules`) |
 
-The two systems do not meet. Wetsands' rounds feature (`features/rounds/`,
+The two systems do not meet. Wetsands' rounds feature (`includes/rounds/`,
 3,060 lines) never touches `round_manager`; it holds its round in
 `games.gameplay.rounds` and runs TF2's whole round flow itself. Its capture
-feature (`features/capture/`, 2,024 lines) holds the points in
+feature (`includes/capture/`, 2,024 lines) holds the points in
 `games.gameplay.capture` (1,394 lines).
 
 The round proxy errors were the seam showing: Sandcastle's proxies attached
@@ -81,7 +81,7 @@ move with the round flow, and capture after it.
 
 ## What Sandcastle's round lacks
 
-Wetsands' rounds feature's effects (`features/rounds/sv_effects.lua`), each a
+Wetsands' rounds feature's effects (`includes/rounds/sv_effects.lua`), each a
 thing its round flow does, audited against Sandcastle's round
 (`round_manager`, `sc_gamerules`, the `logic_sc_*` systems). **Present**:
 Sandcastle does it. **Missing**: Sandcastle's round would have to gain it
@@ -205,7 +205,7 @@ With the substitution in place, slice 3 becomes shrinking Wetsands'
    `RoundSuddenDeath`, `RoundSuddenDeathEnd`, `RoundRestartSeconds`,
    `MatchEnded`.
 2. **Wetsands' alone, as listeners** of the round's hooks (in
-   `features/rounds/`, its state machine no longer deciding them):
+   `includes/rounds/`, its state machine no longer deciding them):
    `win_song` and the announcer, `publish_win`'s globals for its HUD,
    `clear_gore`, `doors_lock`/`doors_unlock`, the arena's three, the
    deathmatch and `skip_setup` (as a `game_manager` tiebreaker game, with
@@ -243,23 +243,23 @@ With the substitution in place, slice 3 becomes shrinking Wetsands'
 ## Who reads what moves
 
 The rounds feature, its timer and `WS.Rules` (12 files besides it):
-`init.lua`, `features/mvm/sv.lua`, `features/gamemode/sv.lua`,
-`features/editors/sv.lua`, `features/graveyard/sv.lua`,
-`features/aiwar/sv_field.lua`, `features/aiwar/sv_enlist.lua`,
-`features/koth/sv.lua`, `features/builder/sv.lua`,
+`init.lua`, `includes/mvm/sv.lua`, `includes/gamemode/sv.lua`,
+`includes/editors/sv.lua`, `includes/graveyard/sv.lua`,
+`battle_brawlers/sv_field.lua`, `battle_brawlers/sv_enlist.lua`,
+`includes/koth/sv.lua`, `includes/builder/sv.lua`,
 `entities/ws_gamerules.lua`, `entities/edit_scenario/init.lua`,
 `entities/team_round_timer.lua`.
 
 The capture feature and model (20 files besides them):
-`sv_teams_spawn.lua`, `sh_editors_point.lua`, `features/payload/{cl,sv}.lua`,
-`features/aiwar/sv_field.lua`, `features/aiwar/sv_room_hints.lua`,
-`features/koth/sv.lua`, `features/defuse/sv.lua`,
-`features/boss_timer/sv.lua`, `features/builder/sv.lua`,
+`sv_teams_spawn.lua`, `sh_editors_point.lua`, `includes/payload/{cl,sv}.lua`,
+`battle_brawlers/sv_field.lua`, `battle_brawlers/sv_room_hints.lua`,
+`includes/koth/sv.lua`, `includes/defuse/sv.lua`,
+`includes/boss_timer/sv.lua`, `includes/builder/sv.lua`,
 `player_class/player_spectator.lua`, `entities/ent_gameplay_point/init.lua`,
 `entities/headless_hatman.lua`, the bindings, `includes/gameplay/sh_init.lua`.
 
 Clients: the HUD reads the rounds feature's published timer and the capture
-feature's points (`features/rounds/cl.lua`, `cl_objectives.lua`); the SDK
+feature's points (`includes/rounds/cl.lua`, `cl_objectives.lua`); the SDK
 ports network their own state (`team_round_timer`'s NetworkVars), which the
 HUD would read instead.
 

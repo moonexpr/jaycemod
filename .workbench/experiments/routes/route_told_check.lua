@@ -32,7 +32,7 @@ local function Search (c, team, start, goal, told, rules)
 end
 
 function Check.Run (count)
-	local c = WS.Feature ("npc")
+	local c = GAMEMODE:Include ("npc_manager")
 	if not c.navMesh then return "the npc controller has no mesh snapshot yet: ask a route first" end
 	local areas = navmesh.GetAllNavAreas ()
 	local x, same, total, asked, told, expansions = 12345, 0, 0, 0, 0, 0

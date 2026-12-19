@@ -24,7 +24,7 @@ end
 
 local compiled = {}
 local builder = { compiled = compiled, Adopt = function (self, piece) self.adopted = piece end }
-WS.Feature = function () return builder end
+GAMEMODE = T.FakeGamemode (function () return builder end)
 
 T.test ("every kind's helper is a folder entity on the base", function ()
 	for _, kind in ipairs (Builder.KINDS) do
@@ -304,11 +304,11 @@ end)
 T.test ("every tool is in the Gameplay category and clicks through the builder", function ()
 	for _, name in ipairs (TOOLS) do
 		local calls = {}
-		local feature = WS.Feature
-		WS.Feature = function (asked)
+		local gamemode = GAMEMODE
+		GAMEMODE = T.FakeGamemode (function (asked)
 			T.eq (asked, "builder", name .. " asks the builder")
 			return { Do = function (_, method) calls [#calls + 1] = method return true end }
-		end
+		end)
 		local TOOL =
 		{
 			GetOwner = function () return "player" end,
@@ -322,12 +322,12 @@ T.test ("every tool is in the Gameplay category and clicks through the builder",
 		T.eq (TOOL:Reload ({}),        true,       name .. " reload")
 		T.eq (#calls,                  3,          name .. " three actions")
 		T.eq (type (TOOL.BuildCPanel), "function", name .. " panel")
-		WS.Feature = feature
+		GAMEMODE = gamemode
 	end
 end)
 
 T.test ("each tool's action is one the builder or the helper's class has", function ()
-	local source = assert (io.open ("addons/sandcastle/gamemodes/wetsands/gamemode/features/builder/sv.lua")):read ("*a")
+	local source = assert (io.open ("addons/sandcastle/gamemodes/wetsands/gamemode/includes/builder/sv.lua")):read ("*a")
 	for _, name in ipairs (TOOLS) do
 		local text = assert (io.open (ENTITIES .. "weapons/gmod_tool/stools/" .. name .. ".lua")):read ("*a")
 		for method in text:gmatch ('Run%s*%(self, "(%w+)"') do

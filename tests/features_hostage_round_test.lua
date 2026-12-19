@@ -1,9 +1,9 @@
--- The hostage rescue mode (features.hostage.round): a round fought in
+-- The hostage rescue mode (includes.hostage.round): a round fought in
 -- STALEMATE as arena's is, with nobody respawning and no timer: BLU wins by
--- leading the hostages out (the hostage rules, features.hostage.model), RED by
+-- leading the hostages out (the hostage rules, includes.hostage.model), RED by
 -- killing all of BLU. A map with hostages chooses it.
 local T = dofile ("tests/harness.lua")
-local Round = T.require ("features.hostage.round")
+local Round = T.require ("includes.hostage.round")
 local State = T.require ("games.gameplay.rounds.state")
 local Rounds = gameplay.rounds
 local Teams = gameplay.teams
@@ -47,7 +47,7 @@ T.test ("a game waits for players on either team", function ()
 end)
 
 T.test ("the AI war fights it with its own scenario", function ()
-	T.eq (T.require ("features.aiwar.scenario").For (Round.Mode.NAME), T.require ("features.aiwar.scenario.hostage").Scenario, "hostage")
+	T.eq (T.require ("battle_brawlers.scenario").For (Round.Mode.NAME), T.require ("battle_brawlers.scenario.hostage").Scenario, "hostage")
 end)
 
 -- The round's timer ------------------------------------------------------------------
@@ -119,7 +119,7 @@ T.test ("when the round's timer runs out the hostages were not rescued: RED wins
 end)
 
 T.test ("a mode that names no timer winner still ends a stalemate drawn", function ()
-	local Arena = T.require ("features.arena.round")
+	local Arena = T.require ("includes.arena.round")
 	local round = Rounds.New (Settings ({ arenaRoundTime = 300 }))
 	round:SetMode (Arena.Mode)
 	round:Think (T0,                                World ())

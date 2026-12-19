@@ -57,15 +57,15 @@ end
 -- The convars created from constants, loops and tables, resolved from the
 -- modules that hold their defaults.
 local function IndirectDefaults (defaults)
-	defaults.mp_aiwar_team_size = tostring (T.require ("features.aiwar.model").TEAM_SIZE_DEFAULT)
-	defaults.tf_max_active_zombie = tostring (T.require ("features.haunting.zombie").MAX_ACTIVE_DEFAULT)
-	defaults.tf_flag_caplimit = tostring (T.require ("features.flag.model").CAPLIMIT_DEFAULT)
-	defaults.ws_mvm_setup_time = tostring (T.require ("features.mvm.model").SETUP_SECONDS)
-	defaults.tf_bot_difficulty = tostring (T.require ("features.aiwar.marksmanship").DEFAULT)
-	for _, boss in ipairs ({ "features.haunting.eyeball_boss", "features.haunting.headless_hatman", "features.haunting.merasmus" }) do
+	defaults.mp_aiwar_team_size = tostring (T.require ("battle_brawlers.model").TEAM_SIZE_DEFAULT)
+	defaults.tf_max_active_zombie = tostring (T.require ("includes.haunting.zombie").MAX_ACTIVE_DEFAULT)
+	defaults.tf_flag_caplimit = tostring (T.require ("includes.flag.model").CAPLIMIT_DEFAULT)
+	defaults.ws_mvm_setup_time = tostring (T.require ("includes.mvm.model").SETUP_SECONDS)
+	defaults.tf_bot_difficulty = tostring (T.require ("battle_brawlers.marksmanship").DEFAULT)
+	for _, boss in ipairs ({ "includes.haunting.eyeball_boss", "includes.haunting.headless_hatman", "includes.haunting.merasmus" }) do
 		for name, value in pairs (T.require (boss).CONVARS) do defaults [name] = tostring (value) end
 	end
-	local Overlay = T.require ("features.nbdebug.ns_overlay")
+	local Overlay = T.require ("includes.nbdebug.ns_overlay")
 	for _, part in ipairs (Overlay.PARTS) do defaults [Overlay.ConVar (part)] = "1" end
 end
 

@@ -48,10 +48,6 @@ local function Load (players, opts)
 				Active = function () return opts.active ~= false end,
 				State = function () return opts.state or GAME_RUNNING end,
 				STATE = { GAME_OVER = GAME_OVER },
-				Feature = function (name)
-					if name == "rounds" then return rounds end
-					error ("feature " .. name)
-				end,
 				GrantMoney = function (ply, amount) s.granted [#s.granted + 1] = { ply = ply, amount = amount } end,
 				TeamOf = function (ply) return ply.team end,
 				TEAM_RED = RED,
@@ -59,6 +55,10 @@ local function Load (players, opts)
 				TEAM_UNASSIGNED = UNASSIGNED,
 				TEAM_SPECTATOR = SPECTATOR
 			},
+			GAMEMODE = T.FakeGamemode (function (name)
+				if name == "rounds" then return rounds end
+				error ("feature " .. name)
+			end),
 			CreateConVar = function () return { GetInt = function () return opts.reward or 0 end } end,
 			concommand = { Add = function (name, fn) s.commands [name] = fn end },
 			hook =

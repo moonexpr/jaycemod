@@ -1,5 +1,5 @@
 local T = dofile ("tests/harness.lua")
-local Profiles = T.require ("features.aiwar.profiles")
+local Profiles = T.require ("battle_brawlers.profiles")
 
 T.test ("the Combine and Resistance profiles use their player-model categories", function ()
 	T.eq (Profiles.ModelCategory ("combine"), "Combine",    "Combine")

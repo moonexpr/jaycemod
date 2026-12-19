@@ -1,10 +1,10 @@
--- features.hostage.announcer: the announcer's lines for the hostages, TF2
+-- includes.hostage.announcer: the announcer's lines for the hostages, TF2
 -- Classified's VIP lines (its game_sounds_vo_tf2c.txt, TF2's own files):
 -- BLU, the rescuers, hear them as "our VIP"'s team, RED as the other side's,
 -- as a hostage is taken, let go, rescued or killed.
 local T = dofile ("tests/harness.lua")
-local Announcer = T.require ("features.hostage.announcer")
-local Rescue = T.require ("features.hostage.model")
+local Announcer = T.require ("includes.hostage.announcer")
+local Rescue = T.require ("includes.hostage.model")
 local Teams = gameplay.teams
 
 local RED, BLUE = Teams.RED, Teams.BLUE

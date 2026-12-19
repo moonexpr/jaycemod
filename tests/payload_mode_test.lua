@@ -1,16 +1,16 @@
--- The payload mode (features.payload.round, CTFGameRules's
+-- The payload mode (includes.payload.round, CTFGameRules's
 -- TF_GAMETYPE_ESCORT) and payload played through the models: a single cart
 -- pushed along its checkpoints, a payload race, the recede countdown,
 -- overtime held by a pushed cart, and the cart HUD's wire format
--- (features.payload.hud). Also the seams of the payload feature.
+-- (includes.payload.hud). Also the seams of the payload feature.
 local T = dofile ("tests/harness.lua")
 local Rounds = gameplay.rounds
-local ControlPoints = T.require ("features.rounds.control_points")
-local PayloadMode = T.require ("features.payload.round")
+local ControlPoints = T.require ("includes.rounds.control_points")
+local PayloadMode = T.require ("includes.payload.round")
 local Payload = dofile ("addons/sandcastle/gamemodes/sandcastle/entities/entities/team_train_watcher/model.lua")
-local Admin = T.require ("features.payload.model")
-local Race = T.require ("features.payload.race")
-local Hud = T.require ("features.payload.hud")
+local Admin = T.require ("includes.payload.model")
+local Race = T.require ("includes.payload.race")
+local Hud = T.require ("includes.payload.hud")
 local Timer = T.require ("games.gameplay.rounds.timer")
 local Teams = gameplay.teams
 

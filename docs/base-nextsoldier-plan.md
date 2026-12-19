@@ -80,7 +80,7 @@ Each ships alone, tests first; nothing switches a soldier until the last.
    method present and delegating to stub models; `ns_base_contract`
    checks it beside DrGBase's classes.
 2. **Relations**: `nextsoldier.behavior` and the war's relations
-   (`features/aiwar/sv_relations.lua`) on it.
+   (`battle_brawlers/sv_relations.lua`) on it.
 3. **Intention**: the enemy and the stages of fighting it, on the senses
    and relations.
 4. **Locomotion and posture**: path following on the native calculator,

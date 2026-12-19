@@ -1,12 +1,12 @@
--- features.gamemode.tournament: TF2's tournament panel (CHudTournament,
+-- includes.gamemode.tournament: TF2's tournament panel (CHudTournament,
 -- hudtournament.res as cooler-hud v2.6 lays it out) over Sandcastle's own
 -- ready-up, the wait for players and the countdown to Gameplay mode: the
 -- state in the gamemode's own words, each team's name and players, and TF2's
 -- win conditions from the match's limits. Sandbox mode shows no panel.
 local T = dofile ("tests/harness.lua")
-local Tournament = T.require ("features.gamemode.tournament")
+local Tournament = T.require ("includes.gamemode.tournament")
 local Teams = gameplay.teams
-local Text = T.require ("features.rounds.text")
+local Text = T.require ("includes.rounds.text")
 
 local RED, BLUE = Teams.RED, Teams.BLUE
 local NOW = 100
@@ -98,7 +98,7 @@ T.test ("the countdown has no line under the panel", function ()
 	T.eq (Tournament.Panel (Q ({ transitionEnd = COUNTING, localTeam = Teams.UNASSIGNED })).instructions, nil, "on no team")
 end)
 
--- The ready-up (features.gamemode.ready): while the game waits, each team
+-- The ready-up (includes.gamemode.ready): while the game waits, each team
 -- with players says whether it is ready, in TF2's words, and the line
 -- under the panel names the key that toggles it.
 T.test ("while the game waits, a team with players says whether it is ready", function ()

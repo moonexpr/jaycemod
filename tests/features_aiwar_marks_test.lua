@@ -1,6 +1,6 @@
--- features.aiwar.marks: what the Path Follower stool tells the war by hand, by team.
+-- battle_brawlers.marks: what the Path Follower stool tells the war by hand, by team.
 local T = dofile ("tests/harness.lua")
-local Marks = T.require ("features.aiwar.marks")
+local Marks = T.require ("battle_brawlers.marks")
 
 local RED, BLUE = 2, 3
 local function P (x, y) return { x = x, y = y, z = 0 } end

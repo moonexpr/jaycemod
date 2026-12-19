@@ -6,8 +6,8 @@ local T = dofile ("tests/harness.lua")
 local Player = nextbot2.player
 
 local NAME, ROOT = "player_beachbot", "wetsands/entities/nextbots/"
-local QUOTA = T.ROOT .. "features/aiwar/sv_bot_quota.lua"
-local BOTS = T.ROOT .. "features/aiwar/sv_bots.lua"
+local QUOTA = T.ROOT .. "battle_brawlers/sv_bot_quota.lua"
+local BOTS = T.ROOT .. "battle_brawlers/sv_bots.lua"
 
 local function ReadFile (path)
 	local f = assert (io.open (path, "r"))
@@ -226,7 +226,7 @@ end)
 -- The bot's port was the war's: two parts of its controller and two modules of the behaviours'
 -- folder, extended onto a class the controller kept. None of it may come back there.
 T.test ("the war's feature holds nothing of a bot's port, nor the behaviours' folder its legs or threats", function ()
-	local aiwar = T.ROOT .. "features/aiwar/"
+	local aiwar = T.ROOT .. "battle_brawlers/"
 	for _, gone in ipairs ({ aiwar .. "sv_bot_soldier.lua", aiwar .. "sv_bot_walk.lua" }) do
 		T.eq (io.open (gone), nil, gone .. " is the class's")
 	end
@@ -419,7 +419,7 @@ T.test ("its files loaded again reach a live bot's port: the port class is one t
 end)
 
 T.test ("it makes its own port: its marksmanship the difficulty's, shifted by its name's personality", function ()
-	local Marksmanship, Personalities = T.require ("features.aiwar.marksmanship"), system.personalities
+	local Marksmanship, Personalities = T.require ("battle_brawlers.marksmanship"), system.personalities
 	local name = Personalities.CharacterNames () [1]
 	local ply = Player.Create (NAME, name)
 	local inputController = Player.InputController (ply)
@@ -543,7 +543,7 @@ T.test ("discharged, it has no orders until enlisted again", function ()
 end)
 
 T.test ("the war reaches a bot's input controller, handing it the player, never a method on the player", function ()
-	local bots, enlist = ReadFile (BOTS), ReadFile (T.ROOT .. "features/aiwar/sv_enlist.lua")
+	local bots, enlist = ReadFile (BOTS), ReadFile (T.ROOT .. "battle_brawlers/sv_enlist.lua")
 	T.eq (bots:find ("InputController (ply):LookAround (ply, now)", 1, true) ~= nil,    true, "its look")
 	T.eq (bots:find ("InputController (ply):TellSight (ply,", 1, true) ~= nil,          true, "what it saw")
 	T.eq (enlist:find ("InputController (ent):CreateEnlistment (ent,", 1, true) ~= nil, true, "its enlistment made")

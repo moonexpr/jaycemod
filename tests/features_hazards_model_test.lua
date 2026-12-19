@@ -6,9 +6,9 @@ local GenericBomb = T.GAMEMODE:Include ("hazards/generic_bomb")
 local Zapper = T.GAMEMODE:Include ("hazards/zapper")
 local Combat = gameplay.combat
 local Teams = gameplay.teams
-local Holiday = T.require ("features.holiday.model")
-local Halloween = T.require ("features.holiday.halloween")
-local Gift = T.require ("features.holiday.gift")
+local Holiday = T.require ("includes.holiday.model")
+local Halloween = T.require ("includes.holiday.halloween")
+local Gift = T.require ("includes.holiday.gift")
 
 local V = Fake.Vector
 local NONE, EXPLODE, FIZZLE, ZAP = Hazards.NONE, Hazards.EXPLODE, Hazards.FIZZLE, Hazards.ZAP

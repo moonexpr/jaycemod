@@ -11,7 +11,7 @@ is done; nothing else is built.
 
 Paths are under `addons/sandcastle/gamemodes/wetsands/` unless they start with `tests/`, `docs/`,
 `addons/`, `cfg/` (`addons/sandcastle/cfg/`) or `.workbench/`. `C/` is
-`entities/nextbots/player_beachbot/`, `A/` is `gamemode/features/aiwar/`, `NS/` is
+`entities/nextbots/player_beachbot/`, `A/` is `gamemode/battle_brawlers/`, `NS/` is
 `addons/nextsoldier/`, `WT/` is `addons/wartactics/lua/wartactics/`, `DEV/` is
 `addons/sandcastle_dev/lua/sandcastle_dev/`, `IG/` is
 `.workbench/experiments/ingame/ingame/checks/`. The action names are the rename's
@@ -102,7 +102,7 @@ its names, and the class by `InputController (me):Method (me, ...)`. Positions s
 legs must hear answered as the class does, each a line onto the class's own method.
 
 **Stays the director's:** the roster and orders; the calendar pacing trees; `MeasureReadyDistance`;
-`HearShot`; `features.aiwar.arms`, `sniper`, `marksmanship`.
+`HearShot`; `battle_brawlers.arms`, `sniper`, `marksmanship`.
 
 **`npc_beach_combatant` is kept, not maintained** (§7 Q4): no step improves it; a later step that
 breaks its load fixes the load only. Its tests keep running in their groups.
@@ -203,7 +203,7 @@ are recorded.
   `ENT.directedIntention` stays, its `Ask`/`Tell` answering as for a soldier never enlisted (nothing
   told, nil answered) with no entry to read, so `locomotion/sv_locomotion.lua:11,175` and the hooks
   `npc_civilian` and `npc_ctfbot` reach (`ShouldRun` with `RunPace`, `OnTakeDamage`,
-  `OnMeleeAttack` and its `features.aiwar.arms` read, `OnRangeAttack`) keep working; `init.lua`'s
+  `OnMeleeAttack` and its `battle_brawlers.arms` read, `OnRangeAttack`) keep working; `init.lua`'s
   trait `CreateEntity` line and `OnDeath`'s report to the director.
 - **The trait:** `Trait.CreateEntity` and `Entry`; its port half stays until step 14.
 - **Commands:** `ws_aiwar_trace` (`A/sv_commands.lua:221-237`): only the NPC's bridge read `WarTrace`.
@@ -343,7 +343,7 @@ line. Tests adapted: `aiwar_vinput_commands_test.lua`, `tests/suites.lua`. Check
 `check_lua.sh war`. Risk: low.
 
 Accepted when: `C/init.lua` holds only the class, its life, its enlistment and its kit; no
-`features.aiwar.vinput_commands` anywhere; a look dispatches the same table as before.
+`battle_brawlers.vinput_commands` anywhere; a look dispatches the same table as before.
 
 ### Step 10. R1: the VInputs read their ground and way
 
@@ -609,8 +609,8 @@ recoveries no more than the experiment's baseline, and a bot fires while it walk
 ### After these
 
 Not in this plan: NextSoldier's `METHODS` losing the war's names, which only the legs' port then
-answers; `gamemode/sv_next_soldiers.lua`; `features/npc/bot_steering.lua`; the retirement of
-`features/npc/sv_blockers.lua` and `sv_routes.lua`; whatever §7 Q5 decides for medics.
+answers; `gamemode/sv_next_soldiers.lua`; `includes/npc_manager/bot_steering.lua`; the retirement of
+`includes/npc_manager/sv_blockers.lua` and `sv_routes.lua`; whatever §7 Q5 decides for medics.
 
 ## 7. The operator's answers (2026-12-18)
 

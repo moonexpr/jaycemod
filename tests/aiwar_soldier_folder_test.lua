@@ -13,7 +13,7 @@ local PARTS =
 	"doctrine", "situation", "travel", "objective", "retreat", "carnage", "sniper", "intention"
 }
 -- The war's models the folder reads, which are features' and make the global features as they load.
-local FEATURES = { "features.aiwar.model", "features.aiwar.health", "features.aiwar.sniper", "features.nbdebug.model" }
+local FEATURES = { "battle_brawlers.model", "battle_brawlers.health", "battle_brawlers.sniper", "includes.nbdebug.model" }
 
 -- The lines a shell command prints.
 local function Lines (command)
@@ -73,7 +73,7 @@ T.test ("a module named entities.<...> is a file of the gamemode's entities/, in
 	T.eq (T.Path ("entities.soldier.doctrine"), FOLDER .. "doctrine.lua", "the harness's path")
 	local WS = Loader ()
 	T.eq (WS.ModuleFile ("entities.soldier.doctrine"), "wetsands/entities/soldier/doctrine.lua", "the game's")
-	T.eq (WS.ModuleFile ("features.aiwar.model"), "wetsands/gamemode/features/aiwar/model.lua", "a feature's model")
+	T.eq (WS.ModuleFile ("battle_brawlers.model"), "wetsands/gamemode/battle_brawlers/model.lua", "a feature's model")
 	T.eq (WS.ModuleFile ("games.gameplay.teams"), "wetsands/gamemode/includes/gameplay/teams.lua", "a games module")
 end)
 
@@ -133,12 +133,12 @@ T.test ("loading the soldier's folder adds no key to the globals", function ()
 end)
 
 T.test ("the war's old folder of behaviours is gone, and nothing names it", function ()
-	local old = WETSANDS .. "gamemode/features/aiwar/" .. "nextsoldier/"
+	local old = WETSANDS .. "gamemode/battle_brawlers/" .. "nextsoldier/"
 	local folder = io.open (old .. ".")
 	if folder then folder:close () end
 	T.eq (folder, nil, old .. " exists")
 	local roots = "addons/sandcastle addons/sandcastle_dev addons/wartactics tests .workbench/bin"
-	local names = "-e 'features.aiwar." .. "nextsoldier' -e 'features/aiwar/" .. "nextsoldier'"
+	local names = "-e 'battle_brawlers." .. "nextsoldier' -e 'battle_brawlers/" .. "nextsoldier'"
 	T.eq (table.concat (Lines ("grep -rIlF --exclude-dir=.git " .. names .. " " .. roots), " "), "", "files naming it")
 end)
 
@@ -267,7 +267,7 @@ T.test ("a file of the folder requires only files before it, and the doctrine no
 		"intention.lua requires the folder's seven other parts, so requiring it registers every action")
 end)
 
-local AIWAR = WETSANDS .. "gamemode/features/aiwar/"
+local AIWAR = WETSANDS .. "gamemode/battle_brawlers/"
 
 T.test ("the war reads the folder for its doctrine and its intention alone", function ()
 	local readers = {}
@@ -308,16 +308,17 @@ T.test ("the folder names no body and no gamemode glue, and asks the war three t
 		for _, pattern in ipairs ({ "npc_nextsoldier", "player_beachbot", "%f[%w_]WS%.", "%f[%w_]hook%.", "%f[%w_]Controller%f[^%w_]", "GetConVar" }) do
 			T.eq (code:match (pattern), nil, part .. ".lua names " .. pattern)
 		end
-		for name in code:gmatch ("features%.[%w_]+%.[%w_]+") do features [name] = true end
+		for name in code:gmatch ("battle_brawlers%.[%w_]+") do features [name] = true end
+		for name in code:gmatch ("includes%.[%w_]+%.[%w_]+") do features [name] = true end
 		for name in code:gmatch ("%f[%w_]war:([%w_]+)") do asked [name] = true end
 	end
 	T.eq (table.concat (Sorted (features), " "),
-		"features.aiwar.health features.aiwar.model features.aiwar.sniper features.nbdebug.model", "the war's models read")
+		"battle_brawlers.health battle_brawlers.model battle_brawlers.sniper includes.nbdebug.model", "the war's models read")
 	T.eq (table.concat (Sorted (asked), " "), "Field FireTeamMembers Member", "asked of the war")
 end)
 
 T.test ("clients are sent none of the folder", function ()
-	local Features = system.features
+	local Realms = system.realms
 	local port = {}
 	function port:Find (dir)
 		local function Names (kind)
@@ -330,7 +331,7 @@ T.test ("clients are sent none of the folder", function ()
 		return Names ("f"), Names ("d")
 	end
 	local sent = {}
-	for _, path in ipairs (Features.ClientFiles (port, Features.CLIENT_DIRS)) do
+	for _, path in ipairs (Realms.ClientFiles (port, Realms.CLIENT_DIRS)) do
 		if path:find ("soldier/", 1, true) and not path:find ("nextsoldier/", 1, true) then sent [#sent + 1] = path end
 		if path:find ("^entities/") then sent [#sent + 1] = path end
 	end

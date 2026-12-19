@@ -21,7 +21,7 @@ addons = [  # the repo's addons, linked into the server's addons/, each under it
 "sandcastle_dev/scenarios" = ".workbench/scenarios"  # the dev workbench's saved scenarios
 
 [server_lua]  # the repo's own server Lua, beside the plugin's
-"autorun/server/hotswap.lua" = ".workbench/server_lua/hotswap.lua"                # ws_hotswap_module, ws_hotswap_feature
+"autorun/server/hotswap.lua" = ".workbench/server_lua/hotswap.lua"                # ws_hotswap_module, sand_hotswap_library
 "autorun/server/sandcastle_dev.lua" = ".workbench/server_lua/sandcastle_dev.lua"  # DEBUG, and the dev workbench
 
 [workshop]  # Workshop addons the server mounts
@@ -59,7 +59,7 @@ gm_shopstruct = { map = "3654206412" }
 gm_construct_build_conquer13 = { map = "2716888672" }
 gm_bigmaze = { map = "119710404" }  # the path follower's bench (ns_bench_run.py), not in the rotation
 
-# the hostages' voice (features/hostage/voice.lua): TF2 Classic's Civilian, by Benjamoose (was [packs])
+# the hostages' voice (includes/hostage/voice.lua): TF2 Classic's Civilian, by Benjamoose (was [packs])
 hostage_civilian_voice = { pack = "584658549", app = "1840" }
 
 [native.win64]  # cargo xwin build --release --workspace --target x86_64-pc-windows-msvc

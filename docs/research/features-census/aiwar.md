@@ -7,7 +7,7 @@ the time jaycemod's `addons/` links were empty did not touch it. Paths are under
 - `entities/`: Wetsands' `addons/sandcastle/gamemodes/wetsands/entities/`;
 - `addons/`, `tests/`, `docs/` or `.workbench/`.
 
-`F/` is `features/aiwar/`. "Inferred" marks what I did not read in the code.
+`F/` is `battle_brawlers/`. "Inferred" marks what I did not read in the code.
 
 **What it is:** the AI war's director. Bot sides fight whatever round the map plays: payload,
 control points, KOTH, arena, CTF, MvM, hostage, defuse, deathmatch, freeform. The soldiers are
@@ -59,7 +59,7 @@ parts add 195 methods (`function Controller:`). The parts run in one environment
 (`WS.FeatureParts`, `F/sv.lua:175`), each handed `Controller` and `Map`.
 
 - **War lifetime** (from `Start` to `End`, `F/sv_war.lua`):
-  - `war`: a `features.aiwar.model` `War`, holding the members, fire teams, roles, factions, waves
+  - `war`: a `battle_brawlers.model` `War`, holding the members, fire teams, roles, factions, waves
     and the field.
   - `scenario` and `scenarioEntry`.
   - `scenarios` and `behaviors`: the compiled registries.
@@ -122,17 +122,17 @@ parts add 195 methods (`function Controller:`). The parts run in one environment
 **Who fires the hooks it hears:**
 - Wetsands' rounds feature fires `RoundFreeze`, `RoundActivate`, `RoundSuddenDeathEnd`, `RoundWin`
   and `MatchWin`.
-- The rounds feature and `features/gamemode` fire `TeamCombatants`, `HaveCombatants` and
-  `GameplayBotsReady` (`features/rounds/sv_players.lua:30,55`, `features/gamemode/sv.lua:134,405`).
+- The rounds feature and `includes/gamemode` fire `TeamCombatants`, `HaveCombatants` and
+  `GameplayBotsReady` (`includes/rounds/sv_players.lua:30,55`, `includes/gamemode/sv.lua:134,405`).
 - The capture feature fires `ControlPointCaptured`, and the flag feature fires `FlagCaptured`.
 - Sandcastle's `team_train_watcher` fires `CartConcept`
   (`addons/sandcastle/gamemodes/sandcastle/entities/entities/team_train_watcher/init.lua:677`).
 - NextBot2's debug layer fires `NextBot2DebugBots` (`addons/nextsoldier/lua/nextbot2/debug/sv.lua:78`).
 
 **Hooks it fires:**
-- `AIWarFighters` (`F/sv_fighters.lua:57`). The hostage feature hears it (`features/hostage/sv.lua:246`).
+- `AIWarFighters` (`F/sv_fighters.lua:57`). The hostage feature hears it (`includes/hostage/sv.lua:246`).
 - `AIWarStarting` and `AIWarRefused` (`F/sv_war.lua:237,256`). The builder feature hears both
-  (`features/builder/sv.lua:241,248`).
+  (`includes/builder/sv.lua:241,248`).
 
 **GM method:** `GM:RoundPlayersReady` in `sh_aiwar.lua:199-202`. It finds the director with
 `battle_brawlers.FindDirector ()` and calls `CompileRegistries`.
@@ -169,7 +169,7 @@ parts add 195 methods (`function Controller:`). The parts run in one environment
   - heard by `cl_aiwar_slots.lua`.
 - `game_aiwar_slots_request`: defined and heard in `sh_aiwar.lua:89,191`.
 - `game_aiwar_debug` is fired by `F/sv_report.lua:409`, and `game_aiwar_rooms` by
-  `F/sv_rooms.lua:441`. Both are **defined and heard in nbdebug** (`features/nbdebug/sh.lua:116,161`,
+  `F/sv_rooms.lua:441`. Both are **defined and heard in nbdebug** (`includes/nbdebug/sh.lua:116,161`,
   `cl.lua:199`, `cl_rooms.lua:29`).
 
 **Global2 values:**
@@ -178,7 +178,7 @@ parts add 195 methods (`function Controller:`). The parts run in one environment
 |---|---|---|
 | `ws.aiwar` | `F/sv_war.lua:12` | `sh_aiwar.lua:44`: `WS.AiWarActive`, to which `WS.Match` subscribes (`:49`) |
 | `ws.aiwar.combine` (`model.SIDES_KEY`) | `F/sv_war.lua:328` | `cl_kill_feed.lua` |
-| `ws_objective_unreachable` | `F/sv_hazards.lua:49` | `features/rounds/sv_gamerules.lua` |
+| `ws_objective_unreachable` | `F/sv_hazards.lua:49` | `includes/rounds/sv_gamerules.lua` |
 | `ns_marks` | `F/sv_marks.lua:24` | **none**. Checked again in all five repositories, the workbench and the tests, as on `main` |
 
 **Timers and recurring work:**
@@ -207,15 +207,15 @@ parts add 195 methods (`function Controller:`). The parts run in one environment
 - `sv_handicap.lua:22-24`: `IsRunning`, then `.war:SetCapabilities`, a model reached through a port
   field.
 - `sv_voices.lua:23`: `FindDirector ():FactionName (team)`, behind `WS.Match:IsRunning`.
-- `features/builder/sv.lua:245`: `FindDirector ().baseCache = nil`. This **writes a private field**
+- `includes/builder/sv.lua:245`: `FindDirector ().baseCache = nil`. This **writes a private field**
   through the service; `baseCache` is in no `FIELDS` list.
 
-**Modules required by name** (`features.aiwar.<m>`), which bypass the service:
+**Modules required by name** (`battle_brawlers.<m>`), which bypass the service:
 - `includes/settings.lua:11-12`: `model`, `slots`.
 - `cl_aiwar_slots.lua`: `slots`.
 - `cl_kill_feed.lua`: `kill_feed`, `model`, `profiles`.
 - `sv_kill_credit.lua`: `kill_feed`.
-- `features/capture/cl.lua:18`: `kill_feed`.
+- `includes/capture/cl.lua:18`: `kill_feed`.
 - `sh_votes.lua:19` and `sh_nextsoldier_host.lua:5`: `marksmanship`.
 - `sh_aiwar.lua:8-9`: `model`, `slots`.
 
@@ -228,19 +228,19 @@ parts add 195 methods (`function Controller:`). The parts run in one environment
   - `sv_port.lua` uses the port: `TeamOf`, `doors:ForgetOpened`, `plans`, `IsSoldier`, `war`.
   - `sv_port.lua` also reaches the npc feature's controller directly (`:256,294,362,470`).
 - `entities/entities/npc_nextsoldier/`:
-  - `init.lua`: `IsRunning`, `FindDirector`, `features.aiwar.profiles`.
+  - `init.lua`: `IsRunning`, `FindDirector`, `battle_brawlers.profiles`.
   - `shared.lua`: `profiles`.
   - `body/sv_body.lua` and `behavior/sv_intention.lua`: `arms`.
   - `sv_port.lua`: the port.
 - `entities/entities/npc_civilian.lua`: `arms`.
 - `entities/soldier/`, the actions:
-  - `doctrine.lua:39`, `intention.lua:65` and `carnage.lua` require `features.aiwar.model`;
+  - `doctrine.lua:39`, `intention.lua:65` and `carnage.lua` require `battle_brawlers.model`;
     `retreat.lua:9` requires `health`; `sniper.lua:21` requires `sniper`.
   - The actions call the port through `me.director`. Counted by name: `AddGadget` 3, `Enlistment` 3,
     `IsSoldier` 3; `CountGadgets`, `DischargeSoldier`, `FindSeats`, `PlayGesture`, `ReportFallen` and
     `TeamOf` 2 each; the rest of the port once each.
 - `includes/trait_soldier.lua`, which both bodies mix in:
-  - it reads `features.nbdebug.model`;
+  - it reads `includes.nbdebug.model`;
   - the director's root reads its `ARRIVED` (`F/sv.lua:180`);
   - `F/sv_map.lua` takes the trait's map helpers (`tests/aiwar_director_test.lua:241-262`).
 
@@ -252,14 +252,14 @@ parts add 195 methods (`function Controller:`). The parts run in one environment
 **Other features:**
 - nbdebug:
   - defines and draws the war's two debug events;
-  - loads `features.nbdebug.aiwar_overlay` (`features/nbdebug/cl.lua:11`).
+  - loads `includes.nbdebug.aiwar_overlay` (`includes/nbdebug/cl.lua:11`).
 - In the other direction, the director:
-  - requires `features.nbdebug.model` (`sv_commands`, `sv_obstacles`, `sv_posts`);
+  - requires `includes.nbdebug.model` (`sv_commands`, `sv_obstacles`, `sv_posts`);
   - calls `WS.Feature ("nbdebug"):ToggleLayer`.
 - hostage:
-  - hears `AIWarFighters` (`features/hostage/sv.lua:246`);
+  - hears `AIWarFighters` (`includes/hostage/sv.lua:246`);
   - its `groups.lua` is written for `F/scenario/hostage.lua`, which requires
-    `features.hostage.groups` and `.model`.
+    `includes.hostage.groups` and `.model`.
 - builder: the two hooks, and the `baseCache` write above.
 
 **Tooling:**
@@ -270,7 +270,7 @@ parts add 195 methods (`function Controller:`). The parts run in one environment
   - Methods called: `Start`, `End`, `Enlist`, `EnlistBot`, `DischargeSoldier`, `Enlistment`,
     `SetPaused`, `SetSlotCount`, `SlotPlan`, `Mark`, `Unmark`, `RoomForSquad`, `FindRoomsNow`,
     `FormSquadOf`, `AssignJob`, `ChangeRole`, `SetRole`.
-- `probes/tactical_behavior_check.lua` also requires `features.aiwar.marks` by name.
+- `probes/tactical_behavior_check.lua` also requires `battle_brawlers.marks` by name.
 - `.workbench/bin/rooms/rooms_dump.lua` calls `LoadDirector`.
 - **Twelve files under `.workbench/experiments/` call `WS.Feature ("aiwar")` directly**:
   - `aiwar-bench/aiwar_bench.py` and `aiwar_fight_watch.py`;
@@ -291,13 +291,13 @@ only if the map already loaded it (`F/sv_map.lua:146-151`), or through `WS.Featu
 | rounds | `Mode ().NAME`, which picks the scenario (`F/sv_map.lua:155-159`); `Mode ().STALEMATE_IS_ROUND`, `InSuddenDeath`, `TeamClock`, `TimerOf`, `HudTimer` and `CapEnableTime` (`F/sv_field.lua:99-116,274`) |
 | capture | `HudPoints` and `AreaEntities` (`F/sv_field.lua:65-77`); `Owner` (`F/sv_room_hints.lua:40-42`) |
 | flag | `Flags`, `Zones`, `tally:Captures`, `CapLimit` (`F/sv_field.lua:151-176`) |
-| hostage | `Snapshot` (`F/sv_field.lua:184-186`); the modules `features.hostage.groups` and `.model` |
-| payload | the module `features.payload.model`, for `AUDIENCE_PUSHERS` (`F/sv_responserules.lua`) |
+| hostage | `Snapshot` (`F/sv_field.lua:184-186`); the modules `includes.hostage.groups` and `.model` |
+| payload | the module `includes.payload.model`, for `AUDIENCE_PUSHERS` (`F/sv_responserules.lua`) |
 | npc | 19 members, in `F/sv_classes`, `sv_hazards`, `sv_lanes`, `sv_map`, `sv_obstacles` and `sv_report`. Two are raw fields: `navMesh` and `navUncrossable`. The rest are methods: `RequestRoute`, `RouteWaypoints`, `SpawnRooms`, `SpawnRoomTeam`, `SpawnOrBlocked`, `DoorState`, `DoorWalls`, `DoorWallIn`, `AreaBlocked`, `BlockerGeneration`, `BlockerChangesSince`, `RefreshBlockers`, `EngineBlocks`, `NavBlocks`, `NavMeshReady`, `SearchesRunning`, `SetDisabledAreas` |
-| nbdebug | `features.nbdebug.model`; `:ToggleLayer` |
+| nbdebug | `includes.nbdebug.model`; `:ToggleLayer` |
 | gamemode | `:Request` |
 
-The director **no longer reads** `features.npc.bot_steering` or `npc.nextbot`. The soldier folder
+The director **no longer reads** `includes.npc_manager.bot_steering` or `npc.nextbot`. The soldier folder
 reads `npc.nextbot` (6 files), and so do the bodies.
 
 **The `WS` table:**
@@ -382,18 +382,18 @@ which clients are not sent.
 
 ## Tests
 
-75 of the 533 files in `tests/` name the war: `features/aiwar`, `battle_brawlers`, the soldier folder,
+75 of the 533 files in `tests/` name the war: `battle_brawlers`, `battle_brawlers`, the soldier folder,
 `player_beachbot` or `trait_soldier`. The `war` group in `tests/suites.lua:64-75` maps to itself
 `F/`, `entities/soldier/`, `player_beachbot/`, `npc_nextsoldier/`, `sh_aiwar.lua`,
 `cl_aiwar_slots.lua`, `trait_soldier.lua` and `battle_brawlers.lua`.
 
-- **40 files require a module by name** (`T.require ("features.aiwar.<m>")`). They are coupled to
+- **40 files require a module by name** (`T.require ("battle_brawlers.<m>")`). They are coupled to
   the module's name only. Among them:
   - `features_aiwar_model_test` (870 lines);
   - the `aiwar_<mode>_test` files;
   - `features_aiwar_{arms,camps,health,inspect,kill_feed,looks,marks,marksmanship,profiles,sightlines,slots,sniper}_test`;
   - `aiwar_soldier_behaviors_test` (2,120 lines, over the soldier folder).
-- **22 files hard-code `features/aiwar/` paths.**
+- **22 files hard-code `battle_brawlers/` paths.**
   - `aiwar_controller_test` (1,962 lines) runs `F/sv.lua` with `FeatureParts = T.FeatureParts` and
     a fake `FeatureLoader` (`:36,221-232,395`).
   - `aiwar_soldier_contract_test` uses `T.FeatureParts`.
@@ -404,7 +404,7 @@ which clients are not sent.
   - `:307-312`: only the library names the feature.
   - `:293-305`: the director is loaded "through the feature loader". This case changes when the
     loader goes.
-- **Mounts:** `sh_mounts.lua:15-16` mounts `A` as `G/features/aiwar/` and `SO` as `E/soldier/`.
+- **Mounts:** `sh_mounts.lua:15-16` mounts `A` as `G/battle_brawlers/` and `SO` as `E/soldier/`.
 
 ## Sandcastle counterpart
 
@@ -514,7 +514,7 @@ Two neighbouring `games.*` folds that the war owns:
      - Do it only after §6a splits the shared root. Before that, moving them moves the coupling
        instead of cutting it.
 3. **`aiwar_scenarios` is a library.**
-   - The variants require library 4, `entities.soldier.doctrine` and `features.hostage.*`.
+   - The variants require library 4, `entities.soldier.doctrine` and `includes.hostage.*`.
      Sandcastle must not reach into Wetsands (`tests/ws_sandcastle_stands_alone_test.lua`), so the
      variants stay Wetsands'.
    - The 11 files declare 244 top-level locals, over the 200 limit, so the library stays a root
@@ -604,7 +604,7 @@ Not proposed here, because both are the npc agent's:
    - Five hooks the war hears are Wetsands rounds' own: `RoundWin`, `MatchWin`, `RoundFreeze`,
      `RoundActivate`, `RoundSuddenDeathEnd`. Slice 3 item 1 keeps these names in Sandcastle's
      round.
-   - Three more come from rounds and `features/gamemode` and need a home: `TeamCombatants`,
+   - Three more come from rounds and `includes/gamemode` and need a home: `TeamCombatants`,
      `HaveCombatants`, `GameplayBotsReady`.
 4. **The beachbot plan moves the same code, and nothing past its step 0 is built.**
    - Step 2 takes the NPC out of the war: the draft, `ns_soldiers_actor`, the NPC's port,
@@ -620,12 +620,12 @@ Not proposed here, because both are the npc agent's:
      name a convar nothing creates.
    - Its `CreateConVar` needs a new home. By its neighbours, that would be `sh_aiwar` (inferred).
 6. **Reach-ins past the port.**
-   - builder writes `baseCache` (`features/builder/sv.lua:245`).
+   - builder writes `baseCache` (`includes/builder/sv.lua:245`).
    - `sv_handicap` drives `war:SetCapabilities` through the `war` field.
    - The workbench reads about 10 fields and the `War` model's own methods.
    - The 12 experiment scripts call `WS.Feature ("aiwar")`. They break the day the loader goes, and
      no test sees them.
-   - `probes/tactical_behavior_check.lua` requires `features.aiwar.marks`, which piece 2 absorbs.
+   - `probes/tactical_behavior_check.lua` requires `battle_brawlers.marks`, which piece 2 absorbs.
 7. **Live reload.**
    - `dev.reload` reloads the feature in place. `Adopt` keeps the six part objects and the calendar
      (`F/sv.lua:139-209`).
@@ -638,13 +638,13 @@ Not proposed here, because both are the npc agent's:
    - It does not block library 2, if `battle_brawlers` loads it.
 9. **nbdebug owns the war's view.**
    - It defines `game_aiwar_debug` and `game_aiwar_rooms`, and it loads
-     `features.nbdebug.aiwar_overlay`.
-   - The director requires `features.nbdebug.model` in three parts.
+     `includes.nbdebug.aiwar_overlay`.
+   - The director requires `includes.nbdebug.model` in three parts.
    - nbdebug's destination has to be decided together with this one.
    - NextBot2's debug layer now has a gamemode slot, `GAME1` (`nextbot2.debug.model.Claim`), which
      the war's overlay could claim instead. That option is inferred and not traced.
 10. **Tests.**
-    - 40 files require `features.aiwar.*`, and 22 hard-code the folder.
+    - 40 files require `battle_brawlers.*`, and 22 hard-code the folder.
     - `aiwar_controller_test` fakes `FeatureParts` and `FeatureLoader`.
     - `aiwar_director_test:293-305` asserts the feature loader.
     - The `war` group in `tests/suites.lua`, the `A` mount in `sh_mounts.lua`, `vfs_test` and
@@ -659,6 +659,6 @@ Not proposed here, because both are the npc agent's:
 13. **Stale names, in comments only.**
     - Comments in wartactics (`fireteam.lua:2`, `tuning.lua:45`) and NextSoldier
       (`body/responserules.lua:20-37`, `base_nextbot2/locomotion/sv_model.lua:21`) cite
-      `features.aiwar.ns_behaviors`, which no longer exists.
-    - wartactics' `squad`, `lanes` and `explore` describe their members as "features.aiwar.model's".
+      `battle_brawlers.ns_behaviors`, which no longer exists.
+    - wartactics' `squad`, `lanes` and `explore` describe their members as "battle_brawlers.model's".
       That is a data contract with library 4, stated only in comments.

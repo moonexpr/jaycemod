@@ -18,10 +18,10 @@
 --            read at once and 5 s on
 --   75 s     D (an area under a func_door): ours, then Wetsands' RefreshBlockers forced
 --   80 s     E and F with their crates asleep, read and the crates' values
---   90 s     the wave started (WS.Feature ("mvm"):StartWave ()); 95, 110 s read
+--   90 s     the wave started (GAMEMODE:Include ("mvm"):StartWave ()); 95, 110 s read
 --   115 s    the wave's end (wave_finished_relay fired, if the map has one); 120, 135 s read
 --   145 s    game.CleanUpMap (); read at once and 5 s on
---   155 s    the round restarted (WS.Feature ("rounds"):RestartRound ()); 160, 170 s read
+--   155 s    the round restarted (GAMEMODE:Include ("rounds"):RestartRound ()); 160, 170 s read
 local RED, BLU, ANY = 2, 3, -2
 local report = { map = game.GetMap (), areas = navmesh.GetNavAreaCount (), log = {}, picked = {} }
 NAVGENPLUS_MVM = report
@@ -160,7 +160,7 @@ local function Read (label)
 		blockers [#blockers + 1] = { index = ent:EntIndex (), disabled = Var (ent, "m_bDisabled") }
 	end
 	row.blockers = blockers
-	local rounds = WS and WS.FeatureLoaded and WS.FeatureLoaded ("rounds") and WS.Feature ("rounds")
+	local rounds = GAMEMODE and GAMEMODE:IsIncluded ("rounds") and GAMEMODE:Include ("rounds")
 	row.round = rounds and rounds.round and rounds.round.State and tostring (rounds.round:State ()) or nil
 	report.log [#report.log + 1] = row
 	return row
@@ -276,7 +276,7 @@ At (75, function ()
 	end
 	D:MarkAsBlocked ()
 	local row = { at = "4: D, ours set", before = Flags (D) }
-	local npc = WS.Feature ("npc")
+	local npc = GAMEMODE:Include ("npc_manager")
 	row.npcLoaded = npc ~= nil and npc ~= false
 	if npc then
 		npc.nextBlockerRefresh = 0
@@ -305,7 +305,7 @@ end)
 
 -- 2: through a wave
 At (90, function ()
-	local mvm = WS.FeatureLoaded ("mvm") and WS.Feature ("mvm")
+	local mvm = GAMEMODE:IsIncluded ("mvm") and GAMEMODE:Include ("mvm")
 	if mvm then mvm:StartWave () end
 	Read ("2: wave started (" .. tostring (mvm ~= nil and mvm ~= false) .. ")")
 end)
@@ -326,7 +326,7 @@ At (145, function ()
 end)
 At (150, function () Read ("5: CleanUpMap +5 s") end)
 At (155, function ()
-	local rounds = WS.FeatureLoaded ("rounds") and WS.Feature ("rounds")
+	local rounds = GAMEMODE:IsIncluded ("rounds") and GAMEMODE:Include ("rounds")
 	if rounds then rounds:RestartRound () end
 	Read ("5: RestartRound (" .. tostring (rounds ~= nil and rounds ~= false) .. ")")
 end)

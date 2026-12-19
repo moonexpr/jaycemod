@@ -3,8 +3,8 @@
 -- place and rescuer, and each soldier of the war with its squad, the hostage
 -- group the squad owns, its stage, where it is and where it is going.
 local war = battle_brawlers.LoadDirector ().war
-local snapshot = WS.Feature ("hostage"):Snapshot ()
-local rounds = WS.Feature ("rounds")
+local snapshot = GAMEMODE:Include ("hostage"):Snapshot ()
+local rounds = GAMEMODE:Include ("rounds")
 
 local function Where (p)
 	if not p then return "-" end

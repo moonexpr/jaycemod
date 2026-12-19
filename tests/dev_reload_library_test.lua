@@ -22,7 +22,7 @@ local STRING =
 -- The LUA tree the fakes answer: folder -> { files, folders }.
 local FOLDERS =
 {
-	["wetsands/gamemode/"] = { { "init.lua", "shared.lua" }, { "features", "includes" } },
+	["wetsands/gamemode/"] = { { "init.lua", "shared.lua" }, { "battle_brawlers", "includes" } },
 	["wetsands/gamemode/includes/"] = { {}, { "modules" } },
 	["wetsands/gamemode/includes/modules/"] = { { "fake_library.lua", "battle_brawlers.lua" }, {} },
 	["nextbots/"] = { {}, {} }
@@ -46,9 +46,7 @@ local function Workbench ()
 			WS =
 			{
 				LoaderFile = function (path) return "wetsands/gamemode/" .. path end,
-				require = function () end,
-				FeatureLoaded = function () return false end,
-				Feature = function (name) error ("a library's reload loads no feature: " .. tostring (name)) end
+				require = function () end
 			},
 			nextbot2 = { player = { Roots = function () return { "nextbots/" } end } },
 			gmod = { GetGamemode = function () return {} end },

@@ -71,7 +71,7 @@ function door:WorldSpaceCenter () return Vec (50, 8, 50) end
 function door:BoundingRadius () return 71 end
 
 local controller = { nextBlockerRefresh = 0, navDisabled = {}, navBlocked = {}, blockerGeneration = 0, blockerLog = {} }
-setfenv (assert (loadfile (T.ROOT .. "features/npc/sv_blockers.lua")), environment) (controller)
+setfenv (assert (loadfile (T.ROOT .. "includes/npc_manager/sv_blockers.lua")), environment) (controller)
 controller.BrushAreas = function () return {} end
 
 T.test ("the engine's flag lets go of an area under a door, and of no other", function ()
@@ -135,7 +135,7 @@ end)
 
 T.test ("a map's first look at its brushes changes nothing", function ()
 	local fresh = { nextBlockerRefresh = 0, navDisabled = {}, navBlocked = {}, blockerGeneration = 0, blockerLog = {} }
-	setfenv (assert (loadfile (T.ROOT .. "features/npc/sv_blockers.lua")), environment) (fresh)
+	setfenv (assert (loadfile (T.ROOT .. "includes/npc_manager/sv_blockers.lua")), environment) (fresh)
 	fresh.BrushAreas = function () return {} end
 	local before = rebuilds
 	fresh:RefreshBlockers (1)
@@ -209,7 +209,7 @@ local function BlockerWorld ()
 		}, { __index = environment })
 	local blockers = { nextBlockerRefresh = 0, navDisabled = {}, navBlocked = {}, blockerGeneration = 0 }
 	blockers.blockerLog, blockers.closedFor, blockers.engineClosedFor = {}, {}, {}
-	setfenv (assert (loadfile (T.ROOT .. "features/npc/sv_blockers.lua")), env) (blockers)
+	setfenv (assert (loadfile (T.ROOT .. "includes/npc_manager/sv_blockers.lua")), env) (blockers)
 	blockers.BrushAreas = function () return { world.areas [2] } end
 	world.blockers = blockers
 	function world:Refresh ()

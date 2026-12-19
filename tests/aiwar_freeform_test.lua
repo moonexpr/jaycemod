@@ -1,17 +1,17 @@
 -- The AI war where the rounds mode is none the war knows (no rounds, or a
--- map without a standard objective): features.aiwar.scenario.freeform.
+-- map without a standard objective): battle_brawlers.scenario.freeform.
 -- Every squad explores, in bigger squads, without waiting for any player. The
 -- soldiers join the fight where the map has no TF2 team spawns at their
 -- team's HL2 deathmatch spawns, else at the nav mesh's hiding spots split
--- between the teams (features.aiwar.spawns).
+-- between the teams (battle_brawlers.spawns).
 local T = dofile ("tests/harness.lua")
 local FS = dofile ("tests/fake_soldier.lua")
 local FP = dofile ("tests/fake_points.lua")
-local AiWar = T.require ("features.aiwar.model")
+local AiWar = T.require ("battle_brawlers.model")
 local Explore = wartactics.explore
-local Scenario = T.require ("features.aiwar.scenario")
-local Freeform = T.require ("features.aiwar.scenario.freeform")
-local Spawns = T.require ("features.aiwar.spawns")
+local Scenario = T.require ("battle_brawlers.scenario")
+local Freeform = T.require ("battle_brawlers.scenario.freeform")
+local Spawns = T.require ("battle_brawlers.spawns")
 local Squad = wartactics.squad
 local Tactics = wartactics.fireteam
 local Teams = gameplay.teams

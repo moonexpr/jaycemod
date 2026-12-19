@@ -1,10 +1,10 @@
--- features.gamemode.ready: the ready-up while a game waits for players.
+-- includes.gamemode.ready: the ready-up while a game waits for players.
 -- TF2's two kinds: a tournament's teams ready as a whole (CTFGameRules'
 -- IsTeamReady, "F4 = change team name/status"), MvM's defenders each
 -- (IsPlayerReady, "F4 = Toggle Ready") once there are enough of them
 -- (PlayerReadyStatus_HaveMinPlayersToEnable).
 local T = dofile ("tests/harness.lua")
-local Ready = T.require ("features.gamemode.ready")
+local Ready = T.require ("includes.gamemode.ready")
 local Teams = gameplay.teams
 
 local RED, BLUE, UNASSIGNED, SPECTATOR = Teams.RED, Teams.BLUE, Teams.UNASSIGNED, Teams.SPECTATOR

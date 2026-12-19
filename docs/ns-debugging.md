@@ -229,7 +229,7 @@ lobby) mark where a support sets up and where its teleporter comes out. Every
 room is described by an `info_room` (the gamemode's entity: `label`, `class`,
 `TeamNum`, `controlpoint`): the war places each in the room it stands in, and its
 class and holder stand over the ones the war finds (`wartactics.room_hints`,
-`features/aiwar/sv_room_hints.lua`); one tied to a `team_control_point` is held
+`battle_brawlers/sv_room_hints.lua`); one tied to a `team_control_point` is held
 by the point's owner. Its label leads the room's line on the rooms overlay, and
 goes with a squad's room (`RoomForSquad`'s `label`). A hint that is wrong (a
 class the war has not, a second in a room, one in no room) is printed as the
@@ -372,7 +372,7 @@ along them), missions on or off, a contact reported at the aim
 Annotate mode marks the map for the war, by the panel's team. Objectives
 are placed as the Gameplay tools place them: control points, spawners and
 spawn rooms, flags and capture zones, track nodes, signs. The marks go
-through the war's own inputs (`features.aiwar.marks`, `sv_marks.lua`):
+through the war's own inputs (`battle_brawlers.marks`, `sv_marks.lua`):
 a **post** is one of the field's posts for the team; a **rally** is where its
 recalled squads regroup; an **enemy** is a contact reported to its squads
 while the mark stands; **avoid** closes the areas there to every team, as a

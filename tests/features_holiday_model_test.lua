@@ -1,7 +1,7 @@
 local T = dofile ("tests/harness.lua")
 local Fake = dofile ("tests/fake_actor.lua")
-local Holiday = T.require ("features.holiday.model")
-local Halloween = T.require ("features.holiday.halloween")
+local Holiday = T.require ("includes.holiday.model")
+local Halloween = T.require ("includes.holiday.halloween")
 
 local V = Fake.Vector
 local MINUTE = 60

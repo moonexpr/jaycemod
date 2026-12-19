@@ -15,7 +15,7 @@
 WSRouteCapture = WSRouteCapture or {}
 local C = WSRouteCapture
 
--- Travel:Plan's call sites in features.aiwar.nextsoldier.behaviors.
+-- Travel:Plan's call sites in battle_brawlers.nextsoldier.behaviors.
 local REASONS = { [750] = "new trip", [677] = "stuck", [763] = "goal moved" }
 
 -- How near a leg's ends must be to the last plan's to count as the same leg.
@@ -61,7 +61,7 @@ end
 
 function C.Start (seconds, restart)
 	if C.running then return "already running" end
-	local aw, npcs = battle_brawlers.LoadDirector (), WS.Feature ("npc")
+	local aw, npcs = battle_brawlers.LoadDirector (), GAMEMODE:Include ("npc_manager")
 	local HL2 = nextsoldier.locomotion.path_hl2
 	local Lanes = wartactics.lanes
 	C.list, C.plans, C.started, C.running = {}, {}, CurTime (), true

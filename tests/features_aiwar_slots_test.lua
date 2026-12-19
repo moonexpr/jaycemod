@@ -1,7 +1,7 @@
--- features.aiwar.slots: the places each faction keeps for the soldiers the
+-- battle_brawlers.slots: the places each faction keeps for the soldiers the
 -- war drafts, which set its size, and the leadership pinned to them.
 local T = dofile ("tests/harness.lua")
-local Slots = T.require ("features.aiwar.slots")
+local Slots = T.require ("battle_brawlers.slots")
 local Squad = wartactics.squad
 local Teams = gameplay.teams
 

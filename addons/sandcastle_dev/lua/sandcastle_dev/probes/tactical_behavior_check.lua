@@ -10,7 +10,7 @@ local COUNT = 3
 local JOB = "explore"
 
 local Controller = battle_brawlers.LoadDirector ()
-local Marks = WS.require ("features.aiwar.marks")
+local Marks = WS.require ("battle_brawlers.marks")
 local Tactics = wartactics.fireteam
 local team = WS.TEAM_BLUE
 

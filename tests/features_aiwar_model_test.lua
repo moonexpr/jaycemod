@@ -1,8 +1,8 @@
--- features.aiwar.model: who fights for whom, what each soldier is for, when
+-- battle_brawlers.model: who fights for whom, what each soldier is for, when
 -- reinforcements come, and what the round state allows; and
 -- foundation.aiwar.track, the cart's path as geometry.
 local T = dofile ("tests/harness.lua")
-local AiWar = T.require ("features.aiwar.model")
+local AiWar = T.require ("battle_brawlers.model")
 local Squad = wartactics.squad
 local Track = math.polyline
 local Teams = gameplay.teams
@@ -578,7 +578,7 @@ T.test ("a cart near its checkpoint throws more of the defenders at it, fewest c
 	T.eq (Count (AiWar.BLOCK), 2, "back to two when it is pushed back")
 end)
 
--- Stances a scenario hands the war (features.aiwar.scenario)
+-- Stances a scenario hands the war (battle_brawlers.scenario)
 
 local function Share (role, weight)
 	return
@@ -845,7 +845,7 @@ T.test ("a point projects onto the track as the distance along it of its nearest
 	T.near (track:DistanceOf (P (100, 500)), 200, 1e-9, "past the end")
 end)
 
--- The observer's stranded watch (features/aiwar/sv_posts.lua): a soldier
+-- The observer's stranded watch (battle_brawlers/sv_posts.lua): a soldier
 -- trying to move that gets nowhere for STRANDED_TIME is put back. A
 -- soldier fighting stands still on purpose.
 

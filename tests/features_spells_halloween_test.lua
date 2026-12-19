@@ -1,7 +1,7 @@
--- features.spells.halloween: TF2's spell set (g_NormalSpellList, g_RareSpellList,
+-- includes.spells.halloween: TF2's spell set (g_NormalSpellList, g_RareSpellList,
 -- g_generalSpellIndexList) and the strategy parts it names.
 local T = dofile ("tests/harness.lua")
-local SpellSet = T.require ("features.spells.halloween")
+local SpellSet = T.require ("includes.spells.halloween")
 
 local S = SpellSet
 
@@ -104,7 +104,7 @@ T.test ("each index names a strategy part that registers that index", function (
 end)
 
 T.test ("each spell declares how an AI could use it", function ()
-	local Spells = T.require ("features.spells.model")
+	local Spells = T.require ("includes.spells.model")
 	local KINDS =
 	{
 		[S.SPELL_FIREBALL] = Spells.USE_ATTACK,
@@ -131,9 +131,9 @@ T.test ("each spell declares how an AI could use it", function ()
 		T.eq (use.needsLineOfSight, thrown,     name .. " is thrown at what it sees")
 		if thrown then T.eq (use.range > 0, true, name .. " reaches") end
 	end
-	T.eq (T.require ("features.spells.overheal").USE.radius, 250, "overheal reaches 250 around")
-	T.eq (T.require ("features.spells.fireball").USE.range,  S.THROW_RANGE, "a fireball flies a throw's range")
-	T.eq (T.require ("features.spells.lightning").USE.range, S.PROJECTILE_SPEED * 0.4 * 5, "the orb's 5 s at 0.4 speed")
+	T.eq (T.require ("includes.spells.overheal").USE.radius, 250, "overheal reaches 250 around")
+	T.eq (T.require ("includes.spells.fireball").USE.range,  S.THROW_RANGE, "a fireball flies a throw's range")
+	T.eq (T.require ("includes.spells.lightning").USE.range, S.PROJECTILE_SPEED * 0.4 * 5, "the orb's 5 s at 0.4 speed")
 end)
 
 T.finish ()

@@ -351,7 +351,7 @@ editing addon code. Only `lua_refresh_file` was tested.
     lines 282 and 442;
   - line 443 comes from refreshing `merasmus.lua`.
 - [live] `live/rcon_replies.txt`: the "Unhandled Lua Refresh" lines for
-  `foundation/teams.lua` and `features/capture/sv.lua`.
+  `foundation/teams.lua` and `includes/capture/sv.lua`.
 - [docs] Facepunch/garrysmod `garrysmod/lua/includes/modules/gamemode.lua`,
   `Register` (lines 20-35 at the fetched revision): it calls
   `Call("OnReloaded")` once when the current gamemode re-registers, and once

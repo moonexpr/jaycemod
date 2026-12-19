@@ -5,12 +5,12 @@
 local T = dofile ("tests/harness.lua")
 local FS = dofile ("tests/fake_soldier.lua")
 local FP = dofile ("tests/fake_points.lua")
-local AiWar = T.require ("features.aiwar.model")
+local AiWar = T.require ("battle_brawlers.model")
 local Doctrine = T.require ("entities.soldier.doctrine")
-local CP = T.require ("features.aiwar.scenario.control_points")
-local Koth = T.require ("features.aiwar.scenario.koth")
-local Arena = T.require ("features.aiwar.scenario.arena")
-local Freeform = T.require ("features.aiwar.scenario.freeform")
+local CP = T.require ("battle_brawlers.scenario.control_points")
+local Koth = T.require ("battle_brawlers.scenario.koth")
+local Arena = T.require ("battle_brawlers.scenario.arena")
+local Freeform = T.require ("battle_brawlers.scenario.freeform")
 local Teams = gameplay.teams
 
 local RED = Teams.RED

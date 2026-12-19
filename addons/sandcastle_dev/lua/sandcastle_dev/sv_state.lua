@@ -99,7 +99,7 @@ local GAMEPLAY_CONVARS =
 	"ns_squads_min"
 }
 
--- Controllers that take and restore their own state, by feature name.
+-- Controllers that take and restore their own state, by library name.
 local CONTROLLERS = { "rounds", "capture", "flag" }
 
 local SECTIONS = {}
@@ -136,22 +136,22 @@ end, function (values, _, report)
 end
 )
 
-for _, feature in ipairs (CONTROLLERS) do
-	Section (feature, function (now)
-		if not WS.FeatureLoaded (feature) then return nil end
-		local controller = WS.Feature (feature)
+for _, library in ipairs (CONTROLLERS) do
+	Section (library, function (now)
+		if not GAMEMODE:IsIncluded (library) then return nil end
+		local controller = GAMEMODE:Include (library)
 		if not controller.Snapshot then
-			dev.Fail ("the " .. feature .. " controller has no Snapshot: the server runs older code; changelevel to load it")
+			dev.Fail ("the " .. library .. " controller has no Snapshot: the server runs older code; changelevel to load it")
 		end
 		return controller:Snapshot (now, Refs)
 	end, function (data, now, report)
-		if not WS.FeatureLoaded (feature) then
-			report:Note ("the " .. feature .. " feature is not loaded on this map; its state was not restored")
+		if not GAMEMODE:IsIncluded (library) then
+			report:Note ("the " .. library .. " library is not included on this map; its state was not restored")
 			return { restored = false }
 		end
-		local result = WS.Feature (feature):Restore (data, now, Refs)
-		for _, key in ipairs (result.missing or {}) do report:Missing (feature, key) end
-		for _, text in ipairs (result.notes or {}) do report:Note (feature .. ": " .. text) end
+		local result = GAMEMODE:Include (library):Restore (data, now, Refs)
+		for _, key in ipairs (result.missing or {}) do report:Missing (library, key) end
+		for _, text in ipairs (result.notes or {}) do report:Note (library .. ": " .. text) end
 		return { restored = true }
 	end
 	)
@@ -396,7 +396,7 @@ Section ("aiwar", function ()
 end, function (data, _, report)
 	local A = battle_brawlers.FindDirector ()
 	if not A then
-		report:Note ("the aiwar feature is not loaded on this map; its soldiers were not restored")
+		report:Note ("the war is not fought on this map; its soldiers were not restored")
 		return { restored = false }
 	end
 	if data.active and not A:Active () then A:Start () end
@@ -573,16 +573,16 @@ function dev.state (opts)
 	for _, ply in ipairs (player.GetAll ()) do
 		summary.players [#summary.players + 1] = string.format ("%s team %d %s hp %d", ply:Nick (), ply:Team (), ply:Alive () and "alive" or "dead", ply:Health ())
 	end
-	if WS.FeatureLoaded ("capture") and WS.Feature ("capture").set then
-		local set = WS.Feature ("capture").set
+	if GAMEMODE:IsIncluded ("capture") and GAMEMODE:Include ("capture").set then
+		local set = GAMEMODE:Include ("capture").set
 		summary.points = {}
 		for _, point in ipairs (set:Ids ()) do
 			if IsValid (point) then summary.points [point:GetName ()] = set:Owner (point) .. (set:Locked (point) and " locked" or "") end
 		end
 	end
-	if WS.FeatureLoaded ("flag") then
+	if GAMEMODE:IsIncluded ("flag") then
 		summary.flags = {}
-		for ent, flag in pairs (WS.Feature ("flag"):Flags ()) do
+		for ent, flag in pairs (GAMEMODE:Include ("flag"):Flags ()) do
 			if IsValid (ent) then summary.flags [ent:GetName () ~= "" and ent:GetName () or tostring (ent:EntIndex ())] = flag:State () end
 		end
 	end
@@ -686,8 +686,8 @@ end
 -- stripped of ammo. Returns what it did.
 local function Disturb ()
 	local done = {}
-	if WS.FeatureLoaded ("capture") then
-		local C = WS.Feature ("capture")
+	if GAMEMODE:IsIncluded ("capture") then
+		local C = GAMEMODE:Include ("capture")
 		local flipped = FlipWithoutWin (C)
 		if flipped then done [#done + 1] = "flipped " .. flipped:GetName () end
 		for _, point in ipairs (C:Set ():Ids ()) do
@@ -717,8 +717,8 @@ local function Disturb ()
 		end
 		done [#done + 1] = "killed " .. killed .. " soldiers"
 	end
-	if WS.FeatureLoaded ("flag") then
-		local F = WS.Feature ("flag")
+	if GAMEMODE:IsIncluded ("flag") then
+		local F = GAMEMODE:Include ("flag")
 		for ent, flag in pairs (F:Flags ()) do
 			if IsValid (ent) and flag:State () ~= "carried" then
 				for _, ply in ipairs (player.GetAll ()) do

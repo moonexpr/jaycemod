@@ -38,16 +38,16 @@ Paths are under `addons/sandcastle/gamemodes/` unless they start with `tests/`,
   moves the AI war.
 
 Assumed, to be corrected if wrong: "the deprecated bomb scenario" is
-`W/features/mvm/` with `W/features/aiwar/scenario/mvm.lua`. Nothing in the code
+`W/includes/mvm/` with `W/battle_brawlers/scenario/mvm.lua`. Nothing in the code
 marks either deprecated.
 
 ## 1. Where it stands
 
-- `W/features/mvm/` (model, controller) and `wetsands/entities/entities/tf_logic_mann_vs_machine`
+- `W/includes/mvm/` (model, controller) and `wetsands/entities/entities/tf_logic_mann_vs_machine`
   play one wave with no population: setup stands in for the ready-up, its end
   fires `wave_start_relay`, a bomb at home goes to the invader nearest it in its
   spawn room, invaders in their spawn room are ubered. BLU's soldiers are the AI
-  war's (`W/features/aiwar/scenario/mvm.lua`: fetch, deliver, escort, attack the
+  war's (`W/battle_brawlers/scenario/mvm.lua`: fetch, deliver, escort, attack the
   defenders).
 - Sandcastle already holds what a bomb needs: `item_teamflag`, `func_capturezone`,
   `func_respawnflag`, `func_respawnroom`, and `game_ctf` with the invaders' rules
@@ -73,7 +73,7 @@ marks either deprecated.
    from `Mission` blocks and are defined by what the bot does. A human sentry
    buster is a design problem of its own. Bots only until decided.
 4. **Slots.** 6v26 leaves no slot for a spectator or a joiner on a 32-slot
-   server; TF2 keeps 22 invaders. The AI war's bot quota (`W/features/aiwar/sv_slots.lua`)
+   server; TF2 keeps 22 invaders. The AI war's bot quota (`W/battle_brawlers/sv_slots.lua`)
    draws on the same slots, so in Wetsands one of them must own the invaders.
 5. **Sandcastle's MvM is not playable alone.** With inert bots it is rules, a
    populator and standing robots until humans take the slots or Wetsands gives
@@ -198,11 +198,11 @@ Left out, on purpose, and each a gap in play:
 ### Slice 4: Wetsands' CTF defense
 
 - The invaders' brain: NextSoldier behaviours for bot slots, the tree
-  `W/features/aiwar/scenario/mvm.lua` describes (fetch, deliver, escort, attack
+  `W/battle_brawlers/scenario/mvm.lua` describes (fetch, deliver, escort, attack
   the defenders), as the soldier's own actions.
 - From the old feature, moved into the game class and entities: the bomb handed
   to an invader in its spawn room, spawn-room protection, the wave started at
-  setup's end. Then `W/features/mvm/` and the AI war's MvM scenario go.
+  setup's end. Then `W/includes/mvm/` and the AI war's MvM scenario go.
 - TF2's classes for spawns (`player_combatant_*`), items and attributes, giants'
   footsteps (`W/sh_footsteps.lua` gives way to a spawn's own), tanks, missions,
   currency and upgrades, each its own slice when reached.

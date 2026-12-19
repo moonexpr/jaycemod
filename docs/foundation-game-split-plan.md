@@ -46,7 +46,7 @@ global namespaces are unchanged.
 11. **Names say what they are.** foundation's `map` namespace is `world`
     (beside games' `world.io`), games' `ns` is `nextsoldier`, and the
     layers test's `ns` rank is `nextsoldier`. Console names keep `ns_`.
-    `capture/hud` leaves for `features/capture`. The tables below keep
+    `capture/hud` leaves for `includes/capture`. The tables below keep
     the names as they were planned.
 
 ## Status
@@ -58,14 +58,14 @@ global namespaces are unchanged.
   system's pass as they were).
 - Stage 3: done, as the table below proposed.
 - Evacuation (decision 10): done. A feature's root model is its
-  `model.lua` (`features.spells.model`), its parts beside it; rounds'
-  variants are their features' `round.lua` (`features.payload.round`,
-  `features.arena.round`) or `features/rounds/<variant>`. foundation's
+  `model.lua` (`includes.spells.model`), its parts beside it; rounds'
+  variants are their features' `round.lua` (`includes.payload.round`,
+  `includes.arena.round`) or `includes/rounds/<variant>`. foundation's
   root holds `transaction`, `configstore` and `nodegraph`, each a plain
   global. The last PENDING modules followed: the Halloween bosses to
-  `features/haunting`, `npc/boss_events` to `features/npc`, `npc/debug`
-  (as `features.nbdebug.model`) and `ns/overlay` (as
-  `features.nbdebug.ns_overlay`) to `features/nbdebug`, `npc/ragdoll` and
+  `includes/haunting`, `npc/boss_events` to `includes/npc`, `npc/debug`
+  (as `includes.nbdebug.model`) and `ns/overlay` (as
+  `includes.nbdebug.ns_overlay`) to `includes/nbdebug`, `npc/ragdoll` and
   `npc/voices` to `ws/`. PENDING is empty.
 - Renames (decision 11): done.
 
@@ -229,7 +229,7 @@ categorised ones (formalisms, gameplay, ns), 76 modules, into `game/`.
 | `npc` (the NextBot NPC system) | `npc/nextbot` | `npc.nextbot` |
 | `npc/actor`, `npc/combatant`, `npc/targeting` | `npc/<same>` | `npc.actor`, ... |
 | `wartactics` | `ns/tactics` | `ns.tactics` |
-| `aiwar/squad`, `lanes`, `speech`, `hearing`, `explore`, `hunt`, `posts`, `zone` | `ns/<same>` | `ns.squad`, ... (NS types; the mode's own aiwar/ modules stay PENDING for features/aiwar) |
+| `aiwar/squad`, `lanes`, `speech`, `hearing`, `explore`, `hunt`, `posts`, `zone` | `ns/<same>` | `ns.squad`, ... (NS types; the mode's own aiwar/ modules stay PENDING for battle_brawlers) |
 | `ns/tuning`, `nav_gaps` | `ns/tuning`, `ns/nav_gaps` | `ns.tuning`, `ns.nav_gaps` |
 | `npc/path` (+ `ground`, `hl2`, `scatter`, `tfbot`), `npc/brushes`, `clip`, `detour`, `doors`, `leap`, `noise`, `portal`, `probe`, `rappel`, `reach_memo`, `route_record` | `ns/<same>` | `ns.path`, `ns.doors`, ... (a soldier's movement) |
 

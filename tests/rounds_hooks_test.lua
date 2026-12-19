@@ -1,5 +1,5 @@
 -- The round's moments as hooks, for addons: the rounds controller
--- (features/rounds/sv.lua) runs RoundSetup, RoundStart, RoundBonus,
+-- (includes/rounds/sv.lua) runs RoundSetup, RoundStart, RoundBonus,
 -- RoundBonusEnd and MatchEnded from the model's effects (and the map's
 -- timers' setup), each once a moment, with what decided it. MatchStart is
 -- the gamemode's (tests/gamemode_round_players_ready_test.lua).
@@ -17,9 +17,8 @@ local STATE = T.require ("games.gameplay.rounds.state")
 -- controller of theirs, none is played
 GetGlobal2String = function (_, default) return default end
 GetGlobal2Bool = function (_, default) return default end
-GAMEMODE = { HasController = function () return false end }
 
-local SOURCE = T.ROOT .. "features/rounds/sv.lua"
+local SOURCE = T.ROOT .. "includes/rounds/sv.lua"
 local RED, NOBODY = Teams.RED, Teams.UNASSIGNED
 local HOOKS = { "RoundSetup", "RoundStart", "RoundBonus", "RoundBonusEnd", "MatchStart", "MatchEnded", "RoundStateChanged" }
 
@@ -29,6 +28,14 @@ local Inert = setmetatable ({},
 		__call = function (stub) return stub end
 	}
 )
+
+-- the gamemode's libraries, each as inert as the rest
+GAMEMODE =
+{
+	HasController = function () return false end,
+	Include = function () return Inert end,
+	IsIncluded = function () return true end
+}
 
 local function ConVar (default)
 	return
@@ -72,7 +79,7 @@ local function Load ()
 	local ws = setmetatable (
 		{
 			require = T.require,
-			FeatureParts = T.FeatureParts,
+			IncludeParts = T.IncludeParts,
 			Events = wiring.Events,
 			STATE = STATE,
 			TEAM_UNASSIGNED = Teams.UNASSIGNED,

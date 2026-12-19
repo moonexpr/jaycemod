@@ -1,6 +1,6 @@
--- features.payload.race: payload race (plr_) comparisons.
+-- includes.payload.race: payload race (plr_) comparisons.
 local T = dofile ("tests/harness.lua")
-local R = T.require ("features.payload.race")
+local R = T.require ("includes.payload.race")
 
 local Teams = gameplay.teams
 

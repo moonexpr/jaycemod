@@ -117,8 +117,20 @@ do
 		return true
 	end
 	local function Run (path) return setfenv (assert (loadfile (T.File (path))), env) () end
-	local include = Libraries.New (Run, Exists, { "wetsands", "sandcastle" })
+	local include, _, included = Libraries.New (Run, Exists, { "wetsands", "sandcastle" })
 	function T.GAMEMODE:Include (name) return include (name) end
+	function T.GAMEMODE:IsIncluded (name) return included (name) end
+	function T.GAMEMODE:IncludedLibraries () return included () end
+end
+
+-- A fake GAMEMODE for a test that hands its code the libraries it reads: Include (name) answers
+-- include (name), IsIncluded (name) whether that answer is not nil.
+function T.FakeGamemode (include)
+	return
+	{
+		Include = function (_, name) return include (name) end,
+		IsIncluded = function (_, name) return include (name) ~= nil end
+	}
 end
 
 local ENTITY_MODULE = "^entities%."
@@ -154,8 +166,9 @@ function T.Include (file) return dofile (T.File (file)) end
 function T.require (name)
 	if package.loaded [name] == nil then
 		local chunk = setfenv (assert (loadfile (Path (name))), CHUNK_ENV)
-		-- as WS.require: a module of entities/ is handed its table, so module (...) makes no global
-		if name:find (ENTITY_MODULE) then package.loaded [name] = {} end
+		-- as WS.require: a module of entities/ or of the Battle Brawlers unit is handed its table, so
+		-- module (...) makes no global
+		if name:find (ENTITY_MODULE) or name:find ("^battle_brawlers%.") then package.loaded [name] = {} end
 		chunk (name)
 	end
 	return package.loaded [name]
@@ -557,9 +570,9 @@ function T.BotSoldierPort (env, parts)
 		WarModels = function ()
 			models = models or
 				{
-					Marksmanship = T.require ("features.aiwar.marksmanship"),
-					Sniper = T.require ("features.aiwar.sniper"),
-					BotSteering = T.require ("features.npc.bot_steering")
+					Marksmanship = T.require ("battle_brawlers.marksmanship"),
+					Sniper = T.require ("battle_brawlers.sniper"),
+					BotSteering = T.require ("includes.npc_manager.bot_steering")
 				}
 			return models
 		end
@@ -596,14 +609,21 @@ if T.NATIVE then
 	end
 end
 
--- A gamemode tree on disk: `root` is the folder holding features/, ending in
--- "/" (T.ROOT, or a temp directory in the harness's own tests).
---   RealmSource(name, realm): the text of features/<name>/<realm>.lua, then
---     of every <realm>_*.lua beside it in name order, joined by newlines, so
---     a test reading a controller's text reads its parts too.
---   FeatureParts(env, name): games.system.features Parts over files loaded
---     from root, as WS.FeatureParts in the game.
-function T.FeatureTree (root)
+-- A library's folder, gamemode-relative: the Battle Brawlers unit's (battle_brawlers/) for
+-- "battle_brawlers", else includes/<name>/.
+function T.LibraryFolder (name)
+	if name == "battle_brawlers" then return "battle_brawlers/" end
+	return "includes/" .. name .. "/"
+end
+
+-- A gamemode tree on disk: `root` is the gamemode folder, ending in "/" (T.ROOT, or a temp
+-- directory in the harness's own tests).
+--   RealmSource(name, realm): the text of library name's <realm>.lua, then of every <realm>_*.lua
+--     beside it in name order, joined by newlines, so a test reading a root's text reads its parts
+--     too.
+--   IncludeParts(env, folder): system.realms Parts over files loaded from root, as
+--     WS.IncludeParts in the game.
+function T.LibraryTree (root)
 	local tree = {}
 	local function Read (path)
 		local f = io.open (root .. path, "rb")
@@ -614,17 +634,17 @@ function T.FeatureTree (root)
 	end
 
 	function tree.RealmSource (name, realm)
-		local Features = T.require ("games.system.features")
-		local rootPath = Features.PartPath (name, realm)
+		local folder = T.LibraryFolder (name)
+		local rootPath = folder .. realm .. ".lua"
 		local texts = { Read (rootPath) or error ("no " .. root .. rootPath, 2) }
-		local list = assert (io.popen ("ls -1 '" .. root .. Features.ROOT .. name .. "'"))
+		local list = assert (io.popen ("ls -1 '" .. root .. folder .. "'"))
 		local parts = {}
 		for fileName in list:lines () do
 			if fileName:match ("^" .. realm .. "_.*%.lua$") then parts [#parts + 1] = fileName end
 		end
 		list:close ()
 		table.sort (parts)
-		for _, fileName in ipairs (parts) do texts [#texts + 1] = Read (Features.ROOT .. name .. "/" .. fileName) end
+		for _, fileName in ipairs (parts) do texts [#texts + 1] = Read (folder .. fileName) end
 		return table.concat (texts, "\n")
 	end
 
@@ -632,15 +652,15 @@ function T.FeatureTree (root)
 	function port:Compile (path)
 		return (loadfile (root .. path))
 	end
-	function tree.FeatureParts (env, name)
-		return T.require ("games.system.features").Parts (port, env, name)
+	function tree.IncludeParts (env, folder)
+		return T.require ("games.system.realms").Parts (port, env, folder)
 	end
 	return tree
 end
 
 do
-	local gamemode = T.FeatureTree (T.ROOT)
-	T.RealmSource, T.FeatureParts = gamemode.RealmSource, gamemode.FeatureParts
+	local gamemode = T.LibraryTree (T.ROOT)
+	T.RealmSource, T.IncludeParts = gamemode.RealmSource, gamemode.IncludeParts
 end
 
 -- A recorder of a load's wiring, whose ids must be unique across a

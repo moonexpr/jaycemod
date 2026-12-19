@@ -1,8 +1,8 @@
--- features.npc.route_ladders: the nav ladders of an area as the route searches' mesh takes them
+-- includes.npc_manager.route_ladders: the nav ladders of an area as the route searches' mesh takes them
 -- (one link an area reached, none where the floor already goes), and the points a route walks
 -- to climb one.
 local T = dofile ("tests/harness.lua")
-local Ladders = T.require ("features.npc.route_ladders")
+local Ladders = T.require ("includes.npc_manager.route_ladders")
 
 T.test ("each area a ladder reaches is one link, by its shortest ladder, in the order met", function ()
 	local links = Ladders.Links (

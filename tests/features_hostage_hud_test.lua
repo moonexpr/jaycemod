@@ -1,11 +1,11 @@
--- features.hostage.hud: the hostage HUD, TF2 Classified's VIP track (its
+-- includes.hostage.hud: the hostage HUD, TF2 Classified's VIP track (its
 -- home on the left, the getaway car on the right) with a Civilian's marker
 -- for each hostage, as far along as it is from where it was held to the
 -- rescue zone, in its state's tint: held, following, rescued (at the car),
 -- or killed (where it fell).
 local T = dofile ("tests/harness.lua")
-local Hud = T.require ("features.hostage.hud")
-local Rescue = T.require ("features.hostage.model")
+local Hud = T.require ("includes.hostage.hud")
+local Rescue = T.require ("includes.hostage.model")
 
 local function P (x) return { x = x, y = 0, z = 0 } end
 local HOME, ZONE = P (0), P (1000)

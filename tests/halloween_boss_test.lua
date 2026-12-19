@@ -3,7 +3,7 @@ local FakeCombatant = dofile("tests/fake_combatant.lua")
 local NpcSystem = npc.nextbot
 local Actor = npc.actor
 local Combatant = npc.combatant
-local HalloweenBoss = T.require("features.haunting.halloween_boss")
+local HalloweenBoss = T.require("includes.haunting.halloween_boss")
 local Teams = gameplay.teams
 
 local V = FakeCombatant.Vector

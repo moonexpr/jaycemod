@@ -158,7 +158,7 @@ above are a proxy (arm64, not Rosetta and Wine).
    `wetsands.path` (moved from `games/`), `graph.meshsearch` (the
    contract, with its Lua twin), the generic A\* and graph in
    `native/foundation`, the mesh, walker and search in `native/wetsands`;
-   `features/npc/sv_routes.lua` searches through navsearch on a mesh
+   `includes/npc_manager/sv_routes.lua` searches through navsearch on a mesh
    snapshot. See "Measured" below.
 2. **Traversal state as data** (done). The live rules cost most of a
    native search: now the npc controller keeps, per team, the areas closed

@@ -3,28 +3,28 @@
 -- (sdk/shared/tf/halloween/tf_weapon_spellbook.cpp).
 local T = dofile ("tests/harness.lua")
 local Fake = dofile ("tests/fake_caster.lua")
-local Spells = T.require ("features.spells.model")
-local SpellSet = T.require ("features.spells.halloween")
-local CasterPort = T.require ("features.spells.caster")
+local Spells = T.require ("includes.spells.model")
+local SpellSet = T.require ("includes.spells.halloween")
+local CasterPort = T.require ("includes.spells.caster")
 local Teams = gameplay.teams
 local Players = gameplay.players
 local Conditions = conditions
-local Zombie = T.require ("features.haunting.zombie")
-local HalloweenBoss = T.require ("features.haunting.halloween_boss")
-local EyeballBoss = T.require ("features.haunting.eyeball_boss")
+local Zombie = T.require ("includes.haunting.zombie")
+local HalloweenBoss = T.require ("includes.haunting.halloween_boss")
+local EyeballBoss = T.require ("includes.haunting.eyeball_boss")
 
-local Fireball = T.require ("features.spells.fireball")
-local Bats = T.require ("features.spells.bats")
-local Overheal = T.require ("features.spells.overheal")
-local Mirv = T.require ("features.spells.mirv")
-local Blastjump = T.require ("features.spells.blastjump")
-local Stealth = T.require ("features.spells.stealth")
-local Teleport = T.require ("features.spells.teleport")
-local Lightning = T.require ("features.spells.lightning")
-local Athletic = T.require ("features.spells.athletic")
-local Meteor = T.require ("features.spells.meteor")
-local SpawnBoss = T.require ("features.spells.spawn_boss")
-local Horde = T.require ("features.spells.skeleton_horde")
+local Fireball = T.require ("includes.spells.fireball")
+local Bats = T.require ("includes.spells.bats")
+local Overheal = T.require ("includes.spells.overheal")
+local Mirv = T.require ("includes.spells.mirv")
+local Blastjump = T.require ("includes.spells.blastjump")
+local Stealth = T.require ("includes.spells.stealth")
+local Teleport = T.require ("includes.spells.teleport")
+local Lightning = T.require ("includes.spells.lightning")
+local Athletic = T.require ("includes.spells.athletic")
+local Meteor = T.require ("includes.spells.meteor")
+local SpawnBoss = T.require ("includes.spells.spawn_boss")
+local Horde = T.require ("includes.spells.skeleton_horde")
 
 local V = Fake.Vector
 local C = Conditions.COND

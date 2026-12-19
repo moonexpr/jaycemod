@@ -104,16 +104,16 @@ last column is what each would read then (proposed, not built).
 
 | Caller | API | Through | After slice 6 |
 |---|---|---|---|
-| `features/boss_timer/sv.lua:43-52,128` | `Points`, `IsInRound`, `Owner`, `TeamMayCapture` (a copy of the hatman's `ControlPoints`), `ForceOwner` | controller | master's points; `point:GetOwner ()`, `sc_gamerules:TeamMayCapturePoint`; `point:Input ("SetOwner")` |
-| `features/builder/sv.lua:199,232` | `Rebuild`; `rounds:SetMode (ControlPoints.Mode)` | controller, rounds' module | nothing to rebuild (entities self-register); `game_manager.Enable ("game_control_points")` |
-| `features/aiwar/sv_field.lua:65` | `HudPoints`, `AreaEntities` | controller (`LoadedFeature`) | the objective resource's points; `ents.FindByClass ("trigger_capture_area")` or the area's `GetControlPoint` |
-| `features/aiwar/sv_room_hints.lua:40-42` | `FeatureLoaded`, `Owner` | controller | `point:GetOwner ()` |
-| `features/payload/sv.lua:34` | `Owner`, `SetHudHidden`, `FinalPointInMap`, `ForceOwner`, `Set ():DefaultOwner` | controller and the model (`Set ()`) | point NetworkVars; the resource's hidden flag; the master's final point; `SetOwner` input; the point's default-owner keyvalue |
-| `features/payload/cl.lua:16` | load only (for the HUD) | controller | nothing |
-| `features/defuse/sv.lua:52` | `Rebuild`, `HudPoints`, hook `ControlPointCaptured` | controller, hook | entity outputs or `ControlPointOwnerChanged` |
-| `features/rounds/sv.lua:476` | `SetMode (ControlPoints.Mode)` when a master exists; the objective port | controller | `game_control_points` and the master (slice 3/5) |
-| `features/rounds/control_points.lua` (35) | the Mode, `CapSounds` | rounds' own module | `game_control_points` |
-| `features/rounds/cl.lua:104` | `ws_point_*` (the koth lock) | globals | the resource's NetworkVars |
+| `includes/boss_timer/sv.lua:43-52,128` | `Points`, `IsInRound`, `Owner`, `TeamMayCapture` (a copy of the hatman's `ControlPoints`), `ForceOwner` | controller | master's points; `point:GetOwner ()`, `sc_gamerules:TeamMayCapturePoint`; `point:Input ("SetOwner")` |
+| `includes/builder/sv.lua:199,232` | `Rebuild`; `rounds:SetMode (ControlPoints.Mode)` | controller, rounds' module | nothing to rebuild (entities self-register); `game_manager.Enable ("game_control_points")` |
+| `battle_brawlers/sv_field.lua:65` | `HudPoints`, `AreaEntities` | controller (`LoadedFeature`) | the objective resource's points; `ents.FindByClass ("trigger_capture_area")` or the area's `GetControlPoint` |
+| `battle_brawlers/sv_room_hints.lua:40-42` | `FeatureLoaded`, `Owner` | controller | `point:GetOwner ()` |
+| `includes/payload/sv.lua:34` | `Owner`, `SetHudHidden`, `FinalPointInMap`, `ForceOwner`, `Set ():DefaultOwner` | controller and the model (`Set ()`) | point NetworkVars; the resource's hidden flag; the master's final point; `SetOwner` input; the point's default-owner keyvalue |
+| `includes/payload/cl.lua:16` | load only (for the HUD) | controller | nothing |
+| `includes/defuse/sv.lua:52` | `Rebuild`, `HudPoints`, hook `ControlPointCaptured` | controller, hook | entity outputs or `ControlPointOwnerChanged` |
+| `includes/rounds/sv.lua:476` | `SetMode (ControlPoints.Mode)` when a master exists; the objective port | controller | `game_control_points` and the master (slice 3/5) |
+| `includes/rounds/control_points.lua` (35) | the Mode, `CapSounds` | rounds' own module | `game_control_points` |
+| `includes/rounds/cl.lua:104` | `ws_point_*` (the koth lock) | globals | the resource's NetworkVars |
 | `player_class/player_spectator.lua:182-185` | `Owner` | controller | `point:GetOwner ()` |
 | `sv_classes.lua:69-72` | `WS.FeatureLoader:Loaded`, `HudPoints` | controller | the resource |
 | `sv_teams_spawn.lua:58-82,106,150,160` | `Owner`, `Rank`, `round:Points ()`, hooks `RoundMiniStart`, `ControlPointCaptured` | controller and the model (`round:Points`) | the master's rounds, `ControlPointOwnerChanged`, a mini-round hook Sandcastle lacks |
@@ -121,7 +121,7 @@ last column is what each would read then (proposed, not built).
 | `cl_objectives.lua:7` | `WS.Feature ("capture").Draw` (overrides `game_control_points:CreatePanel`) | controller | `game_control_points:CreatePanel` itself |
 | `sv_respawn_modifiers.lua:46,52` | hooks `ControlPointCappers`, `ControlPointBlocker` | hook | hooks Sandcastle's area must gain |
 | `sv_player_analytics.lua:87` | hook `ControlPointCaptured` | hook | `ControlPointOwnerChanged` |
-| `features/aiwar/sv_gestures.lua:77` | hook `ControlPointCaptured` | hook | `ControlPointOwnerChanged` |
+| `battle_brawlers/sv_gestures.lua:77` | hook `ControlPointCaptured` | hook | `ControlPointOwnerChanged` |
 | `entities/headless_hatman.lua:23-30` | as boss_timer | controller | as boss_timer |
 | `entities/ent_gameplay_point/init.lua:63-68` | `Owner`, `AreaCapturing` | controller | `point:GetOwner ()`, the area's capping state |
 | `entities/tf_logic_koth/init.lua:54,88-90` | `Points`, `SetPointLocked`, `SetPointUnlockTime` | controller | point inputs (`SetUnlockTime`, which `logic_sc_control_point` lacks) |
@@ -137,7 +137,7 @@ last column is what each would read then (proposed, not built).
 - Root: `WS.Proxy`, `WS.ProxyBodies`, `WS.PlayersInside`, `WS.MembersInside`
   (`sv_world.lua:221,281`: counts AI soldiers in an area), `WS.BroadcastSoundscape(ToOthers)`,
   `WS.KeyValues`, `WS.FindByName`, `WS.Logger`, `WS.Events`, `WS.FireOutput`.
-- Client: `WS.require ("features.aiwar.kill_feed")` and `WS.KillFeedObjective` (cap and block rows),
+- Client: `WS.require ("battle_brawlers.kill_feed")` and `WS.KillFeedObjective` (cap and block rows),
   `WS.TFHud`, `WS.Localize`, `WS.HUD`.
 - Sandcastle: `game_manager.Enable` (from the master binding).
 
@@ -217,7 +217,7 @@ global.
    thing but leaves the HUD's state on globals. The entity is TF2's own answer and keeps Sandcastle
    self-standing.
 4. **Sandcastle game class `game_control_points`**, existing, gains `CreatePanel` and the cap sounds
-   (`features/rounds/control_points.lua`'s 35 lines). Reason: `cl_objectives.lua` already
+   (`includes/rounds/control_points.lua`'s 35 lines). Reason: `cl_objectives.lua` already
    overrides its `CreatePanel`; the mode is that game.
 5. **Sandcastle root glue `hud/cl_points.lua`** (from `cl.lua` 478 + `hud.lua` 152, about 600),
    reading the resource and the global `tf_hud`; the kill-feed rows leave for a hook the AI war's
@@ -243,7 +243,7 @@ global.
   Sandcastle's `Standing`, which calls `master:GetControlPoints ()` (Sandcastle
   `game_control_points.lua:18`); Wetsands' master binding has no such method, and
   `game_manager.RunClass` has no `pcall` (`game_manager.lua:98-104`). Rounds' `ObjectiveStanding`
-  → `EndEarly` (`features/rounds/sv_gamerules.lua:78-113`) would then error on a CP map.
+  → `EndEarly` (`includes/rounds/sv_gamerules.lua:78-113`) would then error on a CP map.
 - **Hook names differ:** Sandcastle fires `ControlPointOwnerChanged`; Wetsands' listeners wait for
   `ControlPointCaptured`, `ControlPointCappers`, `ControlPointBlocker`, which Sandcastle's ports
   never fire. Analytics, respawn modifiers, gestures and spawn rules go quiet on the switch unless
@@ -255,6 +255,6 @@ global.
 - Soldiers as cappers: `WS.MembersInside` counts AI soldiers; Sandcastle's area counts players. A
   hook seam is needed or the AI war loses captures.
 - Payload, defuse and koth read capture; each moves after or with it.
-- `docs/wetsands-sdk-ports-plan.md:223-229` lists `features/koth/sv.lua` as a reader; it is stale
+- `docs/wetsands-sdk-ports-plan.md:223-229` lists `includes/koth/sv.lua` as a reader; it is stale
   (koth's reading is its entity's).
 - The workbench's snapshot of capture (`sv_state.lua`) needs entity save state instead.

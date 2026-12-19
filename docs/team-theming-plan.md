@@ -15,7 +15,7 @@ STools load in both.
 - **The war's soldiers already wear player models.** `ws_drg_combine`
   (`models/player/combine_soldier.mdl`, `combine_soldier_prisonguard.mdl`),
   `ws_drg_rebel` (`models/player/group03/*`), and the kits in
-  `features/aiwar/sv_enlist.lua` (`police.mdl`, `alyx.mdl`, `barney.mdl`)
+  `battle_brawlers/sv_enlist.lua` (`police.mdl`, `alyx.mdl`, `barney.mdl`)
   all use them. The model swap the request asks for is done for DrGBase
   soldiers. What remains is the vortigaunt medic (`models/vortigaunt.mdl`:
   no player version ships with HL2 or GMod) and Sandbox's HL2 NPCs.
@@ -354,7 +354,7 @@ now the faction's.
 - `foundation/aiwar.lua`: `FACTIONS` keyed by faction (`COMBINE`,
   `RESISTANCE`), each with its `home` (BLU, RED). A war seats each on its
   home; `HomeFaction`, `FactionOf`, `War:TeamOf`, and `Sides` for clients.
-- `features/aiwar/sv_enlist.lua`: kits by faction. Before, after a trade
+- `battle_brawlers/sv_enlist.lua`: kits by faction. Before, after a trade
   the Combine on RED drew the Resistance's crossbows, crowbars and heroes,
   and its medics the vortigaunt's kit (test: "a soldier's kit is its
   faction's, whichever team the faction fights for").

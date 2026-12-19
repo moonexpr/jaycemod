@@ -4,7 +4,7 @@
 local T = dofile ("tests/harness.lua")
 local FakeObjective = dofile ("tests/fake_objective.lua")
 local Rounds = gameplay.rounds
-local CPMode = T.require ("features.rounds.control_points").Mode
+local CPMode = T.require ("includes.rounds.control_points").Mode
 local State = T.require ("games.gameplay.rounds.state")
 local Teams = gameplay.teams
 local Spawns = system.spawn_manager
@@ -646,7 +646,7 @@ T.test ("with SetStalemateOnTimelimit the time limit ends the round: the leader 
 end)
 
 -- The mode decides who wins at the time limit (CTF by captures,
--- features/flag/model.lua); the base mode by the teams' scores.
+-- includes/flag/model.lua); the base mode by the teams' scores.
 -- mp_match_end_at_timelimit: the time limit ends the round on any map; a
 -- tie with sudden death off is the stalemate's bonus time for all.
 T.test ("at the time limit a tie with no sudden death is the stalemate's bonus time", function ()
@@ -1455,7 +1455,7 @@ end)
 -- breaks, OnFinished goes to a game_round_win for RED.
 T.test ("an A/D round: setup, time added by a capture, overtime while capping, then the defenders win", function ()
 	local Timer = T.require ("games.gameplay.rounds.timer")
-	local ControlPoints = T.require ("features.rounds.control_points")
+	local ControlPoints = T.require ("includes.rounds.control_points")
 	local objective = FakeObjective.Objective ()
 	local round = Rounds.New (Settings ())
 	round:SetMode (ControlPoints.Mode)

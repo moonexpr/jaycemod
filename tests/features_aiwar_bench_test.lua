@@ -9,7 +9,7 @@ local function ReadFile (path)
 	return text
 end
 
-local AIWAR = T.ROOT .. "features/aiwar/"
+local AIWAR = T.ROOT .. "battle_brawlers/"
 local war, bots, field, enlist = ReadFile (AIWAR .. "sv_war.lua"), ReadFile (AIWAR .. "sv_bots.lua"),
 ReadFile (AIWAR .. "sv_field.lua"), ReadFile (AIWAR .. "sv_enlist.lua")
 
@@ -19,7 +19,7 @@ T.test ("a bench war is started as the war is, by its own call", function ()
 end)
 
 T.test ("it leaves the gamemode, the map's other NPCs and the notices be", function ()
-	T.eq (war:find ("if not self.bench then WS.Feature (\"gamemode\"):Request (", 1, true) ~= nil, true, "no gameplay request")
+	T.eq (war:find ("if not self.bench then GAMEMODE:Include (\"gamemode\"):Request (", 1, true) ~= nil, true, "no gameplay request")
 	T.eq (war:find ("if not self.bench then self:Consider (ent) end", 1, true) ~= nil, true, "no NPC enlisted at the start")
 	T.eq (enlist:find ("if self.bench then return end", 1, true) ~= nil, true, "nor as they come")
 end)

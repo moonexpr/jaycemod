@@ -35,7 +35,7 @@ None. Each hazard's state is its entity's `self.hazard` (or `self.ignite`).
 - The variants: each by its own entity, by name (`ENT.Variant = "games.gameplay.hazards.<name>"`
   at `tf_pumpkin_bomb/init.lua:8`, `tf_generic_bomb/init.lua:6`; `VARIANT` at
   `func_croc/init.lua:13`, `halloween_zapper/init.lua:10`), and `pumpkin_bomb` by the feature's
-  `sh.lua:7`. The spells' MIRV spawns `tf_pumpkin_bomb` by class (`G/features/spells/mirv.lua:32`),
+  `sh.lua:7`. The spells' MIRV spawns `tf_pumpkin_bomb` by class (`G/includes/spells/mirv.lua:32`),
 and `entity_spawn_manager.lua` names the class; neither reads the model.
 - `ignite`: `trigger_ignite.lua:35,69`.
 - Tests (group `features`): `features_hazards_model_test.lua` (521 lines, 21 tests; its

@@ -11,7 +11,7 @@ left to the timers' own `OnSetupFinished`), first by firing the map's own connec
 team's trigger (`func_door*` overlapped by a `trigger_multiple` whose filter is a
 `filter_activator_tfteam`), holding those triggers off and the doors open (told again every 2 s)
 until `CloseDoors` shuts them and puts the triggers back as the map has since left them
-(`features/world/sv.lua:1-8,80-120`; `doors.lua:1-18`). The name is wider than the content: "the
+(`includes/world/sv.lua:1-8,80-120`; `doors.lua:1-18`). The name is wider than the content: "the
 map's own state ... For now, its doors" (`sv.lua:1-2`).
 
 **Size:** 265 lines in 2 files, server only.
@@ -38,12 +38,12 @@ map's own state ... For now, its doors" (`sv.lua:1-2`).
 ## Inbound: who uses it
 
 Only the rounds feature (searched across the gamemode, the linked addons, the workbench, tests):
-- `features/rounds/sv_effects.lua:259`: `CloseDoors` on the `state` effect entering `PREROUND`.
+- `includes/rounds/sv_effects.lua:259`: `CloseDoors` on the `state` effect entering `PREROUND`.
 - `sv_effects.lua:366` (the round win effect, a team won), `:382` (`sudden_death`), `:418` (the
   match's end): `OpenDoors (now, { KIND.SPAWN })`, "so its side can hunt the humiliated losers down".
-- `features/rounds/sv.lua:489` (map setup while halted) and `sv_gamerules.lua:156` (`Halt`):
+- `includes/rounds/sv.lua:489` (map setup while halted) and `sv_gamerules.lua:156` (`Halt`):
   `OpenDoors (now, HALTED)`.
-- `rounds/sv.lua:33`, `sv_effects.lua:14`: `features.world.doors`' `HALTED` and `KIND`.
+- `rounds/sv.lua:33`, `sv_effects.lua:14`: `includes.world.doors`' `HALTED` and `KIND`.
 - No entity calls it.
 
 ## Outbound: what it uses
@@ -103,7 +103,7 @@ The doors move with the rounds (operator: rounds move with the SDK ports plan's 
    - Contestable: **Wetsands rounds listener** (keep it Wetsands', on Sandcastle's round hooks, as
      the plan's step 2 keeps `doors_lock`); cost: the behaviour is TF2's, not Wetsands', and
      Sandcastle's TF2 maps would keep their spawn doors shut through the humiliation.
-2. **The feature** (`features/world/`, the `WS.Feature ("world")` calls) → **delete** once 1 holds.
+2. **The feature** (`includes/world/`, the `WS.Feature ("world")` calls) → **delete** once 1 holds.
 
 ## Blockers and risks
 

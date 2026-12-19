@@ -38,10 +38,10 @@ families:
   `haunting/{eyeball_boss,merasmus}.lua`, `gameplay/combat/weapon_mimic.lua`, `kill_icons.lua`).
 - **Halloween hazards:** `halloween_zapper/init.lua:47,72`, `func_croc/init.lua:51,65` (`TeamOf` of a
   player), `base_hazard_bomb/init.lua:43,70,87,136` (`TeamOf` of the attacker, `Explode`).
-- **Spells:** `features/spells/sv.lua:18,89,172,180,245` (`TeamOf`, `Explode`),
+- **Spells:** `includes/spells/sv.lua:18,89,172,180,245` (`TeamOf`, `Explode`),
   `ws_spell_projectile.lua:27,45,49` (`TeamOf`), `pickup_spell_base.lua:32` (`TeamOf` into
   `AllowsTeam`).
-- Readers of the `Explosion` model apart from this feature: `features/haunting/merasmus.lua:543`.
+- Readers of the `Explosion` model apart from this feature: `includes/haunting/merasmus.lua:543`.
 - Entities: all of the above are entity code but `spells/sv.lua`.
 
 `TeamOf`'s middle branch matters only for entities with `GetTeamNumber`:

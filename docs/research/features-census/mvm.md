@@ -41,11 +41,11 @@ Read on `indev` (jaycemod `102b75d`, sandcastle `d4d85f7`).
 
 - The entity above, through the controller.
 - Readers of `ws_mvm`:
-  - `features/flag/cl.lua`
-  - `features/capture/cl.lua`
-  - `features/rounds/cl_limits.lua:85`
-  - `features/gamemode/cl.lua:187`
-  - `features/gamemode/sv.lua:155`
+  - `includes/flag/cl.lua`
+  - `includes/capture/cl.lua`
+  - `includes/rounds/cl_limits.lua:85`
+  - `includes/gamemode/cl.lua:187`
+  - `includes/gamemode/sv.lua:155`
 - Flag's `FlagRules` answer reads the mode's `FLAG_*` fields.
 - The AI war's mvm scenario selects by the mode's name.
 

@@ -1,7 +1,7 @@
--- features.aiwar.vinput_commands: what a bot soldier's look sends the engine
+-- battle_brawlers.vinput_commands: what a bot soldier's look sends the engine
 -- (nextbot2.engine.DispatchVInputs), which makes its keys every tick until the next look.
 local T = dofile ("tests/harness.lua")
-local Commands = T.require ("features.aiwar.vinput_commands")
+local Commands = T.require ("battle_brawlers.vinput_commands")
 
 local PAN = { frequency = 3, damping = 1, pursuit = 1 }
 

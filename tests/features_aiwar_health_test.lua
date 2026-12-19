@@ -1,8 +1,8 @@
--- features.aiwar.health: when a soldier in cover leaves it for a health
+-- battle_brawlers.health: when a soldier in cover leaves it for a health
 -- kit (CTFBotGetHealth's urgency and search range, and how far the enemy
 -- has drawn off), and which kit.
 local T = dofile ("tests/harness.lua")
-local Health = T.require ("features.aiwar.health")
+local Health = T.require ("battle_brawlers.health")
 
 local function P (x, y) return { x = x, y = y, z = 0 } end
 

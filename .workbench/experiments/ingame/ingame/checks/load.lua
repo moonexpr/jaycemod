@@ -23,7 +23,7 @@ return function (t)
 		t:Check ("no rounds on this map", not WS.Active (), tostring (WS.Active ()))
 	end
 
-	local loaded = WS.FeatureLoader:Loaded ()
+	local loaded = GAMEMODE:IncludedLibraries ()
 	t:Info ("features", loaded)
 	for _, name in ipairs (args.has or {}) do
 		t:Check ("feature " .. name .. " loaded", t:Loaded (name), table.concat (loaded, ", "))
@@ -46,6 +46,6 @@ return function (t)
 	collectgarbage ("collect")
 	t:Info ("lua_memory_kb",               math.floor (count))
 	t:Info ("lua_memory_kb_after_collect", math.floor (collectgarbage ("count")))
-	t:Info ("ws_memory",                   WS.FeatureLoader:MemoryReport (count, collectgarbage ("count")))
+	t:Info ("libraries",                   table.concat (GAMEMODE:IncludedLibraries (), ", "))
 	t:Info ("navmesh",                     navmesh.IsLoaded () and navmesh.GetNavAreaCount () or 0)
 end

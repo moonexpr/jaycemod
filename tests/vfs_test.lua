@@ -23,11 +23,11 @@ local DISK =
 	LUA =
 	{
 		["wetsands/gamemode/sh_core.lua"] = "core",
-		["wetsands/gamemode/features/aiwar/sv_lanes.lua"] = "lanes",
-		["wetsands/gamemode/features/aiwar/sv.lua"] = "war",
-		["wetsands/gamemode/features/aiwar/scenario/behaviors.lua"] = "behaviors",
-		["wetsands/gamemode/features/aiwar/scenario/actions/b.lua"] = "b",
-		["wetsands/gamemode/features/aiwar/ambush/a.lua"] = "a",
+		["wetsands/gamemode/battle_brawlers/sv_lanes.lua"] = "lanes",
+		["wetsands/gamemode/battle_brawlers/sv.lua"] = "war",
+		["wetsands/gamemode/battle_brawlers/scenario/behaviors.lua"] = "behaviors",
+		["wetsands/gamemode/battle_brawlers/scenario/actions/b.lua"] = "b",
+		["wetsands/gamemode/battle_brawlers/ambush/a.lua"] = "a",
 		["nextbot2/player.lua"] = "player"
 	},
 	GAME = { ["gamemodes/wetsands/gamemode/sh_core.lua"] = "core" },
@@ -101,7 +101,7 @@ local function Mounted (policy, disk)
 	local port, clock = FakePort (disk or DISK), FakeClock ()
 	local fs = Vfs.New (port, clock, policy or POLICY)
 	fs:AddMount ("G",      G)
-	fs:AddMount ("A",      "G/features/aiwar/")
+	fs:AddMount ("A",      "G/battle_brawlers/")
 	fs:AddMount ("NB",     { MOD = "addons/nextsoldier/" })
 	fs:AddMount ("NB/lua", { LUA = "" })
 	return fs, port, clock
@@ -151,10 +151,10 @@ end)
 
 T.test ("an alias is flattened into the roots of the mount it names", function ()
 	local fs = Mounted ()
-	T.eq (fs:ResolvePath ("A/sv_lanes.lua", "LUA"),  "wetsands/gamemode/features/aiwar/sv_lanes.lua",           "LUA")
-	T.eq (fs:ResolvePath ("A/sv_lanes.lua", "GAME"), "gamemodes/wetsands/gamemode/features/aiwar/sv_lanes.lua", "GAME")
+	T.eq (fs:ResolvePath ("A/sv_lanes.lua", "LUA"),  "wetsands/gamemode/battle_brawlers/sv_lanes.lua",           "LUA")
+	T.eq (fs:ResolvePath ("A/sv_lanes.lua", "GAME"), "gamemodes/wetsands/gamemode/battle_brawlers/sv_lanes.lua", "GAME")
 	fs:AddMount ("AS", "A/scenario/")
-	local behaviors = "wetsands/gamemode/features/aiwar/scenario/behaviors.lua"
+	local behaviors = "wetsands/gamemode/battle_brawlers/scenario/behaviors.lua"
 	T.eq (fs:ResolvePath ("AS/behaviors.lua"), behaviors, "an alias of an alias")
 end)
 
@@ -175,10 +175,10 @@ end)
 T.test ("mounting a name again with the same target does nothing, with another is refused", function ()
 	local fs = Mounted ()
 	fs:AddMount ("G", { LUA = "wetsands/gamemode/", GAME = "gamemodes/wetsands/gamemode/" })
-	fs:AddMount ("A", "G/features/aiwar/")
-	T.eq (fs:ResolvePath ("A/sv.lua"), "wetsands/gamemode/features/aiwar/sv.lua", "still mounted")
+	fs:AddMount ("A", "G/battle_brawlers/")
+	T.eq (fs:ResolvePath ("A/sv.lua"), "wetsands/gamemode/battle_brawlers/sv.lua", "still mounted")
 	Mentions (Raises (fs.AddMount, fs, "G", { LUA = "sandcastle/gamemode/" }), "G")
-	Mentions (Raises (fs.AddMount, fs, "A", "G/features/arena/"),              "A")
+	Mentions (Raises (fs.AddMount, fs, "A", "G/includes/arena/"),              "A")
 end)
 
 T.test ("a path that is no virtual path is refused, naming it and why", function ()
@@ -220,9 +220,9 @@ T.test ("the mounts are listed in name order, each with its roots", function ()
 		names [#names + 1] = name
 		roots [name] = mountRoots
 	end
-	T.eq (Joined (names), "A G NB NB/lua",                     "names")
-	T.eq (roots.A.LUA,    "wetsands/gamemode/features/aiwar/", "an alias's roots, flattened")
-	T.eq (roots.NB.MOD,   "addons/nextsoldier/",               "a mount's")
+	T.eq (Joined (names), "A G NB NB/lua",                      "names")
+	T.eq (roots.A.LUA,    "wetsands/gamemode/battle_brawlers/", "an alias's roots, flattened")
+	T.eq (roots.NB.MOD,   "addons/nextsoldier/",                "a mount's")
 	roots.G.LUA = "changed/"
 	T.eq (fs:ResolvePath ("G/x.lua"), "wetsands/gamemode/x.lua", "the roots listed are copies")
 end)
@@ -269,16 +269,16 @@ end)
 
 T.test ("Include and AddCSLuaFile reach the port with the LUA path", function ()
 	local fs, port = Mounted ()
-	T.eq (fs:Include ("A/sv_lanes.lua"), "ran wetsands/gamemode/features/aiwar/sv_lanes.lua", "what include returns")
+	T.eq (fs:Include ("A/sv_lanes.lua"), "ran wetsands/gamemode/battle_brawlers/sv_lanes.lua", "what include returns")
 	fs:AddCSLuaFile ("G/sh_core.lua")
-	T.eq (port.included [1], "wetsands/gamemode/features/aiwar/sv_lanes.lua", "included")
-	T.eq (port.sent [1],     "wetsands/gamemode/sh_core.lua",                 "sent")
+	T.eq (port.included [1], "wetsands/gamemode/battle_brawlers/sv_lanes.lua", "included")
+	T.eq (port.sent [1],     "wetsands/gamemode/sh_core.lua",                  "sent")
 	Mentions (Raises (fs.Include, fs, "NB/native/src/lib.rs"), "NB has no LUA root")
 end)
 
 T.test ("FindVirtualPath gives the shortest virtual path naming a real one", function ()
 	local fs = Mounted ()
-	local lanes = "wetsands/gamemode/features/aiwar/sv_lanes.lua"
+	local lanes = "wetsands/gamemode/battle_brawlers/sv_lanes.lua"
 	T.eq (fs:FindVirtualPath (lanes, "LUA"),                            "A/sv_lanes.lua", "the alias, the shortest")
 	T.eq (fs:FindVirtualPath ("wetsands/gamemode/sh_core.lua", "LUA"),  "G/sh_core.lua",  "its mount")
 	T.eq (fs:FindVirtualPath ("addons/teamtint/lua/x.lua", "MOD"),      nil,              "under no mount")
@@ -347,11 +347,11 @@ end)
 
 T.test ("one path under two path IDs is two lookups", function ()
 	local fs, port = Mounted ()
-	T.eq (fs:Exists ("G/sh_core.lua", "LUA"),            true,  "LUA")
-	T.eq (fs:Exists ("G/sh_core.lua", "GAME"),           true,  "GAME")
-	T.eq (fs:Exists ("G/features/aiwar/sv.lua", "GAME"), false, "GAME lacks it")
-	T.eq (fs:Exists ("G/features/aiwar/sv.lua", "LUA"),  true,  "LUA has it")
-	T.eq (port:Asked ("Exists"),                         4,     "asked for each")
+	T.eq (fs:Exists ("G/sh_core.lua", "LUA"),             true,  "LUA")
+	T.eq (fs:Exists ("G/sh_core.lua", "GAME"),            true,  "GAME")
+	T.eq (fs:Exists ("G/battle_brawlers/sv.lua", "GAME"), false, "GAME lacks it")
+	T.eq (fs:Exists ("G/battle_brawlers/sv.lua", "LUA"),  true,  "LUA has it")
+	T.eq (port:Asked ("Exists"),                          4,     "asked for each")
 end)
 
 T.test ("Read and Time are never cached", function ()
@@ -465,7 +465,7 @@ end)
 
 T.test ("virtual paths found are cached by the table's version", function ()
 	local fs = Mounted ()
-	local real = "wetsands/gamemode/features/aiwar/sv_lanes.lua"
+	local real = "wetsands/gamemode/battle_brawlers/sv_lanes.lua"
 	T.eq (fs:FindVirtualPath (real, "LUA"),      "A/sv_lanes.lua", "found")
 	T.eq (fs:FindVirtualPath (real, "LUA"),      "A/sv_lanes.lua", "again")
 	T.eq (fs:FindVirtualPath ("nope/x", "GAME"), nil,              "none")
@@ -474,7 +474,7 @@ T.test ("virtual paths found are cached by the table's version", function ()
 	T.eq (counted.misses, 2, "worked out once each")
 	T.eq (counted.hits,   2, "answered from the cache")
 	fs:RemoveMount ("A")
-	T.eq (fs:FindVirtualPath (real, "LUA"), "G/features/aiwar/sv_lanes.lua", "a mount change finds it afresh")
+	T.eq (fs:FindVirtualPath (real, "LUA"), "G/battle_brawlers/sv_lanes.lua", "a mount change finds it afresh")
 end)
 
 T.test ("the library's own functions are the default table's", function ()
@@ -482,7 +482,7 @@ T.test ("the library's own functions are the default table's", function ()
 	local before = Vfs.DefaultMounts
 	Vfs.DefaultMounts = fs
 	local ok, err = pcall (function ()
-		T.eq (Vfs.ResolvePath ("A/sv.lua"),                  "wetsands/gamemode/features/aiwar/sv.lua", "ResolvePath")
+		T.eq (Vfs.ResolvePath ("A/sv.lua"),                  "wetsands/gamemode/battle_brawlers/sv.lua", "ResolvePath")
 		T.eq (Vfs.Read ("A/sv.lua"),                         "war", "Read")
 		T.eq (Vfs.Exists ("A/sv.lua"),                       true, "Exists")
 		T.eq (Vfs.IsDir ("A/ambush"),                        true, "IsDir")
@@ -490,7 +490,7 @@ T.test ("the library's own functions are the default table's", function ()
 		T.eq (#Vfs.Find ("A/*"),                             2, "Find")
 		T.eq (Vfs.IsVirtualPath ("A/sv.lua"),                true, "IsVirtualPath")
 		T.eq (Vfs.FindVirtualPath ("nextbot2/x.lua", "LUA"), "NB/lua/nextbot2/x.lua", "FindVirtualPath")
-		T.eq (Vfs.Include ("A/sv.lua"),                      "ran wetsands/gamemode/features/aiwar/sv.lua", "Include")
+		T.eq (Vfs.Include ("A/sv.lua"),                      "ran wetsands/gamemode/battle_brawlers/sv.lua", "Include")
 		Vfs.AddCSLuaFile ("A/sv.lua")
 		T.eq (#port.sent, 1, "AddCSLuaFile")
 		Vfs.AddMount ("X", { LUA = "x/" })

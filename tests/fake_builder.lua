@@ -40,7 +40,7 @@ local function LoadClass (class)
 	return ENT
 end
 
-local Builder = T.require ("features.builder.model")
+local Builder = T.require ("includes.builder.model")
 Fake.Builder = Builder
 Fake.base = LoadClass ("base_gameplay_piece")
 for _, kind in ipairs (Builder.KINDS) do Fake.classes [kind] = LoadClass (Builder.CLASSES [kind]) end

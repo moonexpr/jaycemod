@@ -46,8 +46,8 @@ Judgment calls in this plan, for the operator to correct:
 
 | Piece | State |
 |---|---|
-| Turret gadget | `GADGETS.turret`, `features/aiwar/sv_soldier.lua:524`: one per soldier, a hull-checked step toward the target |
-| Gadget ownership | `features/aiwar/sv_relations.lua`: `AddGadget`, relations, damage credit, `SweepGadgets` on discharge and round end |
+| Turret gadget | `GADGETS.turret`, `battle_brawlers/sv_soldier.lua:524`: one per soldier, a hull-checked step toward the target |
+| Gadget ownership | `battle_brawlers/sv_relations.lua`: `AddGadget`, relations, damage credit, `SweepGadgets` on discharge and round end |
 | Hint entities | `bot_hint_sentrygun`, `bot_hint_engineer_nest`, `bot_hint_teleporter_exit`, `func_tfbot_hint` and `func_nobuild` are inert `point_inert` stubs. They keep `enabled` and `team`, but nothing reads them |
 | Nav TF attributes | Missing. `nav_convert.py:333` writes sub-version 0 and drops TF2's attribute u32. `nbdebug`'s `NoAttributes` stands in for the sidecar that was planned |
 | Posts and the front | `field.posts`, `field.forwardPosts`, `GuardPosts`, `scenario:Front(field, team)`, `Controller:BattleLines` |
@@ -135,7 +135,7 @@ Models live in foundation, are pure, and are tested first:
 | `foundation/aiwar/engineer.lua` | The model:<br>- the building rules: one of each, cooldowns, rebuild;<br>- the build order: entrance when worth it, sentry, dispenser, exit;<br>- placement as a choice among candidates the controller passes in (hints, flagged areas, post spots, each with its travel distance), returning a spot or a named refusal |
 | `foundation/aiwar/buildings.lua` | The dispenser's and teleporter's rules as values:<br>- TF2 level-1 heal and ammo rates;<br>- the teleporter's recharge (10 s);<br>- who a building serves |
 
-Controllers live in `features/aiwar/`:
+Controllers live in `battle_brawlers/`:
 
 | File | Job |
 |---|---|

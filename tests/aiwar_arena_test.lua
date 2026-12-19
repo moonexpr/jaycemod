@@ -1,4 +1,4 @@
--- The AI war in arena (features.aiwar.scenario.arena, features.aiwar.model.
+-- The AI war in arena (battle_brawlers.scenario.arena, battle_brawlers.model.
 -- explore): the arena round is no sudden death for the soldiers (no hunt,
 -- no sight of every enemy); squads keep together and explore the map,
 -- each going for what its own soldiers saw, until the point opens; then a
@@ -6,11 +6,11 @@
 local T = dofile ("tests/harness.lua")
 local FS = dofile ("tests/fake_soldier.lua")
 local FP = dofile ("tests/fake_points.lua")
-local AiWar = T.require ("features.aiwar.model")
+local AiWar = T.require ("battle_brawlers.model")
 local Explore = wartactics.explore
-local Scenario = T.require ("features.aiwar.scenario")
-local CP = T.require ("features.aiwar.scenario.control_points")
-local Arena = T.require ("features.aiwar.scenario.arena")
+local Scenario = T.require ("battle_brawlers.scenario")
+local CP = T.require ("battle_brawlers.scenario.control_points")
+local Arena = T.require ("battle_brawlers.scenario.arena")
 local Squad = wartactics.squad
 local Tactics = wartactics.fireteam
 local State = T.require ("games.gameplay.rounds.state")

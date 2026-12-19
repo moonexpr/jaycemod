@@ -75,7 +75,7 @@ of its parts can still be re-expressed with services and utils"). It overlays wh
 plays, so it is no game class; it reads Sandcastle's services directly (decision 2), and nothing of
 Sandcastle reads it (`tests/ws_sandcastle_stands_alone_test.lua`).
 
-**Its tick, today a `Think` hook** (`features/aiwar/sv_bots.lua:143`): while a war runs, the bot
+**Its tick, today a `Think` hook** (`battle_brawlers/sv_bots.lua:143`): while a war runs, the bot
 quota and the stray soldiers every `QUOTA_INTERVAL`; then the war's `list.calendar` (its recurring
 jobs: bots' looks, slots, marks and the rest) for `CALENDAR_SECONDS`, and its plans for
 `PLAN_SECONDS`. Beside it, the slow lane `WS.SlowTransactions` is run by `sh_events.lua:171` for
@@ -95,14 +95,14 @@ director's `Tick`), and Wetsands' `GM:Think` calling it after Sandcastle's. The 
 `wetsands/gamemode/battle_brawlers/`: the workbench's `dev.reload` reloads a global there as a
 library, keeping the registered director, and would need a unit's door taught to it.
 
-**Its size, on `indev`:** `features/aiwar/` 52 files, 12,502 lines; the soldier's actions
+**Its size, on `indev`:** `battle_brawlers/` 52 files, 12,502 lines; the soldier's actions
 (`entities/soldier/`) 8, 2,563; its bodies, `npc_nextsoldier/` 8, 1,066, `player_beachbot/` 5, 942,
 `base_nextsoldier_npc` and `_combat` 567; `war_director` 69. About 17,700 lines in Wetsands, beside
 wartactics (24 files, 4,118 lines, its own addon).
 
 **What it keeps, as the parts of its folder** (`wetsands/gamemode/battle_brawlers/`; the census's
 pieces 2-4, `docs/research/features-census/aiwar.md`, which proposed them as libraries before units
-were decided): the running war (`features/aiwar/sv.lua` and its parts), how soldiers play each mode
+were decided): the running war (`battle_brawlers/sv.lua` and its parts), how soldiers play each mode
 (the scenario variants), the war's rules (factions, kinds, roles, slots, profiles); beside it, the
 soldier's folder and bodies, which stay entities; the bot quota (`sv_bot_quota` over `wartactics.bot_quota`: only the war makes bot
 players today); relations and difficulty (`sv_relations`); its commands, reports and probes; its
@@ -116,11 +116,11 @@ then in it):
 
 | Part | Today | Becomes | Why | Readers |
 |---|---|---|---|---|
-| Kill feed and kill icons | `features/aiwar/kill_feed.lua`, `games.gameplay.kill_icons` | Sandcastle library `kill_feed` (client) | Every death notice uses it, the capture HUD and kill credit included; the war only adds a soldier's team colour | 8, 1 |
+| Kill feed and kill icons | `battle_brawlers/kill_feed.lua`, `games.gameplay.kill_icons` | Sandcastle library `kill_feed` (client) | Every death notice uses it, the capture HUD and kill credit included; the war only adds a soldier's team colour | 8, 1 |
 | Handicap and capabilities | `games.gameplay.handicap`, `.capabilities`, `sv_handicap.lua` | Sandcastle library `handicap` | Rounds read it for a helped team's respawn wave (`gameplay/rounds.lua:608`): a team rule, which the war reads | 3, 1 |
 | Map data | `WS.MapData` | `map_data` (above) | A map's saved sections; the war's lanes, posts, hazards and hints are sections in it | |
 | Nav helpers | `ClipMasks`, `NavLinkCrossable`, `NavHullClearance`, `NavMeshUsable` | `navgenplus.mesh`, NextBot2's own | NavGen+'s already; `WS` only forwards them | 6, 10 |
-| Weapon profiles | `features/aiwar/arms.lua` | `nextsoldier.body.weapons` | A soldier's weapons are NextSoldier's (census piece 10) | |
+| Weapon profiles | `battle_brawlers/arms.lua` | `nextsoldier.body.weapons` | A soldier's weapons are NextSoldier's (census piece 10) | |
 | Gestures | `sv_gestures.lua` | the soldier's entity code, on `nextsoldier.body.gestures` | Each soldier's memory of its gestures is per-entity state (decision 1) | |
 | The cart's concepts | `sv_responserules.lua` | the cart's `game_events` event, which the war listens to and speaks by NextSoldier's response rules | The watcher raises the concept; who speaks it is the war's | |
 | The war's overlay | `sv_report.lua`'s debug drawing | a `nextbot2.debug` slot (`GAME1`), claimed by the war | NextBot2's debug layer already has the slot for it | |
@@ -174,8 +174,8 @@ function by function:
 |---|---|---|
 | Conditions | timer `ws_conditions` (`sv_teams_conditions.lua:241`) | bonus and last-stand crits, losers' weapons, burn damage every `BURN_INTERVAL` |
 | Knock-back | `Tick` hook `ws_hits_impact` (`sv_hits.lua:266`) | a thrown body until it lands or `throw.ends` |
-| Capture | `Think` hook `ws_capture` (`features/capture/sv.lua:103`) | timed point unlocks, the master's think, the HUD |
-| Gifts | timer (`features/holiday/sv.lua:152`) | Halloween's gift drops |
+| Capture | `Think` hook `ws_capture` (`includes/capture/sv.lua:103`) | timed point unlocks, the master's think, the HUD |
+| Gifts | timer (`includes/holiday/sv.lua:152`) | Halloween's gift drops |
 
 **The risk it carries.** "Gameplay" names an area, not a job, and a unit named so takes whatever
 no one else claims: `WS` became that, 220 names. What holds it: a function enters only with shared
@@ -204,12 +204,12 @@ Wetsands has for it today.
 | Part | Kind and home | Interface | Wetsands today | Readers |
 |---|---|---|---|---|
 | Games | service, `game_manager` (exists) | `RegisterClass`, `Active`, `GetCurrentScenario ():GetRules ()`; game classes in `gamerules/` | features' modes, `WS.Rules` | |
-| Rounds | service, `round_manager` (exists) | `State`, `InSetup`, `SetWaiting`, `EndRound`, `WinningTeam`; grows overtime, freeze, stalemate as the round, a timer's win (the SDK plan's slice 3) | `WS.State`, `STATE`, `Active`, `InSetup`, `InOvertime`, `features/rounds` | 26, 5 |
+| Rounds | service, `round_manager` (exists) | `State`, `InSetup`, `SetWaiting`, `EndRound`, `WinningTeam`; grows overtime, freeze, stalemate as the round, a timer's win (the SDK plan's slice 3) | `WS.State`, `STATE`, `Active`, `InSetup`, `InOvertime`, `includes/rounds` | 26, 5 |
 | Teams | service, `team_manager` (exists); extension `Entity:Team`/`SetTeam` (exists) | `EnemyOf`, `SideOf`, `RegisterClass`; grows `Members (team)`; green and yellow no player's (decision 5) | `WS.TeamOf`, `TeamNumber`, `SetTeamMember`, `SetPlayerTeam`, `EnemyOf`, `TeamMembers`, `TEAM_*` | 35, 11 |
 | Conditions | extension, Player (decision 4); their clock the `gameplay` unit's | `AddCondition`, `InCondition`, `RemoveCondition`, `Stun`, `IsLoser` | `sv_teams_conditions.lua`, `gameplay.players`' conditions | 17, 1 |
 | Events | service, `game_events` (exists) | as now, plus transactions (decision 3) | `WS.Events`, `sh_events.lua` | 54, 3 |
-| Objectives | the `gameplay` unit (capture's clock and state) | who holds which point, a point's progress | `features/capture` | |
-| Holiday | service, `holiday`; its gift clock the `gameplay` unit's | `IsActive`, `AllowsHaunting`, the spell switches | `features/holiday` | |
+| Objectives | the `gameplay` unit (capture's clock and state) | who holds which point, a point's progress | `includes/capture` | |
+| Holiday | service, `holiday`; its gift clock the `gameplay` unit's | `IsActive`, `AllowsHaunting`, the spell switches | `includes/holiday` | |
 | HUD | service, `hud` (on foundation's `list.drawlist`) | `Add`, `HideElements`, `ShowElements` | `WS.HUD` | 17, 0 |
 | Permissions | service, `permissions` | `Can (ply, privilege)` | `WS.Can`, `system.permissions` | |
 | Map data | service, `map_data` | `Read (section)`, `Write (section, data)`, a map's file once a map | `WS.MapData` | |

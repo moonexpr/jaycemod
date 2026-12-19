@@ -79,7 +79,7 @@ end
 -- blockers close to it and the doors noted shut, the spawn rooms, the uncrossable links); nil
 -- while the mesh snapshot is built.
 local function OldGenerator (war, ent, team)
-	local npcs = WS.Feature ("npc")
+	local npcs = GAMEMODE:Include ("npc_manager")
 	if not npcs:NavMeshReady () then return nil end
 	local closed = {}
 	for id in pairs (npcs:ClosedFor (team)) do closed [id] = true end

@@ -1,4 +1,4 @@
--- The AI war's Bases (features/aiwar/sv_field.lua): a game's spawns may not
+-- The AI war's Bases (battle_brawlers/sv_field.lua): a game's spawns may not
 -- exist yet (a built layout's are made again after a cleanup), so a survey
 -- that finds a team without any is not kept, or the war would wait for them
 -- for good.
@@ -30,7 +30,7 @@ local function Controller (spots)
 			Vector = Vector,
 			hook = { Add = function () end }
 		}, { __index = _G })
-	setfenv (assert (loadfile (T.ROOT .. "features/aiwar/sv_field.lua")), env) (controller, Map, 1)
+	setfenv (assert (loadfile (T.ROOT .. "battle_brawlers/sv_field.lua")), env) (controller, Map, 1)
 	return controller
 end
 

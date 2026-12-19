@@ -15,7 +15,7 @@ local areas = {}
 for id, area in pairs (graph) do areas [tostring (id)] = area end
 
 -- The spawns, the objectives and the visualizers as the controller reads
--- them (features/aiwar/sv_classes.lua).
+-- them (battle_brawlers/sv_classes.lua).
 local spawns, objectives, visualizers = Controller:SpawnAreas (), Controller:ObjectiveAreas (), Controller:Visualizers ()
 
 -- The nav mesh's hiding spots, each with what it sees and what sees it,

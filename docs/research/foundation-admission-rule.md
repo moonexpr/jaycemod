@@ -86,7 +86,7 @@ That is the shape the rule asks for.
 
 | Case | Verdict | Reasoning |
 |------|---------|-----------|
-| **Capture point shared by several modes** (`capture`, `capture/area`, `capture/master`, `capture/point_timer`) | **Admit: gameplay type** | TF2 builds cp, koth, payload checkpoints and arena all on `team_control_point`. Valve keeps `team_control_point.cpp` in the generic `game/server/`, outside `tf/`. Count consumers *by mode*, not by feature folder: only `features/capture` requires it, but that controller serves every mode. The cp *strategy* (`rounds/control_points`, `aiwar/scenario/control_points`) is not admitted. Watch for traces: a field named for payload's cart should be a generic objective. |
+| **Capture point shared by several modes** (`capture`, `capture/area`, `capture/master`, `capture/point_timer`) | **Admit: gameplay type** | TF2 builds cp, koth, payload checkpoints and arena all on `team_control_point`. Valve keeps `team_control_point.cpp` in the generic `game/server/`, outside `tf/`. Count consumers *by mode*, not by feature folder: only `includes/capture` requires it, but that controller serves every mode. The cp *strategy* (`rounds/control_points`, `aiwar/scenario/control_points`) is not admitted. Watch for traces: a field named for payload's cart should be a generic objective. |
 | **Economy** | **Admit: gameplay type** | Every player and team NPC holds an account, in every mode. It is a value type with one refusal (`InsufficientFunds`), and no mode owns it. If a later rule is mode-specific ("koth pays per tick held"), that rule lives in the koth feature and *calls* `economy`. |
 | **Events** | **Split: the registry is a formalism; the definitions belong to their features** | `events.lua` is Source's `IGameEventManager` (typed schema, wire format, listeners, request rules): a mechanism with no policy. A definition such as "the cart reached checkpoint 2" is a payload fact, so the payload feature declares it. Only the small frozen *system* event set (see your v2 event kinds) may be declared in foundation. |
 | **Teams** | **Admit: gameplay type, with a known TF2 bias** | Everything uses it (107 requires). Its team numbers, `HALLOWEEN = 5`, and its spawn-room tests come from TF2. That is acceptable until CS:S arrives. Then team *identity* (a gameplay type) and TF2's team *numbers* and rules (TF2 policy) may need to separate. Do not split it before then. |
@@ -109,7 +109,7 @@ feature.
    risk. "Out of foundation" must never mean "into `sv.lua`". A rejected model
    moves *as a pure file* into its feature folder. The harness already supports
    this: `T.require` loads any dotted path under `T.ROOT`, the gamemode folder
-   (`tests/harness.lua` line 15). So `require("features.payload.model")` loads
+   (`tests/harness.lua` line 15). So `require("includes.payload.model")` loads
    headless exactly as `foundation.payload` does now, and server-side `WS.require`
    resolves the same way (`ws/sh_core.lua` line 16). Make the move a pure refactor:
    change only the require path in the existing test, and keep every assertion.
@@ -190,14 +190,14 @@ feature.
 1. **Clause (c), "shared", counts modules that require it, not modes served.**
    §2 admitted `capture` because one controller serves several modes. By that
    reasoning, any private helper of a controller that runs in every mode would
-   also qualify; `rounds/spawn_doors` under `features/rounds` is the example.
+   also qualify; `rounds/spawn_doors` under `includes/rounds` is the example.
    The tighter test: two or more modules outside the candidate's own family,
    in features or foundation, require it today. `rounds/spawn_doors` fails this
-   test, so moving it to `features/rounds` is right. `capture` also fails it
-   today: only `features/capture` and capture's own files require it. Revisit
+   test, so moving it to `includes/rounds` is right. `capture` also fails it
+   today: only `includes/capture` and capture's own files require it. Revisit
    its place when a second dependent exists (for example the cp or aiwar
    scenarios reading capture's types). Until then, it is a candidate for
-   `features/capture/`, not a settled gameplay type.
+   `includes/capture/`, not a settled gameplay type.
 2. **`teams` in Formalisms is accepted as a label, not as a classification.**
    At file level there is no cycle: `rounds` → `teams` → `rounds/state`. The
    cycle appears only when categories are ranked whole, because `rounds` reads
@@ -238,5 +238,5 @@ feature.
    "riding the cart". The phase 3 review's "doctrine step" would generalise
    that tree for a second host that does not exist yet, which is promoting on
    a guess (pitfall 4). I withdraw it. The right step is to file orders as
-   `PENDING → features/aiwar`. A mode-neutral NextSoldier tree becomes design
+   `PENDING → battle_brawlers`. A mode-neutral NextSoldier tree becomes design
    work for the architect when a second mode really hosts NS soldiers.

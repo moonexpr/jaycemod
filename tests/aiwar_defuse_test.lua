@@ -1,12 +1,12 @@
--- features.aiwar.scenario.defuse: the war fought over RED's bomb on CS:S's
+-- battle_brawlers.scenario.defuse: the war fought over RED's bomb on CS:S's
 -- de_ maps. RED fetches it, its carrier plants it at the round's target site
 -- with the others escorting, then all of RED guards the planted site; BLU
 -- guards the sites, runs the carrier down near one, and once the bomb is
 -- planted all of BLU goes to stand on it to defuse it.
 local T = dofile ("tests/harness.lua")
-local AiWar = T.require ("features.aiwar.model")
-local Defuse = T.require ("features.aiwar.scenario.defuse")
-local Ctf = T.require ("features.aiwar.scenario.ctf")
+local AiWar = T.require ("battle_brawlers.model")
+local Defuse = T.require ("battle_brawlers.scenario.defuse")
+local Ctf = T.require ("battle_brawlers.scenario.ctf")
 local Teams = gameplay.teams
 local Distance = math.geometry.Distance
 
@@ -52,7 +52,7 @@ local function Carried (pos) return { state = Ctf.CARRIED, pos = pos, carrier = 
 local function Lying (pos) return { state = Ctf.DROPPED, pos = pos, home = RED_BASE } end
 
 T.test ("the AI war fights the defuse mode with this scenario, on a map with bases and sites", function ()
-	local Scenario = T.require ("features.aiwar.scenario")
+	local Scenario = T.require ("battle_brawlers.scenario")
 	T.eq (Scenario.For ("defuse"), Defuse.Scenario, "defuse")
 	T.eq (Defuse.Scenario:New ():MapLacks (Field (nil)), nil, "nothing lacking")
 	T.eq (Defuse.Scenario:New ():MapLacks ({ bases = { [RED] = RED_BASE, [BLUE] = BLUE_BASE }, points = {} }), "points", "no sites")

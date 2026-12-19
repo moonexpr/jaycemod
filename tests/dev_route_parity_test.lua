@@ -56,12 +56,12 @@ local function World (count, teams, routes)
 			{
 				require = T.require,
 				TEAM_RED = RED,
-				TEAM_BLUE = BLUE,
-				Feature = function (name)
-					assert (name == "npc", "the probe finds the war through the library, loading nothing: " .. tostring (name))
-					return npcs
-				end
+				TEAM_BLUE = BLUE
 			},
+			GAMEMODE = T.FakeGamemode (function (name)
+				assert (name == "npc_manager", "the probe finds the war through the library, loading nothing: " .. tostring (name))
+				return npcs
+			end),
 			battle_brawlers =
 			{
 				FindDirector = function () return war end,

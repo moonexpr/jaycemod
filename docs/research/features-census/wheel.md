@@ -35,7 +35,7 @@ the entity 307 (init 299, shared 6, cl_init 2); `merasmus_dancer` 60.
 - `gameplay.wheel` (the model): `wheel_of_doom/init.lua:80,209` (by its global), the feature's
   `cl.lua:4` (`HudIcon`, `HudVisible`, by `WS.require ("games.gameplay.wheel")`), and
   `merasmus_dancer` (below). The boss timer reads the wheel through the entity
-  (`G/features/boss_timer/sv.lua:93-96`, `wheel:IsBusy ()`), as the ownership plan's rule 4 asks.
+  (`G/includes/boss_timer/sv.lua:93-96`, `wheel:IsBusy ()`), as the ownership plan's rule 4 asks.
 - Tests: `wheel_test.lua` (608 lines, 21 tests, group `features`): the model with a fake world,
   and the entity's files loading; `games_system_features_test.lua` uses the feature as a fixture.
 
@@ -89,12 +89,12 @@ attributes are Sandcastle's (or reached through a port), Wetsands' until then.
 
 ## Blockers and risks
 - **`merasmus_dancer` cannot load its model.** `E/merasmus_dancer.lua:15` names
-  `"features.wheel.model"`, which has not existed since the model moved to `gameplay.wheel`
+  `"includes.wheel.model"`, which has not existed since the model moved to `gameplay.wheel`
   (commit `78a02d0`); `WS.require` of it fails in the dancer's `Initialize` (`:19`), so the Dance
   effect's dancer errors as it spawns. `wheel_test.lua:598-606` only loads the entity files'
   top levels, so no test sees it. On `main` and `indev` alike. (Inferred from the code; not run
   on the server.)
-- **`features/wheel/cl.lua:4` is the known `foundation_index_test` failure**
+- **`includes/wheel/cl.lua:4` is the known `foundation_index_test` failure**
   (`docs/indev-review.md:731,791,831`): a published module required by name. Moving the icon
   into the entity and reading the model as a file removes it.
 - **Conditions** (`WS.AddCondition`, `COND.*`) and **player attributes** (the attributes

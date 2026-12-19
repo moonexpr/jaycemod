@@ -5,7 +5,7 @@ for koth, cp, and seek and destroy for post round carnage against the losing
 team."
 
 Today the AI War refuses any map without a payload cart
-(`features/aiwar/sv.lua` `Controller:Start`), and every order is built around
+(`battle_brawlers/sv.lua` `Controller:Start`), and every order is built around
 a cart. This plan does four things:
 
 - makes the war's scenario a Strategy, chosen from the Round's mode;
@@ -98,11 +98,11 @@ Baseline on 9e75e34: `run_lua_tests.sh` passes 1048 tests with 0 failures,
 8. **The changes are additive.** AI War was built by another session and may
    still move on origin/main.
    - The new files are `scenario.lua`, `scenario/*.lua` and `hunt.lua`.
-   - `orders.lua`, `aiwar.lua` and `features/aiwar/sv.lua` get new functions
+   - `orders.lua`, `aiwar.lua` and `battle_brawlers/sv.lua` get new functions
      and a handful of edits, each listed in §4.
-   - Outside aiwar, one file changes: `features/capture/sv.lua` gains two
+   - Outside aiwar, one file changes: `includes/capture/sv.lua` gains two
      read-only queries.
-   - **Nobody stages `features/gamemode/sv.lua`**, which holds the
+   - **Nobody stages `includes/gamemode/sv.lua`**, which holds the
      operator's uncommitted edit.
    - Each package starts with `git fetch && git merge origin/main`.
 9. **No new console variables.** Carnage is always on, as in TF2.
@@ -141,8 +141,8 @@ stances.
 | Model | `G/foundation/aiwar/orders.lua` | edit: doctrine lookup, new optional role fields, `BBotSeekAndDestroy`, fleeing `BeachBotHumiliated` |
 | Model | `G/foundation/aiwar/lanes.lua` | edit: `JOBS.assault` |
 | Model | `G/foundation/aiwar/posts.lua` | edit: `ScoreGuard` |
-| Controller | `G/features/aiwar/sv.lua` | edit: scenario selection, point snapshot, posts, gates and lanes through the scenario, the winner |
-| Controller | `G/features/capture/sv.lua` | edit: `HudPoints()`, `AreaEntities(point)` (read-only) |
+| Controller | `G/battle_brawlers/sv.lua` | edit: scenario selection, point snapshot, posts, gates and lanes through the scenario, the winner |
+| Controller | `G/includes/capture/sv.lua` | edit: `HudPoints()`, `AreaEntities(point)` (read-only) |
 | Shared | `G/ws/sh_aiwar.lua` | edit: help text only |
 
 No entity changes. The soldier port (`soldier.lua`) gains no methods: every
@@ -483,7 +483,7 @@ Hideout(field, member, here) -> pos or nil  -- the nearest of field.spawns[membe
     `HIDE`, gait `RUN`) and `Hold`s within `HIDE_ARRIVE`;
   - with no hideout, it holds.
 
-### 2.10 Controller (package C, `features/aiwar/sv.lua`)
+### 2.10 Controller (package C, `battle_brawlers/sv.lua`)
 
 **Start** (replaces the `team_train_watcher` refusal):
 - `modeName` = `RoundsModeName()`: the rounds mode's `NAME` when `"rounds"`
@@ -529,7 +529,7 @@ variant.
 **Report:** `ws_aiwar_report` adds one line per team: the scenario
 `NAME`, the stance key, and the ranks of target, guard and staging.
 
-**`features/capture/sv.lua`** gains two queries. Both are additive, and the
+**`includes/capture/sv.lua`** gains two queries. Both are additive, and the
 published keys are unchanged.
 - `Controller:HudPoints()` returns `{ { point, rank, hud }… }` in rank
   order, with the same `hud` tables `PublishPoints` builds; `PublishPoints`
@@ -571,14 +571,14 @@ Packages run in waves; within a wave, file ownership is disjoint.
 |---|---|---|---|
 | **A: seam, orders, carnage** | 1 | none | +`G/foundation/aiwar/scenario.lua`, +`G/foundation/aiwar/scenario/payload.lua`, +`G/foundation/aiwar/hunt.lua`, ~`G/foundation/aiwar.lua`, ~`G/foundation/aiwar/orders.lua`, ~`G/foundation/aiwar/lanes.lua`, ~`tests/fake_soldier.lua` (only if needed), +`tests/aiwar_scenario_test.lua`, +`tests/aiwar_carnage_test.lua`, ~`tests/aiwar_orders_test.lua`, ~`tests/aiwar_test.lua`, ~`tests/aiwar_lanes_test.lua` |
 | **B: point scenarios** | 2 | A | +`G/foundation/aiwar/scenario/control_points.lua`, +`G/foundation/aiwar/scenario/koth.lua`, ~`G/foundation/aiwar/posts.lua`, +`tests/fake_points.lua`, +`tests/aiwar_points_test.lua`, +`tests/aiwar_koth_test.lua`, ~`tests/aiwar_posts_test.lua` |
-| **C: controller** | 2 | A | ~`G/features/aiwar/sv.lua`, ~`G/features/capture/sv.lua`, ~`G/ws/sh_aiwar.lua`, ~`docs/aiwar-command.md` (a short §11 "Scenarios" pointing here) |
+| **C: controller** | 2 | A | ~`G/battle_brawlers/sv.lua`, ~`G/includes/capture/sv.lua`, ~`G/ws/sh_aiwar.lua`, ~`docs/aiwar-command.md` (a short §11 "Scenarios" pointing here) |
 | **I: integration** | 3 | B, C | no files. It runs §6; each defect goes back to the package that owns the file |
 
 Every package:
 - merges origin/main first;
 - writes each test before its code and watches it fail;
 - commits with `git -c gpg.program=gpg-loopback commit`;
-- never stages `G/features/gamemode/sv.lua`.
+- never stages `G/includes/gamemode/sv.lua`.
 
 ### 4.1 Acceptance, every package
 
@@ -642,10 +642,10 @@ C has no LuaJIT tests: controllers are checked in game (I). Its acceptance:
 
 | # | Criterion | Check |
 |---|---|---|
-| C1 | No cart refusal remains | `grep -c 'this map has no payload cart' G/features/aiwar/sv.lua` prints 0 |
-| C2 | The scenario is picked only from the mode, never from a map name | `grep -nE 'game.GetMap|"(koth|cp|pl)_' G/features/aiwar/sv.lua` prints nothing |
-| C3 | `CartTeams` has left the controller | `grep -c 'function Controller:CartTeams' G/features/aiwar/sv.lua` prints 0 |
-| C4 | The capture additions are read-only | `git diff G/features/capture/sv.lua` adds only `HudPoints`, `AreaEntities` and `PublishPoints` publishing from `HudPoints`; the published key names are identical |
+| C1 | No cart refusal remains | `grep -c 'this map has no payload cart' G/battle_brawlers/sv.lua` prints 0 |
+| C2 | The scenario is picked only from the mode, never from a map name | `grep -nE 'game.GetMap|"(koth|cp|pl)_' G/battle_brawlers/sv.lua` prints nothing |
+| C3 | `CartTeams` has left the controller | `grep -c 'function Controller:CartTeams' G/battle_brawlers/sv.lua` prints 0 |
+| C4 | The capture additions are read-only | `git diff G/includes/capture/sv.lua` adds only `HudPoints`, `AreaEntities` and `PublishPoints` publishing from `HudPoints`; the published key names are identical |
 | C5 | §4.1 passes | as listed |
 
 ## 5. What "done" looks like

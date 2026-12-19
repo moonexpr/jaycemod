@@ -57,7 +57,7 @@ T.test ("granting returns a new value; the one granted from is unchanged", funct
 end)
 
 T.test ("the war holds each team's capabilities, none until set", function ()
-	local AiWar = T.require ("features.aiwar.model")
+	local AiWar = T.require ("battle_brawlers.model")
 	local war = AiWar.War.New ()
 	T.eq (war:Capabilities (BLUE):Has (Capabilities.AMBUSH), false, "none to begin with")
 	war:SetCapabilities (BLUE, Handicap.New ():Grant (BLUE):Capabilities (BLUE))

@@ -88,10 +88,10 @@ Entities:
 - `base_nextsoldier_combat.lua`: `All` (72), `SetBossHealth` (102), through `self.npcs`.
 - `halloween_base_boss.lua:32`: `BossConvars`. `merasmus.lua:25` (client): `UpdateMerasmus`.
 - `tf_projectile_spellspawnzombie.lua:70`: `Spawn`. `tf_zombie_spawner/init.lua:42`:
-  `features.npc.spawner` (the model, not the controller).
+  `includes.npc_manager.spawner` (the model, not the controller).
 - `entities/nextbots/player_beachbot/sv_port.lua:256-270,294,362,470`: `NavMeshReady`,
   `RefreshBlockers`, `SpawnRooms`, the field `navUncrossable`, `BlockerGeneration`;
-  `init.lua:62`: `features.npc.bot_steering` (on first use, `BOT.WarModels`).
+  `init.lua:62`: `includes.npc_manager.bot_steering` (on first use, `BOT.WarModels`).
 - Implicit: `ent_projectile_rocket.lua:34-36`, `teleport_vortex.lua:38`,
   `tf_projectile_spellspawnzombie.lua:25-27` rely on clients having run `npc/sh.lua` for their
   particle files (from their comments; not checked live).
@@ -107,11 +107,11 @@ Gamemode and features (all reach into the controller; no service stands between)
   (`sv_commands.lua:210`).
 - `sv_next_soldiers.lua:173-197`: `NavMeshReady`, `RefreshBlockers`, `SpawnRooms`,
   `navUncrossable`; `:18,246`: `bot_steering.Spread`.
-- `features/haunting/sv.lua:12,36,52`: `SpawnRoomTeam`, `Spawn`; the variants `headless_hatman`,
-  `eyeball_boss`, `merasmus`: `features.npc.boss_events` by `require`.
-- `features/boss_timer/sv.lua:25,62,77-79,126,164`: `SpawnRoomTeam`, `All`, `Shared`,
-  `BossConvars`, `Spawn`. `features/spells/sv.lua:268`: `Spawn`.
-- `features/nbdebug/sv.lua:117,163`: `WatchPaths`.
+- `includes/haunting/sv.lua:12,36,52`: `SpawnRoomTeam`, `Spawn`; the variants `headless_hatman`,
+  `eyeball_boss`, `merasmus`: `includes.npc_manager.boss_events` by `require`.
+- `includes/boss_timer/sv.lua:25,62,77-79,126,164`: `SpawnRoomTeam`, `All`, `Shared`,
+  `BossConvars`, `Spawn`. `includes/spells/sv.lua:268`: `Spawn`.
+- `includes/nbdebug/sv.lua:117,163`: `WatchPaths`.
 - Tools: `addons/sandcastle_dev/lua/sandcastle_dev/probes/aiwar_route_parity.lua:82-88`
   (`NavMeshReady`, `ClosedFor`, `SpawnRooms`, `navMesh`, `navUncrossable`); `.workbench/experiments/`
   `routes/` (three files), `long-ticks/brushes.lua`, `follower-gaps/tour.lua`,
@@ -132,7 +132,7 @@ Readers of the `games.npc.*` models (by `grep`):
 
 ## Outbound: what it uses
 
-- Features: `features.nbdebug.model` (`sv_profile.lua:79`, lazily).
+- Features: `includes.nbdebug.model` (`sv_profile.lua:79`, lazily).
 - games: `npc.nextbot` (`Npc.New`, `Cull`, `Particles`), `gameplay.spawn.RoomTeam` (lazily), the
   variants by name (`WS.require (variantName)`), `includes.tf_hud` (client).
 - foundation: `list.schedule`, `graph.pathfinder`, `graph.meshsearch` (`Mesh`, `Told`,
@@ -160,8 +160,8 @@ Nothing of the nav-mesh job reaches a client.
 - `npc_routes_test.lua`: `sv_routes.lua` over a fake mesh and fake `graph.meshsearch`.
 - `npc_door_flags_test.lua`: `sv_blockers.lua` in a crafted env, the engine flag under doors.
 - `local_before_use_test.lua` (a lint case naming `sv_routes.lua`); `aiwar_director_test.lua:63-73`
-  lists `features/npc/` among the files where `.npc` means the bound Npc.
-- Pure modules by `T.require ("features.npc.*")`: `boss_events_test`, `headless_hatman_test`,
+  lists `includes/npc/` among the files where `.npc` means the bound Npc.
+- Pure modules by `T.require ("includes.npc.*")`: `boss_events_test`, `headless_hatman_test`,
   `eyeball_boss_test`, `merasmus_test`; `npc_spawner_test`, `zombie_test`; `npc_profile_test`;
   `features_npc_route_ladders_test`, `features_npc_search_step_test`,
   `features_npc_bot_steering_test`; `harness.lua:533` hands `bot_steering` to the bot class's tests.

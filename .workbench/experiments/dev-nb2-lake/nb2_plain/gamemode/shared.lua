@@ -33,7 +33,7 @@ nextbot2.host.Install (
 		Movement = function () return 18, 56 end,
 		PathClearance = function () return nil end,
 		PathDebug = function () return nil end,
-		-- what NextBot2 reads of it, at Wetsands' NORMAL (features/aiwar/marksmanship.lua): the
+		-- what NextBot2 reads of it, at Wetsands' NORMAL (battle_brawlers/marksmanship.lua): the
 		-- port holds the method, not its shape
 		Marksmanship = function ()
 			return

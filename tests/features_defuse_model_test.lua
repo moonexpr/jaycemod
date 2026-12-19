@@ -1,9 +1,9 @@
--- features.defuse.model: CS:S's bomb defusal as a value. RED carries the bomb
+-- includes.defuse.model: CS:S's bomb defusal as a value. RED carries the bomb
 -- to a site and plants it; planted, it explodes when its timer runs out
 -- unless BLU defuses it first. The round's outcome follows from the bomb and
 -- who is left alive.
 local T = dofile ("tests/harness.lua")
-local Defuse = T.require ("features.defuse.model")
+local Defuse = T.require ("includes.defuse.model")
 local Rounds = gameplay.rounds
 local Teams = gameplay.teams
 

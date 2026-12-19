@@ -66,10 +66,10 @@ T.test ("only a mode without an objective plays to the round limits; an objectiv
 	T.eq (on.frags == 30 and on.cash == 10000, true, "no objective: the convars")
 	local OBJECTIVE_MODES =
 	{
-		control_points = "features.rounds.control_points",
-		koth = "features.koth.model",
-		arena = "features.arena.round",
-		payload = "features.payload.round"
+		control_points = "includes.rounds.control_points",
+		koth = "includes.koth.model",
+		arena = "includes.arena.round",
+		payload = "includes.payload.round"
 	}
 	for _, name in ipairs ({ "control_points", "koth", "arena", "payload" }) do
 		local off = Limits.Of (T.require (OBJECTIVE_MODES [name]).Mode, 30, 10000)

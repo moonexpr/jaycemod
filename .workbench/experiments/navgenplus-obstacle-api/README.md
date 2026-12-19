@@ -36,7 +36,7 @@ in Docker, `gm_construct` (2031 areas), Wetsands:
   Lua block standing: still blocked right after and 5 s on, twice over. A prop it sweeps runs
   `EntityRemoved` at once (its `IsValid` still true until the frame ends). So a block is
   cleared only by whoever set it, on `EntityRemoved`, or it outlives the round.
-- The engine's flag has other writers already: Wetsands' `features/npc/sv_blockers.lua:200`
+- The engine's flag has other writers already: Wetsands' `includes/npc_manager/sv_blockers.lua:200`
   runs `MarkAsUnblocked ()` on every area under a `func_door` each refresh, and the map's
   `func_nav_blocker`s set it. A block NavGen+ set there would be wiped within a refresh.
 - The walker's standing trace (`smooth.lua`'s `Standable`: the host's solid mask, 33701899, no

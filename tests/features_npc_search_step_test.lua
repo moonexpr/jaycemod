@@ -1,9 +1,9 @@
--- features.npc.search_step: how many areas a route search expands between looks at the clock. A
+-- includes.npc_manager.search_step: how many areas a route search expands between looks at the clock. A
 -- search priced from data alone takes several, so it is not spent crossing into the module, and
 -- so does one asking Lua the areas it avoids; none asks whether a body fits, nor is one watched
 -- step by step (a soldier's own routes are NextBot2's to search).
 local T = dofile ("tests/harness.lua")
-local SearchStep = T.require ("features.npc.search_step")
+local SearchStep = T.require ("includes.npc_manager.search_step")
 
 T.defined (SearchStep.MESH, "the expansions a step of a search on data alone")
 

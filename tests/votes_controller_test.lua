@@ -111,18 +111,7 @@ local function Load (players, opts)
 		},
 		Can = function (ply, name) return ply.held [name] == true end,
 		PlayMode = function () return opts.mode or PlayMode.GAMEPLAY end,
-		Active = function () return (opts.mode or PlayMode.GAMEPLAY) ~= PlayMode.SANDBOX end,
-		Feature = function (name)
-			assert (name == "rounds", name)
-			return
-			{
-				RestartRound = function () s.restarts = s.restarts + 1 end,
-				ScheduleScramble = function () s.scrambles = s.scrambles + 1 end,
-				ScramblePending = function () return s.scramblePending end,
-				MatchEndFacts = function () return s.match end,
-				Maplist = function () return s.maplist, s.filter end
-			}
-		end
+		Active = function () return (opts.mode or PlayMode.GAMEPLAY) ~= PlayMode.SANDBOX end
 	}
 	for _, p in ipairs (players) do
 		function p:Kick (reason) s.kicked [#s.kicked + 1] = { ply = self, reason = reason } end
@@ -131,6 +120,17 @@ local function Load (players, opts)
 	local env = setmetatable (
 		{
 			WS = W,
+			GAMEMODE = T.FakeGamemode (function (name)
+				assert (name == "rounds", name)
+				return
+				{
+					RestartRound = function () s.restarts = s.restarts + 1 end,
+					ScheduleScramble = function () s.scrambles = s.scrambles + 1 end,
+					ScramblePending = function () return s.scramblePending end,
+					MatchEndFacts = function () return s.match end,
+					Maplist = function () return s.maplist, s.filter end
+				}
+			end),
 			CurTime = function () return s.now end,
 			IsValid = function (v) return v ~= nil end,
 			player = { GetHumans = function () return players end },

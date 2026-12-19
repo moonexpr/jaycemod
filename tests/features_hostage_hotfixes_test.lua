@@ -1,8 +1,8 @@
--- Curated hotfixes for the stock CS:S maps (features.hostage.hotfixes): the
+-- Curated hotfixes for the stock CS:S maps (includes.hostage.hotfixes): the
 -- nav links that run through walls, named by where their two areas are so
 -- they hold when a mesh is generated again, cut as the map loads.
 local T = dofile ("tests/harness.lua")
-local Hotfixes = T.require ("features.hostage.hotfixes")
+local Hotfixes = T.require ("includes.hostage.hotfixes")
 
 T.test ("cs_office has its fix: the strip at the Terrorist spawn's exit is cut from the room through the wall", function ()
 	local links = Hotfixes.For ("cs_office")

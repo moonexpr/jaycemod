@@ -1,11 +1,11 @@
--- features.aiwar.arms: every soldier carries a primary, a secondary and a
+-- battle_brawlers.arms: every soldier carries a primary, a secondary and a
 -- melee weapon, and holds the one for its enemy's distance: the melee weapon
 -- face to face, the primary within its reach, beyond that whichever of the
 -- two guns is more precise (a shotgunner's pistol). It fires at any enemy it
 -- sees, from the moment it calls them out, not only within DrGBase's range
 -- for the hold type.
 local T = dofile ("tests/harness.lua")
-local Arms = T.require ("features.aiwar.arms")
+local Arms = T.require ("battle_brawlers.arms")
 
 local function Definition (class)
 	local path = "addons/cstrike_weapons/lua/weapons/" .. class .. ".lua"

@@ -183,7 +183,7 @@ Verdicts:
 |---|---|---|---|---|
 | `entities/team_round_timer.lua` (Wetsands) | `BindTimer`, `UnbindTimer`, `TimerInput` ×14 | model | Sandcastle's SDK `team_round_timer` (355 lines) whole (slice 4) | goes |
 | `entities/ws_gamerules.lua`, `tf_gamerules.lua` | forward every input and query | model | `sc_gamerules` and Sandcastle's `tf_gamerules` (slice 5) | goes |
-| `entities/cs_gamerules.lua` | base `ws_gamerules`; `SetWinningTeam`, `SetStalemate`, `STALEMATE.TIMER`; CS:S round-end inputs via `features.hostage.rules` | model | slice 5 names only `tf_gamerules`; the natural base is `sc_gamerules` | no home |
+| `entities/cs_gamerules.lua` | base `ws_gamerules`; `SetWinningTeam`, `SetStalemate`, `STALEMATE.TIMER`; CS:S round-end inputs via `includes.hostage.rules` | model | slice 5 names only `tf_gamerules`; the natural base is `sc_gamerules` | no home |
 | `entities/tf_logic_koth` | `SetMode`, `AddRoundListener` SPAWN/ACTIVATE, `CreateTimer`, `TimerInput`, `SetTeamClock`, `TeamClock`, `TimerOf` | model | listeners → `sc_gamerules`' `RoundSpawn`/`RoundActivate` inputs; timers → SDK timers; mode and team clocks: nothing | partly |
 | `entities/tf_logic_arena` | `SetMode`, `AddRoundListener` ARENA_START, `ConfigureRound`, `SetCapEnableTime`, `CapEnableTime`, `State`; Global2 `ws_arena` | model | `State` → `round_manager.State`; arena's round shape (no setup, one life, cap unlock) has no Sandcastle game | no home |
 | `entities/tf_logic_mann_vs_machine` (Wetsands) | `SetMode` | model | Sandcastle's `game_mvm` | home |
@@ -197,23 +197,23 @@ Verdicts:
 | `gamemode/sv_votes.lua` | `Maplist`, `MatchEndFacts`, `ScramblePending`, `RestartRound`, `ScheduleScramble`; the model's `MapVoteDue`, `MapVoteChoices`, `IdleNextMap` | model | restart → `round_manager.StartRoundNow`; scramble → `logic_sc_teamrules:RequestScramble` (which restarts the match, not the next round); map vote and maplist → Wetsands' own (plan step 2); `MatchEndFacts`, `ScramblePending`: nothing | partly |
 | `gamemode/sv_match_control.lua` | `SuddenDeathNow (false/true)`, `RestartRound`, `ForceMatchWin`, `ScheduleScramble`, `ScramblePending` | model | `StartBonusRoundNow`, `StartRoundNow`, `EndMatch { team }`; sudden death for the match and `ScramblePending`: nothing | partly |
 | `gamemode/sv_next_soldiers.lua:63` | `RoundMode` | model | `game_manager.Current ()` | home |
-| `features/editors/sv.lua` | `WS.Rules` wave times, admin override, `RespawnsDisabled`, `RestartRound`; rounds' `HudTimer`, `TimerOf`, `TimerInput`, `AddTimerSeconds`, `Mode ().OBJECTIVE`, `SetRoundTime` | both | timers → TRBR `GetActiveRoundTimer` and SDK inputs; waves → `sc_gamerules`; admin override, `RespawnsDisabled`, `SetRoundTime`: nothing | partly |
-| `features/boss_timer/sv.lua` | `TeamClock`, `TimerInput ("pause")` | model | team clocks are koth's alone | no home |
-| `features/graveyard/sv.lua` | `SetWinningTeam`, `SetStalemate`, `AddRoundListener` SPAWN, `WS.Rules:Fire` | both | TRBR, `RoundSpawn` hook | home |
-| `features/mvm/sv.lua` | `AddRoundListener` ×2, `TimerOf`, `TimerInput ("setsetuptime")`, `InSetup` | model | `game_mvm`'s `RoundPrepare`/`RoundStart`, SDK timer, `round_manager.InSetup` | home |
-| `features/builder/sv.lua` | `SetMode (CP)`, `KeepThroughCleanup` ×2, `WS.Rules:Fire` | both | `game_control_points`, `round_manager.Preserve`, TRBR `:Fire` | home |
-| `features/capture/sv*.lua` | `History`, `AddPlayedRound`, `SetFirstRoundPlayed`, `State`, `PointsMayBeCaptured`, `AddRoundListener` ×4, `AddTimerHold` ×2, `SetStalemate`, `SetObjective`, `SetWinningTeam`, `MayWinByPoints`, `InOvertime`, `ProxyInput`, `CapSounds` | model | mostly `sc_gamerules` (its `TimerMayExpire` reads `trigger_capture_area:IsCapturing`); mini-round history (`team_control_point_round` not ported) and `CapSounds`: nothing | partly |
-| `features/payload/sv.lua` | `SetMode`, `SetMultipleTrains`/`HasMultipleTrains`, `Mode`, `HudTimer`, `AddTimerSeconds`, `AddTimerHold` | model | `game_payload`, `CartRules`, `TimerMayExpire` (`team_train_watcher`), `logic_sc_timer_proxy` | home |
-| `features/flag/sv.lua` | `SetMode`, `Mode`, `State`, `InSetup` | model | `game_ctf`, `round_manager` | home |
-| `features/hostage/sv.lua` | `SetMode`, `ConfigureRound`, `State`, `SetWinningTeam`, `AddRoundListener` ARENA_START | model | the CS:S round (fought in `STALEMATE`, `features.hostage.rules`) has no Sandcastle shape | no home |
-| `features/defuse/sv.lua` | `SetMode`, `ConfigureRound`, `SetObjectiveState` ×4, `SetWinningTeam`, `State`, `AddRoundListener` | model | as hostage | no home |
-| `features/aiwar/sv_field.lua` | `TeamClock`, `TimerOf`, `HudTimer`, `CapEnableTime` | model | `HudTimer`/`TimerOf` → TRBR `GetActiveRoundTimer`; team clocks and cap-enable time: nothing | partly |
-| `features/aiwar/sv_map.lua` | `Mode ().NAME`, `STALEMATE_IS_ROUND`, `InSuddenDeath` | model | `game_manager.Current`, `round_manager.State () == GR_STATE_STALEMATE`; `STALEMATE_IS_ROUND` (a mode field): nothing | partly |
-| `features/aiwar/sv_enlist.lua` | `WS.Rules:RespawnsDisabled`, `GetRespawnWaveMaxLength` | service | `logic_sc_respawn:WaveLength`; `RespawnsDisabled`: nothing | partly |
-| `features/aiwar/sv_hazards.lua` | `WS.FeatureLoaded ("rounds")` | model | the question goes away with the feature | goes |
-| `features/gamemode/sv.lua` | `Mode ().PLAYERS_NEEDED`, `RoundLimits`, `EnsureRules`, `WS.Rules:Halt/CleanUp/BeginGame` | both | halt/begin → `round_manager.Think` inactive and `StartMatch`; `PLAYERS_NEEDED` → a game class field; `RoundLimits`: nothing | partly |
-| `features/gamemode/cl.lua:99` | `ScoresTop (h)` | model (view) | Wetsands' round presentation (see Proposed destination) | home |
-| `features/koth/cl.lua` | `Pregame`, `KothUnlockEnd` | model (view) | koth's HUD goes upstream; the view's helpers stay in Wetsands | no home |
+| `includes/editors/sv.lua` | `WS.Rules` wave times, admin override, `RespawnsDisabled`, `RestartRound`; rounds' `HudTimer`, `TimerOf`, `TimerInput`, `AddTimerSeconds`, `Mode ().OBJECTIVE`, `SetRoundTime` | both | timers → TRBR `GetActiveRoundTimer` and SDK inputs; waves → `sc_gamerules`; admin override, `RespawnsDisabled`, `SetRoundTime`: nothing | partly |
+| `includes/boss_timer/sv.lua` | `TeamClock`, `TimerInput ("pause")` | model | team clocks are koth's alone | no home |
+| `includes/graveyard/sv.lua` | `SetWinningTeam`, `SetStalemate`, `AddRoundListener` SPAWN, `WS.Rules:Fire` | both | TRBR, `RoundSpawn` hook | home |
+| `includes/mvm/sv.lua` | `AddRoundListener` ×2, `TimerOf`, `TimerInput ("setsetuptime")`, `InSetup` | model | `game_mvm`'s `RoundPrepare`/`RoundStart`, SDK timer, `round_manager.InSetup` | home |
+| `includes/builder/sv.lua` | `SetMode (CP)`, `KeepThroughCleanup` ×2, `WS.Rules:Fire` | both | `game_control_points`, `round_manager.Preserve`, TRBR `:Fire` | home |
+| `includes/capture/sv*.lua` | `History`, `AddPlayedRound`, `SetFirstRoundPlayed`, `State`, `PointsMayBeCaptured`, `AddRoundListener` ×4, `AddTimerHold` ×2, `SetStalemate`, `SetObjective`, `SetWinningTeam`, `MayWinByPoints`, `InOvertime`, `ProxyInput`, `CapSounds` | model | mostly `sc_gamerules` (its `TimerMayExpire` reads `trigger_capture_area:IsCapturing`); mini-round history (`team_control_point_round` not ported) and `CapSounds`: nothing | partly |
+| `includes/payload/sv.lua` | `SetMode`, `SetMultipleTrains`/`HasMultipleTrains`, `Mode`, `HudTimer`, `AddTimerSeconds`, `AddTimerHold` | model | `game_payload`, `CartRules`, `TimerMayExpire` (`team_train_watcher`), `logic_sc_timer_proxy` | home |
+| `includes/flag/sv.lua` | `SetMode`, `Mode`, `State`, `InSetup` | model | `game_ctf`, `round_manager` | home |
+| `includes/hostage/sv.lua` | `SetMode`, `ConfigureRound`, `State`, `SetWinningTeam`, `AddRoundListener` ARENA_START | model | the CS:S round (fought in `STALEMATE`, `includes.hostage.rules`) has no Sandcastle shape | no home |
+| `includes/defuse/sv.lua` | `SetMode`, `ConfigureRound`, `SetObjectiveState` ×4, `SetWinningTeam`, `State`, `AddRoundListener` | model | as hostage | no home |
+| `battle_brawlers/sv_field.lua` | `TeamClock`, `TimerOf`, `HudTimer`, `CapEnableTime` | model | `HudTimer`/`TimerOf` → TRBR `GetActiveRoundTimer`; team clocks and cap-enable time: nothing | partly |
+| `battle_brawlers/sv_map.lua` | `Mode ().NAME`, `STALEMATE_IS_ROUND`, `InSuddenDeath` | model | `game_manager.Current`, `round_manager.State () == GR_STATE_STALEMATE`; `STALEMATE_IS_ROUND` (a mode field): nothing | partly |
+| `battle_brawlers/sv_enlist.lua` | `WS.Rules:RespawnsDisabled`, `GetRespawnWaveMaxLength` | service | `logic_sc_respawn:WaveLength`; `RespawnsDisabled`: nothing | partly |
+| `battle_brawlers/sv_hazards.lua` | `WS.FeatureLoaded ("rounds")` | model | the question goes away with the feature | goes |
+| `includes/gamemode/sv.lua` | `Mode ().PLAYERS_NEEDED`, `RoundLimits`, `EnsureRules`, `WS.Rules:Halt/CleanUp/BeginGame` | both | halt/begin → `round_manager.Think` inactive and `StartMatch`; `PLAYERS_NEEDED` → a game class field; `RoundLimits`: nothing | partly |
+| `includes/gamemode/cl.lua:99` | `ScoresTop (h)` | model (view) | Wetsands' round presentation (see Proposed destination) | home |
+| `includes/koth/cl.lua` | `Pregame`, `KothUnlockEnd` | model (view) | koth's HUD goes upstream; the view's helpers stay in Wetsands | no home |
 | arena, payload, flag and capture `cl.lua` | load the view for ordering only | — | nothing to read | goes |
 | `addons/sandcastle_dev/sv_harness.lua` (jaycemod) | `Snapshot`/`Restore`, `PreroundEnd`, `State`, `Winner`, timers, `Proxy` | model | `round_manager`'s match is a coroutine that no scenario can restore | no home |
 | `addons/sandcastle_dev/sv_state.lua` | controller fields for freeze/step | model | `round_manager.State`; freeze needs a hook Sandcastle lacks | partly |
@@ -283,7 +283,7 @@ Two second-tier facts also have no home: the client readers of `InSetup`, `InOve
 `cl_limits.lua` (114) draws the PD/RD and fraglimit panels.
 
 `text.lua` (276 lines, shared) holds the words and layouts: `ShowsTeamBar`, `WinPanel`,
-`StalematePanel`, `TimerDisplay`, `KothClocksLive`. `features/gamemode/tournament.lua` reads it too.
+`StalematePanel`, `TimerDisplay`, `KothClocksLive`. `includes/gamemode/tournament.lua` reads it too.
 
 The view reads only Global2, never the controller. It is loaded when the server announces the
 feature. Other views call into it: `gamemode/cl` calls `ScoresTop`, and `koth/cl` calls `Pregame`
@@ -363,7 +363,7 @@ No new global: `round_manager` is already the round's service.
 | Map rotation and vote: `NextMap`, `MapsMatching`, `MaplistNext`, `MapVoteDue`, `MapVoteChoices`, `IdleNextMap`, `Maplist`, `mp_maplist_enabled`, `changelevel`, with `sv_votes.lua`'s map vote | Wetsands library | `map_rotation` | About 450 lines. Readers: `sv_votes`, the intermission listener, `sandcastle_dev`. Already pure rules (`rounds.lua:278-427`) with no state kept between calls. Not a service: it has two readers |
 | Respawn waves (`rounds.lua:1705-1873`), wave scale, admin override, `RespawnsDisabled` | Sandcastle entity code | `logic_sc_respawn` | The plan's step, once `GetRespawnTimeScalar` is ported; handicap's wave scale rides on it |
 | Presentation: `cl.lua`, `cl_limits.lua`, the win song, the announcer, the `publish_win` globals, `clear_gore` and its event, the time-added event | Wetsands root glue | `cl_round_hud.lua`, plus `sv_round_cues.lua` for the listeners | Wetsands keeps its presentation (decision 2); these are plan step 2's listeners |
-| `text.lua` (276 lines), with the words in `features/gamemode/tournament.lua` | Wetsands library | `round_text` | Pure; two views read it (rounds' HUD and the tournament panel) |
+| `text.lua` (276 lines), with the words in `includes/gamemode/tournament.lua` | Wetsands library | `round_text` | Pure; two views read it (rounds' HUD and the tournament panel) |
 | `EndEarly`'s fact watch (`ws_objective_unreachable`) | Wetsands root glue | in `sv_round_cues.lua` | It serves the AI war; it ends the match through `round_manager.EndMatch` |
 | `sv_snapshot.lua` | delete | — | Nothing to snapshot once the round is `round_manager`'s. The workbench's capture loses rounds (Blocker 5) |
 | `control_points.lua`, `destruction.lua` | fold into their game classes | — | Each is a `Mode` subclass |
@@ -389,7 +389,7 @@ No new global: `round_manager` is already the round's service.
    be captured.
 6. **Locals.** The server parts have 208 top-level locals between them, so merging them into one
    chunk would not compile.
-7. **The plan is stale in two places.** Its reader list names `features/koth/sv.lua`, which is 4
+7. **The plan is stale in two places.** Its reader list names `includes/koth/sv.lua`, which is 4
    lines (the work is `tf_logic_koth`'s). It gives `round_manager` as 197 lines; on indev it is 511.
 8. **Tests.** `rounds_game_test` (1,785 lines) tests the model, and slice 3 deletes most of what it
    holds.

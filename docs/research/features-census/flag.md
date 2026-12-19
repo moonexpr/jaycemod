@@ -45,10 +45,10 @@ Read on `indev` (jaycemod `102b75d`, sandcastle `d4d85f7`).
 Code:
 - `init.lua:254`: loads it.
 - `sv_next_soldiers.lua:58`: applies `soldier.lua`'s `Apply` to the bot class.
-- `features/aiwar/sv_field.lua:151`: `FlagsSnapshot` reads `Flags`, `Zones`, `tally` and `CapLimit`.
-- Listeners on the `FlagCaptured` hook: `features/aiwar/sv_gestures.lua:83` and `sv_player_analytics.lua:89`.
-- `features/mvm/sv.lua`: `Give` (the bomb).
-- `features/defuse/sv.lua` and `defuse/cl.lua`: the bomb is a flag.
+- `battle_brawlers/sv_field.lua:151`: `FlagsSnapshot` reads `Flags`, `Zones`, `tally` and `CapLimit`.
+- Listeners on the `FlagCaptured` hook: `battle_brawlers/sv_gestures.lua:83` and `sv_player_analytics.lua:89`.
+- `includes/mvm/sv.lua`: `Give` (the bomb).
+- `includes/defuse/sv.lua` and `defuse/cl.lua`: the bomb is a flag.
 - `cl_objectives.lua`: draws over `game_ctf:CreatePanel`.
 - `sandcastle_dev/sv_state.lua:583,720`: snapshots.
 

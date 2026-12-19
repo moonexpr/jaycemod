@@ -14,9 +14,9 @@ local function Load (capture)
 			{
 				TEAM_RED = RED, TEAM_BLUE = BLUE, TEAM_UNASSIGNED = NOBODY,
 				TeamName = { [RED] = "RED", [BLUE] = "BLU" },
-				EditorAction = function (name, def) added [name] = def end,
-				Feature = function (name) assert (name == "capture", name) return capture end
+				EditorAction = function (name, def) added [name] = def end
 			},
+			GAMEMODE = T.FakeGamemode (function (name) assert (name == "capture", name) return capture end),
 			IsValid = function (v) return v ~= nil end
 		}, { __index = _G })
 	setfenv (assert (loadfile ("addons/sandcastle/gamemodes/wetsands/gamemode/sh_editors_point.lua")), env) ()

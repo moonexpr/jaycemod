@@ -1,5 +1,5 @@
 -- Point snapshots and fields for the point scenarios' tests
--- (features.aiwar.scenario.control_points and .koth), in the shape the
+-- (battle_brawlers.scenario.control_points and .koth), in the shape the
 -- aiwar controller builds them (docs/aiwar-koth-cp.md §2.4), and a battle:
 -- War + the scenario's Command + Intention + tests/fake_soldier.lua soldiers,
 -- ticked together, each soldier walking FP.SPEED toward where it was last
@@ -7,7 +7,7 @@
 local H = dofile ("tests/harness.lua")
 local FS = dofile ("tests/fake_soldier.lua")
 local N = npc.nextbot
-local AiWar = H.require ("features.aiwar.model")
+local AiWar = H.require ("battle_brawlers.model")
 local Doctrine = H.require ("entities.soldier.doctrine")
 local Intention = H.require ("entities.soldier.intention")
 local Teams = gameplay.teams

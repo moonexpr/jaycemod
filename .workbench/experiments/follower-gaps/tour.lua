@@ -53,7 +53,7 @@ local function Standable (area, rooms)
 end
 
 function Tour.PickRoutes (seed, count)
-	local areas, rooms = {}, WS.Feature ("npc"):SpawnRooms ()
+	local areas, rooms = {}, GAMEMODE:Include ("npc_manager"):SpawnRooms ()
 	for _, area in ipairs (navmesh.GetAllNavAreas ()) do
 		if Standable (area, rooms) then areas [#areas + 1] = area end
 	end

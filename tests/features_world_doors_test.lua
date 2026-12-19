@@ -1,9 +1,9 @@
--- features.world.doors: the map's doors by kind (spawn, setup, round), opened
+-- includes.world.doors: the map's doors by kind (spawn, setup, round), opened
 -- as the map itself opens them where it does, and the spawn-room triggers
 -- held off while the doors stand open (a halt, a win's humiliation), and which
 -- come back on.
 local T = dofile ("tests/harness.lua")
-local Doors = T.require ("features.world.doors")
+local Doors = T.require ("includes.world.doors")
 local KIND = Doors.KIND
 
 local function Output (name, target, input)

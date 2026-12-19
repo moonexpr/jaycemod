@@ -60,8 +60,8 @@ T.test ("the compiled structure is immutable, and the registry's later changes d
 end)
 
 T.test ("a scenario named by its module is required when chosen", function ()
-	local compiled = Registry ({ { name = "freeform", priority = 0, scenario = "features.aiwar.scenario.freeform" } }):Compile (BEHAVIORS)
-	T.eq (compiled:Class (compiled:Choose ({})), T.require ("features.aiwar.scenario.freeform").Scenario, "its Scenario")
+	local compiled = Registry ({ { name = "freeform", priority = 0, scenario = "battle_brawlers.scenario.freeform" } }):Compile (BEHAVIORS)
+	T.eq (compiled:Class (compiled:Choose ({})), T.require ("battle_brawlers.scenario.freeform").Scenario, "its Scenario")
 end)
 
 T.test ("nothing active is refused, naming the context's mode", function ()

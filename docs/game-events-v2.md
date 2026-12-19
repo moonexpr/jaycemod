@@ -37,7 +37,7 @@ the two differ. Its §1 lists the scholar's edits still to be applied here.
 ```lua
 local Events = WS.Events
 
--- features/capture/sv.lua
+-- includes/capture/sv.lua
 -- CTeamControlPoint::InternalSetOwner: a team took the point (not a reset
 -- to nobody, nor the owner a round starts with).
 Events.System.Fire("teamplay_point_captured", {
@@ -46,7 +46,7 @@ Events.System.Fire("teamplay_point_captured", {
 	team = team, -- the team that took it
 })
 
--- features/capture/cl.lua
+-- includes/capture/cl.lua
 Events.System.Listen("teamplay_point_captured", "ws_capture_view", function(fields)
 	WS.Feature("rounds"):Announce(WS.TeamName[fields.team] .. " captured " .. fields.cpname, fields.team)
 end)
@@ -237,7 +237,7 @@ nothing stored:
   those listeners. Everything else carries on: a client that missed one
   update to a non-critical event loses only that event. Both sides report
   it once as a network error naming the file and the events:
-  `network error: features/capture/cl.lua differs from the server's;
+  `network error: includes/capture/cl.lua differs from the server's;
   stopped for this client: teamplay_capture_blocked`. It goes to the
   client's console and chat, and to the server's log.
 - **Critical events stop their feature.** A `Fire` site marks its event
@@ -326,8 +326,8 @@ using the same scan as `tests/events_sites_test.lua`.
 {
 	// CTeamControlPoint::InternalSetOwner: a team took the point (not a reset
 	// to nobody, nor the owner a round starts with).
-	// fired: features/capture/sv.lua:412, id 0x3fa21c
-	// heard: features/capture/cl.lua:88, features/aiwar/sv.lua:640
+	// fired: includes/capture/sv.lua:412, id 0x3fa21c
+	// heard: includes/capture/cl.lua:88, battle_brawlers/sv.lua:640
 	"teamplay_point_captured"
 	{
 		"kind"    "system"

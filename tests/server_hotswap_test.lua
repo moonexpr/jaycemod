@@ -8,13 +8,13 @@
 -- from the fresh run, a table the live controller lacks, or a method that
 -- closes over the fresh controller refuses the whole swap.
 local T = dofile ("tests/harness.lua")
-local Features = system.features
+local Realms = system.realms
 
 local ROOT = "sandcastle/gamemode/"
 
 -- files: path -> source; the server's WS.require keeps CHUNK_ENV as an
 -- upvalue, and the loader resolves files with WS.LoaderFile and
--- WS.ModuleFile, as shared_loader's do. WS.FeatureParts runs a
+-- WS.ModuleFile, as shared_loader's do. WS.IncludeParts runs a
 -- root's parts from files, as sh_core's does from disk. The fake
 -- WS.Events records every Listen and Define call.
 -- Returns the commands registered, CHUNK_ENV, the count of hooks added, and
@@ -38,10 +38,14 @@ local function Load (files, features)
 	end
 	function WS.LoaderFile (path) return ROOT .. path end
 	function WS.ModuleFile (name) return ROOT .. name:gsub ("%.", "/") .. ".lua" end
-	WS.Feature = function (name) return features [name] end
+	local GAMEMODE =
+	{
+		Include = function (_, name) return features [name] end,
+		IsIncluded = function (_, name) return features [name] ~= nil end
+	}
 	local port = {}
 	function port:Compile (path) return CompileFile (ROOT .. path) end
-	function WS.FeatureParts (env, name) return Features.Parts (port, env, name) end
+	function WS.IncludeParts (env, folder) return Realms.Parts (port, env, folder) end
 	WS.Events =
 	{
 		Listen = function (name, id, fn)
@@ -54,6 +58,7 @@ local function Load (files, features)
 	local env = setmetatable (
 		{
 			WS = WS,
+			GAMEMODE = GAMEMODE,
 			CompileFile = CompileFile,
 			concommand = { Add = function (name, fn) commands [name] = fn end },
 			hook = { Add = function () hooksAdded = hooksAdded + 1 end },
@@ -85,16 +90,16 @@ T.test ("a module runs again in place: every holder of its table sees the new fu
 	T.eq (held.Added (),  3, "and a new one")
 end)
 
-T.test ("a feature's named methods are copied onto the live controller; its state and hooks are untouched", function ()
+T.test ("a library's named methods are copied onto the live controller; its state and hooks are untouched", function ()
 	local live = { set = "live state" }
 	function live:Old () return "old" end
 	function live:Kept () return "kept" end
 	local files =
 	{
-		[ROOT .. "features/capture/sv.lua"] = [[
+		[ROOT .. "includes/capture/sv.lua"] = [[
 			local Controller = {}
 			hook.Add("Think", "x", function() end)
-			Controller.rounds = WS.Feature("rounds")
+			Controller.rounds = GAMEMODE:Include("rounds")
 			Controller.rounds:AddTimerHold("x")
 			function Controller:Old() return "new " .. self.set end
 			function Controller:Kept() return "changed" end
@@ -102,13 +107,13 @@ T.test ("a feature's named methods are copied onto the live controller; its stat
 		]]
 	}
 	local commands, _, hooks = Load (files, { capture = live, rounds = {} })
-	commands.ws_hotswap_feature (nil, nil, { "capture", "Old" })
+	commands.sand_hotswap_library (nil, nil, { "capture", "Old" })
 	T.eq (live:Old (),  "new live state", "the new method, on the live state")
 	T.eq (live:Kept (), "kept",           "an unnamed method stays")
 	T.eq (hooks (),     0,                "no hook added again")
 end)
 
--- A split feature: the root declares the state and a Soldier port, and runs
+-- A split library: the root declares the state and a Soldier port, and runs
 -- its part sv_area, which registers wiring and defines the methods.
 local SPLIT_ROOT = [[
 	local Controller = {
@@ -119,7 +124,7 @@ local SPLIT_ROOT = [[
 	Soldier.__index = Soldier
 	Controller.Soldier = Soldier
 	function Soldier:Move() return "new move" end
-	local Part = WS.FeatureParts(getfenv(1), "capture")
+	local Part = WS.IncludeParts(getfenv(1), "includes/capture/")
 	Part("sv_area", Controller)
 	return Controller
 ]]
@@ -138,12 +143,12 @@ local SPLIT_PART = [[
 local function SplitFiles (part)
 	return
 	{
-		[ROOT .. "features/capture/sv.lua"] = SPLIT_ROOT,
-		[ROOT .. "features/capture/sv_area.lua"] = part or SPLIT_PART
+		[ROOT .. "includes/capture/sv.lua"] = SPLIT_ROOT,
+		[ROOT .. "includes/capture/sv_area.lua"] = part or SPLIT_PART
 	}
 end
 
--- The live controller of the split feature, as the first load left it.
+-- The live controller of the split library, as the first load left it.
 local function SplitLive ()
 	local live =
 	{
@@ -163,7 +168,7 @@ end
 T.test ("a swap reaches a method defined in a part, and the part's wiring is not registered again", function ()
 	local live = SplitLive ()
 	local commands, _, hooks = Load (SplitFiles (), { capture = live })
-	commands.ws_hotswap_feature (nil, nil, { "capture", "Old" })
+	commands.sand_hotswap_library (nil, nil, { "capture", "Old" })
 	T.eq (live:Old (),            "new 3", "the part's new method, on the live state")
 	T.eq (hooks (),               0,       "the part's hook is not added again")
 	T.eq (commands.ws_area_print, nil,     "the part's command is not registered again")
@@ -173,14 +178,14 @@ T.test ("a Table.Method name reaches every live instance of that table", functio
 	local live = SplitLive ()
 	local soldier = setmetatable ({}, live.Soldier)
 	local commands = Load (SplitFiles (), { capture = live })
-	commands.ws_hotswap_feature (nil, nil, { "capture", "Soldier.Move" })
+	commands.sand_hotswap_library (nil, nil, { "capture", "Soldier.Move" })
 	T.eq (soldier:Move (), "new move", "the live instance sees the new method")
 end)
 
 T.test ("a name missing from the fresh side refuses the whole swap and is named", function ()
 	local live = SplitLive ()
 	local commands, _, _, fake = Load (SplitFiles (), { capture = live })
-	commands.ws_hotswap_feature (nil, nil, { "capture", "Old", "Typo" })
+	commands.sand_hotswap_library (nil, nil, { "capture", "Old", "Typo" })
 	T.eq (live:Old (),                             "old", "the valid name in the same call is not copied")
 	T.eq (live.Typo,                               nil,   "nothing is set under the missing name")
 	T.eq (Contains (Said (fake), "Typo: missing"), true,  "the caller is told the name and why")
@@ -190,7 +195,7 @@ end)
 T.test ("an unknown table refuses the whole swap and is named", function ()
 	local live = SplitLive ()
 	local commands, _, _, fake = Load (SplitFiles (), { capture = live })
-	commands.ws_hotswap_feature (nil, nil, { "capture", "Old", "Nope.Move" })
+	commands.sand_hotswap_library (nil, nil, { "capture", "Old", "Nope.Move" })
 	T.eq (live:Old (),                                      "old", "the valid name in the same call is not copied")
 	T.eq (live.Nope,                                        nil,   "no table is made for the unknown name")
 	T.eq (Contains (Said (fake), "Nope.Move: not a table"), true,  "the caller is told the name and why")
@@ -204,7 +209,7 @@ T.test ("a part's listener is not rebound: the rerun makes no Listen call and th
 	local commands, _, _, fake = Load (SplitFiles (part), { capture = live })
 	local original = function () end
 	fake.listeners ["x ws_x"] = original
-	commands.ws_hotswap_feature (nil, nil, { "capture", "Old" })
+	commands.sand_hotswap_library (nil, nil, { "capture", "Old" })
 	T.eq (fake.listens,              0,        "no Listen call during the rerun")
 	T.eq (fake.listeners ["x ws_x"], original, "the live listener is the original")
 	T.eq (live:Old (),               "new 3",  "the swap still happened")
@@ -222,7 +227,7 @@ T.test ("a load-time alias of WS.Events is stubbed too, and Define still reaches
 	local original, other = function () end, function () end
 	fake.listeners ["x ws_x"] = original
 	fake.listeners ["y ws_y"] = other
-	commands.ws_hotswap_feature (nil, nil, { "capture", "Old" })
+	commands.sand_hotswap_library (nil, nil, { "capture", "Old" })
 	T.eq (fake.listens,              0,        "no Listen call during the rerun")
 	T.eq (fake.listeners ["x ws_x"], original, "the live listener is the original")
 	T.eq (fake.listeners ["y ws_y"], other,    "Ignore removed nothing")
@@ -232,14 +237,14 @@ end)
 T.test ("a method that reads only self swaps onto the live state", function ()
 	local live = SplitLive ()
 	local commands = Load (SplitFiles (), { capture = live })
-	commands.ws_hotswap_feature (nil, nil, { "capture", "Size" })
+	commands.sand_hotswap_library (nil, nil, { "capture", "Size" })
 	T.eq (live:Size (), 3, "the new method reads the live size")
 end)
 
 T.test ("a method that closes over the fresh controller is refused", function ()
 	local live = SplitLive ()
 	local commands, _, _, fake = Load (SplitFiles (), { capture = live })
-	commands.ws_hotswap_feature (nil, nil, { "capture", "Report" })
+	commands.sand_hotswap_library (nil, nil, { "capture", "Report" })
 	T.eq (live:Report (), "old report", "the live method stays")
 	T.eq (Contains (Said (fake), "Report: closes over the controller through Controller"), true, "the caller is told the name and the upvalue")
 end)
@@ -247,7 +252,7 @@ end)
 T.test ("a method that reaches the fresh controller through a local helper is refused", function ()
 	local live = SplitLive ()
 	local commands, _, _, fake = Load (SplitFiles (), { capture = live })
-	commands.ws_hotswap_feature (nil, nil, { "capture", "Busy" })
+	commands.sand_hotswap_library (nil, nil, { "capture", "Busy" })
 	T.eq (live:Busy (), "old busy", "the live method stays")
 	T.eq (Contains (Said (fake), "Busy: closes over the controller through Busy > Controller"), true, "the caller is told the path")
 end)
@@ -255,7 +260,7 @@ end)
 T.test ("a refused method refuses the whole swap: a safe name in the same call is not copied", function ()
 	local live = SplitLive ()
 	local commands, _, _, fake = Load (SplitFiles (), { capture = live })
-	commands.ws_hotswap_feature (nil, nil, { "capture", "Size", "Report" })
+	commands.sand_hotswap_library (nil, nil, { "capture", "Size", "Report" })
 	T.eq (live:Size (),                                                 "old size",   "the old Size stays")
 	T.eq (live:Report (),                                               "old report", "the old Report stays")
 	T.eq (Contains (Said (fake), "Report: closes over the controller"), true,         "the refused name is named")
@@ -264,12 +269,12 @@ end)
 T.test ("a port method that closes over the fresh port table is refused", function ()
 	local root = SPLIT_ROOT:gsub ("local Part =", "function Soldier.New() return setmetatable({}, Soldier) end\n\tlocal Part =")
 	local files = SplitFiles ()
-	files [ROOT .. "features/capture/sv.lua"] = root
+	files [ROOT .. "includes/capture/sv.lua"] = root
 	local live = SplitLive ()
 	local old = function () return "old new" end
 	live.Soldier.New = old
 	local commands, _, _, fake = Load (files, { capture = live })
-	commands.ws_hotswap_feature (nil, nil, { "capture", "Soldier.New" })
+	commands.sand_hotswap_library (nil, nil, { "capture", "Soldier.New" })
 	T.eq (live.Soldier.New, old, "the live constructor stays")
 	T.eq (Contains (Said (fake), "Soldier.New: closes over the controller through Soldier"), true, "the caller is told the name and the upvalue")
 end)
@@ -280,7 +285,7 @@ T.test ("naming no methods lists the swappable and the refused ones and copies n
 	for key, value in pairs (live) do before [key] = value end
 	local soldierMove = live.Soldier.Move
 	local commands, _, hooks, fake = Load (SplitFiles (), { capture = live })
-	commands.ws_hotswap_feature (nil, nil, { "capture" })
+	commands.sand_hotswap_library (nil, nil, { "capture" })
 	for key, value in pairs (before) do T.eq (live [key], value, "live " .. key .. " unchanged") end
 	for key in pairs (live) do T.eq (before [key] ~= nil, true, "no field added: " .. key) end
 	T.eq (live.Soldier.Move, soldierMove, "live Soldier.Move unchanged")

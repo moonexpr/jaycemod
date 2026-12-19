@@ -22,7 +22,7 @@ bot behavior as an entity and nextbot architecture instead of as gamemode glue o
 controller code."
 
 Paths below are under `addons/sandcastle/gamemodes/wetsands/` unless they start
-with `tests/`, `docs/` or `addons/`. `A/` is `gamemode/features/aiwar/`.
+with `tests/`, `docs/` or `addons/`. `A/` is `gamemode/battle_brawlers/`.
 
 ## 0. Decisions (2026-12-08)
 
@@ -150,9 +150,9 @@ with `tests/`, `docs/` or `addons/`. `A/` is `gamemode/features/aiwar/`.
     then sees the entry. The order is now fixed rather than preserved, and the
     test says so.
 12. **The entity still loads the war's models on every map.** `npc_nextsoldier`'s
-    top level reads `features.aiwar.profiles` to precache models in both realms.
+    top level reads `battle_brawlers.profiles` to precache models in both realms.
     `WS.WarSoldier` requires `includes.ragdoll`, `includes.voices`, the HL2 path
-    and `features.aiwar.arms` as the entity registers. Both stay as they are, so
+    and `battle_brawlers.arms` as the entity registers. Both stay as they are, so
     the folder cannot join `tests/entity_ownership_test.lua`'s `CONVERTED` list,
     whose "nothing loaded at top level" check it would fail. Making the loads lazy
     would move the precache to first spawn, which brings back the hitch it exists
@@ -168,7 +168,7 @@ with `tests/`, `docs/` or `addons/`. `A/` is `gamemode/features/aiwar/`.
     and the live check compares probe numbers like with like (§4.2.2, step 5).
 14. **The bot class would load the war's models on every map.** NextBot2's
     folder scan loads `player_beachbot` at `Initialize`, on every map. A trait
-    that required `features.nbdebug.model` or `features.aiwar.punt` at its top
+    that required `includes.nbdebug.model` or `battle_brawlers.punt` at its top
     level would load them with it, and undo §3.3's "a map with no war loads
     none of them". The trait reads them on first use, and a test holds the
     top level to no `features.*` require (§4.2.1).
@@ -234,7 +234,7 @@ with `tests/`, `docs/` or `addons/`. `A/` is `gamemode/features/aiwar/`.
     `sv*`, the behaviours were sent to every client, which ran none of them.
     In `entities/soldier/` they are the server's alone. No client file
     requires them (`sh_aiwar.lua` and `cl_aiwar_slots.lua` read
-    `features.aiwar.model` and `.slots`); a test holds that the client list
+    `battle_brawlers.model` and `.slots`); a test holds that the client list
     has none of the folder.
 
 24. **A new global, on purpose.** Slice 4 was held to "no new global"; slice 5's
@@ -244,7 +244,7 @@ with `tests/`, `docs/` or `addons/`. `A/` is `gamemode/features/aiwar/`.
     checks the name is free on the running server. `sh_aiwar.lua` is sent to
     clients, where the name is nil: its reads stay inside its server block.
 25. **The old names are other things' names too.** `.npc` is also
-    `features/npc`'s field, `Orders` and `Directive` the squad layer's,
+    `includes/npc`'s field, `Orders` and `Directive` the squad layer's,
     `Fallen` and `Discharge` the model `War`'s own methods beside the
     director's, `Gesture` the soldier port's own beside the director's. A
     pattern run over the tree would rename all of them, and the tests of a
@@ -777,7 +777,7 @@ None of these constrains the slice beyond risks 13 to 16 in §2.
 
 **Where the trait lives.** The shared half reads `WS` (`WS.Feature`,
 `WS.InCondition`, `WS.TiedTo`, `WS.State`), foundation (`wetsands.path.tfbot`),
-the war's `features.aiwar.punt` and `features.nbdebug.model`, and
+the war's `battle_brawlers.punt` and `includes.nbdebug.model`, and
 `base_nextbot2`'s locomotion model. Sandcastle names none of those
 (`tests/ws_sandcastle_stands_alone_test.lua`), so the trait is Wetsands':
 `addons/sandcastle/gamemodes/wetsands/gamemode/includes/trait_soldier.lua`,
@@ -794,7 +794,7 @@ same names). So the trait is applied in two places:
 - **To each port class**, it adds the shared half: the 35 methods the bot port
   inherits today (34 from `A/sv_soldier.lua`, plus `UseGadget` from
   `A/sv_gadgets.lua`) and their gadget table. They are copied in rather than
-  inherited. This is how `features.flag.soldier`'s `Apply (class)` already gives
+  inherited. This is how `includes.flag.soldier`'s `Apply (class)` already gives
   a port class `HasTheFlag` and the rest (`gamemode/sv_next_soldiers.lua:45`,
   `entities/entities/npc_ctfbot.lua`). The port classes are `npc_nextsoldier`'s
   `Port` (`sv_port.lua`) and the war's `BotSoldier` (`A/sv_bot_soldier.lua`).
@@ -821,7 +821,7 @@ functions for what they create, called NextBot2's per-bot instance of a player
 class its input controller (NextBot2's term since #39, `nextbot2.player.InputController`),
 gave the port's `HealthKits` and `Burning` verbs (`FindHealthKits`, `IsBurning`),
 made each gadget a named local function (`ThrowGrenade`, `PlaceTurret`,
-`ReleaseManhack`, `PuntEnemy`), and folded `features.aiwar.punt` into the trait
+`ReleaseManhack`, `PuntEnemy`), and folded `battle_brawlers.punt` into the trait
 as a local function. The text below the table keeps the names of its time.
 
 | Name | What |
@@ -837,8 +837,8 @@ GMod's `table.Merge` would follow it on reload (the second fault).
 
 **The trait's top level loads no feature.** The bot class includes the trait on
 every map (NextBot2's folder scan), and today it loads none of the war's models
-until first use (§3.3). So the trait reads `features.nbdebug.model` (for `Mark`)
-and `features.aiwar.punt` (for the punt gadget) on first call, and holds them in
+until first use (§3.3). So the trait reads `includes.nbdebug.model` (for `Mark`)
+and `battle_brawlers.punt` (for the punt gadget) on first call, and holds them in
 locals once read. Its top level reads only globals, foundation
 (`foundation.wetsands.path.tfbot`, `.hl2`) and `base_nextbot2`'s locomotion
 model, which `A/sv_soldier.lua:11` includes today. The convar
@@ -853,7 +853,7 @@ as `npc_nextsoldier/sv_port.lua` already reads them.
 | Need | Covered by | Use |
 |---|---|---|
 | A mixin file on no global | `sandcastle/gamemode/includes/trait_teamplay.lua` | Followed: same form, `Apply (ENT)` |
-| Methods mixed into a port class | `features/flag/soldier.lua`'s `Apply (class)` | Followed: `Trait.Port (class)` |
+| Methods mixed into a port class | `includes/flag/soldier.lua`'s `Apply (class)` | Followed: `Trait.Port (class)` |
 | Keeping a port class across a reload | `npc_nextsoldier/sv_port.lua:12-16` (`scripted_ents.GetStored`, refilled in place) | Used unchanged: the refill now calls `Trait.Port (Port)` |
 | A brain class reaching its live bots after a reload | `nextbot2.player.Refresh` | Used unchanged |
 | Reloading a changed file live | `addons/sandcastle_dev/lua/sandcastle_dev/sv_reload.lua` (`Classify`, kinds `entity`, `nextbot`, `feature`) | Extended: a `trait` kind (step 4). Today the file is refused as a gamemode root file (`sv_reload.lua:184`) |
@@ -864,12 +864,12 @@ No new mechanism beyond the trait file itself.
 
 - `tests/aiwar_soldier_trait_test.lua`, new, in the war group (`aiwar_*`):
   - The trait exists at `wetsands/gamemode/includes/trait_soldier.lua`, and
-    `features/aiwar/sv_soldier.lua` and `sv_gadgets.lua` do not exist.
+    `battle_brawlers/sv_soldier.lua` and `sv_gadgets.lua` do not exist.
     `dofile` under a fresh environment returns a table with `Port`, `Apply`,
     `ApplyBrain` and `ARRIVED == 64`, and sets no global.
   - Loaded, the trait calls `WS.require` for no `features.*` module. A fake
     `WS.require` records the names. The first `Mark` reads
-    `features.nbdebug.model`, and the first punt reads `features.aiwar.punt`.
+    `includes.nbdebug.model`, and the first punt reads `battle_brawlers.punt`.
   - `Trait.Port ({})` holds exactly the 35 shared names, each one a function.
     The list is taken from `A/sv_soldier.lua` and `A/sv_gadgets.lua` at the base
     commit and written into the test. A class that defines `LookAt` after
@@ -1102,7 +1102,7 @@ touched. `A/nextsoldier/` is gone when the slice is done.
 Today (measured 2026-12-13, `indev`):
 
 - `A/nextsoldier/behaviors.lua` is 2,322 lines and one `module (...)`,
-  `features.aiwar.nextsoldier.behaviors`. It is three things at once:
+  `battle_brawlers.nextsoldier.behaviors`. It is three things at once:
   - **the doctrine**: the roles (`ROLES`, `EXPLORE_ROLE`), their goal geometry
     (`Ring`, `Lateral`, `GateSpot`, `Across`, `EntryPoint`, `SupportSphere`,
     `Focus`, `EnemyLine`), the payload doctrine (`PAYLOAD`) and about a hundred
@@ -1132,19 +1132,19 @@ Today (measured 2026-12-13, `indev`):
   hook, no convar and no `Controller`.
 - `dev.reload` refuses all four files today. `Classify`'s feature pattern
   takes one folder under `features/<f>/` (`sv_reload.lua:251`), so
-  `features/aiwar/nextsoldier/x.lua` falls through to "a root file" (`:267`).
+  `battle_brawlers/nextsoldier/x.lua` falls through to "a root file" (`:267`).
 - All four are sent to clients, as every file under `features/` not named
   `sv*` is (`includes/system/features.lua`'s `Ships`), though no client runs
   them.
 
 History searched for this slice:
 
-- "Why do the war's behaviours live in `features/aiwar/nextsoldier` rather than
+- "Why do the war's behaviours live in `battle_brawlers/nextsoldier` rather than
   in the soldier?" `95737534` (2026-10-28: "the war owns its behaviours and
   gives them to NextSoldier through a registry"), `e4de21ed`
-  (`features.aiwar.orders` became `ns_behaviors`), `e6f48960` and sandcastle
+  (`battle_brawlers.orders` became `ns_behaviors`), `e6f48960` and sandcastle
   `a21a22b` (2026-12-07: the war's "consumers of NextSoldier's legs and
-  behaviours" gathered in `features/aiwar/nextsoldier/`). §0 supersedes the
+  behaviours" gathered in `battle_brawlers/nextsoldier/`). §0 supersedes the
   first; the others are renames. This is the module's fourth name.
 - "Why is an action's name owned by one file, and what happens when a file
   that registers actions is loaded again?" `e59cbdcf` (the registry refuses a
@@ -1191,7 +1191,7 @@ The largest file falls from 2,322 lines to about 900 (`objective.lua`).
 **How it loads.** No scan, and no `init.lua`:
 
 - `A/sv_enlist.lua:8` requires `entities.soldier.intention` as the feature
-  loads, where it requires `features.aiwar.nextsoldier.behaviors` today.
+  loads, where it requires `battle_brawlers.nextsoldier.behaviors` today.
   `intention.lua` requires its seven parts, a line each, as `behaviors.lua:106`
   requires the sniper's today.
 - `A/sv.lua:181-182` requires `entities.soldier.bot_legs` and `bot_threats` and
@@ -1244,9 +1244,9 @@ A reader's local is named for what it requires (`Doctrine`, `Intention`), not
 its line goes, unless `aiwar_arena_test` shows it relied on the actions being
 registered, in which case it requires `intention` and says why.
 
-The folder still reads the war's pure models: `features.aiwar.model` (the role
-names), `features.aiwar.health`, `features.aiwar.sniper` and
-`features.nbdebug.model` (the marks). They stay where they are. So does
+The folder still reads the war's pure models: `battle_brawlers.model` (the role
+names), `battle_brawlers.health`, `battle_brawlers.sniper` and
+`includes.nbdebug.model` (the marks). They stay where they are. So does
 `state.war`: what the actions ask of it (`Field`, `FireTeamMembers`, `Member`)
 is the port slice 5 gives the director, and a test records the three names.
 
@@ -1320,15 +1320,15 @@ start and seen failing before the step's code.
     `shared_loader.lua`, run over fakes of `GM`, `WS.Logger`, `CompileFile`
     and `include`, gives `WS.ModuleFile ("entities.soldier.doctrine") ==
     "wetsands/entities/soldier/doctrine.lua"`, and still
-    `"wetsands/gamemode/features/aiwar/model.lua"` and
+    `"wetsands/gamemode/battle_brawlers/model.lua"` and
     `"wetsands/gamemode/includes/gameplay/teams.lua"` for the names that have
     them today.
-  - (step 2) `gamemode/features/aiwar/nextsoldier/` does not exist. No Lua
+  - (step 2) `gamemode/battle_brawlers/nextsoldier/` does not exist. No Lua
     under `addons/sandcastle/`, `addons/sandcastle_dev/`, `addons/wartactics/`
     or `tests/`, and no file under `.workbench/bin/`, names
-    `features.aiwar.nextsoldier` or `features/aiwar/nextsoldier`.
+    `battle_brawlers.nextsoldier` or `battle_brawlers/nextsoldier`.
   - (step 2) Nothing lost. The base commit's module is recorded in the test
-    as name -> type (every key of `features.aiwar.nextsoldier.behaviors`,
+    as name -> type (every key of `battle_brawlers.nextsoldier.behaviors`,
     printed once by the harness at step 0). Every recorded name is a key, of
     the same type, of exactly one module of the folder. The test compares no
     constant's value: the tuning is held by the move being word for word, in
@@ -1360,14 +1360,14 @@ start and seen failing before the step's code.
       `action_registry` nor `Extend`;
     - a file requires only files above it in the table, and none but the
       tests and `A/sv_enlist.lua`, `A/sv_report.lua` require `intention`;
-    - under `gamemode/features/aiwar/`, the only modules of the folder named
+    - under `gamemode/battle_brawlers/`, the only modules of the folder named
       are `doctrine`, `intention`, `bot_legs` and `bot_threats`, and
       `scenario/*.lua` name `doctrine` alone;
     - `entities/entities/npc_nextsoldier/` names none, and
       `entities/nextbots/player_beachbot/` only `doctrine`;
     - the folder names no `npc_nextsoldier`, `player_beachbot`, `WS.`,
       `hook.`, `Controller` or `GetConVar`; of `features.*`, exactly
-      `features.aiwar.model`, `.health`, `.sniper` and `features.nbdebug.model`;
+      `battle_brawlers.model`, `.health`, `.sniper` and `includes.nbdebug.model`;
       and of `war:`, exactly `Field`, `FireTeamMembers` and `Member`.
 - `tests/dev_reload_soldier_test.lua`, new, in the tooling group (`dev_*`),
   over the fakes `dev_reload_trait_test` uses:
@@ -1504,7 +1504,7 @@ superproject (`indev`) that pins it and carries the tests and the workbench.
      `lua_errors`, deaths and spawns comparable to step 0's;
    - one `lua_run`: each of the 15 names is registered and defined in its
      file of the table (`short_src` ends `entities/soldier/<file>.lua`);
-     `package.loaded` has no `features.aiwar.nextsoldier.*`; each soldier's
+     `package.loaded` has no `battle_brawlers.nextsoldier.*`; each soldier's
      `Enlistment ().npc.state.host` is `intention.lua`'s `HOST`;
    - the actions seen in the stacks over the run include every one step 0
      saw. Then force the round's end (`dev`'s round controls): the losers'
@@ -1531,7 +1531,7 @@ superproject (`indev`) that pins it and carries the tests and the workbench.
 **Done when:**
 
 - `entities/soldier/` holds the ten files of the table, the largest about 900
-  lines, and `gamemode/features/aiwar/nextsoldier/` is gone;
+  lines, and `gamemode/battle_brawlers/nextsoldier/` is gone;
 - the 15 registry names are unchanged and `addons/wartactics` has no commit
   from this slice;
 - `A/` names only `doctrine`, `intention`, `bot_legs` and `bot_threats`; the
@@ -1550,8 +1550,8 @@ superproject (`indev`) that pins it and carries the tests and the workbench.
 2. All 17 of the tuner's constants live in `doctrine.lua`, ten of them read
    only by `objective.lua`. The other way was a second tuning group in
    `wartactics.tuning`, which this slice leaves untouched.
-3. `features.aiwar.health` stays a model of the war's, though `retreat.lua` is
-   its only reader. The operator folded `features.aiwar.punt` into the trait as
+3. `battle_brawlers.health` stays a model of the war's, though `retreat.lua` is
+   its only reader. The operator folded `battle_brawlers.punt` into the trait as
    a local function in the same case; `health` has a test of its own
    (`features_aiwar_health_test`), which folding would lose.
 4. `PAYLOAD` stays in `doctrine.lua`, though `A/scenario/payload.lua` is where
@@ -1727,7 +1727,7 @@ Today (measured 2026-12-13, `indev`):
 - Outside `A/`, 28 places in 16 files reach it the same way: `sh_aiwar.lua`
   (6: the commands `mp_aiwar_start`, `mp_aiwar_end`, `mp_aiwar_slots_*`, the
   autostart, the spawn bases), `sv_handicap.lua` (2), `sv_voices.lua`,
-  `sh_toggles.lua`, `features/builder/sv.lua`, the two bodies (3), the
+  `sh_toggles.lua`, `includes/builder/sv.lua`, the two bodies (3), the
   workbench's `sv_state.lua` (5: the `aiwar` section's capture and restore, the
   roster of `dev.state`) and eight probes (9).
 - `dev.reload` of any `A/sv*.lua` runs `A/sv.lua` again with its
@@ -1862,7 +1862,7 @@ soldier runs its *directed intention*.
 
 | From | To | Where |
 |---|---|---|
-| `entry.npc` | `entry.intention` | the entry's field, at every reader: `A/` (9 files), `features/nbdebug`, the trait, both bodies, `entities/soldier/`, the workbench, 29 tests. `features/npc`'s own `.npc` fields are another thing and stay |
+| `entry.npc` | `entry.intention` | the entry's field, at every reader: `A/` (9 files), `includes/nbdebug`, the trait, both bodies, `entities/soldier/`, the workbench, 29 tests. `includes/npc`'s own `.npc` fields are another thing and stay |
 | `ENT.warOrders` | `ENT.directedIntention` | `npc_nextsoldier`'s bridge (`behavior/sv_orders.lua:61` and its three readers). The file becomes `behavior/sv_intention.lua` |
 | a port's `controller` field, and the `controller` argument of `Port.New`, `BotSoldier.New`, `ENT:SoldierPort` | `director` | the trait, both ports, `bot_legs` |
 | `KIND = "aiwar"` (`intention.lua:78`), the chart a soldier's tree is made under | `KIND = "WarDirectives"` | and whatever reads the kind by its value (searched for at the step: the debug layer, `npc.nextbot`'s charts by kind) |
@@ -1919,8 +1919,8 @@ local called once at the file's end with `BOT.warPort`, so their lines move
 unchanged.
 
 The class's folder is loaded on every map (§2.14), and `sv_port.lua` requires
-`features.npc.bot_steering`, `features.aiwar.marksmanship` and
-`features.aiwar.sniper` at its top (`A/sv_bot_soldier.lua:24-27`), and builds
+`includes.npc_manager.bot_steering`, `battle_brawlers.marksmanship` and
+`battle_brawlers.sniper` at its top (`A/sv_bot_soldier.lua:24-27`), and builds
 `SNIPER_SIGHT` from the last. Those three become reads on first use through
 the class's `Models ()` (`init.lua:48`), and `SNIPER_SIGHT` is built when a
 sniper's port is first made. These are the only lines of the four files that
@@ -2021,7 +2021,7 @@ Each case names its step and is written at that step's start.
   runs its library.
   - (5a.1) The vocabulary: no file of the gamemode, the entities, the
     workbench or `tests/` reads `entry.npc`, `%.npc:Event`, `%.npc:Query`,
-    `%.npc:Stack`, `warOrders`, or a port's `%.controller`. `features/npc/`
+    `%.npc:Stack`, `warOrders`, or a port's `%.controller`. `includes/npc/`
     is left out by name, with the reason. `Intention.KIND == "WarDirectives"`.
   - (5a.2) `battle_brawlers` is a table with exactly `PORT`, `METHODS`,
     `FIELDS`, `RegisterDirector`, `LoadDirector`, `FindDirector`,
@@ -2112,7 +2112,7 @@ pointer. No Rust changes; nothing in `addons/wartactics` or
    66.7 ticks, the war 181 to 261 ms/s).
 1. **The vocabulary**, first and alone. The table above, by hand at each
    place and not by a pattern over the tree: `.npc` is also
-   `features/npc`'s word, and `Orders` the squad layer's (§2.25). First
+   `includes/npc`'s word, and `Orders` the squad layer's (§2.25). First
    because it is pure renaming, checked by the tests passing with no
    assertion changed, and because every later step then writes its new code
    and tests in the final words once. Last, it would rename what 5a and 5b
@@ -2217,8 +2217,8 @@ The same checks at each step.
      first (`debug.getinfo` of its `Hop`), and its enlistment is kept;
    - a bot's stack and its legs' are both whole after its second life;
    - before any war on the map, `WS.FeatureLoaded ("aiwar")` is false and
-     `package.loaded` has none of `features.aiwar.marksmanship`,
-     `features.aiwar.sniper` and `features.npc.bot_steering` that 5a's build
+     `package.loaded` has none of `battle_brawlers.marksmanship`,
+     `battle_brawlers.sniper` and `includes.npc_manager.bot_steering` that 5a's build
      did not have there (the same `lua_run` on each);
    - `ns_bots_goto` and `ns_bots_release` still pin and free a bot;
    - an `npc_ctfbot` (MvM or CTF's carrier) enlists and dies with no
@@ -2284,7 +2284,7 @@ Where the build departs from the plan:
   three probes that set a war up (`engineer_defense`, `tactical_behavior_check`,
   `war_round_check`) load; everything else finds. Three callers that loaded
   before now find, each where a war is already known to run (`sv_voices.lua`
-  and `sh_toggles.lua` behind `WS.Match:IsRunning`, `features/builder` inside
+  and `sh_toggles.lua` behind `WS.Match:IsRunning`, `includes/builder` inside
   the war's own `AIWarStarting` hook), so they change nothing. The probes that
   only look (`aiwar_tick_probe`, `aiwar_route_parity`, `bot_status`,
   `lane_audit`, `stuck_census`) no longer load the war on a map without one.
@@ -2422,7 +2422,7 @@ Not done: step 5, the live check. What slice 5 leaves is §4.4.6.
 
 #### 4.4.6 What slice 5 leaves
 
-- The director's parts are still files of `features/aiwar/`, loaded by the
+- The director's parts are still files of `battle_brawlers/`, loaded by the
   feature loader, the table named `Controller` inside them (§5, K).
 - `sv_gestures.lua` and `sv_responserules.lua` are the director's. Their
   per-soldier ends (a soldier's `speaker`, its gesture memory) could become
@@ -2450,13 +2450,13 @@ Not done: step 5, the live check. What slice 5 leaves is §4.4.6.
     (`wetsands/gamemode/includes/modules/`, its first). It names the feature
     loader, foundation's `core.port` and the soldier; Sandcastle names none,
     and has no NextSoldier to direct.
-  - **K. Whether the director's parts leave `features/aiwar/`** (product: it
+  - **K. Whether the director's parts leave `battle_brawlers/`** (product: it
     is the end state of "out of the feature-controller architecture").
     Recommended: not in slice 5. After it the feature is the director's
     per-map loader and nothing else reaches it but through the library, so
     the move is a rename of 45 files and of `Controller` in 8,000 lines, with
     `dev.reload`'s adoption, `feature_parts_test`, the `A` mount, the suite's
-    claim and 71 tests' `features.aiwar.*` requires to follow. It changes no
+    claim and 71 tests' `battle_brawlers.*` requires to follow. It changes no
     owner (§2.3). If wanted, it is a slice 6 of its own, and it should first
     say what replaces the feature loader's per-map loading.
   - **L. The port is the director's own object**, held to `PORT` once as it

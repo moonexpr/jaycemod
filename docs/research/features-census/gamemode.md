@@ -17,7 +17,7 @@ The rules live in the pure model `system.gamemode` (`includes/system/gamemode.lu
 controller feeds the model the time, plays the cues it returns, and drives the rounds controller
 (`WS.Rules:Halt/CleanUp/BeginGame`). Requests arrive from:
 - the Begin Game and Stop Game buttons, and the console (`sh_gameplay.lua`);
-- the AI war (`features/aiwar/sv_war.lua:279`).
+- the AI war (`battle_brawlers/sv_war.lua:279`).
 
 Read on `indev` (jaycemod `102b75d`, sandcastle `d4d85f7`). `gamemode/` is
 `/home/user/sandcastle/gamemodes/wetsands/gamemode/`.
@@ -29,7 +29,7 @@ Read on `indev` (jaycemod `102b75d`, sandcastle `d4d85f7`). `gamemode/` is
 | sv | `sv.lua` | 456 |
 | cl | `cl.lua` | 201 |
 | sh | none | 0 |
-| pure modules | `tournament.lua` 312 (panel layout and words; requires `features.rounds.text`), `gameplay.lua` 67 (`Describe`: the mode and objectives told as a game starts), `ready.lua` 52 (`Kind`, `Met`, `Enabled`, `MayToggle`) | 431 |
+| pure modules | `tournament.lua` 312 (panel layout and words; requires `includes.rounds.text`), `gameplay.lua` 67 (`Describe`: the mode and objectives told as a game starts), `ready.lua` 52 (`Kind`, `Met`, `Enabled`, `MayToggle`) | 431 |
 | resources.lua | none | 0 |
 | model | `includes/system/gamemode.lua` (`system.gamemode`) | 360 |
 | root glue serving it | `sh_gameplay.lua` (the requests, the gameplay events, the `sv_gameplay_*` settings) | 122 |
@@ -73,7 +73,7 @@ reads "Wetsands is always in Gameplay mode" (`gamemode.lua:84`).
 - `RoundPlayersReady` (`sv.lua:294`): its one listener is `GM:RoundPlayersReady`, `sh_aiwar.lua:199`;
 - `MatchTimerHurried`: the feature listens itself, as `"ws_announcer"`.
 
-**Hooks asked:** `GameplayBotsReady` (answered by `features/aiwar/sv_bot_quota.lua`) and
+**Hooks asked:** `GameplayBotsReady` (answered by `battle_brawlers/sv_bot_quota.lua`) and
 `TeamCombatants` (answered by aiwar's `sv_war`).
 
 **Hooks added:** `ShowSpare2 "ws_gamemode_ready"` (F4 toggles ready), and `MatchTimerHurried
@@ -90,13 +90,13 @@ reads "Wetsands is always in Gameplay mode" (`gamemode.lua:84`).
 |---|---|---|
 | `sh_gameplay.lua:43` (the Begin/Stop buttons) | `WS.Feature ("gamemode"):Request (want, SOURCE_BUTTON, ply)` | controller reach |
 | `sh_gameplay.lua:57` (the console) | `Request (GAMEPLAY, SOURCE_CONSOLE)` | controller reach |
-| `features/aiwar/sv_war.lua:279` | `Request (GAMEPLAY, SOURCE_AI_WAR, nil, Story ())`; also reads `system.gamemode`'s constants (`:8`) | controller reach |
-| `features/rounds/sv.lua:482,517` | `StartAtLoad ()` once the map is set up, including a game begun on a map without rounds (the model's `loadRounds`) | controller reach |
-| `features/rounds/cl.lua`, `text.lua` | read `ws_gamemode_*` (the transition's end, the wait) to place the round timer and the team bar | published facts |
-| `features/builder/sv.lua` | listens to `GameStarting`, `GameStopped`, `MatchStart` | hooks |
+| `battle_brawlers/sv_war.lua:279` | `Request (GAMEPLAY, SOURCE_AI_WAR, nil, Story ())`; also reads `system.gamemode`'s constants (`:8`) | controller reach |
+| `includes/rounds/sv.lua:482,517` | `StartAtLoad ()` once the map is set up, including a game begun on a map without rounds (the model's `loadRounds`) | controller reach |
+| `includes/rounds/cl.lua`, `text.lua` | read `ws_gamemode_*` (the transition's end, the wait) to place the round timer and the team bar | published facts |
+| `includes/builder/sv.lua` | listens to `GameStarting`, `GameStopped`, `MatchStart` | hooks |
 | `gamemode/sv_handicap.lua` | listens to `GameBegin` | hooks |
 | `gamemode/sh_aiwar.lua:199` | `GM:RoundPlayersReady` | hooks |
-| `features/aiwar/sv_bot_quota.lua` | answers `GameplayBotsReady` | hooks |
+| `battle_brawlers/sv_bot_quota.lua` | answers `GameplayBotsReady` | hooks |
 
 There are no entity callers. On the jaycemod side, the tests listed below read `system.gamemode`, as
 does the in-game check `.workbench/experiments/ingame/ingame/checks/gameplay_start.lua`.
@@ -110,7 +110,7 @@ this again after the addon links were restored.
   - the proxy: `WS.Rules:Halt`, `CleanUp`, `BeginGame`;
   - `Rounds.PlayersNeeded`;
   - on the client, `WS.Feature ("rounds"):ScoresTop (h)` (`cl.lua:99`);
-  - `tournament.lua` requires `features.rounds.text` (`ShowsTeamBar (WS.State ())`).
+  - `tournament.lua` requires `includes.rounds.text` (`ShowsTeamBar (WS.State ())`).
 - **Glue:** `WS.Active`, `WS.State`, `WS.GameplayStopped`, `WS.ExpectedPlayersIn`, `WS.AutoTeam`,
   `WS.SetPlayerTeam`, `WS.Announce`, `WS.PlaySoundTo`, `WS.Events`, `WS.HUD`.
 - **MvM:** `GetGlobal2Bool ("ws_mvm")` picks the kind of ready-up.
@@ -129,7 +129,7 @@ view (`ScoresTop`). `tournament.lua` holds its layout and words (312 lines, pure
 | Test | Lines | Notes |
 |---|---|---|
 | `games_system_gamemode_test` | 530 | the model |
-| `gamemode_round_players_ready_test` | 305 | loads `features/gamemode/sv.lua` |
+| `gamemode_round_players_ready_test` | 305 | loads `includes/gamemode/sv.lua` |
 | `gamemode_tournament_test` | 221 | |
 | `gamemode_ready_test` | 75 | |
 | `gameplay_test` | 35 | |
@@ -161,7 +161,7 @@ the AI war's say are Wetsands'.
 | Request sources and the AI war's say (`SOURCE_AI_WAR`, `GameplayBotsReady`, `RoundPlayersReady`, the hurried countdown once bots spawn) | Wetsands root glue | `sh_gameplay.lua` (exists, 122 lines) | The AI war is Wetsands'. The hooks it answers stay hooks on Sandcastle's sequence |
 | Waiting for players by count (`mp_waitingforplayers`, `PLAYERS_NEEDED`, `ws_gamemode_waiting_*`) | Sandcastle service verb plus a game class field | `round_manager.SetWaiting`/`Waiting`; `PLAYERS_NEEDED` on each game class | `round_manager` already has the verb. The count, like TF2's `CheckWaitingForPlayers` in tournament play, belongs to the game: Sandcastle's time-based wait and Wetsands' count-based wait are two policies of one wait |
 | Ready-up rules (`ready.lua`: `Kind`, `Met`, `Enabled`, `MayToggle`), `player_ready_toggle`, F4 | Sandcastle: MvM's kind in `game_mvm`, the team kind in `round_manager`'s wait | `game_mvm`; `round_manager` | TF2's (`CTFGameRules::IsTeamReady`, `IsPlayerReady`). Decision 2 sends TF2 rules upstream. **Contestable**: the team kind as a `round_manager` verb puts tournament play in the service. The alternative, a `game_tournament` class, costs a game that is active beside the map's own game |
-| The tournament panel (`cl.lua`, `tournament.lua`) and `gameplay.lua`'s description | Wetsands root glue plus the `round_text` library (shared with rounds' HUD; see rounds.md) | `cl_round_hud.lua`, `round_text` | Presentation stays in Wetsands. The panel already reads only globals and `features.rounds.text` |
+| The tournament panel (`cl.lua`, `tournament.lua`) and `gameplay.lua`'s description | Wetsands root glue plus the `round_text` library (shared with rounds' HUD; see rounds.md) | `cl_round_hud.lua`, `round_text` | Presentation stays in Wetsands. The panel already reads only globals and `includes.rounds.text` |
 | `system.gamemode` (360) | fold into the pieces above, then delete | — | Its states are the switch, the transition and the wait, which go to the three homes above. A games.* model is folded into its owner (decision 6) |
 
 No new global. The switch is a Sandcastle convar and `GM:IsGameplay`, and the wait is
@@ -173,7 +173,7 @@ No new global. The switch is a Sandcastle convar and `GM:IsGameplay`, and the wa
    then nothing of the switch can move upstream, and `WS.Active ()` cannot become
    `GAMEMODE:IsGameplay ()`.
 2. **Halt has no Sandcastle verb.** `WS.Rules:Halt`/`CleanUp`/`BeginGame` drive the rounds
-   controller (`features/rounds/sv_gamerules.lua`). `round_manager` would need a halted state (rounds
+   controller (`includes/rounds/sv_gamerules.lua`). `round_manager` would need a halted state (rounds
    not run, doors open: the `world` feature's `OpenDoors`), or else Sandbox mode means
    `sandcastle_gameplay 0`, which today also takes teams away (inferred from `IsGameplay`'s use; not
    traced).

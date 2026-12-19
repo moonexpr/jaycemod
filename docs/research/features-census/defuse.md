@@ -64,7 +64,7 @@ Entities:
 - `cs_defuse_logic`: the controller reads its keyvalues.
 
 Features:
-- `features/aiwar/scenario/defuse.lua`: the mode's name, and the bomb through flag's and capture's fields.
+- `battle_brawlers/scenario/defuse.lua`: the mode's name, and the bomb through flag's and capture's fields.
 
 Models:
 - `includes/gameplay/rounds.lua:49`: the defuse win reasons. These are named in the round model, not read from the feature.
@@ -76,7 +76,7 @@ Models:
 - flag: the bomb as an `item_teamflag`, and `Give`.
 - capture: `Rebuild`, `HudPoints`, and the `ControlPointCaptured` hook.
 - Root: `WS.StunPlayer`, `WS.PlayerRules` (the arming stun), `WS.TEAM_*`.
-- Client: `features.flag.model` (`cl.lua:13`, the panel helpers), `WS.HUD`, `WS.TFHud`.
+- Client: `includes.flag.model` (`cl.lua:13`, the panel helpers), `WS.HUD`, `WS.TFHud`.
 
 ## Client side
 

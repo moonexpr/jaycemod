@@ -101,7 +101,7 @@ local function Controller (convars)
 				}
 			end
 		}, { __index = _G })
-	return setfenv (assert (loadfile ("addons/sandcastle/gamemodes/wetsands/gamemode/features/editors/sv.lua")), env) ()
+	return setfenv (assert (loadfile ("addons/sandcastle/gamemodes/wetsands/gamemode/includes/editors/sv.lua")), env) ()
 end
 
 T.test ("a win condition reads and writes its convar", function ()

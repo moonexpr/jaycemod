@@ -1,9 +1,9 @@
--- features.graveyard.model: arena_lumberyard_event's graveyard.nut as rules.
+-- includes.graveyard.model: arena_lumberyard_event's graveyard.nut as rules.
 -- After setup the dead come back as ghosts; a team's last player alive is
 -- announced once; a team with nobody left alive loses.
 local T = dofile("tests/harness.lua")
 local Teams = gameplay.teams
-local Model = T.require("features.graveyard.model")
+local Model = T.require("includes.graveyard.model")
 local RED, BLUE = Teams.RED, Teams.BLUE
 
 local function Counts(red, blue) return { [RED] = red, [BLUE] = blue } end
@@ -80,10 +80,10 @@ local function LogicScript(loaded)
 	local ENT = {}
 	local env = setmetatable({
 		ENT = ENT,
-		WS = { Feature = function(name)
+		GAMEMODE = T.FakeGamemode(function(name)
 			loaded[#loaded + 1] = name
 			return { RunScriptCode = function(_, code) loaded.code = code end }
-		end },
+		end),
 	}, { __index = _G })
 	setfenv(assert(loadfile("addons/sandcastle/gamemodes/wetsands/entities/entities/logic_script.lua")), env)()
 	return ENT

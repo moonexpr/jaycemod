@@ -38,7 +38,7 @@ this feature's); `gamemode/sv_match_control.lua` (144, the Match Control command
 - `timer.Create` for the settled notices (above); `WS.Notify (notices)` with
   `includes.admin_notices`' builders (`PointsAwarded`, `RespawnTimesModified`, `MapRespawnWaves`,
   `RespawnsDisabled`, `TimerPaused`); `WS.Events.Fire ("game_points_awarded")` (`:39`, a
-  `WS.Events` event defined in `sh_announcer.lua:64`, heard by `features/rounds/cl.lua:175`).
+  `WS.Events` event defined in `sh_announcer.lua:64`, heard by `includes/rounds/cl.lua:175`).
 - No hooks, net, convars or commands of its own. The commands that call it are
   `sv_match_control.lua`'s (`mp_cart_advance`, `mp_cart_retract`, `mp_round_timer_add`,
   `mp_round_timer_pause`, `mp_respawn_maptimes`, `:118-144`), gated by `system.permissions.TAMPER`
@@ -86,7 +86,7 @@ Sandbox's "Edit Properties"; the actions are Sandbox `properties` (`sh_editors.l
 
 ## Tests
 
-- `tests/gameplay_settings_test.lua` (146): loads `features/editors/sv.lua` by path in a fake env
+- `tests/gameplay_settings_test.lua` (146): loads `includes/editors/sv.lua` by path in a fake env
   (`:104`) for the win conditions; checks the settings and editor entities' fields call the
   controller's verbs (`:126-143`).
 - `tests/editor_actions_test.lua` (`sh_editors.lua`), `tests/editor_point_test.lua`
@@ -154,6 +154,6 @@ verb lands on its resource's owner, and the editor family goes upstream as Sandb
 - **Notices need hooks the owners lack** (a pause, an admin respawn time, a hand-set score):
   each a new hook in Sandcastle, or the notices stay as calls in Wetsands' own glue.
 - **Loaded on every map** through `ws_gameplay_settings`: a change to it reaches every map at once.
-- `tests/gameplay_settings_test.lua:104` loads `features/editors/sv.lua` by path; it is rewritten
+- `tests/gameplay_settings_test.lua:104` loads `includes/editors/sv.lua` by path; it is rewritten
   with piece 1.
 - The tamper commands' editors calls have no test (`match_control_test`'s fake refuses "editors").

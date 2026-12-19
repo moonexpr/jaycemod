@@ -1,7 +1,7 @@
--- features.aiwar.inspect: NextSoldier's squads, lanes and battle lines as
+-- battle_brawlers.inspect: NextSoldier's squads, lanes and battle lines as
 -- the debugging commands and the overlay tell them.
 local T = dofile ("tests/harness.lua")
-local Inspect = T.require ("features.aiwar.inspect")
+local Inspect = T.require ("battle_brawlers.inspect")
 local Tactics = wartactics.fireteam
 local Doctrine = T.require ("entities.soldier.doctrine")
 
