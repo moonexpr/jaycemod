@@ -481,3 +481,19 @@ they gate every action on Wetsands' permissions (`WS.Can`, `system.permissions`,
 `sandcastle_gameplay` mode already decides ("Wetsands is always in Gameplay mode": it refuses
 Sandbox), and `gamemode/gameplay.lua` reads `gameplay.economy`, a Wetsands subsystem. Moving it is
 reconciling two state machines, not a move. **Decide:** which one Sandcastle keeps.
+
+### Builder (2026-12-19, unchecked)
+
+The builder is Sandcastle's whole: the library, its pieces (`base_gameplay_piece`, the
+`ent_gameplay_*` entities), the `build_*` tools, and the map's availability (`sv_builder.lua`, now a
+hook in Sandcastle's `init.lua`, `sand_builder_available`). The AI war's part (build for a war,
+take it back if refused, clear the director's `baseCache`) is Wetsands' `includes/builder.lua`,
+which extends Sandcastle's root as holiday's does, through `Controller.Start`/`Controller.Stop`.
+`round_host` grew a Sandcastle `SpawnState (ent)` (`{ team }` from the map's `TeamNum` only;
+Wetsands' keeps its inputs' changes). Doubts:
+
+- The pieces and tools read `(GAMEMODE or GM):Include ("builder/model")` at their files' top level.
+  Entities and tools load after the gamemode, so GAMEMODE should be set, but nothing checked it.
+- The global `ws_builder_available` kept its old name (its readers are many and a rename is a
+  change of the wire, not of a file).
+- `edit_scenario` (Wetsands') still reads it; it stays with the editor framework.
