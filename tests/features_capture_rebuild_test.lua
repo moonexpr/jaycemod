@@ -27,6 +27,7 @@ local function Controller(found)
 		WS = ws,
 		ents = { FindByClass = function() return found end, FindByName = function() return {} end },
 		Vector = function() return Inert end,
+		util = Inert,
 	}, {
 		__index = function(_, name)
 			local value = _G[name]

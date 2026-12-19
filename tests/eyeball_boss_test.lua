@@ -2,7 +2,6 @@ local T = dofile ("tests/harness.lua")
 local FakeCombatant = dofile ("tests/fake_combatant.lua")
 local Projectile = gameplay.projectile
 local Rocket = T.require ("games.gameplay.projectile.rocket")
-local Combat = gameplay.combat
 local Teams = gameplay.teams
 local NpcSystem = npc.nextbot
 local Eyeball = T.require ("includes.haunting.eyeball_boss")
@@ -67,7 +66,7 @@ T.test ("a rocket's blast is TF_ROCKET_RADIUS with its damage, team, attacker an
 	T.eq (blast.crit,              true,                 "crit")
 	T.eq (blast.halfFalloff,       false,                "full falloff")
 	T.eq (blast.forceFriendlyFire, false,                "no friendly fire")
-	local amount = Combat.Explosion.New (blast):DamageTo (
+	local amount = util.TFExplosion (blast):DamageTo (
 		{
 			team = Teams.RED,
 			isAttacker = false,
@@ -75,7 +74,7 @@ T.test ("a rocket's blast is TF_ROCKET_RADIUS with its damage, team, attacker an
 			visible = true
 		}
 	)
-	T.eq (amount, 50 * Combat.CRIT_MULTIPLIER, "a crit rocket's direct hit")
+	T.eq (amount, 50 * 3, "a crit rocket's direct hit")
 	T.eq (Rocket.Blast (NewRocket ({ radius = 200 }).state, V (0, 0, 0)).radius, 200, "a launcher's own radius")
 	T.eq (blast.spareAttacker, false, "its attacker hurt by it")
 	T.eq (Rocket.Blast (NewRocket ({ spareAttacker = true }).state, V (0, 0, 0)).spareAttacker, true, "a sentry's: its builder spared")

@@ -4,7 +4,6 @@ local Hazards = T.GAMEMODE:Include ("hazards")
 local Pumpkin = T.GAMEMODE:Include ("hazards/pumpkin_bomb")
 local GenericBomb = T.GAMEMODE:Include ("hazards/generic_bomb")
 local Zapper = T.GAMEMODE:Include ("hazards/zapper")
-local Combat = gameplay.combat
 local Teams = gameplay.teams
 local Holiday = T.require ("includes.holiday.model")
 local Halloween = T.require ("includes.holiday.halloween")
@@ -65,7 +64,7 @@ end
 function Field:Apply (item, outcome)
 	if outcome.kind ~= EXPLODE then return end
 	self.log [#self.log + 1] = item.name .. ":" .. outcome.team
-	local explosion = Combat.Explosion.New (
+	local explosion = util.TFExplosion (
 		{
 			origin = item.origin,
 			radius = outcome.radius,
@@ -266,7 +265,7 @@ T.test ("scenario: hacksaw's skull bomb, shot by a RED player, fires OnDetonate 
 end)
 
 T.test ("a zero-damage blast, like hacksaw's, hurts nobody and so sets off nothing", function ()
-	local explosion = Combat.Explosion.New (
+	local explosion = util.TFExplosion (
 		{
 			origin = V (0, 0, 0),
 			radius = 100,

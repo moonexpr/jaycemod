@@ -214,7 +214,7 @@ Wetsands has for it today.
 | Permissions | service, `permissions` | `Can (ply, privilege)` | `WS.Can`, `system.permissions` | |
 | Map data | service, `map_data` | `Read (section)`, `Write (section, data)`, a map's file once a map | `WS.MapData` | |
 | Notices | service, `announcer` | `Notify (notices)`, `Broadcast (text)` | `WS.Notify`, `WS.BroadcastText`, `Announce` | 6, 2 |
-| Combat | `util` extension; knock-back the `gameplay` unit's | `util.TFBlastDamage`, `util.IsCombatant`, the hit trace, bullet steps, crits, kill credit | `util_gameplay.lua`, `sv_hits.lua`, `gameplay.combat` | |
+| Combat | `util` extension; knock-back the `gameplay` unit's | `util.TFExplosion`, `util.TFBlastDamage` (both Sandcastle's now), `util.IsCombatant`, the hit trace, bullet steps, crits, kill credit | `util_gameplay.lua`, `sv_hits.lua`, `gameplay.combat` | |
 | Map I/O | library | a map entity's keyvalues and output connections, what its constraints tie to it, the map file's lumps | `WS.KeyValues`, `TiedTo`, `MapFile`, `world.io` | |
 | Map rotation | library | the next map, change to it | `WS.ChangeToNextMap`, rounds' `map_rotation` | |
 | Spawns | the `respawn_system` unit, and the spawn entities' own state | a spawn's TF2 state on the entity, a team's spawn points | `WS.SpawnState`, `SpawnPoints` | |
