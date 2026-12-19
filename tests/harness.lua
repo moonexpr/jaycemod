@@ -140,6 +140,28 @@ do
 	function T.GAMEMODE:IncludedLibraries () return included () end
 end
 
+-- The rounds controller's server half (Sandcastle's includes/rounds/sv.lua) run in env, as
+-- Wetsands runs it: its parts compiled from the repo, its host Wetsands' round_host (run in env, so
+-- it reads env's WS), and GAMEMODE:Include answering the round rules from the harness's libraries
+-- and every other library from inner. Returns the controller.
+T.ROUNDS_CONTROLLER = "sandcastle/gamemode/includes/rounds/sv.lua"
+function T.LoadRoundsController (env, inner)
+	local host
+	rawset (env, "CompileFile", function (path) return loadfile (T.File (path)) end)
+	rawset (env, "GAMEMODE",
+		{
+			Include = function (self, name)
+				if name == "round_host" then return host end
+				if name == "round_rules" or name:match ("^round_rules/") then return T.GAMEMODE:Include (name) end
+				return inner:Include (name)
+			end,
+			IsIncluded = function (_, name) return inner:IsIncluded (name) end
+		}
+	)
+	host = setfenv (assert (loadfile (T.File ("wetsands/gamemode/includes/round_host.lua"))), env) ()
+	return setfenv (assert (loadfile (T.File (T.ROUNDS_CONTROLLER))), env) ()
+end
+
 -- A fake GAMEMODE for a test that hands its code the libraries it reads: Include (name) answers
 -- include (name), IsIncluded (name) whether that answer is not nil.
 function T.FakeGamemode (include)

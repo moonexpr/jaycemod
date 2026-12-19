@@ -1,5 +1,5 @@
 -- The round's moments as hooks, for addons: the rounds controller
--- (includes/rounds/sv.lua) runs RoundSetup, RoundStart, RoundBonus,
+-- (Sandcastle's includes/rounds/sv.lua) runs RoundSetup, RoundStart, RoundBonus,
 -- RoundBonusEnd and MatchEnded from the model's effects (and the map's
 -- timers' setup), each once a moment, with what decided it. MatchStart is
 -- the gamemode's (tests/gamemode_round_players_ready_test.lua).
@@ -18,7 +18,6 @@ local STATE = T.require ("games.gameplay.rounds.state")
 GetGlobal2String = function (_, default) return default end
 GetGlobal2Bool = function (_, default) return default end
 
-local SOURCE = T.ROOT .. "includes/rounds/sv.lua"
 local RED, NOBODY = Teams.RED, Teams.UNASSIGNED
 local HOOKS = { "RoundSetup", "RoundStart", "RoundBonus", "RoundBonusEnd", "MatchStart", "MatchEnded", "RoundStateChanged" }
 
@@ -123,7 +122,7 @@ local function Load ()
 			end
 		}
 	)
-	return setfenv (assert (loadfile (SOURCE)), env) (), heard, logs
+	return T.LoadRoundsController (env, GAMEMODE), heard, logs
 end
 
 local function Hook (name, args) return { kind = "hook", name = name, args = args } end
