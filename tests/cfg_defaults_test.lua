@@ -13,7 +13,8 @@ local CODE =
 	"addons/sandcastle/gamemodes/wetsands",
 	"addons/sandcastle/gamemodes/sandcastle/gamemode/gamerules",
 	"addons/sandcastle/gamemodes/sandcastle/gamemode/includes",
-	"addons/sandcastle/gamemodes/sandcastle/entities/entities/team_train_watcher"
+	"addons/sandcastle/gamemodes/sandcastle/entities/entities/team_train_watcher",
+	"addons/sandcastle/gamemodes/sandcastle/entities/entities/tf_logic_arena"
 }
 
 local function ReadFile (path)
