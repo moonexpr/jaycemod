@@ -182,9 +182,9 @@ T.test ("the rounds bindings load the feature on first use, never at file top le
 	local wetsands = "addons/sandcastle/gamemodes/wetsands/entities/entities/"
 	local files =
 	{
-		ws_gamerules = wetsands,
-		tf_gamerules = wetsands,
-		team_round_timer = wetsands,
+		sc_gamerules = sandcastle,
+		tf_gamerules = sandcastle,
+		team_round_timer = sandcastle,
 		game_round_win = sandcastle,
 		tf_logic_competitive = wetsands
 	}
@@ -195,17 +195,17 @@ T.test ("the rounds bindings load the feature on first use, never at file top le
 	end
 end)
 
-T.test ("the ws_gamerules binding keeps the gamerules surface as forwards", function ()
-	local source = Read ("addons/sandcastle/gamemodes/wetsands/entities/entities/ws_gamerules.lua")
+T.test ("the sc_gamerules binding keeps the gamerules surface as forwards", function ()
+	local source = Read ("addons/sandcastle/gamemodes/sandcastle/entities/entities/sc_gamerules.lua")
 	for _, name in ipairs ({ "OnPlayerDeath", "Halt", "CleanUp", "BeginGame", "Halted", "RestartRound", "SetWinningTeam", "SetStalemate" }) do
 		T.eq (source:find ("function ENT:" .. name .. "%s*%(") ~= nil, true, name)
 	end
 end)
 
 -- TF2's gamerules are Sandcastle's, running rounds from the start.
-T.test ("tf_gamerules derive the surface from ws_gamerules and run rounds", function ()
-	local source = Read ("addons/sandcastle/gamemodes/wetsands/entities/entities/tf_gamerules.lua")
-	T.eq (source:find ('ENT.Base = "ws_gamerules"', 1, true) ~= nil, true, "base")
+T.test ("tf_gamerules derive the surface from sc_gamerules and run rounds", function ()
+	local source = Read ("addons/sandcastle/gamemodes/sandcastle/entities/entities/tf_gamerules.lua")
+	T.eq (source:find ('ENT.Base = "sc_gamerules"', 1, true) ~= nil, true, "base")
 	T.eq (source:find ("ENT.RunsRounds = true", 1, true) ~= nil,     true, "runs rounds")
 end)
 

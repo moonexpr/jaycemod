@@ -206,13 +206,27 @@ round HUD's wording (`round_rules/control_points`, `destruction`, `text`), each 
 name too. Then the controller's server half (`includes/rounds/sv.lua` and its `sv_*` parts),
 Sandcastle's now, which asks the gamemode running it what it needs through the library
 `round_host`: Sandcastle's answers from GMod and `team_manager`, Wetsands' own (`includes/round_host.lua`)
-from its WS services, the AI war's fact watch among them. Wetsands' `includes/rounds.lua` root
-includes Sandcastle's server half beside its own client half (`cl.lua`, `cl_limits.lua`) and events
-(`sh.lua`). Sandcastle's own answers have gaps, recorded and not filled: no respawn status or
-modifiers, no doors, no map outputs on engine entities (logic_auto's `OnMultiNewRound`), no team
-balance, the match leader by score alone (Wetsands' `gameplay.standing` reads the objective's
-progress too), announcements as plain centre text. Next: the client half, then
-`sv_round_manager.lua` as Sandcastle's `round_manager`, its old coroutine round deleted.
+from its WS services, the AI war's fact watch among them. Then the client half: `rounds/cl.lua`
+and `cl_limits.lua` are Sandcastle's, and the library `rounds` is Sandcastle's root
+(`includes/rounds.lua`), Wetsands' root deleted so the name finds it; the view asks the round host
+for its events (`Listen`, Sandcastle's on `game_events`, Wetsands' on `WS.Events`, whose definitions
+of the round's two events moved to `sh_announcer.lua`), team names and colours, `Localize`,
+`PlaySoundscape` and the HUD it draws on (Sandcastle's: `HUDPaint` hooks, unordered; Wetsands':
+`WS.HUD`). Wetsands' `system_library_load` finds a library's client half in any gamemode's
+`includes/`. Then the round's interface: Sandcastle's coroutine round is deleted (its Match and
+Command in `round_manager.lua`, `logic_sc_roundrules`, `logic_sc_timer_proxy`, the old
+`team_round_timer`, the gamemode's `PaintRound`, `SandcastleRoundState`), and `round_manager` is
+Wetsands' delegating one, now Sandcastle's. One gamerules entity: `sc_gamerules` is Wetsands'
+`ws_gamerules` (bound to the controller, its inputs forwarded) with sc_gamerules' TF2 answers (the
+control points' capture rules, the carts' rules, its round outputs to the games' systems), and
+`tf_gamerules` derives from it, Wetsands' copies deleted; `team_round_timer` is Wetsands' controller-
+bound one. `ROUND_*` are `GR_STATE_*` by other names, read from `ws_round_state`. Sandcastle's map
+setup is the controller's (`SetUpMap` at `InitPostEntity`, which Wetsands had); the games patch the
+map and every entity hears RoundSpawn and RoundActivate through the round host (`PatchMap`,
+`RoundInput`), which Wetsands answers with nothing (its libraries do both). Recorded gaps: a map's
+`logic_sc_roundrules`-style waiting, limits and restarts are the controller's now
+(`round_manager.SetWaiting` refuses); Sandcastle's auto scramble may run twice (the controller's and
+`logic_sc_teamrules`'); Sandcastle's HUD elements are unordered; none of it run in a game.
 
 rounds, capture, gamemode, world, editors; with them payload, flag, mvm, koth, arena and builder
 into Sandcastle's games and ports. capture's "who holds which point" becomes a service

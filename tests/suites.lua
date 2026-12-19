@@ -79,7 +79,7 @@ return
 		tests =
 		{
 			"rounds_*", "gamemode_ready", "gamemode_round_players_ready", "gamemode_tournament", "gameplay",
-			"games_gameplay_rounds_*", "games_gameplay_capture_*", "capture_*", "objective_snapshots", "koth", "flag", "round_manager", "game_timer", "net2", "game_events", "hit_audit", "gesture", "gestures_*",
+			"games_gameplay_rounds_*", "games_gameplay_capture_*", "capture_*", "objective_snapshots", "koth", "flag", "game_timer", "net2", "game_events", "hit_audit", "gesture", "gestures_*",
 			"mvm", "popfile", "population", "populator", "tf_populator", "game_mvm", "sandcastle_keyvalues", "sandcastle_libraries", "payload_mode", "spawn_*", "teams_controller", "players_teams*", "team_manager",
 			"player_classes", "player_combatant_loadout", "player_combatant_roles", "player_combatant_death", "sandcastle_death_gibs", "player_spectator", "player_expressive_base",
 			"features_rounds_*", "features_world_*", "features_capture_*", "features_arena_*", "features_payload_*"
@@ -90,12 +90,12 @@ return
 			G .. "includes/gameplay/teams",
 			G .. "init.lua", S .. "init.lua", G .. "shared.lua", S .. "shared.lua", G .. "player_class/", S .. "player_class/",
 			G .. "sv_spawn_manager.lua", G .. "sv_teams.lua",
-			S .. "includes/rounds/", S .. "includes/round_host.lua", G .. "includes/round_host.lua",
+			S .. "includes/rounds/", S .. "includes/rounds.lua", S .. "includes/round_host.lua", S .. "rounds.lua", G .. "includes/round_host.lua",
 			G .. "includes/rounds", G .. "includes/world", G .. "includes/capture", G .. "includes/koth", G .. "includes/flag",
 			G .. "includes/payload", G .. "includes/arena", G .. "includes/mvm", G .. "includes/gamemode",
 			"tests/fake_objective.lua", "tests/fake_points.lua",
 			E .. "entities/team_", E .. "entities/tf_logic_", E .. "entities/game_", E .. "entities/trigger_capture_area",
-			E .. "entities/tf_gamerules", E .. "entities/ws_gamerules", E .. "entities/edit_", SE .. "entities/info_player_",
+			E .. "entities/edit_", SE .. "entities/info_player_",
 			SE .. "entities/team_", SE .. "entities/tf_logic_", SE .. "entities/game_", SE .. "entities/func_respawnroom",
 			SE .. "entities/func_capturezone", SE .. "entities/trigger_capture_area", SE .. "entities/item_teamflag",
 			SE .. "entities/info_observer_point", SE .. "entities/sc_gamerules", SE .. "entities/logic_sc_", SE .. "entities/edit_",
