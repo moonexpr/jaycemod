@@ -91,7 +91,7 @@ return
 			G .. "init.lua", S .. "init.lua", G .. "shared.lua", S .. "shared.lua", G .. "player_class/", S .. "player_class/",
 			G .. "sv_spawn_manager.lua", G .. "sv_teams.lua",
 			S .. "includes/rounds/", S .. "includes/rounds.lua", S .. "includes/round_host.lua", S .. "rounds.lua", G .. "includes/round_host.lua",
-			G .. "includes/rounds", G .. "includes/world", G .. "includes/capture", G .. "includes/koth", G .. "includes/flag",
+			G .. "includes/rounds", G .. "includes/world", G .. "includes/capture", G .. "includes/koth", S .. "includes/koth", G .. "includes/flag",
 			G .. "includes/payload", G .. "includes/arena", S .. "includes/arena", G .. "includes/mvm", G .. "includes/gamemode",
 			"tests/fake_objective.lua", "tests/fake_points.lua",
 			E .. "entities/team_", E .. "entities/tf_logic_", E .. "entities/game_", E .. "entities/trigger_capture_area",

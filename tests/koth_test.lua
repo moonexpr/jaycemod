@@ -640,7 +640,7 @@ T.test ("tf_logic_koth loads its feature on first use, never at file load", func
 end)
 
 T.test ("the koth view reads only networked state", function ()
-	local cl = T.RealmSource ("koth", "cl")
+	local cl = T.LibraryTree ("addons/sandcastle/gamemodes/sandcastle/gamemode/").RealmSource ("koth", "cl")
 	T.eq (cl:find ("ents.Find", 1, true) == nil, true, "no ents.Find in the view")
 end)
 

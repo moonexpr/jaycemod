@@ -479,8 +479,9 @@ T.test ("T.RealmSource refuses a realm with no root, naming it", function ()
 end)
 
 T.test ("T.RealmSource and T.IncludeParts read the gamemode", function ()
-	T.eq (T.RealmSource ("koth", Realms.SERVER), ReadFile (T.ROOT .. "includes/koth/sv.lua"), "koth's root")
-	local Part = T.IncludeParts ({}, "includes/koth/")
+	local root = ReadFile (T.ROOT .. "includes/capture/sv.lua")
+	T.eq (T.RealmSource ("capture", Realms.SERVER):sub (1, #root), root, "capture's root first")
+	local Part = T.IncludeParts ({}, "includes/capture/")
 	T.eq (type (Part), "function", "a part runner")
 end)
 
