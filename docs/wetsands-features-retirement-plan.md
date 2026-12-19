@@ -457,3 +457,12 @@ with every such library held so far. Doubts:
   reverse too. Neither checked in game.
 - The client's `game_events.Listen` takes `fields.names` on trust from the server: fine, it is the
   server's message, but a name with no file errors in `Include` on the client.
+
+### Defuse (2026-12-19, unchecked)
+
+The defuse library and its entities, `func_bomb_target` and `cs_defuse_logic`, are Sandcastle's
+(CS:S is Sandcastle's). `round_host` grew `RecordKeyValue (ent, key, value)`: Wetsands' goes
+through `WS.MapIO`, Sandcastle's is the body its `EntityKeyValue` hook now calls. Doubt: GMod may run
+`EntityKeyValue` for `ent:SetKeyValue` too, in which case Sandcastle records `func_bomb_target`'s
+made areas twice (harmless for plain keys, which overwrite; an `On...` output would be listed twice).
+Its tests (`features_defuse_*`) still read Wetsands' paths.
