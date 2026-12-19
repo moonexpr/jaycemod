@@ -414,3 +414,13 @@ Sandcastle's. To check:
 - `flag/cl.lua` reads `TFHud.ObjectiveSpan`/`ObjectiveLift` (the TF2 HUD moved up earlier) and NW2
   `ws_mvm`.
 - `flag/model.lua` reads `world.snapshot` (see capture).
+
+### MvM
+
+The mvm library (`mvm`, `mvm/model`, `mvm/sv`) moved up, and Wetsands' `tf_logic_mann_vs_machine`
+(a folder entity that set the round's MvM mode, `ws_mvm` and loaded the library) was merged into
+Sandcastle's one-file entity of that name, which only added the `mvm` controller for `game_mvm`.
+To check: Sandcastle now has both `game_mvm` (teams, fill, respawn: `docs/mvm-plan.md`) and the
+mvm library (the round's mode, the bombs, the spawn rooms) running on an MvM map; they were written
+apart and may both decide the same thing (who is an invader, respawns). `mvm/sv.lua` keeps the
+convar `ws_mvm_setup_time` and the NW `ws_mvm` under their old names.
