@@ -2,7 +2,7 @@
 
 <!-- Written by `dt devtools/index`: edit the tools' first lines, not this file. -->
 
-## Tools (38)
+## Tools (40)
 
 | Tool | What |
 |---|---|
@@ -36,6 +36,8 @@
 | `bin/rooms/places_diff.py` | The rooms whose starting class changes between a revision of places.py and the working tree's, on a dump: |
 | `bin/rooms/rooms_dump.lua` | The running map's room graph and windows (the AI war controller's |
 | `bin/rooms/rooms_view.py` | Partition a dumped room graph with wartactics.rooms and draw it from above. |
+| `bin/sand_migrate.py` | Rewrites Wetsands library files moved into Sandcastle: WS services to round_host, team numbers, modules to plain libraries. |
+| `bin/sand_move_library.py` | Moves a Wetsands library (includes/<name>.lua and includes/<name>/) up into Sandcastle and rewrites it. |
 | `bin/sdk_layout.py` | The Source SDK's NextBot classes laid out by a compiler, for both of GMod's ABIs, to |
 | `bin/sound_pack.py` | Install a sound replacement pack's .wav files under a content sound/ folder, |
 | `bin/source_tools.py` | Puts claude-config2's Source and GMod format readers on sys.path (its |
