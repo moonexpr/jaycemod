@@ -218,10 +218,10 @@ Risks:
 
 ### 3.2 wheel: `wheel_of_doom`
 
-Today: `G/features/wheel/sv.lua` (244) keeps a `features.wheel.model` per
+Today: `G/includes/wheel/sv.lua` (244) keeps a `includes.wheel.model` per
 wheel, implements its world port, reapplies effects on `player_spawn`, holds
 the gravity multiplier and networks the HUD effect (`ws_wheel_effect*`);
-`G/features/boss_timer/sv.lua:93` asks `WS.Feature ("wheel"):Busy (wheel)`.
+`G/includes/boss_timer/sv.lua:93` asks `WS.Feature ("wheel"):Busy (wheel)`.
 
 Moves: the model (644) → `gameplay.wheel`; the world port, the effects, the
 `player_spawn` reapply (`hook.Add ("player_spawn", self, ...)`), the gravity
@@ -240,16 +240,16 @@ server before deciding it is a fix.
 
 ### 3.3 arena: `tf_logic_arena`
 
-Today: `G/features/arena/sv.lua` (93) sets the arena mode on the rounds
+Today: `G/includes/arena/sv.lua` (93) sets the arena mode on the rounds
 controller, gives the round the arena's convars, fires `OnArenaRoundStart` and
 `OnCapEnabled` on the entity and publishes `ws_arena_cap_enable_time`.
 
 Moves: all of it into `E/tf_logic_arena/` (CArenaLogic is that entity in TF2);
-`features.arena.round` → `gameplay.arena`. The entity hears the arena round
+`includes.arena.round` → `gameplay.arena`. The entity hears the arena round
 start through `rounds:AddRoundListener (PHASE_ARENA_START, ...)` calling its
 own `self:InputRoundStart ()`-style method, and removes the listener in
 `OnRemove`: the rounds manager gains `RemoveRoundListener (fn)` (its listeners
-are deduplicated by source line, `G/features/rounds/sv.lua:287`, so a removed
+are deduplicated by source line, `G/includes/rounds/sv.lua:287`, so a removed
 entity's closure would otherwise stay until the next one replaces it).
 `sv.lua` is deleted; `cl.lua` and `resources.lua` stay.
 
@@ -263,12 +263,12 @@ and `features_arena_round_test` cover the mode.
 
 ### 3.4 koth: `tf_logic_koth`
 
-Today: `G/features/koth/sv.lua` (137) holds the `Koth` model, makes the two
+Today: `G/includes/koth/sv.lua` (137) holds the `Koth` model, makes the two
 team clocks through the rounds controller at RoundSpawn, locks the points
 through the capture controller at RoundActivate, maps `Set/Add<Team>Timer` to
 the clocks, and publishes `ws_koth_clock_*` at 10 Hz.
 
-Moves: all of it into `E/tf_logic_koth/`; `features.koth.model` →
+Moves: all of it into `E/tf_logic_koth/`; `includes.koth.model` →
 `gameplay.koth`. `InputRoundSpawn` and `InputRoundActivate` do the work
 themselves (they already exist as methods); the round listeners call them, as
 in §3.3. The 10 Hz publish becomes the entity's `Think`. `sv.lua` is deleted;
@@ -288,13 +288,13 @@ koth scenario read the clocks: run the `war` group.
 
 ### 3.5 holiday: `tf_logic_holiday`, `tf_logic_on_holiday`, `halloween_fortune_teller`, `tf_halloween_gift_pickup`, `tf_halloween_gift_spawn_location`, `tf_spell_pickup`
 
-Today: `G/features/holiday/sv.lua` (223) owns the holiday model (which holiday,
+Today: `G/includes/holiday/sv.lua` (223) owns the holiday model (which holiday,
 spells on), the gift schedule, spell pickup drops, and every fortune teller's
 model and effects. Read by haunting, spells, boss_timer and tag.
 
 Moves:
 
-- `E/halloween_fortune_teller/`: its timeline model (`features.holiday.fortune`
+- `E/halloween_fortune_teller/`: its timeline model (`includes.holiday.fortune`
   → `gameplay.holiday.fortune`), `BindFortuneTeller`, `FortuneInput`,
   `ThinkFortune`, `CarryOutFortune` (outputs, sounds, teleports).
 - `E/tf_halloween_gift_pickup/`: its touch and despawn (it already holds
@@ -324,13 +324,13 @@ Each is small; convert one family per commit, in this order.
 | combat | `tf_point_weapon_mimic` | `BindWeaponMimic`, `FireWeaponMimic` and its mimic model's state | `Explode`, `TeamOf`, `InRespawnRoom` |
 | attributes | `trigger_add_or_remove_tf_player_attributes` | already only touches; check it forwards no input by name | the per-player store |
 | mvm | `tf_logic_mann_vs_machine` | the mode it sets, typed keys | the wave (spans the round, flags, spawn rooms) |
-| defuse | `func_bomb_target`, `cs_defuse_logic` | the site's own state; `cs_defuse_logic` parses its 7 `KeepText` keys typed (`features.defuse.config`'s parsers move in) and the manager reads the typed values | the round's bomb, plant and defuse across sites |
+| defuse | `func_bomb_target`, `cs_defuse_logic` | the site's own state; `cs_defuse_logic` parses its 7 `KeepText` keys typed (`includes.defuse.config`'s parsers move in) and the manager reads the typed values | the round's bomb, plant and defuse across sites |
 | hostage | `hostage_entity`, `cs_logic_hostage` | the hostage's observed state; `cs_logic_hostage`'s 4 `KeepText` keys typed | the round's rule over all hostages |
 | spells | `tf_projectile_spell*`, `tf_spell_meteorshowerspawner` | each shot's state (`BindSpellProjectile`'s table) | each caster's book |
 
 ### 3.7 npc: `tf_zombie_spawner`, `tf_zombie`, `tf_projectile_spellspawnzombie`, `halloween_base_boss` and its bosses
 
-Today: `G/features/npc/sv.lua` and parts (2,123) keep an `Npc` per NPC (which
+Today: `G/includes/npc_manager/sv.lua` and parts (2,123) keep an `Npc` per NPC (which
 `base_nextsoldier_npc` already holds as `self.npc`), the spawner models, a
 registry by kind, per-variant shared state, the nav check, blockers, routes and
 profiling.
@@ -474,7 +474,7 @@ model; its file-reading case (`wheel_test.lua:599`) reads
 `E/wheel_of_doom/init.lua`. New `tests/wheel_entities_test.lua`: a spin's
 effect reapplied to a player who respawns while it lasts; `IsBusy` true while
 spinning; gravity restored when the effect ends and when the wheel is removed.
-Ratchet: `wheel_of_doom`; `G/features/wheel/sv.lua` retired.
+Ratchet: `wheel_of_doom`; `G/includes/wheel/sv.lua` retired.
 Run: `check_lua.sh games features tooling`.
 Live: spawn a `wheel_of_doom` by `lua_run`, fire `Spin`, return
 `{ busy = w:IsBusy (), effect = GetGlobal2String ("ws_wheel_effect") }`, then
@@ -486,7 +486,7 @@ Tests: `features_arena_round_test` → `games_gameplay_arena_test`; new
 `arena_entities_test`: at the arena round's start `OnArenaRoundStart` fires;
 `OnCapEnabled` fires once the cap-enable time passes, not before; a removed
 logic's listener is gone (`RemoveRoundListener`, tested in the rounds
-controller's own test). Ratchet: `tf_logic_arena`; `G/features/arena/sv.lua`.
+controller's own test). Ratchet: `tf_logic_arena`; `G/includes/arena/sv.lua`.
 Run: `check_lua.sh games rounds tooling`.
 Live: on an arena map (`arena_well` or the one `gmod.toml` lists),
 `mp_timelimit 0; mp_winlimit 0; mp_maxrounds 0`, then `lua_run` returns
@@ -503,7 +503,7 @@ their public methods: RoundSpawn makes two paused clocks named
 `zz_red_koth_timer`/`zz_blue_koth_timer` of `timer_length`, a second
 RoundSpawn replaces rather than doubles them; RoundActivate locks every point
 for `unlock_point`; `SetRedTimer 60` reaches RED's clock.
-Ratchet: `tf_logic_koth`; `G/features/koth/sv.lua`.
+Ratchet: `tf_logic_koth`; `G/includes/koth/sv.lua`.
 Run: `check_lua.sh games rounds war tooling`.
 Live: `koth_viaduct` (`change_map` with the `after` that turns off the
 limits), `scenario_save`; `lua_run` returns both clocks' remaining time and

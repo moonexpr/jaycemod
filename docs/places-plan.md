@@ -15,9 +15,9 @@ Starts once the rooms are stable enough (§6).
 
 - **Rooms** (`wartactics.rooms`): big blocks indoors and outdoors, on
   levels, with stairwells, the corridors between them, doors and windows;
-  found once per map and saved (`features/aiwar/sv_rooms.lua`).
+  found once per map and saved (`battle_brawlers/sv_rooms.lua`).
 - **Occupation, from the spawns only.** `npcs:SpawnRoomTeam(area)`
-  (`features/npc/sv_blockers.lua`) answers the team whose
+  (`includes/npc_manager/sv_blockers.lua`) answers the team whose
   `func_respawnroom` holds an area. Lanes refuse the enemy's spawn rooms,
   soldiers' routes refuse them, the flag drops in its own. Nothing else
   says who holds what, and nothing changes it but the map switching its
@@ -96,7 +96,7 @@ Claims come from sources, each with its strength and how it fades:
 
 | Source | Claim | Changes when |
 |---|---|---|
-| Spawn | a team's active `func_respawnroom` over the room, or its enabled `info_player_teamspawn` in it, or the spawn base the war placed there on a map without team spawns (`features.aiwar.spawns`, 11abcdd0): the strongest claim, never fades | the map enables, disables or re-teams a respawn room or spawn point (the I/O the gamerules harness already traces) |
+| Spawn | a team's active `func_respawnroom` over the room, or its enabled `info_player_teamspawn` in it, or the spawn base the war placed there on a map without team spawns (`battle_brawlers.spawns`, 11abcdd0): the strongest claim, never fades | the map enables, disables or re-teams a respawn room or spawn point (the I/O the gamerules harness already traces) |
 | Objective | a control point a team owns, the room its capture area stands in | `game_point_captured`, a round's reset |
 | Presence | a team's soldiers and players in the room, no enemy with them, held for `HOLD_TIME`: grows while they stay, fades after they leave | sightings and positions each slow tick |
 | Works | a team's turret, dispenser or teleporter standing in it (a teleporter claims its exit's room too, §2.3) | built, destroyed |
@@ -224,7 +224,7 @@ by; nothing more.
 |---|---|---|
 | Ambush | commons and unoccupied rooms (and wilds) beside an enemy highway, not on it (TF2's ambush code and FM 3-21.8 both put the ambushers off the kill zone), the enemy's traffic on that highway high (`intel:Traffic`); ordered by that traffic | the door onto the highway: the squad waits behind it |
 | Assault | the enemy's strongholds and outposts as the team's view has them, guarded within the squad's odds (`intel:Guarded`); never restricted ground; ordered by worth to the team's lanes (on them first) | the room's way nearest the team's own rooms |
-| Remote base | establishes an outpost in a commons, an unoccupied room, or a place of significance in the wilds: a hiding spot the nav mesh identifies (`area:GetHidingSpots()`, as `features.aiwar.spawns` reads them, 11abcdd0); with one or two ways in (easy to hold), not contested | where the builders set up: the hiding spot in the wilds, else the room's centre, away from its ways |
+| Remote base | establishes an outpost in a commons, an unoccupied room, or a place of significance in the wilds: a hiding spot the nav mesh identifies (`area:GetHidingSpots()`, as `battle_brawlers.spawns` reads them, 11abcdd0); with one or two ways in (easy to hold), not contested | where the builders set up: the hiding spot in the wilds, else the room's centre, away from its ways |
 | Topple a support base | the enemy's outposts and strongholds with works the team knows of | as an assault |
 
 A squad's choice is drawn among the best two or three, not always the

@@ -19,7 +19,7 @@ Phase 1 has shipped; phases 2 and 3 are planned.
   it or heals from it.
 - Soldiers carry primary, secondary and melee (`foundation.aiwar.arms`,
   `Choose` by distance) and kit gadgets (`grenade`, `turret`, `manhack`,
-  `features/aiwar/sv_soldier.lua`). No kit carries the RPG, SLAM or a jar.
+  `battle_brawlers/sv_soldier.lua`). No kit carries the RPG, SLAM or a jar.
 
 ## Phase 1: balance (shipped, 3ff73f8)
 

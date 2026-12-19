@@ -50,11 +50,8 @@ local environment = setmetatable (
 		IsValid = function (ent) return ent ~= nil and ent.gone ~= true end,
 		isentity = function (value) return type (value) == "table" end,
 		CurTime = function () return 1 end,
-		WS =
-		{
-			require = T.require,
-			Feature = function () return npcFeature end
-		},
+		WS = { require = T.require },
+		GAMEMODE = T.FakeGamemode (function () return npcFeature end),
 		nextbot2 = setmetatable (
 			{
 				vision = {},
@@ -302,14 +299,14 @@ local function Speccing (ready)
 	}
 	local saved =
 	{
-		feature = environment.WS.Feature,
+		feature = environment.GAMEMODE,
 		hull = environment.WS.NavHullClearance,
 		masks = environment.WS.ClipMasks,
 		number = environment.GetConVarNumber,
 		convar = environment.GetConVar,
 		reach = environment.gameplay.movement.JumpReach
 	}
-	environment.WS.Feature = function () return npcs end
+	environment.GAMEMODE = T.FakeGamemode (function () return npcs end)
 	environment.WS.NavHullClearance = function (ent)
 		asked.hullOf = ent
 		return clearance
@@ -336,7 +333,7 @@ local function Speccing (ready)
 			}
 		}, BotSoldier)
 	local function Done ()
-		environment.WS.Feature, environment.WS.NavHullClearance = saved.feature, saved.hull
+		environment.GAMEMODE, environment.WS.NavHullClearance = saved.feature, saved.hull
 		environment.WS.ClipMasks = saved.masks
 		environment.GetConVarNumber, environment.GetConVar = saved.number, saved.convar
 		environment.gameplay.movement.JumpReach = saved.reach
@@ -577,13 +574,13 @@ T.test ("its route is one search of the engine's on the bot itself, laid as the 
 end)
 
 T.test ("the war's own route search is never asked for a bot's route", function ()
-	local feature = environment.WS.Feature
+	local feature = environment.GAMEMODE
 	local npcs = setmetatable ({ RequestRoute = function () error ("the war's search asked for a bot's route") end },
 		{ __index = npcFeature })
-	environment.WS.Feature = function () return npcs end
+	environment.GAMEMODE = T.FakeGamemode (function () return npcs end)
 	local soldier = NewSoldier ({ { x = 200, y = 50, z = 0 }, goal }, true)
 	soldier:Steer (1)
-	environment.WS.Feature = feature
+	environment.GAMEMODE = feature
 	T.eq (soldier.searched.count,    1,    "the engine's search answered")
 	T.eq (soldier.followPath ~= nil, true, "with its route")
 end)
@@ -637,7 +634,7 @@ T.test ("a search that never gets its turn is given up, and its late answer is n
 end)
 
 T.test ("no source of the war's names the navigator or the searches the engine's replaced", function ()
-	local files = io.popen ("find " .. T.ROOT .. "features/aiwar " .. T.ROOT .. "../entities/nextbots -name '*.lua'")
+	local files = io.popen ("find " .. T.ROOT .. "battle_brawlers " .. T.ROOT .. "../entities/nextbots -name '*.lua'")
 	local read = 0
 	for path in files:lines () do
 		local text = assert (io.open (path)):read ("*a")

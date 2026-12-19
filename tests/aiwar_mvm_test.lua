@@ -1,12 +1,12 @@
--- features.aiwar.scenario.mvm: the war fought over BLU's bomb, as TF2's
+-- battle_brawlers.scenario.mvm: the war fought over BLU's bomb, as TF2's
 -- invading robots fight it (CTFBotScenarioMonitor's MvM branch:
 -- CTFBotFetchFlag, then CTFBotDeliverFlag for the carrier and
 -- CTFBotEscortFlagCarrier or CTFBotAttackFlagDefenders for the rest), and
 -- RED defends the hatch and runs the bomb down, as its players would.
 local T = dofile ("tests/harness.lua")
-local AiWar = T.require ("features.aiwar.model")
-local Scenario = T.require ("features.aiwar.scenario")
-local Mvm = T.require ("features.aiwar.scenario.mvm")
+local AiWar = T.require ("battle_brawlers.model")
+local Scenario = T.require ("battle_brawlers.scenario")
+local Mvm = T.require ("battle_brawlers.scenario.mvm")
 local Teams = gameplay.teams
 local Geometry = math.geometry
 
@@ -50,7 +50,7 @@ local function Goal (field, member) return Role (field, member).Goal (field, mem
 local function Stage (field, member) return Role (field, member).Stage (field, member) end
 
 T.test ("MvM has its own scenario, and needs BLU's bomb and its hatch", function ()
-	T.eq (Scenario.For (T.require ("features.mvm.model").Mode.NAME), Mvm.Scenario, "the mvm mode's")
+	T.eq (Scenario.For (T.require ("includes.mvm.model").Mode.NAME), Mvm.Scenario, "the mvm mode's")
 	local bare = { bases = { [RED] = P (0, 0), [BLUE] = P (1, 0) } }
 	T.eq (Mvm.Scenario:MapLacks (bare),     wartactics.scenario.BOMB, "no bomb")
 	T.eq (Mvm.Scenario:MapLacks (Field ()), nil,                      "BLU's bomb alone is enough: RED has none")

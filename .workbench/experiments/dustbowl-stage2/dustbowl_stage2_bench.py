@@ -45,14 +45,14 @@ return true
 """
 TEARDOWN = 'timer.Remove("dustbowl_stage2_limits") return true'
 
-ROUND = 'local round = WS.Feature("capture"):CurrentRound() return round and round:GetName() or "none"'
-OPEN = 'return WS.State() == 4 and WS.Feature("capture").rounds:PointsMayBeCaptured() and "yes" or "no"'
+ROUND = 'local round = GAMEMODE:Include ("capture"):CurrentRound() return round and round:GetName() or "none"'
+OPEN = 'return WS.State() == 4 and GAMEMODE:Include ("capture").rounds:PointsMayBeCaptured() and "yes" or "no"'
 CAPTURE = """
-local ok, why = WS.Feature("capture"):CapturePoint(ents.FindByName(%(point)s)[1], WS.TEAM_BLUE)
+local ok, why = GAMEMODE:Include ("capture"):CapturePoint(ents.FindByName(%(point)s)[1], WS.TEAM_BLUE)
 return util.TableToJSON({ ok = ok and true or false, why = tostring(why) })
 """
 SAMPLE_BLU = """
-local Capture, War = WS.Feature("capture"), battle_brawlers.LoadDirector ()
+local Capture, War = GAMEMODE:Include ("capture"), battle_brawlers.LoadDirector ()
 local point = ents.FindByName(%(point)s)[1]
 local goal = point:GetPos()
 local alive, found, moving, nearest = 0, 0, 0, math.huge

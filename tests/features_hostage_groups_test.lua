@@ -1,8 +1,8 @@
--- Hostage groups (features.hostage.groups): the hostages standing near one
+-- Hostage groups (includes.hostage.groups): the hostages standing near one
 -- another, the unit the AI war organises its squads by on both teams. Each
 -- team forms a squad for every group, and every squad owns one group.
 local T = dofile ("tests/harness.lua")
-local Groups = T.require ("features.hostage.groups")
+local Groups = T.require ("includes.hostage.groups")
 local Teams = gameplay.teams
 
 local RED, BLUE = Teams.RED, Teams.BLUE

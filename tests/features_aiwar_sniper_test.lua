@@ -1,9 +1,9 @@
--- features.aiwar.sniper: the objective a lurking sniper overlooks (TF2's
+-- battle_brawlers.sniper: the objective a lurking sniper overlooks (TF2's
 -- CTFBot::SetupSniperSpotAccumulation's goal entity: the payload cart, the bot's control point), the
 -- odds its mission is drawn by, and the trespasser a dominating one keeps to.
 local T = dofile ("tests/harness.lua")
 local Teams = gameplay.teams
-local Sniper = T.require ("features.aiwar.sniper")
+local Sniper = T.require ("battle_brawlers.sniper")
 
 local RED, BLUE = Teams.RED, Teams.BLUE
 

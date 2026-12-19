@@ -7,33 +7,33 @@
 -- gamemode) are fakes that record what they are asked.
 local T = dofile ("tests/harness.lua")
 local FP = dofile ("tests/fake_points.lua")
-local AiWar = T.require ("features.aiwar.model")
+local AiWar = T.require ("battle_brawlers.model")
 local Doctrine = T.require ("entities.soldier.doctrine")
-local Base = T.require ("features.aiwar.scenario")
-local Payload = T.require ("features.aiwar.scenario.payload")
-local Freeform = T.require ("features.aiwar.scenario.freeform")
+local Base = T.require ("battle_brawlers.scenario")
+local Payload = T.require ("battle_brawlers.scenario.payload")
+local Freeform = T.require ("battle_brawlers.scenario.freeform")
 local Posts = wartactics.posts
 local Lanes = wartactics.lanes
 local HL2Path = nextsoldier.locomotion.path_hl2
 local Gamemode = system.gamemode
 local Rounds = gameplay.rounds
-local PayloadMode = T.require ("features.payload.round")
-local ControlPointsMode = T.require ("features.rounds.control_points")
-local KothMode = T.require ("features.koth.model")
+local PayloadMode = T.require ("includes.payload.round")
+local ControlPointsMode = T.require ("includes.rounds.control_points")
+local KothMode = T.require ("includes.koth.model")
 local STATE = T.require ("games.gameplay.rounds.state")
 local Teams = gameplay.teams
-local Slots = T.require ("features.aiwar.slots")
+local Slots = T.require ("battle_brawlers.slots")
 local Squad = wartactics.squad
 -- the real scenarios; tests of the controller alone swap in fakes
 local REAL =
 {
 	[PayloadMode.Mode.NAME] = Payload,
-	[ControlPointsMode.Mode.NAME] = T.require ("features.aiwar.scenario.control_points"),
-	[KothMode.Mode.NAME] = T.require ("features.aiwar.scenario.koth")
+	[ControlPointsMode.Mode.NAME] = T.require ("battle_brawlers.scenario.control_points"),
+	[KothMode.Mode.NAME] = T.require ("battle_brawlers.scenario.koth")
 }
 
 local RED, BLUE, NOBODY = Teams.RED, Teams.BLUE, Teams.UNASSIGNED
-local SOURCE = T.ROOT .. "features/aiwar/sv.lua"
+local SOURCE = T.ROOT .. "battle_brawlers/sv.lua"
 local NO_POINTS = "this map's round has no control points for the AI war to fight over"
 local SOLDIERS = 8
 local ZONE_INSET = 0.8 -- the controller's, docs/aiwar-koth-cp.md §2.4
@@ -182,7 +182,7 @@ local function World ()
 		self.features [name] = feature
 		self.order [#self.order + 1] = name
 	end
-	w:Load ("npc",
+	w:Load ("npc_manager",
 		{
 			CheckNavMesh = function () end,
 			RequestRoute = function (_, request) w.routes [#w.routes + 1] = request end,
@@ -218,7 +218,7 @@ local function Env (w)
 	local ws =
 	{
 		require = T.require,
-		FeatureParts = T.FeatureParts,
+		IncludeParts = T.IncludeParts,
 		BulletSteps = T.require ("games.gameplay.combat.bullet_steps").New (),
 		TEAM_RED = RED,
 		TEAM_BLUE = BLUE,
@@ -229,17 +229,6 @@ local function Env (w)
 			[RED] = "RED",
 			[BLUE] = "BLU"
 		},
-		FeatureLoader =
-		{
-			Loaded = function ()
-				local list = {}
-				for i, name in ipairs (w.order) do list [i] = name end
-				return list
-			end
-		},
-		-- the real loader would load a missing feature: the fake refuses, so
-		-- a query of a feature not loaded fails the test
-		Feature = function (name) return w.features [name] or error ("loaded a feature to check it: " .. name) end,
 		TeamOf = function (ply) return ply.team end,
 		-- the admin notices it sends (ws.admin_notices), in order
 		Notify = function (notices)
@@ -366,6 +355,17 @@ local function Env (w)
 					return n
 				end
 			}, { __index = table })
+	}
+	-- the gamemode's libraries: the fake includes none, so asking for one not included fails the test
+	env.GAMEMODE =
+	{
+		Include = function (_, name) return w.features [name] or error ("included a library to check it: " .. name) end,
+		IsIncluded = function (_, name) return w.features [name] ~= nil end,
+		IncludedLibraries = function ()
+			local list = {}
+			for i, name in ipairs (w.order) do list [i] = name end
+			return list
+		end
 	}
 	-- GMod's include of a file by its LUA path, run among the same globals (the soldier trait reads WS)
 	env.include = function (path) return setfenv (assert (loadfile (T.File (path))), env) () end
@@ -975,7 +975,7 @@ T.test ("a payload map starts the payload scenario, asks for Gameplay mode, and 
 end)
 
 -- A flag feature with BLU's bomb at home and, unless noHatch, the hatch
--- it is delivered to: an MvM map's (features/flag/sv.lua).
+-- it is delivered to: an MvM map's (includes/flag/sv.lua).
 local function BombAndHatch (w, noHatch)
 	local bombEnt = Ent (Vector (100, 0, 0))
 	bombEnt.home = Vector (100, 0, 0)
@@ -1003,7 +1003,7 @@ local function BombAndHatch (w, noHatch)
 end
 
 T.test ("an MvM map with its bomb and hatch starts the war; without the hatch it says why not", function ()
-	local MvmMode = T.require ("features.mvm.model").Mode
+	local MvmMode = T.require ("includes.mvm.model").Mode
 	local w = World ()
 	BombAndHatch (w)
 	w:Load ("rounds", FakeRounds (MvmMode, w))
@@ -1020,8 +1020,8 @@ T.test ("an MvM map with its bomb and hatch starts the war; without the hatch it
 end)
 
 T.test ("an MvM war sizes its sides by the scenario's split, and keeps the slots that need", function ()
-	local Mvm = T.require ("features.aiwar.scenario.mvm")
-	local MvmMode = T.require ("features.mvm.model").Mode
+	local Mvm = T.require ("battle_brawlers.scenario.mvm")
+	local MvmMode = T.require ("includes.mvm.model").Mode
 	local w = World ()
 	w.teamSize = 8
 	BombAndHatch (w)
@@ -1369,7 +1369,7 @@ end)
 
 T.test ("arena's round is the arena phase; a sudden death after it is sudden death's", function ()
 	local w = World ()
-	local controller = Started (w, T.require ("features.arena.round").Mode, {})
+	local controller = Started (w, T.require ("includes.arena.round").Mode, {})
 	w.active, w.state = true, STATE.STALEMATE
 	T.eq (controller:Survey (NOW).phase, AiWar.PHASES.arena, "the arena round")
 	w.suddenDeath = true
@@ -1862,7 +1862,7 @@ T.test ("registers each wiring key once", function ()
 end)
 
 T.test ("the controller never reads the map's name for its scenario", function ()
-	local text = T.RealmSource ("aiwar", "sv")
+	local text = T.RealmSource ("battle_brawlers", "sv")
 	T.eq (text:find ("this map has no payload cart", 1, true),  nil, "no cart refusal")
 	T.eq (text:find ("function Controller:CartTeams", 1, true), nil, "CartTeams moved to the payload variant")
 	for _, name in ipairs ({ "game.GetMap", '"koth_', '"cp_', '"pl_' }) do
@@ -1902,7 +1902,7 @@ T.test ("the slot list is a part object, its viewers synced by one job of the ca
 end)
 
 T.test ("the marks are a part object the controller's marking reaches, their report a job of the calendar", function ()
-	local Marks = T.require ("features.aiwar.marks")
+	local Marks = T.require ("battle_brawlers.marks")
 	local w = World ()
 	local controller = Load (w)
 	local board = controller.markBoard

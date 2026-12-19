@@ -17,7 +17,7 @@ local function MapIds ()
 end
 
 hook.Add ("Tick", "long_ticks_brushes", function ()
-	local seen = WS.Feature ("npc").solidBrushes
+	local seen = GAMEMODE:Include ("npc_manager").solidBrushes
 	if seen == last then return end
 	last = seen
 	local changes = BrushWatch.changes

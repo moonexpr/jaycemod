@@ -1,8 +1,8 @@
--- features.rounds.text: the win panel's wording (CTFWinPanel::FireGameEvent) and the
+-- includes.rounds.text: the win panel's wording (CTFWinPanel::FireGameEvent) and the
 -- lookup of TF2 localization tokens in tf_english.txt (UTF-16LE).
 local T = dofile ("tests/harness.lua")
 local R = gameplay.rounds
-local Text = T.require ("features.rounds.text")
+local Text = T.require ("includes.rounds.text")
 
 local W = R.WINREASON
 local Teams = gameplay.teams

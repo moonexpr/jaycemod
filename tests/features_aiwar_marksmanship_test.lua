@@ -1,4 +1,4 @@
--- features.aiwar.marksmanship: how well the AI war's soldiers shoot, by
+-- battle_brawlers.marksmanship: how well the AI war's soldiers shoot, by
 -- TF2's bot difficulty (tf_bot_difficulty: 0 easy, 1 normal, 2 hard, 3
 -- expert), as their attention, never their guns: how long before the first
 -- shot at a new enemy (reaction), how quickly their eyes read where it is
@@ -7,7 +7,7 @@
 -- native/src/nb_vision/known.rs) and how their hands pan onto it (pan,
 -- nextbot2.body.player_body's Pan).
 local T = dofile ("tests/harness.lua")
-local M = T.require ("features.aiwar.marksmanship")
+local M = T.require ("battle_brawlers.marksmanship")
 local Body = nextbot2.body.player_body
 
 local TICK = 0.015

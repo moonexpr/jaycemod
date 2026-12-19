@@ -10,7 +10,7 @@ ghosts (Halloween ghost mode, a ghost model at 0.3 scale, flying, no collisions,
 damage given or taken) who heal their living teammates within 128 units by 10 a second; the last
 player alive on a team is announced and crit-boosted (`OFFENSEBUFF`); the round ends when a team
 has nobody alive but ghosts, or a stalemate when both do. Random crits are off while the map runs
-(`G/features/graveyard/sv.lua:1-4,32-36`; `model.lua:13-64`).
+(`G/includes/graveyard/sv.lua:1-4,32-36`; `model.lua:13-64`).
 
 **Size:** 285 lines in 3 files: sv 198, cl 23, model 64 (pure, 7 top-level locals). No sh or
 `resources.lua`.

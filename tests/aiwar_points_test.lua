@@ -1,4 +1,4 @@
--- features.aiwar.scenario.control_points: the war over control points,
+-- battle_brawlers.scenario.control_points: the war over control points,
 -- symmetric and attack/defend: each team's objectives read from the capture
 -- HUD's points (TF2's CollectCapturePoints and CollectDefendPoints), its
 -- stance from them, and the point doctrine's jobs; then whole battles of
@@ -7,15 +7,15 @@ local T = dofile ("tests/harness.lua")
 local FS = dofile ("tests/fake_soldier.lua")
 local FP = dofile ("tests/fake_points.lua")
 local N = npc.nextbot
-local Debug = T.require ("features.nbdebug.model")
-local AiWar = T.require ("features.aiwar.model")
+local Debug = T.require ("includes.nbdebug.model")
+local AiWar = T.require ("battle_brawlers.model")
 local Doctrine = T.require ("entities.soldier.doctrine")
 local Intention = T.require ("entities.soldier.intention")
 local Tactics = wartactics.fireteam
 local Geometry = math.geometry
 local Lanes = wartactics.lanes
-local Scenario = T.require ("features.aiwar.scenario")
-local CP = T.require ("features.aiwar.scenario.control_points")
+local Scenario = T.require ("battle_brawlers.scenario")
+local CP = T.require ("battle_brawlers.scenario.control_points")
 local Teams = gameplay.teams
 
 local RED, BLUE = Teams.RED, Teams.BLUE

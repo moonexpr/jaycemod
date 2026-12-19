@@ -64,7 +64,7 @@ PathFollowerExperiment = Experiment
 local function PlainPoint (v) return { x = math.Round (v.x), y = math.Round (v.y), z = math.Round (v.z) } end
 
 -- The engine marks the area under a shut door blocked, and its search stops there; the AI war
--- clears those marks as it runs (features/npc/sv_blockers.lua). Here they are cleared by hand.
+-- clears those marks as it runs (includes/npc_manager/sv_blockers.lua). Here they are cleared by hand.
 local function UnblockAreas ()
 	local cleared = {}
 	for _, area in ipairs (navmesh.GetAllNavAreas ()) do

@@ -10,9 +10,9 @@ placement rule).
 Horseless Headless Horsemann (`headless_hatman`), Merasmus, the skeletons (`zombie`), the ghost;
 their shared boss template (`halloween_boss`) and the hover locomotion MONOCULUS and Merasmus fly by
 (`hover`). Plus a 57-line controller that is `CTFGameRules::BeginHaunting`: it keeps the ghosts
-about and spawns more (`G/features/haunting/sv.lua:1-5`). In the loader's sense the feature is only
+about and spawns more (`G/includes/haunting/sv.lua:1-5`). In the loader's sense the feature is only
 that controller; the 4.1k lines of variants are pure modules the entities `WS.require` by name
-(`ENT.Variant = "features.haunting.merasmus"`), and none needs the feature loaded.
+(`ENT.Variant = "includes.haunting.merasmus"`), and none needs the feature loaded.
 
 **Size:** 4,183 lines in 8 files. sv 57 (`sv.lua`); no cl, sh or `resources.lua`. Pure modules
 4,126: `merasmus` 1,614, `eyeball_boss` 900, `zombie` 630, `headless_hatman` 528, `ghost` 189,
@@ -32,7 +32,7 @@ indev is a comment: `npc_civilian.lua:57`, `features/combat/sv.lua:23`, `aiwar/s
   `ghosts`, the ghost entities about, oldest first. Lives for the map; dead entries are dropped at
   each `BeginHaunting` (`sv.lua:43-46`).
 - The variants keep no module state. Each NPC's state is the table its variant's `NewState`
-  builds, held by the npc controller's `Npc` for that entity (`G/features/npc/sv.lua:91-101`).
+  builds, held by the npc controller's `Npc` for that entity (`G/includes/npc_manager/sv.lua:91-101`).
   What all NPCs of one variant share (Merasmus's and MONOCULUS's level) is the npc controller's
   `Shared (variantName)` (`npc/sv.lua:118`).
 
@@ -51,7 +51,7 @@ indev is a comment: `npc_civilian.lua:57`, `features/combat/sv.lua:23`, `aiwar/s
 - Locomotion: `base_nextsoldier_npc` turns a variant's `PATH` into a pricer from
   `nextsoldier.locomotion [variant.PATH]` (`base_nextsoldier_npc.lua:177-179`): the hatman and
   Merasmus `path_ground`, the skeletons `path_scatter` (`headless_hatman.lua:26`, `merasmus.lua:78`,
-  `zombie.lua:28`). A variant with `HOVER` is flown by `WS.require ("features.haunting.hover")`
+  `zombie.lua:28`). A variant with `HOVER` is flown by `WS.require ("includes.haunting.hover")`
   named in the base (`base_nextsoldier_npc.lua:88`).
 
 ## Inbound: who uses it
@@ -59,7 +59,7 @@ Entities:
 - `E/wheel_of_doom/init.lua:198-200`: `WS.Feature ("haunting"):BeginHaunting (count, min, max)`,
   the wheel's Ghosts whammy. The only loader of the feature.
 - `E/ghost.lua:10`, `eyeball_boss.lua:12`, `headless_hatman.lua:10`, `merasmus.lua:14`,
-  `tf_zombie.lua:15`: `ENT.Variant = "features.haunting.<x>"`, bound by
+  `tf_zombie.lua:15`: `ENT.Variant = "includes.haunting.<x>"`, bound by
   `base_nextsoldier_npc:Initialize` (`WS.require (self.Variant)`, `npcs:Bind`, `:166-168`). They
   reach into the model by module name.
 - `E/base_nextsoldier_npc.lua:88`: `hover.New (cfg, Vector)` for a variant with `HOVER` (only
@@ -73,20 +73,20 @@ Entities:
   `ZOMBIE_CLASS`, `GoopParticle`, `GOOP_*`, `SKULL_SOUND`.
 
 Gamemode files and other features (all reach into the model by name):
-- `G/features/boss_timer/model.lua:36,50` and `sv.lua:14,20`: `halloween_boss` (`SpawnAt`, `KIND`),
+- `G/includes/boss_timer/model.lua:36,50` and `sv.lua:14,20`: `halloween_boss` (`SpawnAt`, `KIND`),
   `merasmus` (as the scenario's variant: `SpawnInterval`, `SharedLevel`, `CONVARS`, `BOSS_TYPE`,
   `NEUTRALIZES_POINT`, `WAITS_FOR_WHEEL`).
-- `G/features/holiday/sv.lua:57-58`: `ghost.HauntingAllowed`.
-- `G/features/spells/spawn_boss.lua:10-11`: `halloween_boss`, `eyeball_boss`;
+- `G/includes/holiday/sv.lua:57-58`: `ghost.HauntingAllowed`.
+- `G/includes/spells/spawn_boss.lua:10-11`: `halloween_boss`, `eyeball_boss`;
   `spells/skeleton_horde.lua:8,40,44`: `zombie` (`SKULL_CLASS`, `SKELETON_NORMAL`). Another
   agent's (spells).
-- `G/features/npc/sv.lua` binds any variant generically; `npc/boss_events.lua:5` names
+- `G/includes/npc_manager/sv.lua` binds any variant generically; `npc/boss_events.lua:5` names
   `halloween_boss` in a comment.
 
 ## Outbound: what it uses
 - **Other features:** `npc` (controller: `Bind`, `Unbind`, `Spawn`, `Shared`, `BossConvars`,
   `All (kind)`, `SpawnRoomTeam`, `SetBossHealth`, `EnginePathCost`; client: `UpdateMerasmus`;
-  module `features.npc.boss_events`, required by hatman, eyeball and Merasmus); `holiday`
+  module `includes.npc_manager.boss_events`, required by hatman, eyeball and Merasmus); `holiday`
   (`HauntingAllowed`); `tag` (the hatman's IT: `me:Tag ():Get/Set/Warn`,
   `headless_hatman.lua:219-399`, via `base_nextsoldier_combat:Tag` → `WS.Feature ("tag")`, `:101`);
   `capture` (the hatman entity's `ControlPoints`, `E/headless_hatman.lua:20-33`); `boss_timer`
@@ -113,14 +113,14 @@ Gamemode files and other features (all reach into the model by name):
 
 ## Client side
 haunting has none of its own. The bosses' client side is the **npc** feature's (another agent's
-record): `features/npc/cl.lua` (168: the boss health bar from `ws_boss_health`, each boss event's
+record): `includes/npc_manager/cl.lua` (168: the boss health bar from `ws_boss_health`, each boss event's
 cue, Merasmus's bomb heads and body effects, `View:UpdateMerasmus` called each Think by
 `E/merasmus.lua:24-31`), `npc/sh.lua` (62: particle files, the event definitions) and
 `npc/boss_events.lua` (211). Any NPC entity loads the npc feature, so clients get it on any map
 with one. About 440 lines that move with the bosses but are counted in `npc.md`.
 
 ## Tests
-All load a variant by `T.require ("features.haunting.<x>")` and drive its Behavior against fakes
+All load a variant by `T.require ("includes.haunting.<x>")` and drive its Behavior against fakes
 (`tests/fake_actor.lua`, `tests/fake_combatant.lua`); group `features` (`tests/suites.lua:108-117`):
 - `merasmus_test.lua` (1,527 lines, 45 tests), `eyeball_boss_test.lua` (1,090, 44),
   `zombie_test.lua` (914, 27), `headless_hatman_test.lua` (827, 25; a real holiday model and its
@@ -131,7 +131,7 @@ All load a variant by `T.require ("features.haunting.<x>")` and drive its Behavi
   that already fails on indev, `docs/indev-review.md:731`), `games_npc_nextbot_test.lua:767,829`,
   `features_nbdebug_model_test.lua:26,576` (a variant name as a string),
   `aiwar_director_test.lua:67` (the folder in a scan list).
-- No test loads `features/haunting/sv.lua`.
+- No test loads `includes/haunting/sv.lua`.
 
 ## Sandcastle counterpart
 - None for the bosses or the haunting. Sandcastle reads no foundation, NextBot2 or NextSoldier
@@ -169,7 +169,7 @@ the one gamerules duty to the Halloween game class (`holiday.md`).
    - `ghost`'s `Haunt` and `HauntingAllowed` (`ghost.lua:147-189`, about 40) → the Halloween game
      class (piece 4).
    - Rewrite, not move: a variant's `module (...)` names, which `WS.require` resolves from
-     `ENT.Variant`, go; each `T.require ("features.haunting.x")` in the 9 test files becomes
+     `ENT.Variant`, go; each `T.require ("includes.haunting.x")` in the 9 test files becomes
      `T.LoadEntity` (`tests/harness.lua:243`).
    - **Not one library.** All seven modules together have 203 top-level locals, past LuaJIT's
      200 per function, and four NPCs that share nothing but the template.
@@ -183,7 +183,7 @@ the one gamerules duty to the Halloween game class (`holiday.md`).
 3. **`hover` (80, CEyeballBossLocomotion) → the binding's own locomotion**, the file of
    `base_nextsoldier_npc` that already flies a `HOVER` variant (`HoverMotion`, `:55-100`), named by the variant's
    `HOVER` config, not by module (`base_nextsoldier_npc.lua:88` and `merasmus.lua:179` stop naming
-   `features.haunting.hover`). Readers: the base (MONOCULUS) and `merasmus`. Contestable:
+   `includes.haunting.hover`). Readers: the base (MONOCULUS) and `merasmus`. Contestable:
    `nextbot2.locomotion` beside `flight` (a NextBot2 module, generic); cost: it is a TF2 boss's
    altitude keeper with two readers, not NextBot2 tech.
 4. **The controller (`BeginHaunting`, 57) → the Halloween game class `game_halloween`**
@@ -235,6 +235,6 @@ the one gamerules duty to the Halloween game class (`holiday.md`).
 5. **Boss events on `WS.Events`** (`game_` kind) must become `game_events` names upstream.
 6. **The AI war's soldiers as targets** come through `CollectMembers` → `WS.TeamMembers`; upstream
    that answer is a port the war fills, or bosses ignore soldiers on Sandcastle.
-7. **Rename-only temptation:** moving `features/haunting/*.lua` to `includes/halloween/*.lua` with
+7. **Rename-only temptation:** moving `includes/haunting/*.lua` to `includes/halloween/*.lua` with
    `module (...)` kept would look done and keep the by-name variant lookup that is the thing to
    retire.

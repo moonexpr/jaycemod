@@ -1,4 +1,4 @@
--- features.aiwar.scenario.koth: King of the Hill, the control point
+-- battle_brawlers.scenario.koth: King of the Hill, the control point
 -- scenario with one hill always a target, and stances read from the team
 -- clocks; then whole battles of tests/fake_soldier.lua soldiers
 -- (tests/fake_points.lua).
@@ -6,12 +6,12 @@ local T = dofile ("tests/harness.lua")
 local FS = dofile ("tests/fake_soldier.lua")
 local FP = dofile ("tests/fake_points.lua")
 local N = npc.nextbot
-local AiWar = T.require ("features.aiwar.model")
+local AiWar = T.require ("battle_brawlers.model")
 local Doctrine = T.require ("entities.soldier.doctrine")
 local Intention = T.require ("entities.soldier.intention")
-local Scenario = T.require ("features.aiwar.scenario")
-local CP = T.require ("features.aiwar.scenario.control_points")
-local Koth = T.require ("features.aiwar.scenario.koth")
+local Scenario = T.require ("battle_brawlers.scenario")
+local CP = T.require ("battle_brawlers.scenario.control_points")
+local Koth = T.require ("battle_brawlers.scenario.koth")
 local Teams = gameplay.teams
 
 local RED, BLUE = Teams.RED, Teams.BLUE

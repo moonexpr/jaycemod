@@ -10,7 +10,7 @@ local WETSANDS = "addons/sandcastle/gamemodes/wetsands/"
 local ENTITIES = WETSANDS .. "entities/entities/"
 local FOLDER = ENTITIES .. "npc_nextsoldier/"
 local NEXTBOT2 = "addons/nextsoldier/lua/entities/base_nextbot2/"
-local AIWAR = WETSANDS .. "gamemode/features/aiwar/"
+local AIWAR = WETSANDS .. "gamemode/battle_brawlers/"
 -- the war's bot player class, whose folder holds the bot's half of the port
 local BOT_FOLDER = WETSANDS .. "entities/nextbots/player_beachbot/"
 local HL2Path = nextsoldier.locomotion.path_hl2
@@ -67,8 +67,8 @@ local function Count (name) calls [name] = (calls [name] or 0) + 1 end
 
 local STUBS =
 {
-	["features.flag.soldier"] = { Apply = function () end },
-	["features.hostage.models"] = { Pick = function () return "models/civilian.mdl" end }
+	["includes.flag.soldier"] = { Apply = function () end },
+	["includes.hostage.models"] = { Pick = function () return "models/civilian.mdl" end }
 }
 
 local function Environment ()
@@ -88,13 +88,13 @@ local function Environment ()
 				State = function () return 1 end,
 				STATE = { TEAM_WIN = 4 },
 				TEAM_UNASSIGNED = 0,
-				-- the feature loader: the soldier asks the library, which loads nothing for it
-				Feature = function (name)
-					Count ("Feature")
-					error ("the soldier loaded the feature " .. tostring (name))
-				end,
 				PlayDeath = function () end
 			},
+			-- the gamemode's libraries: the soldier asks the war's door, which loads nothing for it
+			GAMEMODE = T.FakeGamemode (function (name)
+				Count ("Include")
+				error ("the soldier included the library " .. tostring (name))
+			end),
 			battle_brawlers =
 			{
 				FindDirector = function () return liveWar end,
@@ -324,7 +324,7 @@ T.test ("the port splits: the NPC's half holds only what the bot port has its ow
 	end
 end)
 
--- A map as the war's parts read it (features/aiwar/sv_map.lua), its helpers real in shape.
+-- A map as the war's parts read it (battle_brawlers/sv_map.lua), its helpers real in shape.
 local function FakeMap ()
 	local Map =
 	{
@@ -415,12 +415,12 @@ local function FakeWar ()
 				require = T.require,
 				PlayerModels = { For = function () return {} end },
 				SetTeamMember = function () end,
-				SoldierKind = function (ent) return ent:GetClass () end,
-				Feature = function (name)
-					assert (name == "npc", "the war's soldiers price their paths over the npc feature, not " .. tostring (name))
-					return npcs
-				end
+				SoldierKind = function (ent) return ent:GetClass () end
 			},
+			GAMEMODE = T.FakeGamemode (function (name)
+				assert (name == "npc_manager", "the war's soldiers price their paths over npc_manager, not " .. tostring (name))
+				return npcs
+			end),
 			navmesh = { FindInBox = function () return npcs.boxAreas end },
 			CreateConVar = function () return { GetBool = function () return true end } end,
 			cvars = { AddChangeCallback = function () end },
@@ -838,7 +838,7 @@ T.test ("the bridge tells the orders of its own entry", function ()
 	T.eq (calls ["hook NSPlayerContact"],  1,                     "called out")
 end)
 
-T.test ("not enlisted, the bridge tells nothing and reads no feature", function ()
+T.test ("not enlisted, the bridge tells nothing and includes no library", function ()
 	calls = {}
 	local body = SoldierBody ()
 	function body:Health () return 100 end
@@ -847,7 +847,7 @@ T.test ("not enlisted, the bridge tells nothing and reads no feature", function 
 	body:OnNewEnemy ({})
 	function body:HasEnemy () return false end
 	T.eq (body:ShouldRun (), false, "its gait its own: no enemy, no run")
-	T.eq (calls.Feature,     nil,   "no feature read")
+	T.eq (calls.Include,     nil,   "no library included")
 end)
 
 T.test ("the entity's own names are none of its bases'", function ()
@@ -902,7 +902,7 @@ T.test ("killed, every OnNPCKilled hook finds its entry, and then the war hears 
 	T.eq (body:Enlistment (),  nil)
 end)
 
-T.test ("an enlisted soldier dying on a map with no war director tells nothing and loads no feature", function ()
+T.test ("an enlisted soldier dying on a map with no war director tells nothing and includes no library", function ()
 	local war = FakeWar ()
 	local body = SoldierBody ()
 	war:Enlist (body, 3, false)
@@ -913,20 +913,20 @@ T.test ("an enlisted soldier dying on a map with no war director tells nothing a
 	liveWar, calls = nil, {}
 	Killed (body, {})
 	T.eq (#heard,                    0,    "nothing told")
-	T.eq (calls.Feature,             nil,  "no feature loaded")
+	T.eq (calls.Include,             nil,  "no library included")
 	T.eq (body:Enlistment () ~= nil, true, "its entry left as it was")
 	-- a director registered whose war has ended is no war either
 	liveWar, war.war = war, nil
 	Killed (body, {})
 	T.eq (#heard,        0,   "a director with no war: nothing told")
-	T.eq (calls.Feature, nil, "no feature loaded")
+	T.eq (calls.Include, nil, "no library included")
 end)
 
 T.test ("the entity reaches the war through the library's two that load nothing", function ()
 	for _, path in ipairs (Lines ("find " .. FOLDER .. " -name '*.lua'")) do
 		local source = ReadFile (path)
-		T.eq (source:find ("WS.Feature (\"aiwar\")", 1, true), nil, path .. ": no read of the feature")
-		T.eq (source:find ("LoadDirector", 1, true),           nil, path .. ": nor the library's loading door")
+		T.eq (source:find ("Include (\"battle_brawlers\")", 1, true), nil, path .. ": no include of the war")
+		T.eq (source:find ("LoadDirector", 1, true),                  nil, path .. ": nor the library's loading door")
 	end
 end)
 
@@ -937,7 +937,7 @@ T.test ("an npc_ctfbot or npc_civilian dying, not enlisted, tells the war nothin
 		body.state = {}
 		function body:GetPos () return Vector (0, 0, 0) end
 		Killed (body, {})
-		T.eq (calls.Feature, nil, class .. ": no war reached")
+		T.eq (calls.Include, nil, class .. ": no war reached")
 	end
 end)
 

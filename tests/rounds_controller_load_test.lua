@@ -1,4 +1,4 @@
--- The rounds controller's root, features/rounds/sv.lua, loaded once in a
+-- The rounds controller's root, includes/rounds/sv.lua, loaded once in a
 -- fake GMod: its top level runs, and what it wires (hooks, console
 -- commands, convar callbacks, timers, event listeners) is recorded by
 -- T.Wiring. The recorded keys are the controller's wiring as it stands; a
@@ -13,9 +13,9 @@ local T = dofile ("tests/harness.lua")
 local Teams = gameplay.teams
 local STATE = T.require ("games.gameplay.rounds.state")
 
-local SOURCE = T.ROOT .. "features/rounds/sv.lua"
+local SOURCE = T.ROOT .. "includes/rounds/sv.lua"
 
--- the wiring of features/rounds/sv.lua, sorted
+-- the wiring of includes/rounds/sv.lua, sorted
 local WIRING =
 {
 	"concommand mp_forcewin",
@@ -58,7 +58,7 @@ local function Load (overrides, wsFields)
 	local ws = setmetatable (
 		{
 			require = T.require,
-			FeatureParts = T.FeatureParts,
+			IncludeParts = T.IncludeParts,
 			Events = wiring.Events,
 			STATE = STATE,
 			TEAM_UNASSIGNED = Teams.UNASSIGNED,
@@ -113,10 +113,10 @@ T.test ("a map loaded in Sandbox has the world hold its spawn doors open", funct
 	}
 	local map = Load (
 		{
-			ents = { FindByClass = function () return {} end }
-		},
-		{
-			Feature = function (name) return assert (features [name], "an unexpected feature " .. tostring (name)) end
+			ents = { FindByClass = function () return {} end },
+			GAMEMODE = T.FakeGamemode (function (name)
+				return assert (features [name], "an unexpected library " .. tostring (name))
+			end)
 		}
 	)
 	map.rounds = true
@@ -126,7 +126,7 @@ T.test ("a map loaded in Sandbox has the world hold its spawn doors open", funct
 	map:SetUpMap ()
 	T.eq (started,  true, "Sandbox mode initialized")
 	T.eq (openedAt, 0,    "the world opened the doors at map setup")
-	local Kind = T.require ("features.world.doors").KIND
+	local Kind = T.require ("includes.world.doors").KIND
 	local asked = {}
 	for _, kind in ipairs (openedKinds) do asked [kind] = true end
 	T.eq (asked [Kind.SPAWN] and asked [Kind.ROUND] and not asked [Kind.SETUP], true, "the spawn and round doors; setup gates are the timers'")

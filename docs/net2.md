@@ -110,8 +110,8 @@ a client that lies sends the server's fingerprint back.
 - A client reports its fingerprints once the server has answered its hello,
   and again whenever one changes. The server compares each with its own,
   once for each pair of fingerprints, and again when its own changes. A
-  registry only one side has is not compared, so a feature a client has not
-  loaded yet is no mismatch.
+  registry only one side has is not compared, so a library a client has not
+  included yet is no mismatch.
 - On a mismatch, the server decides by its own registry's `onMismatch`:
   - `"warn"` (the default): both sides report it, and messages go on.
   - `"error"`: that registry's messages stop both ways for that client, on
@@ -125,7 +125,7 @@ a client that lies sends the server's fingerprint back.
 - Only shapes are compared. A handler whose meaning changed while its
   fields stayed the same passes.
 
-`WS.Events` registers every definition: a feature's in `wetsands/<feature>`
+`WS.Events` registers every definition: a library's in `wetsands/<library>`
 (taken from the path of the file calling `Define`), the rest in `wetsands`,
 all on `"warn"`.
 
@@ -180,8 +180,8 @@ latency.
   Check them on the dev server (`dev.reload` can't reload a shared module,
   so use `dev.run` or a map change).
 - **A client's file path is unchecked in game.** `WS.Events` names a
-  feature's registry from `debug.getinfo(2, "S").source`, matching
-  `/features/<name>/`. The server's path is known; the form a client sees
+  library's registry from `debug.getinfo(2, "S").source`, matching a realm file of
+  `/gamemode/includes/<name>/` or `/gamemode/battle_brawlers/`. The server's path is known; the form a client sees
   for a file the server sent was never observed.
 - **The auditor's hooks are unchecked in game:** whether
   `GetCurrentCommand` answers inside `PostEntityFireBullets` on both realms,

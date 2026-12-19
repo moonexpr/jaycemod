@@ -86,7 +86,7 @@ their team and `StartDisabled`, and answer `IsFor(team)`. Owned through a
 within 500; otherwise a hot hint (an enemy has a line to it), else a free one,
 else double up.
 
-### BeachBotSniperLurk and BeachBotSniperAttack (`entities/soldier/sniper.lua`; first `features/aiwar/nextsoldier/sniper.lua`)
+### BeachBotSniperLurk and BeachBotSniperAttack (`entities/soldier/sniper.lua`; first `battle_brawlers/nextsoldier/sniper.lua`)
 
 Actions registered through `nextbot2.behavior.action`, on the soldier port:
 
@@ -143,12 +143,12 @@ snipers scoped on the AWP and killing across the map at 1580 to 1980 units, fall
 close enemies. CTF snipes while `mp_allow_sniper_ai_on_ctf` (default 1), over the team's own
 flag's home; 0 sends CTF snipers after the flag, as TF2 does.
 
-- Spots: `wartactics.sniper_spots`; the controller's search in `features/aiwar/sv_snipers.lua`
+- Spots: `wartactics.sniper_spots`; the controller's search in `battle_brawlers/sv_snipers.lua`
   (calendar system `snipers`), on the walks the room classes now keep (`Classes ().walks`).
 - `AiWar.SNIPER`, in no fire team (`AiWar.LONE`); a `player_combatant_sniper` bot takes it at
   enlistment unless the doctrine says `SNIPES = false` (CTF).
 - `BeachBotSniperLurk`, `BeachBotSniperAttack`, `SniperRetreat` (`entities/soldier/sniper.lua`); the goal
-  and home picking in `features/aiwar/sniper.lua`.
+  and home picking in `battle_brawlers/sniper.lua`.
 - The port's `Scope(level)`: a bot player steps its CS:S gun's zoom as the key does; an NPC has none.
 - Vision 6000 for a sniper bot; an explicit `ShouldAttack` yes lets a bot fire on an enemy its
   danger tiers call no danger yet (so far: snipers, and `BBotSeekAndDestroy`'s hunters).
@@ -156,7 +156,7 @@ flag's home; 0 sends CTF snipers after the flag, as TF2 does.
 
 Missions (2026-12-07, the operator: snipers too taken with the flag): a sniper's movement is its
 legs' (NextLegs), a squad order of one, `Snipe` (`nextsoldier.squad.behaviors.snipe`, `LegsSnipe`),
-its mission drawn with odds (`features.aiwar.sniper`'s `Odds`): **dominate** an open zone of the
+its mission drawn with odds (`battle_brawlers.sniper`'s `Odds`): **dominate** an open zone of the
 front (an area where the incursion walks meet, drawn with odds by its openness:
 `wartactics.sniper_spots`' `Dominate`, `Zone`), **roam** it (on at a walk from spot to spot), or
 lurk over the **objective**. It walks, never rushes, and runs only from an enemy within 400. Its main

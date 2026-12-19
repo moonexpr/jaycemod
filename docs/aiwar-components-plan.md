@@ -196,7 +196,7 @@ The pick ran at every look over all ten weapons a bot carries. Now
 crosses into another band of what it carries (`Arms.Thresholds`, `Arms.Band`:
 within a band, `Pick` chooses the same whatever the distance or the gun in
 hand), its enemy changes, or the gun in hand is spent. With no enemy, the
-distance is its place's sightline reach (`features.aiwar.sightlines`: 16 rays
+distance is its place's sightline reach (`battle_brawlers.sightlines`: 16 rays
 at eye height against what blocks sight, the distance three quarters of them
 go within; measured the first time a bot stands in an area, about 900 µs, and
 kept), not a fixed 1000: the bots held a crossbow, pistols, shotguns and SMGs

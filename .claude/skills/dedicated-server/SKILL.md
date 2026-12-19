@@ -90,6 +90,6 @@ catches most things.
 ## Live Lua edits
 
 `dt gmod/lua-watch` refreshes edited files of `addons/sandcastle`. It does
-nothing for foundation modules and feature parts (they are compiled, not
+nothing for foundation modules and library parts (they are compiled, not
 included): for those, and to keep the game where it is, use the dev
 workbench's `dev.reload` (the `dev-workbench` skill).

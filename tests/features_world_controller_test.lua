@@ -1,9 +1,9 @@
--- features/world/sv.lua: a cleanup makes the map's doors anew, shut. In
+-- includes/world/sv.lua: a cleanup makes the map's doors anew, shut. In
 -- Sandbox mode the world opens them again itself, from the map as the
 -- cleanup left it (whichever PostCleanupMap hook runs first).
 local T = dofile("tests/harness.lua")
 
-local SOURCE = T.ROOT .. "features/world/sv.lua"
+local SOURCE = T.ROOT .. "includes/world/sv.lua"
 local FILTER_CLASS = "filter_activator_tfteam"
 local ORIGIN = { x = 0, y = 0, z = 0 }
 

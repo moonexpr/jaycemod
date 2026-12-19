@@ -1,11 +1,11 @@
--- features.nbdebug.war_slot: the AI war's overlay (lanes, fronts, fire teams) on the nb2_debug
+-- includes.nbdebug.war_slot: the AI war's overlay (lanes, fronts, fire teams) on the nb2_debug
 -- layer (B14). It stays Wetsands': the gamemode claims nextbot2.debug.model's GAME1 slot with it,
 -- on the server to hear who shows it and on clients to draw it, and NextBot2 names no war.
 local T = dofile ("tests/harness.lua")
-local WarSlot = T.require ("features.nbdebug.war_slot")
+local WarSlot = T.require ("includes.nbdebug.war_slot")
 local Debug = nextbot2.debug.model
 
-local NBDEBUG = T.ROOT .. "features/nbdebug/"
+local NBDEBUG = T.ROOT .. "includes/nbdebug/"
 
 local function ReadFile (path)
 	local file = assert (io.open (path))

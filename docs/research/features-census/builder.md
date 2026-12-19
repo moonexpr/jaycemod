@@ -51,15 +51,15 @@ The helpers last the whole map and are saved by Sandbox's duplicator.
   `ws_builder_available` (no map-made objective entity: `Model.IsScenarioMap`, `model.lua:26-41`).
 - `base_gameplay_piece/init.lua:188`: `duplicator.RegisterEntityClass` a class, pasting through
   `Controller:Paste`.
-- The hooks are run by `features/gamemode/sv.lua:317-331,427` (`GameStarting`, `GameStopped`,
-  `MatchStart`) and `features/aiwar/sv_war.lua:237,256` (`AIWarStarting`, `AIWarRefused`).
+- The hooks are run by `includes/gamemode/sv.lua:317-331,427` (`GameStarting`, `GameStopped`,
+  `MatchStart`) and `battle_brawlers/sv_war.lua:237,256` (`AIWarStarting`, `AIWarRefused`).
 
 No net/net2 messages, game_events, convars or concommands of its own (the tools' convars are the
 stools').
 
 ## Inbound: who uses it
 
-`features.builder.model` is required by 27 files outside the feature (listed on `indev`): the five
+`includes.builder.model` is required by 27 files outside the feature (listed on `indev`): the five
 stools, `gamemode/sv_builder.lua`, and 21 entity files (`base_gameplay_piece` init/shared,
 `ent_gameplay_{cart,flag,locker,point,room,sign}` init and shared, `ent_gameplay_node`
 init/shared/cl_init, `ent_gameplay_{spawn,zone}` shared, `edit_scenario` init/shared). What they
@@ -84,7 +84,7 @@ reads `.running` and `.compiled`.
 ## Outbound: what it uses
 
 - Features: `rounds` (`KeepThroughCleanup`, `SetMode (ControlPoints.Mode)`), `capture` (`Rebuild`),
-  `payload` (`ChooseMode`), and `features.rounds.control_points` (pure).
+  `payload` (`ChooseMode`), and `includes.rounds.control_points` (pure).
 - The AI war, through the service `battle_brawlers` (new on `indev`): `sv.lua:245`
   `battle_brawlers.FindDirector ().baseCache = nil` (was `WS.Feature ("aiwar").baseCache = nil` on
   `main`). `baseCache` is not among the director's `FIELDS` (`includes/modules/battle_brawlers.lua:35`:
@@ -109,7 +109,7 @@ No view. The model ships to clients because piece entities' shared and client fi
 - `tests/features_builder_model_test.lua` (691): the model (scenario maps, compile, problems, Wire
   ports) over `tests/fake_builder.lua` (81, which `T.require`s the model and fakes pieces).
 - `tests/features_builder_piece_test.lua` (342): the helpers under stubbed GMod globals; `:304-327`
-  stubs `WS.Feature` and checks each stool asks `"builder"`; `:330` reads `features/builder/sv.lua`'s
+  stubs `WS.Feature` and checks each stool asks `"builder"`; `:330` reads `includes/builder/sv.lua`'s
   source for `function Controller:<method>`.
 - No test runs `sv.lua`'s hooks or `Build`.
 
@@ -170,7 +170,7 @@ their shared vocabulary.
 4. **Wetsands root glue** for the AI war's two hooks: the war asks the builder to build
    (`AIWarStarting`) and to take it back (`AIWarRefused`); the builder names no war. The
    `baseCache` clear moves into the war's own `AIWarStarting` handling (the war clears its own cache a
-   frame later), so nothing outside `features/aiwar/` writes a director field.
+   frame later), so nothing outside `battle_brawlers/` writes a director field.
 
 ## Blockers and risks
 
@@ -180,7 +180,7 @@ their shared vocabulary.
   calls become `game_manager` picking games by `Applies`. Until then the builder is wired into three
   Wetsands controllers. Top blocker.
 - **AI war coupling**: on `indev` it goes through `battle_brawlers`, but it writes `baseCache`, a field
-  outside the service's `FIELDS`, so `battle_brawlers`'s promise (nothing outside `features/aiwar/`
+  outside the service's `FIELDS`, so `battle_brawlers`'s promise (nothing outside `battle_brawlers/`
   reaches the war but through its port) does not hold for the builder. `docs/indev-review.md:767-768`
   notes the builder among those that "find where they loaded".
 - **`WS.MapIO:RecordKeyValue`**, `WS.SpawnState`, `WS.Rules:Fire` are Wetsands root services;
@@ -189,7 +189,7 @@ their shared vocabulary.
 - **`WS.TEAM_*`** (37 reads in the family) and `gameplay.teams` become Sandcastle's `TEAM_*`.
 - `ws_builder_available` is a networked global read by the controller and set by `sv_builder.lua`;
   trivial to move but easy to miss.
-- `tests/features_builder_piece_test.lua:330` reads `features/builder/sv.lua` by path: it moves with
+- `tests/features_builder_piece_test.lua:330` reads `includes/builder/sv.lua` by path: it moves with
   the controller's methods.
 - Rename-only temptation is strong: the model already acts as a library for 27 files; moving
   `model.lua` to `includes/` as it is would leave the controller's Wetsands wiring and the

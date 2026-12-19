@@ -1,4 +1,4 @@
--- tf_bot_quota (features/aiwar/sv_bots.lua): with the war on, bot players
+-- tf_bot_quota (battle_brawlers/sv_bots.lua): with the war on, bot players
 -- join to the quota, balanced between the teams; each is enlisted as a
 -- soldier carrying its kit; under their orders they walk the map and fire
 -- at enemies; a lower quota kicks them down to it, and 0 leaves none.
@@ -59,7 +59,7 @@ return function (t)
 		return true
 	end)
 	t:Check ("every live bot is enlisted with its kit", enlisted ~= nil, "")
-	local Arms = WS.require ("features.aiwar.arms")
+	local Arms = WS.require ("battle_brawlers.arms")
 	local unarmed = {}
 	for _, bot in ipairs (Bots (aiwar)) do
 		local weapon = bot:GetActiveWeapon ()

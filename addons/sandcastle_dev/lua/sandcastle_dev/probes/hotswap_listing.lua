@@ -1,6 +1,6 @@
--- Prints what `ws_hotswap_feature <feature>` would list on the server
+-- Prints what `sand_hotswap_library <library>` would list on the server
 -- (swappable methods, refused ones with their reasons), headlessly: the
--- feature's root loads once as the live controller in a fake GMod, then
+-- library's server root loads once as the live controller in a fake GMod, then
 -- the server's hotswap.lua reruns it as it does in game. Every engine
 -- global the files read is a stub of its own name (any field of it, and
 -- any call, is the stub), so a stub is never mistaken for a table the
@@ -10,8 +10,8 @@
 --   luajit sandcastle_dev/probes/hotswap_listing.lua capture   (from the repo root)
 local T = dofile ("tests/harness.lua")
 
-local feature = assert (arg [1], "usage: hotswap_listing.lua <feature>")
-local ROOT_FILE = "features/" .. feature .. "/sv.lua"
+local library = assert (arg [1], "usage: hotswap_listing.lua <library>")
+local ROOT_FILE = T.LibraryFolder (library) .. "sv.lua"
 
 local stubs = {}
 local function Stub (name)
@@ -39,9 +39,8 @@ local events = setmetatable ({}, { __index = function (_, name) return Stub ("WS
 local CHUNK_ENV = globals
 local WS = setmetatable (
 	{
-		FeatureParts = T.FeatureParts,
-		Events = events,
-		Feature = function (name) return Stub ("feature " .. name) end
+		IncludeParts = T.IncludeParts,
+		Events = events
 	}, { __index = function (_, name) return Stub ("WS." .. name) end })
 -- hotswap.lua reads the module environment off WS.require's upvalues, and
 -- files through the loader's WS.LoaderFile and WS.ModuleFile
@@ -52,21 +51,30 @@ end
 WS.LoaderFile = T.File
 WS.ModuleFile = T.Path
 
-local liveEnv = setmetatable ({ WS = WS }, { __index = globals })
-local live = setfenv (assert (loadfile (T.ROOT .. ROOT_FILE)), liveEnv) ()
-WS.Feature = function (name)
-	if name == feature then return live end
-	return Stub ("feature " .. name)
-end
+local live
+local GAMEMODE =
+{
+	Include = function (_, name)
+		if name == library then return live end
+		return Stub ("library " .. name)
+	end,
+	IsIncluded = function (_, name) return name == library end
+}
+local door = setmetatable ({ RegisterDirector = function (director) return director end, FindDirector = function () return live end },
+	{ __index = function (_, name) return Stub ("battle_brawlers." .. name) end })
+local liveEnv = setmetatable ({ WS = WS, GAMEMODE = GAMEMODE, battle_brawlers = door }, { __index = globals })
+live = setfenv (assert (loadfile (T.ROOT .. ROOT_FILE)), liveEnv) ()
 
 local commands = {}
 local hotswapEnv = setmetatable (
 	{
 		WS = WS,
+		GAMEMODE = GAMEMODE,
+		battle_brawlers = door,
 		_G = globals,
 		CompileFile = function (path) return assert (loadfile (path)) end,
 		concommand = { Add = function (name, fn) commands [name] = fn end },
 		IsValid = function (v) return v ~= nil end
 	}, { __index = _G })
-setfenv (assert (loadfile (".workbench/bin/server_root/hotswap.lua")), hotswapEnv) ()
-commands.ws_hotswap_feature (nil, nil, { feature })
+setfenv (assert (loadfile (".workbench/server_lua/hotswap.lua")), hotswapEnv) ()
+commands.sand_hotswap_library (nil, nil, { library })

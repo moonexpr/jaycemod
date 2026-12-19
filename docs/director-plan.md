@@ -69,11 +69,11 @@ them before relying on any.
 
 | L4D | Sandcastle today |
 |---|---|
-| Flow distance, escape route | `graph.meshsearch.Distances(mesh, starts, limit, limits[, told])`: walk distance over the mesh snapshot from a set of start areas, native on a server. TF2's per-team incursion distance (`CTFNavArea::GetIncursionDistance`) is the same idea; GMod's nav has none, so guard posts use distance from base as its stand-in (`features/aiwar/sv_posts.lua`). |
+| Flow distance, escape route | `graph.meshsearch.Distances(mesh, starts, limit, limits[, told])`: walk distance over the mesh snapshot from a set of start areas, native on a server. TF2's per-team incursion distance (`CTFNavArea::GetIncursionDistance`) is the same idea; GMod's nav has none, so guard posts use distance from base as its stand-in (`battle_brawlers/sv_posts.lua`). |
 | AAS | Nothing by that name. `wartactics.zone` floods the mesh from spawn areas up to the setup gates; `nextbot2.vision` knows what a soldier sees. |
-| Mobs | Respawn waves (`features/aiwar/sv_enlist.lua`, TF2's `GetRespawnWaveMaxLength`) and the reserve of fallen soldiers they revive (`features/aiwar/reserve.lua`). Reinforcements enter at team spawns, or spawn bases on maps without them (`features/aiwar/spawns.lua`). |
-| Pacing | None. The Commander (`features/aiwar/scenario.lua`) sets each team's stance per mode, damped by `ALLOCATION_HOLD`; nothing reads how hard the humans are pressed. |
-| Specials, bosses | Gadgets, medics and engineers (`docs/engineers-plan.md`); the haunting bosses (`features/haunting`). |
+| Mobs | Respawn waves (`battle_brawlers/sv_enlist.lua`, TF2's `GetRespawnWaveMaxLength`) and the reserve of fallen soldiers they revive (`battle_brawlers/reserve.lua`). Reinforcements enter at team spawns, or spawn bases on maps without them (`battle_brawlers/spawns.lua`). |
+| Pacing | None. The Commander (`battle_brawlers/scenario.lua`) sets each team's stance per mode, damped by `ALLOCATION_HOLD`; nothing reads how hard the humans are pressed. |
+| Specials, bosses | Gadgets, medics and engineers (`docs/engineers-plan.md`); the haunting bosses (`includes/haunting`). |
 | Items | TF2's map-placed pickups. |
 
 ## 3. The design
@@ -106,7 +106,7 @@ part a value it is handed, tested under LuaJIT with no game.
    - later verbs: specials (gadgets, engineers) and the bosses along the
      escape route.
 
-The controller part is `features/aiwar/sv_director.lua`, wiring game
+The controller part is `battle_brawlers/sv_director.lua`, wiring game
 events (damage, deaths, downs) into `intensity` and the director's
 answers into the waves and the Commander. Intensity rises and decays on
 events and a cheap per-second step, so the director adds little to the

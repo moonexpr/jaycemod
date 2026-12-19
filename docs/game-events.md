@@ -36,8 +36,8 @@ event rides net2's one message, under the event's name.
   `InitPostEntity`. A request made before then is held and sent then.
 - **Each definition is registered with net2,** which compares the client's
   definitions with the server's as it loads and warns of a difference
-  (`docs/net2.md`, "Registries"). A feature's definitions are compared as a
-  registry of their own, `wetsands/<feature>`.
+  (`docs/net2.md`, "Registries"). A library's definitions are compared as a
+  registry of their own, `wetsands/<library>`.
 - **Numbers, vectors and angles arrive exact.** Floats are no longer cut to
   32 bits, and vectors no longer lose precision.
 
@@ -63,8 +63,8 @@ E.Request(name, fields)           -- client only; for client-sendable events
 - A client is ready once its `client_ready` request has arrived
   (`WS.IsReady(ply)`). A net message sent before that point is lost, so
   bots and loading clients are skipped. Anything a joining client needs, the
-  server sends when `client_ready` arrives. The feature loader does this with
-  `feature_load`.
+  server sends when `client_ready` arrives. `sh_core.lua` does this with
+  `system_library_load`, naming every library the server has included.
 - On the client, `WS.LocalReady()` becomes true once the server has answered
   its hello.
 - A listener `id` works like `hook.Add`'s: listening again under the same id
@@ -82,15 +82,15 @@ E.Request(name, fields)           -- client only; for client-sendable events
 
 ## Defining an event
 
-Put the definition where the feature loads, in both realms. That is the
-feature's `sh.lua` (`features/<name>/sh.lua`, which loads before `sv.lua` and
+Put the definition where the library loads, in both realms. That is the
+library's `sh.lua` (`includes/<name>/sh.lua`, which its root includes before `sv.lua` and
 `cl.lua`), or, for events every map needs, an always-loaded `ws/sh_*.lua`.
 Name the event with a literal string. The id-collision test and the
 defined-before-use test both scan the source for `Define("name"`. Reuse TF2's
 event name and field names wherever TF2 has the event.
 
 ```lua
--- features/capture/sh.lua
+-- includes/capture/sh.lua
 local E = WS.Events
 E.Define("teamplay_point_captured", {
 	cp = E.UInt(8),
@@ -99,16 +99,16 @@ E.Define("teamplay_point_captured", {
 	cappers = E.Default(E.String(), ""),
 })
 
--- features/capture/sv.lua
+-- includes/capture/sv.lua
 WS.Events.Fire("teamplay_point_captured", {
 	cp = index,
 	cpname = name,
 	team = team,
 })
 
--- features/capture/cl.lua
+-- includes/capture/cl.lua
 WS.Events.Listen("teamplay_point_captured", "ws_capture_view", function(fields)
-	WS.Feature("rounds"):Announce(WS.TeamName[fields.team] .. " captured point " .. fields.cp, fields.team)
+	GAMEMODE:Include("rounds"):Announce(WS.TeamName[fields.team] .. " captured point " .. fields.cp, fields.team)
 end)
 ```
 
@@ -132,12 +132,12 @@ A mistake raises a named error (`kind: message`):
 | `id_collision` | Two names share an id. Rename one. |
 | `not_client_sendable` | A client tried to `Request` a server-only event. |
 
-With lazy loading, a client defines a feature's events when `feature_load`
-reaches it. That message travels on the same reliable, ordered stream as
-every later event of the feature, so definitions arrive first. Do not fire
-from a feature file's top level while it loads, because the clients have not
-yet been told to load it. An event with `unreliable` can overtake the
-reliable stream, so fire it only to players who already have its feature.
+A library is included on first use, so a client defines its events when
+`system_library_load` reaches it. That message travels on the same reliable, ordered
+stream as every later event of the library, so definitions arrive first. Do not fire
+from a library file's top level while it loads, because the clients have not
+yet been told to include it. An event with `unreliable` can overtake the
+reliable stream, so fire it only to players who already have its library.
 No event is unreliable yet.
 
 ## Wire format
@@ -187,18 +187,18 @@ Always loaded (`ws/`):
 
 | Event | Defined in | Fields | Fired by / heard by |
 |---|---|---|---|
-| `client_ready` (client-sendable, 2 per 10 s) | `sh_events.lua` | none | a client at `InitPostEntity`; the adapter marks the player ready, and the feature loader answers with `feature_load` |
-| `feature_load` | `sh_core.lua` | `names` list(string, 16) | the feature loader; clients load those features |
+| `client_ready` (client-sendable, 2 per 10 s) | `sh_events.lua` | none | a client at `InitPostEntity`; the adapter marks the player ready, and `sh_core.lua` answers with `system_library_load` |
+| `system_library_load` | `sh_core.lua` | `names` list(string, 16) | the server as it includes a library with a client half (the hook `LibraryIncluded`); clients include those libraries |
 | `teamplay_broadcast_audio` | `sh_announcer.lua` | `team`, `sound`, `others` (default false) | `WS.BroadcastSound`, `BroadcastSoundToOthers`; the client plays the sound if `foundation.teams.HearsBroadcast` says its player hears it (`UNASSIGNED` means everyone) |
 | `announcement` | `sh_announcer.lua` | `text`, `team` (default `UNASSIGNED`) | `WS.Announce`; the rounds view draws it |
 | `gameplay_chat` | `sh_gameplay.lua` | `title`, `lines` list(string, 8) | the gamemode controller; chat |
 | `gameplay_transition_cancelled` | `sh_gameplay.lua` | `sounds` list(string, 8) | the gamemode controller; clients stop the sounds |
-| `nodegraph_debug` | `sh_nodegraph.lua` | `source`, `nodes` {pos, zone}, `links` {a, b, human} | the nodegraph feature; the admin overlay |
+| `nodegraph_debug` | `sh_nodegraph.lua` | `source`, `nodes` {pos, zone}, `links` {a, b, human} | the nodegraph code; the admin overlay |
 | `npc_ragdoll_create` | `sh_npc_ragdolls.lua` | `body`, `model`, `skin`, `bodygroups`, `force`, `pose` (optional) {pos, ang, vel} | `sv_npc_ragdolls.lua` to the body's PVS; `cl_npc_ragdolls.lua` builds the ragdoll |
 
-Per feature (`features/<name>/sh.lua`):
+Per library (`includes/<name>/sh.lua`):
 
-| Event | Feature | Fields | Fired by / heard by |
+| Event | Library | Fields | Fired by / heard by |
 |---|---|---|---|
 | `teamplay_point_captured` | capture | `cp` uint8, `cpname`, `team`, `cappers` | capture controller on a sounding capture; the capture view announces "RED captured point N" |
 | `teamplay_capture_blocked` | capture | `cp`, `cpname`, `team` (the defenders) | capture controller; the capture view adds "BLU defended X" as a round notice (for a point with a name) |
@@ -209,7 +209,7 @@ Per feature (`features/<name>/sh.lua`):
 | `merasmus_summoned`, `merasmus_killed`, `merasmus_escaped` | npc | `level` int16 | Merasmus; `Halloween.MerasmusBossSpawn` (none when killed: his death music is broadcast as he falls), `EyeballBossEscaped`, and TF2's lines in his colour |
 | `merasmus_escape_warning` | npc | `level`, `time_remaining` uint8 | at 60, 30 and 10 s left; as MONOCULUS's warning, with his words |
 | `halloween_bomb_head` | npc | `player` entity, `duration` float (0: gone) | Merasmus's bomb heads; the npc view hangs the bomb on the player's head, and its carrier reads TF2's orders |
-| `nb_debug_state`, `nb_debug_path`, `nb_debug_cost`, `nb_debug_behavior`, `nb_debug_nav`, `nb_debug_npc_removed` | nbdebug | see `features/nbdebug/sh.lua` | the nbdebug controller to subscribed admins; the overlay |
+| `nb_debug_state`, `nb_debug_path`, `nb_debug_cost`, `nb_debug_behavior`, `nb_debug_nav`, `nb_debug_npc_removed` | nbdebug | see `includes/nbdebug/sh.lua` | the nbdebug controller to subscribed admins; the overlay |
 | `aiwar_debug` | nbdebug | `fire_teams`, `spheres`, `lanes`, `soldiers` | the aiwar controller to AIWAR-layer admins; the overlay |
 
 `foundation.npc.boss_events` names the boss events and decides each client

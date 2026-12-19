@@ -34,7 +34,7 @@ timers, and the retreat search.
    range, the threat gone, or unseen `RETREAT_UNSEEN`; the spot drawn again when the
    threat moves `RETREAT_MOVED`. `LegsEvacuate` with no way out known takes the search
    before its straight line.
-5. **The war's bot soldier implements the port** (`features/aiwar/sv_bot_legs.lua`, a
+5. **The war's bot soldier implements the port** (`battle_brawlers/sv_bot_legs.lua`, a
    part of `BotSoldier`): `LegsAt`, `LegsHeadFor` (a goal of the legs' own, over the
    orders' `MoveTo` and under a bench's pin), `LegsRelease`, `LegsRepath`, `LegsAdmit`
    (the mesh's word), `LegsSeats` (the area's hiding spots), `LegsDraw`, `LegsThreat`

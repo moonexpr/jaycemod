@@ -104,9 +104,9 @@ function) to its subclasses, which Lua never reads through `__index`.
 | `foundation/kill_credit.lua` `History` | each damager once, latest first, capped at `HISTORY`, rebuilt as a new list on every hit | `lru` keyed by damager |
 | `foundation/npc/halloween_boss.lua` `RememberAttacker` (and merasmus's `NameKillers` over it) | attackers kept once with their latest hit, a linear scan per hit | `lru` (or `expiring` with `KILLER_WINDOW`) |
 | `foundation/aiwar/hunt.lua` `Board:Sightings` | subject → sighting, forgotten past `HUNT_MEMORY` on read | `expiring` with term `HUNT_MEMORY` |
-| `features/aiwar/sv_posts.lua` `CachedPosts` | `kind .. team` → `{ key, posts }`, recomputed when the key changes | `memo`, stamp = that key |
-| `features/npc/sv_routes.lua` `NavGraph:Neighbors` | area id → neighbour ids, never invalidated | `memo` stamped by the mesh's generation |
-| `features/aiwar/sv_obstacles.lua` `KitReachable` | weak entity → bool | `memo` (a weak-keyed variant if entities must not be held) |
+| `battle_brawlers/sv_posts.lua` `CachedPosts` | `kind .. team` → `{ key, posts }`, recomputed when the key changes | `memo`, stamp = that key |
+| `includes/npc_manager/sv_routes.lua` `NavGraph:Neighbors` | area id → neighbour ids, never invalidated | `memo` stamped by the mesh's generation |
+| `battle_brawlers/sv_obstacles.lua` `KitReachable` | weak entity → bool | `memo` (a weak-keyed variant if entities must not be held) |
 | `foundation/events.lua` allowances | sender → name → `{ tokens, at }` | a token bucket (below) inside an `expiring` per sender |
 | `ws/cl_hits.lua` `tf_dingalingaling_effect` | help text "0 Default, 1 Electro, …" and range `#HitSound.EFFECTS - 1` written by hand | `meta.enum`: `tostring(EFFECTS)`, `EFFECTS:First()`, `EFFECTS:Last()` |
 | `ws/cl_menu_inventory.lua` layout and colours (and every menu's like them) | loose `local` constants | `meta.constants` sets, a misspelt name caught |
@@ -117,7 +117,7 @@ Ordered by how much they would gain from native backing, then by count.
 
 ### Bounded logs and windows (built on `ring` and `queue`)
 
-- `features/npc/sv_blockers.lua:200` and `ws/cl_kill_feed.lua:86` trim a list
+- `includes/npc_manager/sv_blockers.lua:200` and `ws/cl_kill_feed.lua:86` trim a list
   with `table.remove(list, 1)`: O(n) per push. `structs.ring` already does it.
 - `foundation/npc/debug.lua:614` `BehaviorLog`: a ring that coalesces a
   repeat of its newest entry ("x3"), shifting the whole array to drop the
@@ -127,11 +127,11 @@ Ordered by how much they would gain from native backing, then by count.
   every update to drop those older than `DPS_WINDOW`. A **time window**
   (`structs.window`: a queue of `{ at, value }` with a running sum, popped
   from the front as they age) answers in O(expired).
-- `features/npc/profile.lua` samples grow without bound for a profiling
+- `includes/npc_manager/profile.lua` samples grow without bound for a profiling
   window: the same window.
 - `foundation/vote.lua:183` a vote queue popped with `remove(queue, 1)`:
   `structs.queue`.
-- `features/aiwar/reserve.lua` team → class → list of handles, taken oldest
+- `battle_brawlers/reserve.lua` team → class → list of handles, taken oldest
   first with `remove(list, 1)` and lazily skipped once forgotten: a keyed set
   of queues, or one `chain` per class over `slots` with O(1) `Forget`.
 
@@ -208,9 +208,9 @@ golden angle, `nbdebug` `Ring`, `cl_ui` `Ring`).
 
 ### Already in core, not yet used
 
-- `features/npc/profile.lua:49` `Percentile` is `math.stats.Percentile`.
+- `includes/npc_manager/profile.lua:49` `Percentile` is `math.stats.Percentile`.
 - `foundation/reports.lua:44` counts a set's keys: `structs.sets.Count`.
-- `foundation/holiday.lua:62`, `features/flag/sv.lua:326`,
+- `foundation/holiday.lua:62`, `includes/flag/sv.lua:326`,
   `capture/master.lua:185` scan a list for a value (`Contains`) where a set
   or `sets.Of` would do.
 
@@ -218,7 +218,7 @@ golden angle, `nbdebug` `Ring`, `cl_ui` `Ring`).
 
 Tallies by key, built and thrown away each call: `vote.Counts`,
 `aiwar.RoleCounts`, `gamemode/sv.TeamCounts`, `capture/sv_areas.Counts`,
-`features/aiwar/reserve:Count`. A bag (`counter[key]` reads, `counter[key]
+`battle_brawlers/reserve:Count`. A bag (`counter[key]` reads, `counter[key]
 = counter[key] + 1` writes, `counter()` walks, `Most`) kept up to date
 where the members change would replace the recounts.
 

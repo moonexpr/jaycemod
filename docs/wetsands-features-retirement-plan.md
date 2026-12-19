@@ -1,6 +1,7 @@
 # Retiring Wetsands' feature model: plan
 
-Status: wave 0 done (the freeze, nodegraph, system, combat); wave 1 next. Decision 0 (what
+Status: waves 0 to 2b done, and the loader is gone (below, "The loader retired"); waves 3 and 4
+(the modes and the Halloween family up into Sandcastle) next. Decision 0 (what
 Wetsands is) widened the end state after wave 0. The census this plan acts on is
 `docs/research/features-census/` (one record per feature, `loader.md`, and the README's table),
 read on `indev`.
@@ -18,7 +19,7 @@ foundation is untouched.
 
 0. **What Wetsands is:** "the only thing that is truly wetsands is nextbot2 and the aiwar (called
    battle brawlers)", and foundation. Read here as: NextBot2 and the soldier on it (the
-   `nextsoldier` addon, NextSoldier included), Battle Brawlers (the AI war: `features/aiwar/`,
+   `nextsoldier` addon, NextSoldier included), Battle Brawlers (the AI war: `battle_brawlers/`,
    `war_director`, the soldier entities and `entities/soldier/`, and the tactics engine
    `wartactics`), and foundation. Everything else is Sandcastle's. Sandcastle may stand on
    foundation (the operator: "I will permit foundation in sandcastle since we have a lua twin"):
@@ -63,12 +64,30 @@ The subsystems and their interfaces, and what each `WS` name the war reads becom
 | What entities mix in | a trait, `includes/trait_<name>.lua` |
 | A HUD, a menu, a console command | root glue (`sh_`/`sv_`/`cl_` files), or the game's `CreatePanel` |
 
-## The shim, and how it only shrinks
+## The loader retired
 
-Until the last feature goes, the loader stays, closed: it loads only the features it lists
-(`features.lua`'s `REMAINING`) and refuses any other name, so no feature is added while the rest
-leave. Retiring a feature removes its line; `tests/games_system_features_test.lua` holds the list
-to the folders on disk, both ways. The loader goes when the list is empty.
+The shim (a closed loader shrinking a feature at a time) was cut short: every remaining feature
+became a Wetsands library in one step, and the loader went with it.
+
+- `features/<name>/` is `includes/<name>/`, with a root `includes/<name>.lua` that includes its
+  `sh.lua` and returns its `sv.lua` or `cl.lua` (or `{}`), and preloads its `resources.lua`.
+  `WS.Feature (name)` is `GAMEMODE:Include (name)`, `WS.FeatureLoaded` is `GAMEMODE:IsIncluded`,
+  `WS.FeatureParts` is `WS.IncludeParts (getfenv (1), "includes/<name>/")`, and
+  `features.<name>.<module>` is `includes.<name>.<module>`. The npc feature is `npc_manager`, so
+  as not to share `includes/npc/` with games' `npc` namespace.
+- The AI war is the unit `battle_brawlers/` (modules `battle_brawlers.<file>`); the library
+  `battle_brawlers` runs its root once a map (`LoadDirector`).
+- Sandcastle's `GM:Include` runs the hook `LibraryIncluded`; Wetsands tells clients each library
+  with a client half (`system_library_load`, which replaces `system_feature_load`), and a joining
+  client the whole list once ready.
+- `system.features` is `system.realms`: a file's realm, what clients are sent, a root's parts.
+  The harness's `T.FeatureTree` is `T.LibraryTree`/`T.LibraryFolder`, and tests fake a library
+  with `T.FakeGamemode (include)`.
+- The dev workbench reloads a library's server files by running its server root again, adopting
+  the live table (`dev.reload`), and hot swap is `sand_hotswap_library`.
+
+What this leaves for the waves below: the libraries are still Wetsands', and each mode still moves
+up into Sandcastle as its wave says.
 
 ## Waves
 
@@ -185,7 +204,7 @@ bomb is an `item_teamflag`: on the team-class games (wave 2b), defuse and hostag
 as Sandcastle's `game_defuse` and `game_hostage` on `game_elimination`, their HUD one Sandcastle
 CS:S HUD file, and Sandcastle's `hostage_entity` a GMod NextBot that follows and is rescued.
 Wetsands keeps what is the war's: hostage's `groups.lua` and its `AIWarFighters` answer go to
-`features/aiwar/`, `models.lua` to `npc_civilian`, and Wetsands replaces Sandcastle's hostage
+`battle_brawlers/`, `models.lua` to `npc_civilian`, and Wetsands replaces Sandcastle's hostage
 with `npc_civilian`. Both games need the round states Sandcastle's `round_manager` lacks
 (freeze time, the stalemate played as the round, a timer expiry that wins for a team, elimination
 overridden by an objective): slice 3. hostage's per-map nav hotfixes stay Wetsands' root glue

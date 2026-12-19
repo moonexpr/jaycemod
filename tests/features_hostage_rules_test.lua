@@ -1,8 +1,8 @@
--- The CS:S gamerules' rules (features.hostage.rules): what CS:S's round-end
+-- The CS:S gamerules' rules (includes.hostage.rules): what CS:S's round-end
 -- inputs do to a round, and when a timed round runs out. cs_gamerules, the
 -- entity, forwards to these.
 local T = dofile ("tests/harness.lua")
-local Rules = T.require ("features.hostage.rules")
+local Rules = T.require ("includes.hostage.rules")
 local Rounds = gameplay.rounds
 local Teams = gameplay.teams
 

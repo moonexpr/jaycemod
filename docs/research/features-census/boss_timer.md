@@ -8,7 +8,7 @@ Read on `indev` (jaycemod `102b75d`, sandcastle `d4d85f7`). `G/` is `gamemodes/w
 `StartHalloweenBossTimer`, `SpawnHalloweenBoss`): while a Halloween boss is about the countdown
 keeps starting over; once it runs out (or `tf_halloween_force_boss_spawn` asks) the boss spawns on
 the point BLU must take next, or a `spawn_boss`, or a large nav area outside the spawn rooms, and
-the next countdown begins (`G/features/boss_timer/model.lua:1-34`). The map's boss scenario is
+the next countdown begins (`G/includes/boss_timer/model.lua:1-34`). The map's boss scenario is
 read from what it places: the relay the boss triggers as he arrives (`boss_enter_relay`) and no
 boss of the map's own (`model.lua:44-60`). Only Merasmus has a scenario.
 
@@ -35,22 +35,22 @@ boss of the map's own (`model.lua:44-60`). Only Merasmus has a scenario.
 - Loaded only by the holiday controller's `InitPostEntity` scan (`holiday/sv.lua:82`).
 
 ## Inbound: who uses it
-- `G/features/holiday/sv.lua:68-82`: the model's `SCENARIOS`, `Runs`, and the controller's
+- `G/includes/holiday/sv.lua:68-82`: the model's `SCENARIOS`, `Runs`, and the controller's
   `Run (variant)`. Through the controller (service shape) and into the model (the list).
 - `E/merasmus.lua:53-54`: `MapSpawned (self.Variant)` when the map's logic spawned him (not
   `timerSpawned`), and `:270-271` `Start (self.Variant, seconds, variation)` (Merasmus's own
   `StartHalloweenBossTimer` as he leaves); both behind `WS.FeatureLoaded ("boss_timer")`, so a map
   that runs no timer loads nothing.
 - Tests: `boss_timer_test.lua` (353 lines, 20 tests, group `features`), which `T.require`s the
-  model, `features.haunting.merasmus` and `features.haunting.halloween_boss`;
+  model, `includes.haunting.merasmus` and `includes.haunting.halloween_boss`;
   `games_system_features_test.lua:391` (a part path as a fixture string).
 
 ## Outbound: what it uses
-- **haunting:** `features.haunting.halloween_boss` (`SpawnAt`, `KIND`), the scenario's variant
-  `features.haunting.merasmus` (`BOSS_TYPE`, `SpawnInterval`, `SharedLevel`, `CONVARS`,
+- **haunting:** `includes.haunting.halloween_boss` (`SpawnAt`, `KIND`), the scenario's variant
+  `includes.haunting.merasmus` (`BOSS_TYPE`, `SpawnInterval`, `SharedLevel`, `CONVARS`,
   `NEUTRALIZES_POINT`, `WAITS_FOR_WHEEL`), required by name from the scenario's string
   (`sv.lua:103`).
-- **holiday:** `features.holiday.model.HALLOWEEN`, `WS.Feature ("holiday"):HolidayActive`
+- **holiday:** `includes.holiday.model.HALLOWEEN`, `WS.Feature ("holiday"):HolidayActive`
   (`sv.lua:76`).
 - **npc:** `SpawnRoomTeam` (spawn areas), `All (HalloweenBoss.KIND)`, `Shared`, `BossConvars`,
   `Spawn` (`sv.lua:62,77-79,126,164`).
@@ -96,7 +96,7 @@ None. What the model asks of the world maps onto the SDK ports Sandcastle has: t
 - **The bosses must be reachable from Sandcastle** (`haunting.md` blocker 1-3): it spawns
   `merasmus` by class and asks the npc registry for `All (KIND)`, `Shared`, `BossConvars`.
 - **`RoundSpawn` versus `RoundStart`:** Wetsands' rounds feature runs `game_manager`'s
-  `RoundStart` (`G/features/rounds/sv.lua:322`), so the hook keeps firing under Wetsands; the
+  `RoundStart` (`G/includes/rounds/sv.lua:322`), so the hook keeps firing under Wetsands; the
   timing against `RoundSpawn` (map reset) is to check live.
 - **Behaviour change:** today the timer runs on a scenario map whatever the holiday; its `Update`
   returns at once off Halloween (`model.lua:130`). As a game class it does not run at all off

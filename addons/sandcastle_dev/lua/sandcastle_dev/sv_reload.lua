@@ -7,17 +7,18 @@
 -- one vfs cannot resolve there is refused with its reason), which skips the
 -- scan. The scan walks the folders through vfs, whose lookup caches are
 -- dropped as a reload begins, so it reads the disk, and as it ends.
---   foundation and games modules, and a feature's own modules
---   (features/<f>/model.lua):
+--   foundation and games modules, and a library's own modules
+--   (includes/<name>/model.lua, battle_brawlers/model.lua):
 --     run again in place; module(...) keeps the table, so every holder sees
 --     the new functions, and each class the module keeps in an upvalue
 --     (Round, Timer, PointSet...) gets the new methods copied onto the old
 --     class table, so live instances run the new code too
---   a feature's server files (features/<f>/sv.lua, sv_*.lua): the root runs
---     again for real, adopting the live controller (its `local Controller =
---     {` is the live table, keeping its state): its parts redefine their
---     methods on it, and its hooks, timers, commands and listeners register
---     again under their ids, now closing over the live state
+--   a Wetsands library's root or server files (includes/<name>.lua,
+--     includes/<name>/sv.lua, sv_*.lua) or the war's (battle_brawlers/sv.lua,
+--     sv_*.lua): its server root runs again for real, adopting the live table
+--     (its `local Controller = {` is the live table, keeping its state): its
+--     parts redefine their methods on it, and its hooks, timers, commands and
+--     listeners register again under their ids, now closing over the live state
 --   an entity file: registered again (scripted_ents.Register; live
 --     entities get the new class, ENT:OnReloaded runs, Initialize does not),
 --     and a shared one (AddCSLuaFile) on every client too (dev.run's). A
@@ -33,7 +34,7 @@
 --     the server's alone: nothing goes to clients
 --   a gamemode's trait (gamemode/includes/trait_<name>.lua, a plain file others
 --     include): reloaded as what includes it, found by its path in the text of
---     the gamemode's entities, NextBotPlayer classes and features, each
+--     the gamemode's entities, NextBotPlayer classes and libraries, each
 --     reloaded once by its own kind; one nothing there includes is refused as
 --     a root file
 --   a file of the soldier's folder (the gamemode's entities/soldier/, modules named
@@ -52,7 +53,7 @@
 --     the table, and the table what the library holds. One this map has not loaded is skipped
 -- Refused, with the reason: the gamemode's root files (GMod's own
 -- refresh runs the whole gamemode again), cl_ and sh_ files (clients keep
--- what they were sent), files of features or modules this map has not loaded
+-- what they were sent), files of libraries or modules this map has not loaded
 -- (nothing to reload; they load fresh when needed). A refused file is run
 -- again by hand with dev.run, where that is safe for it.
 -- opts.cleanup = true also cleans the map up (every map entity made again,
@@ -203,7 +204,7 @@ local NOT_PARTS = { modules = true, extensions = true }
 -- A library of the gamemode's, under its root: a global named as its file is.
 local LIBRARY_DIR = "includes/modules/"
 local LIBRARY_FILE = "^" .. LIBRARY_DIR .. "([%w_]+)%.lua$"
--- The order a reload runs its work in: modules first, so a feature run again builds on the new
+-- The order a reload runs its work in: modules first, so a library run again builds on the new
 -- models; the soldier's folder with them; a bot class after the entities and modules its actions
 -- read
 local ORDER =
@@ -214,7 +215,7 @@ local ORDER =
 	soldier = 1,
 	entity = 2,
 	nextbot = 3,
-	feature = 4
+	controller = 4
 }
 
 local function Before (a, b)
@@ -222,10 +223,11 @@ local function Before (a, b)
 	return a.path < b.path
 end
 
--- What a reload of c runs once, however many of its files changed: a feature's root, a folder
--- entity's init.lua, a bot class, the soldier's folder, a library; nil for what runs once a file.
+-- What a reload of c runs once, however many of its files changed: a library's server root, a
+-- folder entity's init.lua, a bot class, the soldier's folder, a library; nil for what runs once a
+-- file.
 local function Once (c)
-	return c.kind == "feature" and "feature " .. c.feature or c.kind == "entity" and "entity " .. c.class
+	return c.kind == "controller" and "controller " .. c.name or c.kind == "entity" and "entity " .. c.class
 		or c.kind == "nextbot" and "nextbot " .. c.root .. c.class or c.kind == "soldier" and "soldier"
 		or c.kind == "library" and "library " .. c.name or c.kind == "included" and "included " .. c.name or nil
 end
@@ -233,12 +235,13 @@ end
 local Classify
 
 -- The files that include path (a LUA path): the gamemode's entities', its NextBotPlayer classes'
--- and its features' whose text names it, each what reloading it means, once each, in the reload's
--- order.
+-- and its libraries' whose text names it, each what reloading it means, once each, in the
+-- reload's order.
 local function Includers (path)
 	local quoted, files = "\"" .. path .. "\"", Files (ENTITIES)
 	for _, root in ipairs (nextbot2.player.Roots (gmod.GetGamemode ())) do Files (root, files) end
-	Files (ROOT .. "features/", files)
+	Files (ROOT .. "includes/",        files)
+	Files (ROOT .. "battle_brawlers/", files)
 	local includers, seen = {}, {}
 	for _, source in ipairs (files) do
 		local text = file.Read (source, "LUA")
@@ -256,11 +259,35 @@ local function Includers (path)
 	return includers
 end
 
--- What each reload is of, by kind and name: "entity npc_nextsoldier", "feature aiwar".
+-- What each reload is of, by kind and name: "entity npc_nextsoldier", "controller battle_brawlers".
 local function Names (list)
 	local names = {}
-	for i, c in ipairs (list) do names [i] = c.kind .. " " .. (c.class or c.feature or c.name or c.path) end
+	for i, c in ipairs (list) do names [i] = c.kind .. " " .. (c.class or c.name or c.path) end
 	return names
+end
+
+-- A file of a Wetsands library with a folder (includes/<name>.lua and includes/<name>/) or of the
+-- war's unit (battle_brawlers/), by its path under the gamemode's root: its root and server files
+-- run its server root again, its client and shared files are refused, its others are modules. nil
+-- for any other file (includes/modules/, a games namespace, which has an index).
+local function LibraryFile (rel)
+	local root = string.match (rel, "^includes/([%w_]+)%.lua$")
+	if root then
+		if not file.Exists (ROOT .. "includes/" .. root .. "/sv.lua", "LUA") then return nil end
+		return { kind = "controller", name = root }
+	end
+	local folder, rest = string.match (rel, "^(battle_brawlers)/(.+)%.lua$")
+	if not folder then
+		folder, rest = string.match (rel, "^includes/([%w_]+)/(.+)%.lua$")
+		if not folder or folder == "modules" or folder == "extensions" then return nil end
+		if file.Exists (ROOT .. "includes/" .. folder .. "/sh_init.lua", "LUA") then return nil end
+	end
+	if rest == "sv" or string.match (rest, "^sv_[^/]+$") then return { kind = "controller", name = folder } end
+	if rest == "sh" or rest == "cl" or string.match (rest, "^[sc][hl]_[^/]+$") then
+		return { kind = "refused", why = "a client or shared file: clients keep what they were sent; dev.run" }
+	end
+	local prefix = folder == "battle_brawlers" and "battle_brawlers." or "includes." .. folder .. "."
+	return { kind = "module", name = prefix .. string.gsub (rest, "/", ".") }
 end
 
 -- What a changed file is, and what reloading it means.
@@ -274,6 +301,10 @@ function Classify (path)
 		local includers = Includers (path)
 		if #includers == 0 then return { kind = "refused", why = ROOT_FILE } end
 		return { kind = "trait", trait = trait, includers = includers }
+	end
+	if string.sub (path, 1, #ROOT) == ROOT then
+		local own = LibraryFile (string.sub (path, #ROOT + 1))
+		if own then return own end
 	end
 	local included = string.match (path, INCLUDED_FILE)
 	if included then return { kind = "included", name = included } end
@@ -289,14 +320,6 @@ function Classify (path)
 		return { kind = "module", name = string.gsub (string.gsub (path, "%.lua$", ""), "/", ".") }
 	end
 	local rel = string.sub (path, #ROOT + 1)
-	local feature, fileName = string.match (rel, "^features/([^/]+)/([^/]+)%.lua$")
-	if feature then
-		if string.match (fileName, "^sv_") or fileName == "sv" then return { kind = "feature", feature = feature } end
-		if fileName == "sh" or fileName == "cl" or string.match (fileName, "^[sc][hl]_") then
-			return { kind = "refused", why = "a client or shared file: clients keep what they were sent; dev.run" }
-		end
-		return { kind = "module", name = "features." .. feature .. "." .. fileName }
-	end
 	if string.match (rel, "_index%.lua$") or string.match (rel, "_init%.lua$") then
 		return { kind = "refused", why = "a namespace's index runs with the loader; changelevel, or dev.run" }
 	end
@@ -400,10 +423,18 @@ local function ReloadIncluded (included)
 	return { included = name }
 end
 
-local function ReloadFeature (feature)
-	if not WS.FeatureLoaded (feature) then return { skipped = "the " .. feature .. " feature is not loaded on this map" } end
-	local controller = WS.Feature (feature)
-	local path = WS.LoaderFile ("features/" .. feature .. "/sv.lua")
+-- A library's live table and its server root, or nil where this map has not included it: the war's
+-- director, registered by its unit's root, or what GAMEMODE:Include handed out.
+local function LiveController (name)
+	if name == "battle_brawlers" then return battle_brawlers.FindDirector (), "battle_brawlers/sv.lua" end
+	local gm = gmod.GetGamemode ()
+	return gm:IsIncluded (name) and gm:Include (name) or nil, "includes/" .. name .. "/sv.lua"
+end
+
+local function ReloadController (name)
+	local controller, root = LiveController (name)
+	if controller == nil then return { skipped = "the " .. name .. " library is not included on this map" } end
+	local path = WS.LoaderFile (root)
 	local source, count = string.gsub (file.Read (path, "LUA"), ADOPT_FROM, ADOPT_TO, 1)
 	if count ~= 1 then dev.Fail (path .. " has no `local Controller = {` for the reload to adopt") end
 	local env = setmetatable (
@@ -424,7 +455,7 @@ local function ReloadFeature (feature)
 	if not isfunction (chunk) then dev.Fail (path .. " did not compile: " .. tostring (chunk)) end
 	local returned = setfenv (chunk, env) ()
 	if returned ~= controller then dev.Fail (path .. " returned a controller other than the live one") end
-	return { feature = feature }
+	return { controller = name }
 end
 
 -- fn (include or AddCSLuaFile) finding a name in folder (a LUA path) first, as GMod's own does for
@@ -494,7 +525,7 @@ end
 local RELOAD =
 {
 	module = function (c) return ReloadModule (c.name) end,
-	feature = function (c) return ReloadFeature (c.feature) end,
+	controller = function (c) return ReloadController (c.name) end,
 	soldier = ReloadSoldier,
 	library = ReloadLibrary,
 	included = ReloadIncluded,
@@ -541,7 +572,7 @@ function dev.reload (opts)
 	result.timings.scan_ms = Ms (step)
 
 	step = SysTime ()
-	-- a feature's files run its root once, a folder entity's its init.lua once, a trait's includers
+	-- a library's files run its root once, a folder entity's its init.lua once, a trait's includers
 	-- each once with the rest
 	local work, queued = {}, {}
 	local function Queue (c)

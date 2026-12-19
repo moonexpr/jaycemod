@@ -170,7 +170,7 @@ end
 
 function R.Start (seconds, restart)
 	if R.running then return "already recording" end
-	local npcs = WS.Feature ("npc")
+	local npcs = GAMEMODE:Include ("npc_manager")
 	R.searches, R.started, R.running, R.map = {}, CurTime (), true, game.GetMap ()
 	R.reach0 = table.Copy (npcs.reachStats or {})
 	local pending
@@ -273,7 +273,7 @@ function R.Save (name)
 	local bytes = Record.Write (
 		{
 			map = R.map or game.GetMap (),
-			areas = Areas (WS.Feature ("npc")),
+			areas = Areas (GAMEMODE:Include ("npc_manager")),
 			requests = requests
 		}
 	)
@@ -294,7 +294,7 @@ function R.Report ()
 	end
 	local parts = {}
 	for source, n in pairs (by) do parts [#parts + 1] = source .. " " .. n end
-	local reach, now = {}, WS.Feature ("npc").reachStats or {}
+	local reach, now = {}, GAMEMODE:Include ("npc_manager").reachStats or {}
 	for k, v in pairs (now) do reach [#reach + 1] = k .. " " .. (v - ((R.reach0 or {}) [k] or 0)) end
 	table.sort (reach)
 	return string.format ("%s: %d searches (%s), %d done; reach memo: %s", R.running and "recording" or "stopped", #requests,

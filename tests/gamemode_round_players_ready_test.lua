@@ -1,4 +1,4 @@
--- RoundPlayersReady: the gamemode controller (features/gamemode/sv.lua)
+-- RoundPlayersReady: the gamemode controller (includes/gamemode/sv.lua)
 -- runs the hook once as a game is set to begin with its players, whichever
 -- way it came to: a request for Gameplay mode on a map without rounds (the
 -- Begin Game button, the AI war), a wait for players that ends (MvM's
@@ -17,7 +17,7 @@ local Gamemode = system.gamemode
 local Teams = gameplay.teams
 local Rounds = gameplay.rounds
 
-local SOURCE = T.ROOT .. "features/gamemode/sv.lua"
+local SOURCE = T.ROOT .. "includes/gamemode/sv.lua"
 local HOOK = "RoundPlayersReady"
 
 local Inert = setmetatable ({},

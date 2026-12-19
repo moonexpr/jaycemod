@@ -54,10 +54,10 @@ start with `tests/` or `.workbench/`.
   folder. `init.lua:32-33` sends `ws/sh_*` and `ws/cl_*`, and `:34`
   includes `ws/sv_*` on the server.
 - **What is never sent.** Two kinds of file never reach a client today:
-  - pure feature models: `features/tag/model.lua`, `features/koth/model.lua`,
-    `features/holiday/on_holiday.lua`, `features/boss_timer/model.lua`,
-    `features/gamemode/gameplay.lua`, `features/npc/{profile,spawner}.lua`
-    and `features/rounds/spawn_doors.lua`;
+  - pure feature models: `includes/tag/model.lua`, `includes/koth/model.lua`,
+    `includes/holiday/on_holiday.lua`, `includes/boss_timer/model.lua`,
+    `includes/gamemode/gameplay.lua`, `includes/npc/{profile,spawner}.lua`
+    and `includes/rounds/spawn_doors.lua`;
   - unprefixed `ws/` modules (today only `ws/sound_paths.lua`).
 
   A client that calls `WS.require` on one of them fails, because
@@ -77,24 +77,24 @@ No Lua table is shared between the realms. The parts share four things:
 
 1. **Event definitions in `sh.lua`.** The controller fires them and the view
    listens:
-   - `features/capture/sh.lua:1-5`
-   - `features/rounds/sh.lua:1-4`
-   - `features/nbdebug/sh.lua:1-5`
+   - `includes/capture/sh.lua:1-5`
+   - `includes/rounds/sh.lua:1-4`
+   - `includes/nbdebug/sh.lua:1-5`
 
    `WS.Events.Define` replaces a definition of the same name
    (`foundation/events.lua:373-385`), so defining again is idempotent.
    `Listen` with the same id replaces the old listener (`events.lua:478`).
 2. **NW2 and Global2 variables.** For example `ws_round_state`, read through
    `WS.State` (`sh_core.lua:214-216`).
-3. **Pure models both realms require.** For example `features/holiday/sh.lua:4`
+3. **Pure models both realms require.** For example `includes/holiday/sh.lua:4`
    requires `foundation.holiday.gift`.
 4. **Other features' views, through `WS.Feature`.** For example
-   `features/capture/cl.lua:15` calls `WS.Feature("rounds")`.
+   `includes/capture/cl.lua:15` calls `WS.Feature("rounds")`.
 
 Inside a realm, a controller keeps its state in two places:
 
 - **Fields of its returned table.** For example the `aiwar` `Controller`
-  table at `features/aiwar/sv.lua:654-667`.
+  table at `battle_brawlers/sv.lua:654-667`.
 - **File-level `local`s:**
   - helpers (`Point`, `ToVector`, `Masks`: `aiwar/sv.lua:57-62`);
   - caches (`hidingSpots` at `:77`, `medicLines` at `:1023`);
@@ -176,7 +176,7 @@ have no effect. The split keeps the live behaviour (§6, decision 5).
 
 | | Option | Load order and dependencies | Hot swap | Client shipping and naming | Verdict |
 |---|---|---|---|---|---|
-| A | **Folder per realm**: `features/<name>/sv/*.lua`, `cl/*.lua` | Glob order, so dependencies are implicit. | `hotswap.lua:61` must glob as well. | A part named `cl/hud.lua` has the basename `hud.lua`, so `foundation/replicated.lua:19-22` (`ClientOnly`) would treat a client part's convars as **replicated**: a silent bug. Folders also collide with phase 5's model folder `features/aiwar/scenario/`. | Rejected |
+| A | **Folder per realm**: `features/<name>/sv/*.lua`, `cl/*.lua` | Glob order, so dependencies are implicit. | `hotswap.lua:61` must glob as well. | A part named `cl/hud.lua` has the basename `hud.lua`, so `foundation/replicated.lua:19-22` (`ClientOnly`) would treat a client part's convars as **replicated**: a silent bug. Folders also collide with phase 5's model folder `battle_brawlers/scenario/`. | Rejected |
 | B | **A manifest file per feature** (`parts.lua` listing files and realms) | Explicit. | Explicit. | It adds a second place to edit for every new file, and a manifest can drift from the files. | Rejected |
 | C | **Loader auto-discovers `sv_*.lua`** and runs them after `sv.lua` | Name order, with dependencies implicit. Parts reach each other only through globals or the controller table. | It works, but the loader owns wiring the feature should state. | It ships correctly. | Rejected |
 | **D** | **The realm root is the composition root.** `sv.lua` (or `cl.lua`/`sh.lua`) declares the state and runs its parts by name through one helper, `WS.FeatureParts`. Parts are flat files with a realm prefix: `sv_<part>.lua`, `cl_<part>.lua`, `sh_<part>.lua`. | Explicit: the root lists the parts in order. The values one part needs from another are passed as arguments. | Rerunning the root reruns every part in the stubbed environment (§2.4), so it works unchanged. | The prefix matches the `ws/` convention and `replicated.ClientOnly`. The rule is "ship everything except `sv`". | **Recommended** |
@@ -270,7 +270,7 @@ and `AddCSLuaFile("cl_init.lua")` lines stay.
 **The root's shape** (format, not code to paste):
 
 ```lua
--- features/aiwar/sv.lua
+-- battle_brawlers/sv.lua
 local Controller = { --[[ every state field, nil fields included as comments ]] }
 local Part = WS.FeatureParts(getfenv(1), "aiwar")
 local Map = Part("sv_map", Controller)                  -- returns its helper table
@@ -441,18 +441,18 @@ That requires all three of the following:
 - **A client check, run with the operator present.** On the running server,
   do a `changelevel`, not a restart. Then, on a client started with
   `.workbench/bin/gmod_client.py start`, run
-  `dt lua --realm cl 'print("ship", pcall(WS.require, "features.tag.model"), pcall(WS.require, "ws.sound_paths"))'`.
+  `dt lua --realm cl 'print("ship", pcall(WS.require, "includes.tag.model"), pcall(WS.require, "ws.sound_paths"))'`.
   The client's con log under `data/ws_tests/client/` must show `ship true
   table true table`. The client launches in the operator's game bottle, so
   the operator must be present for this step.
 
 **Phase 5 is unblocked when M4 is committed and M1's client check has
 passed** (reviewer, M4 gate: `ws/sh_aiwar.lua`, `ws/cl_aiwar_slots.lua` and
-`ws/cl_kill_feed.lua` require models phase 5 moves under `features/aiwar/`,
+`ws/cl_kill_feed.lua` require models phase 5 moves under `battle_brawlers/`,
 so clients must be shown to receive files from there) (phase 3a is already done,
 `f892e2c`). That requires all of the following:
 
-- **The split is in place:** `features/aiwar/sv.lua` is the root, of at most
+- **The split is in place:** `battle_brawlers/sv.lua` is the root, of at most
   300 lines, and `PENDING_SPLIT` in `tests/feature_parts_test.lua` no longer
   lists `aiwar/sv.lua`.
 - **The structural tests pass:** every part is named by its root, no
@@ -482,7 +482,7 @@ assertions. Commit with `git -c gpg.program=gpg-loopback commit`.
 
 **Status (2026-10-11): implemented and committed. The server check passed: after
 `changelevel pl_badwater` the server log has no Lua error, and server-side
-`WS.require("features.tag.model")` and `WS.require("ws.sound_paths")` return
+`WS.require("includes.tag.model")` and `WS.require("ws.sound_paths")` return
 tables. OPEN: the client check (`ship true table true table` on a client after
 a changelevel) needs the operator present. Until it passes, foundation phase 4
 and any `cl_`/`sh_` part split (M5's `rounds/cl.lua`, `nbdebug/cl.lua`,
@@ -505,8 +505,8 @@ The "prints nothing" grep is scoped to code: `git grep -n "SendFeatureClientPart
 - **New `tests/client_shipping_test.lua`** runs `ClientFiles` over the real
   tree (a port over `io.popen("find ...")`). It asserts four things.
   - **Required files are present:** the set contains
-    `features/tag/model.lua`, `ws/sound_paths.lua`,
-    `features/capture/cl.lua` and `foundation/teams.lua`.
+    `includes/tag/model.lua`, `ws/sound_paths.lua`,
+    `includes/capture/cl.lua` and `foundation/teams.lua`.
   - **No server file is sent:** no `sv.lua` or `sv_*` path appears.
   - **The set grows only by modules.** It equals the old rule's set
     (recomputed in the test from `init.lua`'s old logic: all of
@@ -541,7 +541,7 @@ The "prints nothing" grep is scoped to code: `git grep -n "SendFeatureClientPart
 - `tests/features_test.lua` gains `PartFile` and `Parts` cases.
   - `PartFile` refuses `soldier`, `../x`, `sv_a.b` and `sv_` with
     `not a feature part`.
-  - `Parts` compiles exactly `features/aiwar/sv_map.lua`, runs the chunk
+  - `Parts` compiles exactly `battle_brawlers/sv_map.lua`, runs the chunk
     with the `env` it was given (the chunk reads a marker global from that
     env), passes the varargs, and returns the chunk's values.
   - A port that returns `nil` raises an error naming the path.
@@ -658,7 +658,7 @@ gains a `FeatureParts` built on the fake `CompileFile`.
   - with a misspelled method it prints a refusal, and the feature still
     works.
 
-### M4. Split `features/aiwar/sv.lua` (unblocks phase 5)
+### M4. Split `battle_brawlers/sv.lua` (unblocks phase 5)
 
 **Status (2026-10-11): committed (42272dd, 9bbbab1); live listing parity,
 swaps and port binding passed on pl_badwater. OWED: the live lazy-loading
@@ -666,7 +666,7 @@ check (`WS.FeatureLoaded("aiwar")` false after a changelevel). The dev
 server's `server.cfg` sets `mp_aiwar_autostart 1`, so the operator runs it
 with `mp_aiwar_autostart 0` in the same session as M1's client check. The
 reviewer accepted a structural proof meanwhile: the split touched only
-`features/aiwar/*` and two tests, and the callers of `WS.Feature("aiwar")`
+`battle_brawlers/*` and two tests, and the callers of `WS.Feature("aiwar")`
 are unchanged.**
 
 **The map of parts, measured from the code.** Section boundaries come from
@@ -721,7 +721,7 @@ following:
   `luajit tests/aiwar_soldier_contract_test.lua` and
   `luajit tests/nbdebug_contract_test.lua` each print `0 failed`, with the
   same assertion count as before the split.
-- **The file sizes hold:** `wc -l addons/sandcastle/gamemodes/sandcastle/gamemode/features/aiwar/sv*.lua`
+- **The file sizes hold:** `wc -l addons/sandcastle/gamemodes/sandcastle/gamemode/battle_brawlers/sv*.lua`
   shows the root at 300 lines or fewer and every part at 600 or fewer.
 - **Lazy loading still holds:** the `load` in-game check on `pl_badwater`
   still reports `aiwar` among `lacks` until `mp_aiwar_start`
@@ -908,7 +908,7 @@ these pass, each with the operator present:
 
 1. **The client check.** After a `changelevel`, on the operator's client
    (`gmod_client.py start`): `dt lua --realm cl 'print("ship",
-   pcall(WS.require, "features.tag.model"), pcall(WS.require,
+   pcall(WS.require, "includes.tag.model"), pcall(WS.require,
    "ws.sound_paths"))'`; the client's log under `data/ws_tests/client/`
    shows `ship true table true table`. It unblocks phase 4, phase 5 and the
    `cl_` splits.

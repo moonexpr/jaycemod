@@ -1,11 +1,11 @@
--- features.aiwar.scenario: the war's scenario as a Strategy chosen from the
+-- battle_brawlers.scenario: the war's scenario as a Strategy chosen from the
 -- rounds mode, the Commander's damped tick, and the payload variant, which
 -- must allocate exactly as the controller did before it.
 local T = dofile ("tests/harness.lua")
-local AiWar = T.require ("features.aiwar.model")
+local AiWar = T.require ("battle_brawlers.model")
 local Doctrine = T.require ("entities.soldier.doctrine")
-local Scenario = T.require ("features.aiwar.scenario")
-local Payload = T.require ("features.aiwar.scenario.payload")
+local Scenario = T.require ("battle_brawlers.scenario")
+local Payload = T.require ("battle_brawlers.scenario.payload")
 local Track = math.polyline
 local Teams = gameplay.teams
 
@@ -18,9 +18,9 @@ local function P (x, y) return { x = x, y = y, z = 0 } end
 T.test ("the variant comes from the rounds mode's name; any other is freeform", function ()
 	T.eq (Scenario.For ("payload"), Payload.Scenario, "payload")
 	-- a mode the war does not know, or none, is fought freeform (aiwar_freeform_test.lua)
-	T.eq (Scenario.For ("none"), T.require ("features.aiwar.scenario.freeform").Scenario, "an unknown mode")
-	T.eq (Scenario.For (nil), T.require ("features.aiwar.scenario.freeform").Scenario, "no rounds")
-	T.eq (Scenario.For (T.require ("features.mvm.model").Mode.NAME), T.require ("features.aiwar.scenario.mvm").Scenario, "MvM")
+	T.eq (Scenario.For ("none"), T.require ("battle_brawlers.scenario.freeform").Scenario, "an unknown mode")
+	T.eq (Scenario.For (nil), T.require ("battle_brawlers.scenario.freeform").Scenario, "no rounds")
+	T.eq (Scenario.For (T.require ("includes.mvm.model").Mode.NAME), T.require ("battle_brawlers.scenario.mvm").Scenario, "MvM")
 	T.eq (Payload.Scenario.NAME, Payload.MODE, "the payload variant is named for its mode")
 end)
 
@@ -36,7 +36,7 @@ end)
 
 T.test ("the variants are keyed by the rounds modes' NAMEs", function ()
 	local names = {}
-	for _, path in ipairs ({ "features.payload.round", "features.rounds.control_points", "features.koth.model", "features.arena.round", "features.flag.model", "features.mvm.model", "features.hostage.round", "features.defuse.round" }) do
+	for _, path in ipairs ({ "includes.payload.round", "includes.rounds.control_points", "includes.koth.model", "includes.arena.round", "includes.flag.model", "includes.mvm.model", "includes.hostage.round", "includes.defuse.round" }) do
 		names [T.require (path).Mode.NAME] = true
 	end
 	names [gameplay.rounds.DEATHMATCH] = true
@@ -303,8 +303,8 @@ end)
 
 -- A whole field: the parts each variant's Brief reads ----------------------
 
-local ControlPoints = T.require ("features.aiwar.scenario.control_points")
-local Koth = T.require ("features.aiwar.scenario.koth")
+local ControlPoints = T.require ("battle_brawlers.scenario.control_points")
+local Koth = T.require ("battle_brawlers.scenario.koth")
 
 local function Parts (t)
 	local both = function (value)
@@ -375,7 +375,7 @@ end)
 -- A tied match's deathmatch is fought as arena's round before its point
 -- opens: every squad explores and hunts, whatever objective the map has.
 T.test ("a deathmatch is fought as arena's shut round: all explore, with no point needed", function ()
-	local Deathmatch = T.require ("features.aiwar.scenario.deathmatch")
+	local Deathmatch = T.require ("battle_brawlers.scenario.deathmatch")
 	T.eq (Scenario.For (gameplay.rounds.DEATHMATCH), Deathmatch.Scenario, "its own variant")
 	local field =
 	{

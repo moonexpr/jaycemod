@@ -1,14 +1,12 @@
--- games.system.features runs a feature's sv.lua or cl.lua and refuses one
--- that returns no table ("returned nil, not its table"): every such part
--- ends by returning it. Found by a client joining a payload map.
+-- GAMEMODE:Include refuses a library that returns nothing, and a library's file (includes/<name>.lua)
+-- returns its realm root's value: every sv.lua and cl.lua ends by returning its table. Found by a
+-- client joining a payload map.
 --
--- A feature's realm root runs its parts: the structural checks (a)-(h) below run over the real tree, and
--- each is shown to bite on a fixture feature in a temp directory, never
--- under the gamemode.
+-- A library's realm root (includes/<name>/, or the Battle Brawlers unit's battle_brawlers/) runs its
+-- parts: the structural checks (a)-(h) below run over the real tree, and each is shown to bite on a
+-- fixture library in a temp directory, never under the gamemode.
 local T = dofile ("tests/harness.lua")
-local Features = system.features
-
-local FEATURES = "addons/sandcastle/gamemodes/wetsands/gamemode/features"
+local Realms = system.realms
 
 local function LastLine (path)
 	local last
@@ -18,20 +16,21 @@ local function LastLine (path)
 	return last
 end
 
-T.test ("every feature's own part ends by returning its table", function ()
-	local list = assert (io.popen ("find " .. FEATURES .. " -name sv.lua -o -name cl.lua"))
+T.test ("every library's realm root ends by returning its table", function ()
+	local list = assert (io.popen ("find " .. T.ROOT .. "includes " .. T.ROOT .. "battle_brawlers -mindepth 1 -maxdepth 2"
+		.. " \\( -name sv.lua -o -name cl.lua \\)"))
 	local count = 0
 	for path in list:lines () do
 		count = count + 1
 		T.eq (LastLine (path):match ("^return [%w_{]") ~= nil, true, path)
 	end
 	list:close ()
-	T.eq (count > 10, true, "found the features' parts")
+	T.eq (count > 10, true, "found the libraries' roots")
 end)
 
 -- The tree on disk -------------------------------------------------------------
 
-local REALMS = { Features.SERVER, Features.CLIENT, Features.SHARED }
+local REALMS = { Realms.SERVER, Realms.CLIENT, Realms.SHARED }
 local MAX_LINES = 600 -- a realm file's longest; past it, split into parts
 -- Realm files still over MAX_LINES; a split that lands removes its entry.
 local PENDING_SPLIT =
@@ -56,32 +55,40 @@ local function ReadFile (path)
 	return text
 end
 
--- A gamemode tree: `gamemode` is the folder holding features/ (ends in "/");
--- `scan` the folders whose every .lua file checks (c) and (d) read.
+-- A gamemode tree: `gamemode` is the gamemode folder (ends in "/"); `scan` the folders whose every
+-- .lua file checks (c) and (d) read. Its libraries are the folders of includes/ holding a realm root,
+-- and battle_brawlers/ when it holds one.
 local function Tree (gamemode, scan)
-	local tree =
-	{
-		gamemode = gamemode,
-		features = gamemode .. Features.ROOT
-	}
-	function tree:Features ()
-		local names = {}
-		for _, path in ipairs (Lines ("find " .. self.features .. " -mindepth 1 -maxdepth 1 -type d")) do
-			names [#names + 1] = path:match ("([^/]+)$")
+	local tree = { gamemode = gamemode }
+	function tree:Folder (name)
+		return self.gamemode .. T.LibraryFolder (name)
+	end
+	function tree:Libraries ()
+		local seen, names = {}, {}
+		local roots = Lines ("find " .. self.gamemode .. "includes " .. self.gamemode .. "battle_brawlers -mindepth 1"
+			.. " -maxdepth 2 \\( -name sv.lua -o -name cl.lua -o -name sh.lua \\) 2>/dev/null")
+		for _, path in ipairs (roots) do
+			local name = path:sub (#self.gamemode + 1):match ("^includes/([%w_]+)/[^/]+$")
+				or (path:sub (#self.gamemode + 1):match ("^battle_brawlers/[^/]+$") and "battle_brawlers")
+			if name and not seen [name] then
+				seen [name] = true
+				names [#names + 1] = name
+			end
 		end
+		table.sort (names)
 		return names
 	end
-	-- The base names of the .lua files directly in the feature's folder.
+	-- The base names of the .lua files directly in the library's folder.
 	function tree:Files (name)
 		local names = {}
-		for _, path in ipairs (Lines ("find " .. self.features .. name .. " -mindepth 1 -maxdepth 1 -type f -name '*.lua'")) do
+		for _, path in ipairs (Lines ("find " .. self:Folder (name) .. " -mindepth 1 -maxdepth 1 -type f -name '*.lua'")) do
 			names [#names + 1] = path:match ("([^/]+)$")
 		end
 		return names
 	end
-	-- The .lua files in the feature's subfolders, relative to its folder.
+	-- The .lua files in the library's subfolders, relative to its folder.
 	function tree:Nested (name)
-		local folder = self.features .. name .. "/"
+		local folder = self:Folder (name)
 		local paths = {}
 		for _, path in ipairs (Lines ("find " .. folder .. " -mindepth 2 -type f -name '*.lua'")) do
 			paths [#paths + 1] = path:sub (#folder + 1)
@@ -89,7 +96,16 @@ local function Tree (gamemode, scan)
 		return paths
 	end
 	function tree:Read (name, fileName)
-		return ReadFile (self.features .. name .. "/" .. fileName)
+		return ReadFile (self:Folder (name) .. fileName)
+	end
+	-- The library a path is a file of, directly in its folder, and the file's name; nil otherwise.
+	function tree:LibraryOf (path)
+		local rest = path:sub (#self.gamemode + 1)
+		if path:sub (1, #self.gamemode) ~= self.gamemode then return nil end
+		local name, fileName = rest:match ("^includes/([%w_]+)/([^/]+)$")
+		if name then return name, fileName end
+		fileName = rest:match ("^battle_brawlers/([^/]+)$")
+		if fileName then return "battle_brawlers", fileName end
 	end
 	function tree:Scanned ()
 		local paths = {}
@@ -129,7 +145,7 @@ local function RealmFiles (tree, name, realm)
 end
 
 local function EachRealm (tree, fn)
-	for _, name in ipairs (tree:Features ()) do
+	for _, name in ipairs (tree:Libraries ()) do
 		for _, realm in ipairs (REALMS) do fn (name, realm) end
 	end
 end
@@ -171,12 +187,12 @@ local function OrphanParts (tree)
 	return problems
 end
 
--- (b) No realm-prefixed file sits in a feature's subfolder.
+-- (b) No realm-prefixed file sits in a library's subfolder.
 local function NestedParts (tree)
 	local problems = {}
-	for _, name in ipairs (tree:Features ()) do
+	for _, name in ipairs (tree:Libraries ()) do
 		for _, path in ipairs (tree:Nested (name)) do
-			if Features.Realm (path:match ("([^/]+)$")) then
+			if Realms.Realm (path:match ("([^/]+)$")) then
 				problems [#problems + 1] = name .. "/" .. path .. " is a realm file in a subfolder"
 			end
 		end
@@ -184,28 +200,27 @@ local function NestedParts (tree)
 	return problems
 end
 
--- (c) Only a realm root calls WS.FeatureParts, as
--- WS.FeatureParts(getfenv(1), "<its own folder name>").
+-- (c) Only a realm root calls WS.IncludeParts, as
+-- WS.IncludeParts(getfenv(1), "<its own folder>").
 local function PartsCallers (tree)
 	local problems = {}
 	for _, path in ipairs (tree:Scanned ()) do
 		local code = Code (ReadFile (path))
-		local _, calls = code:gsub ("FeatureParts%s*%(", "")
-		local _, definitions = code:gsub ("function%s+WS%.FeatureParts%s*%(", "")
+		local _, calls = code:gsub ("IncludeParts%s*%(", "")
+		local _, definitions = code:gsub ("function%s+WS%.IncludeParts%s*%(", "")
 		calls = calls - definitions
 		if calls > 0 then
-			local feature, fileName = path:sub (#tree.features + 1):match ("^([%w_]+)/([^/]+)$")
-			local isRoot = path:sub (1, #tree.features) == tree.features and fileName and fileName:match ("^%a%a%.lua$")
-				and Features.Realm (fileName)
+			local library, fileName = tree:LibraryOf (path)
+			local isRoot = library and fileName:match ("^%a%a%.lua$") and Realms.Realm (fileName)
 			if not isRoot then
-				problems [#problems + 1] = path .. " calls WS.FeatureParts but is not a feature's realm root"
+				problems [#problems + 1] = path .. " calls WS.IncludeParts but is not a library's realm root"
 			else
-				local own = 0
-				for passed in code:gmatch ('WS%.FeatureParts%s*%(%s*getfenv%s*%(%s*1%s*%)%s*,%s*"([^"]*)"%s*%)') do
-					if passed == feature then own = own + 1 end
+				local own, folder = 0, T.LibraryFolder (library)
+				for passed in code:gmatch ('WS%.IncludeParts%s*%(%s*getfenv%s*%(%s*1%s*%)%s*,%s*"([^"]*)"%s*%)') do
+					if passed == folder then own = own + 1 end
 				end
 				if own ~= calls then
-					problems [#problems + 1] = path .. ' must call WS.FeatureParts(getfenv(1), "' .. feature .. '")'
+					problems [#problems + 1] = path .. ' must call WS.IncludeParts(getfenv(1), "' .. folder .. '")'
 				end
 			end
 		end
@@ -214,13 +229,17 @@ local function PartsCallers (tree)
 end
 
 -- (d) Nothing requires a part (or a root): no WS.require or require of
--- features.<name>.<realm file>.
+-- includes.<library>.<realm file> or battle_brawlers.<realm file>.
 local function RequiredParts (tree)
 	local problems = {}
+	local patterns = { "require%s*%(?%s*[\"'](includes%.[%w_]+%.[%w_%.]+)[\"']", "require%s*%(?%s*[\"'](battle_brawlers%.[%w_%.]+)[\"']" }
 	for _, path in ipairs (tree:Scanned ()) do
-		for target in Code (ReadFile (path)):gmatch ("require%s*%(?%s*[\"']features%.([%w_]+%.[%w_%.]+)[\"']") do
-			if Features.Realm (target:match ("([%w_]+)$") .. ".lua") then
-				problems [#problems + 1] = path .. " requires features." .. target
+		local code = Code (ReadFile (path))
+		for _, pattern in ipairs (patterns) do
+			for target in code:gmatch (pattern) do
+				if Realms.Realm (target:match ("([%w_]+)$") .. ".lua") then
+					problems [#problems + 1] = path .. " requires " .. target
+				end
 			end
 		end
 	end
@@ -397,7 +416,7 @@ local function UndeclaredFields (tree)
 	return problems
 end
 
--- Fixtures: features in a temp directory, never under the gamemode --------------
+-- Fixtures: libraries in a temp directory, never under the gamemode --------------
 
 local FIXTURE_PREFIX = "fixture_"
 local TEMP = assert (io.popen ('mktemp -d "${TMPDIR:-/tmp}/sandcastle_fixture.XXXXXX"')):read ("*l")
@@ -405,11 +424,11 @@ assert (TEMP and TEMP:match ("/sandcastle_fixture%.[%w]+$"), "made a temp direct
 local FIXTURE_ROOT = TEMP .. "/gamemode/"
 local fixtureCount = 0
 
--- A fresh fixture tree holding `files`: { ["features/fixture_x/sv.lua"] = text }.
+-- A fresh fixture tree holding `files`: { ["includes/fixture_x/sv.lua"] = text }.
 local function FixtureTree (files)
 	fixtureCount = fixtureCount + 1
 	local root = FIXTURE_ROOT .. fixtureCount .. "/"
-	assert (os.execute ("mkdir -p '" .. root .. Features.ROOT .. "'") == 0)
+	assert (os.execute ("mkdir -p '" .. root .. "includes/'") == 0)
 	for path, text in pairs (files) do
 		assert (os.execute ("mkdir -p '" .. (root .. path):match ("^(.*)/") .. "'") == 0)
 		local f = assert (io.open (root .. path, "wb"))
@@ -428,51 +447,51 @@ end
 T.test ("T.RealmSource is the root's text, then every part of its realm in name order", function ()
 	local tree = FixtureTree (
 		{
-			["features/fixture_a/sv.lua"] = "root",
-			["features/fixture_a/sv_b.lua"] = "part b",
-			["features/fixture_a/sv_a.lua"] = "part a",
-			["features/fixture_a/cl.lua"] = "view",
-			["features/fixture_a/cl_hud.lua"] = "view part",
-			["features/fixture_a/model.lua"] = "model",
-			["features/fixture_a/scenario/sv_z.lua"] = "nested"
+			["includes/fixture_a/sv.lua"] = "root",
+			["includes/fixture_a/sv_b.lua"] = "part b",
+			["includes/fixture_a/sv_a.lua"] = "part a",
+			["includes/fixture_a/cl.lua"] = "view",
+			["includes/fixture_a/cl_hud.lua"] = "view part",
+			["includes/fixture_a/model.lua"] = "model",
+			["includes/fixture_a/scenario/sv_z.lua"] = "nested"
 		}
 	)
-	local source = T.FeatureTree (tree.gamemode).RealmSource
-	T.eq (source ("fixture_a", Features.SERVER), "root\npart a\npart b", "server")
-	T.eq (source ("fixture_a", Features.CLIENT), "view\nview part",      "client")
+	local source = T.LibraryTree (tree.gamemode).RealmSource
+	T.eq (source ("fixture_a", Realms.SERVER), "root\npart a\npart b", "server")
+	T.eq (source ("fixture_a", Realms.CLIENT), "view\nview part",      "client")
 end)
 
 T.test ("T.RealmSource of a feature with no parts is its root", function ()
 	local tree = FixtureTree (
 		{
-			["features/fixture_a/sv.lua"] = "root only",
-			["features/fixture_a/model.lua"] = "model"
+			["includes/fixture_a/sv.lua"] = "root only",
+			["includes/fixture_a/model.lua"] = "model"
 		}
 	)
-	T.eq (T.FeatureTree (tree.gamemode).RealmSource ("fixture_a", Features.SERVER), "root only")
+	T.eq (T.LibraryTree (tree.gamemode).RealmSource ("fixture_a", Realms.SERVER), "root only")
 end)
 
 T.test ("T.RealmSource refuses a realm with no root, naming it", function ()
-	local tree = FixtureTree ({ ["features/fixture_a/sv.lua"] = "root" })
-	local ok, err = pcall (T.FeatureTree (tree.gamemode).RealmSource, "fixture_a", Features.CLIENT)
+	local tree = FixtureTree ({ ["includes/fixture_a/sv.lua"] = "root" })
+	local ok, err = pcall (T.LibraryTree (tree.gamemode).RealmSource, "fixture_a", Realms.CLIENT)
 	T.eq (ok,                                                                false, "refused")
-	T.eq (tostring (err):find ("features/fixture_a/cl.lua", 1, true) ~= nil, true,  "names it: " .. tostring (err))
+	T.eq (tostring (err):find ("includes/fixture_a/cl.lua", 1, true) ~= nil, true,  "names it: " .. tostring (err))
 end)
 
-T.test ("T.RealmSource and T.FeatureParts read the gamemode", function ()
-	T.eq (T.RealmSource ("koth", Features.SERVER), ReadFile (T.ROOT .. "features/koth/sv.lua"), "koth's root")
-	local Part = T.FeatureParts ({}, "koth")
+T.test ("T.RealmSource and T.IncludeParts read the gamemode", function ()
+	T.eq (T.RealmSource ("koth", Realms.SERVER), ReadFile (T.ROOT .. "includes/koth/sv.lua"), "koth's root")
+	local Part = T.IncludeParts ({}, "includes/koth/")
 	T.eq (type (Part), "function", "a part runner")
 end)
 
-T.test ("T.FeatureParts runs a part from disk in the env given, with the arguments", function ()
+T.test ("T.IncludeParts runs a part from disk in the env given, with the arguments", function ()
 	local tree = FixtureTree (
 		{
-			["features/fixture_a/sv_map.lua"] = "local Controller, n = ...\nController.marker = MARKER\nreturn n + 1, 'map'\n",
-			["features/fixture_a/sv_broken.lua"] = "this is not lua"
+			["includes/fixture_a/sv_map.lua"] = "local Controller, n = ...\nController.marker = MARKER\nreturn n + 1, 'map'\n",
+			["includes/fixture_a/sv_broken.lua"] = "this is not lua"
 		}
 	)
-	local Part = T.FeatureTree (tree.gamemode).FeatureParts ({ MARKER = "the root's env" }, "fixture_a")
+	local Part = T.LibraryTree (tree.gamemode).IncludeParts ({ MARKER = "the root's env" }, "includes/fixture_a/")
 	local controller = {}
 	local n, map = Part ("sv_map", controller, 1)
 	T.eq (n,                 2,                "returned")
@@ -481,7 +500,7 @@ T.test ("T.FeatureParts runs a part from disk in the env given, with the argumen
 	for _, part in ipairs ({ "sv_broken", "sv_missing" }) do
 		local ok, err = pcall (Part, part)
 		T.eq (ok,             false,                                                   part)
-		T.eq (tostring (err), "features/fixture_a/" .. part .. ".lua did not compile", part)
+		T.eq (tostring (err), "includes/fixture_a/" .. part .. ".lua did not compile", part)
 	end
 end)
 
@@ -527,11 +546,11 @@ end)
 T.test ("(a) a part no root names, one named twice, and a named part not there all fail", function ()
 	local tree = FixtureTree (
 		{
-			["features/fixture_a/sv.lua"] = 'local Part = WS.FeatureParts(getfenv(1), "fixture_a")\nPart("sv_twice")\nPart("sv_twice")\nPart("sv_gone")\nPart("sv_ok")\nreturn {}\n',
-			["features/fixture_a/sv_twice.lua"] = "",
-			["features/fixture_a/sv_ok.lua"] = "",
-			["features/fixture_a/sv_orphan.lua"] = "",
-			["features/fixture_a/cl_orphan.lua"] = ""
+			["includes/fixture_a/sv.lua"] = 'local Part = WS.IncludeParts(getfenv(1), "includes/fixture_a/")\nPart("sv_twice")\nPart("sv_twice")\nPart("sv_gone")\nPart("sv_ok")\nreturn {}\n',
+			["includes/fixture_a/sv_twice.lua"] = "",
+			["includes/fixture_a/sv_ok.lua"] = "",
+			["includes/fixture_a/sv_orphan.lua"] = "",
+			["includes/fixture_a/cl_orphan.lua"] = ""
 		}
 	)
 	Same (OrphanParts (tree),
@@ -547,32 +566,32 @@ end)
 T.test ("(b) a realm file in a feature's subfolder fails", function ()
 	local tree = FixtureTree (
 		{
-			["features/fixture_a/sv.lua"] = "return {}",
-			["features/fixture_a/scenario/sv_koth.lua"] = "",
-			["features/fixture_a/scenario/koth.lua"] = ""
+			["includes/fixture_a/sv.lua"] = "return {}",
+			["includes/fixture_a/scenario/sv_koth.lua"] = "",
+			["includes/fixture_a/scenario/koth.lua"] = ""
 		}
 	)
 	Same (NestedParts (tree), { "fixture_a/scenario/sv_koth.lua is a realm file in a subfolder" })
 end)
 
-T.test ("(c) a part, a non-root, or a root passing another name calling WS.FeatureParts fails", function ()
+T.test ("(c) a part, a non-root, or a root passing another name calling WS.IncludeParts fails", function ()
 	local tree = FixtureTree (
 		{
-			["features/fixture_a/sv.lua"] = 'local Part = WS.FeatureParts(getfenv(1), "fixture_b")\nreturn {}',
-			["features/fixture_a/sv_x.lua"] = 'local Part = WS.FeatureParts(getfenv(1), "fixture_a")',
-			["features/fixture_b/sv.lua"] = 'local Part = WS.FeatureParts(getfenv(2), "fixture_b")\nreturn {}',
-			["features/fixture_c/sv.lua"] = 'local Part = WS.FeatureParts(getfenv(1), "fixture_c")\nreturn {}',
-			["sh_core.lua"] = "function WS.FeatureParts(env, name) end",
-			["sv_x.lua"] = 'WS.FeatureParts(getfenv(1), "fixture_a")'
+			["includes/fixture_a/sv.lua"] = 'local Part = WS.IncludeParts(getfenv(1), "includes/fixture_b/")\nreturn {}',
+			["includes/fixture_a/sv_x.lua"] = 'local Part = WS.IncludeParts(getfenv(1), "includes/fixture_a/")',
+			["includes/fixture_b/sv.lua"] = 'local Part = WS.IncludeParts(getfenv(2), "includes/fixture_b/")\nreturn {}',
+			["includes/fixture_c/sv.lua"] = 'local Part = WS.IncludeParts(getfenv(1), "includes/fixture_c/")\nreturn {}',
+			["sh_core.lua"] = "function WS.IncludeParts(env, folder) end",
+			["sv_x.lua"] = 'WS.IncludeParts(getfenv(1), "includes/fixture_a/")'
 		}
 	)
 	local root = tree.gamemode
 	Same (PartsCallers (tree),
 		{
-			root .. 'features/fixture_a/sv.lua must call WS.FeatureParts(getfenv(1), "fixture_a")',
-			root .. "features/fixture_a/sv_x.lua calls WS.FeatureParts but is not a feature's realm root",
-			root .. 'features/fixture_b/sv.lua must call WS.FeatureParts(getfenv(1), "fixture_b")',
-			root .. "sv_x.lua calls WS.FeatureParts but is not a feature's realm root"
+			root .. 'includes/fixture_a/sv.lua must call WS.IncludeParts(getfenv(1), "includes/fixture_a/")',
+			root .. "includes/fixture_a/sv_x.lua calls WS.IncludeParts but is not a library's realm root",
+			root .. 'includes/fixture_b/sv.lua must call WS.IncludeParts(getfenv(1), "includes/fixture_b/")',
+			root .. "sv_x.lua calls WS.IncludeParts but is not a library's realm root"
 		}
 	)
 end)
@@ -580,24 +599,24 @@ end)
 T.test ("(d) requiring a part, with WS.require or require, in an underscored feature, fails", function ()
 	local tree = FixtureTree (
 		{
-			["features/fixture_a/sv.lua"] = table.concat (
+			["includes/fixture_a/sv.lua"] = table.concat (
 				{
-					'local A = WS.require("features.fixture_boss_timer.sv_x")',
-					"local B = require('features.fixture_a.cl_hud')",
-					'local C = WS.require("features.fixture_a.sh")',
-					'local D = WS.require("features.fixture_a.on_holiday")',
-					'local E = WS.require("features.fixture_a.scenario.koth")',
-					'-- WS.require("features.fixture_a.sv_commented")',
+					'local A = WS.require("includes.fixture_boss_timer.sv_x")',
+					"local B = require('includes.fixture_a.cl_hud')",
+					'local C = WS.require("includes.fixture_a.sh")',
+					'local D = WS.require("includes.fixture_a.on_holiday")',
+					'local E = WS.require("includes.fixture_a.scenario.koth")',
+					'-- WS.require("includes.fixture_a.sv_commented")',
 					"return {}"
 				}, "\n")
 		}
 	)
-	local path = tree.gamemode .. "features/fixture_a/sv.lua"
+	local path = tree.gamemode .. "includes/fixture_a/sv.lua"
 	Same (RequiredParts (tree),
 		{
-			path .. " requires features.fixture_boss_timer.sv_x",
-			path .. " requires features.fixture_a.cl_hud",
-			path .. " requires features.fixture_a.sh"
+			path .. " requires includes.fixture_boss_timer.sv_x",
+			path .. " requires includes.fixture_a.cl_hud",
+			path .. " requires includes.fixture_a.sh"
 		}
 	)
 end)
@@ -605,10 +624,10 @@ end)
 T.test ("(e) a method defined twice across a root and its parts fails, each realm apart", function ()
 	local tree = FixtureTree (
 		{
-			["features/fixture_a/sv.lua"] = "function Controller:Think() end\nfunction Soldier:RouteStale() end\n-- function Controller:Old() end\nreturn {}",
-			["features/fixture_a/sv_soldier.lua"] = "function Soldier:RouteStale() return false end\nfunction Controller.Think() end",
-			["features/fixture_a/cl.lua"] = "function Controller:Think() end\nreturn {}",
-			["features/fixture_a/sv_old.lua"] = "function Controller:Old() end"
+			["includes/fixture_a/sv.lua"] = "function Controller:Think() end\nfunction Soldier:RouteStale() end\n-- function Controller:Old() end\nreturn {}",
+			["includes/fixture_a/sv_soldier.lua"] = "function Soldier:RouteStale() return false end\nfunction Controller.Think() end",
+			["includes/fixture_a/cl.lua"] = "function Controller:Think() end\nreturn {}",
+			["includes/fixture_a/sv_old.lua"] = "function Controller:Old() end"
 		}
 	)
 	Same (DuplicateMethods (tree),
@@ -622,9 +641,9 @@ end)
 T.test ("(f) two parts adding the same hook key fail", function ()
 	local tree = FixtureTree (
 		{
-			["features/fixture_a/sv.lua"] = 'hook.Add("Think", "ws_y", function() end)\nreturn {}',
-			["features/fixture_a/sv_a.lua"] = 'hook.Add("Think", "ws_x", function() end)',
-			["features/fixture_a/sv_b.lua"] = 'hook.Add("Think", "ws_x", function() end)\nhook.Add("Tick", "ws_x", function() end)'
+			["includes/fixture_a/sv.lua"] = 'hook.Add("Think", "ws_y", function() end)\nreturn {}',
+			["includes/fixture_a/sv_a.lua"] = 'hook.Add("Think", "ws_x", function() end)',
+			["includes/fixture_a/sv_b.lua"] = 'hook.Add("Think", "ws_x", function() end)\nhook.Add("Tick", "ws_x", function() end)'
 		}
 	)
 	Same (DuplicateWiring (tree), { "fixture_a sv: hook Think ws_x registered 2 times" })
@@ -633,8 +652,8 @@ end)
 T.test ("(f) a root and a part adding the same command fail", function ()
 	local tree = FixtureTree (
 		{
-			["features/fixture_a/sv.lua"] = 'concommand.Add("ws_x_report", function() end)\nreturn {}',
-			["features/fixture_a/sv_commands.lua"] = 'concommand.Add("ws_x_report", function() end)'
+			["includes/fixture_a/sv.lua"] = 'concommand.Add("ws_x_report", function() end)\nreturn {}',
+			["includes/fixture_a/sv_commands.lua"] = 'concommand.Add("ws_x_report", function() end)'
 		}
 	)
 	Same (DuplicateWiring (tree), { "fixture_a sv: concommand ws_x_report registered 2 times" })
@@ -643,7 +662,7 @@ end)
 T.test ("(f) callbacks, timers (named by a file constant) and listeners are keyed", function ()
 	local tree = FixtureTree (
 		{
-			["features/fixture_a/sv.lua"] = table.concat (
+			["includes/fixture_a/sv.lua"] = table.concat (
 				{
 					'cvars.AddChangeCallback("mp_x", function(_, _, v) print(v, "ws_x") end, "ws_x")',
 					'cvars.AddChangeCallback("mp_y", function() end, "ws_x")',
@@ -652,7 +671,7 @@ T.test ("(f) callbacks, timers (named by a file constant) and listeners are keye
 					'WS.Events.Listen("round_win", "ws_x", function() end)',
 					"return {}"
 				}, "\n"),
-			["features/fixture_a/sv_a.lua"] = table.concat (
+			["includes/fixture_a/sv_a.lua"] = table.concat (
 				{
 					'cvars.AddChangeCallback("mp_x", function() end, "ws_x")',
 					'timer.Create("ws_x_tick", 1, 0, function() end)',
@@ -660,7 +679,7 @@ T.test ("(f) callbacks, timers (named by a file constant) and listeners are keye
 					'E.Listen("round_win", "ws_x", function() end)',
 					'E.Listen("round_win", "ws_y", function() end)'
 				}, "\n"),
-			["features/fixture_a/sh.lua"] = 'WS.Events.Listen("round_win", "ws_x", function() end)'
+			["includes/fixture_a/sh.lua"] = 'WS.Events.Listen("round_win", "ws_x", function() end)'
 		}
 	)
 	Same (DuplicateWiring (tree),
@@ -676,11 +695,11 @@ T.test ("(g) a realm file over the limit fails, and so does a stale pending entr
 	local long = string.rep ("x = 1\n", MAX_LINES + 1)
 	local tree = FixtureTree (
 		{
-			["features/fixture_a/sv.lua"] = long,
-			["features/fixture_a/sv_big.lua"] = long,
-			["features/fixture_a/model.lua"] = long,
-			["features/fixture_b/sv.lua"] = "return {}\n",
-			["features/fixture_c/cl.lua"] = long
+			["includes/fixture_a/sv.lua"] = long,
+			["includes/fixture_a/sv_big.lua"] = long,
+			["includes/fixture_a/model.lua"] = long,
+			["includes/fixture_b/sv.lua"] = "return {}\n",
+			["includes/fixture_c/cl.lua"] = long
 		}
 	)
 	local over = string.format ("has %d lines, over %d", MAX_LINES + 1, MAX_LINES)
@@ -697,14 +716,14 @@ end)
 T.test ("(h) a field a split controller's method assigns that its root does not declare fails", function ()
 	local tree = FixtureTree (
 		{
-			["features/fixture_a/sv.lua"] = table.concat (
+			["includes/fixture_a/sv.lua"] = table.concat (
 				{
 					"local Controller = {",
 					"\twar = nil, -- running",
 					'\ttracks = setmetatable({}, { mode = "k" }),',
 					"\t-- slots = nil, -- read when first needed",
 					"}",
-					'local Part = WS.FeatureParts(getfenv(1), "fixture_a")',
+					'local Part = WS.IncludeParts(getfenv(1), "includes/fixture_a/")',
 					'Part("sv_a", Controller)',
 					"function Controller:Stop()",
 					"\tself.war = nil",
@@ -712,7 +731,7 @@ T.test ("(h) a field a split controller's method assigns that its root does not 
 					"end",
 					"return Controller"
 				}, "\n"),
-			["features/fixture_a/sv_a.lua"] = table.concat (
+			["includes/fixture_a/sv_a.lua"] = table.concat (
 				{
 					"local Controller = ...",
 					"function Controller:Start()",
@@ -728,10 +747,10 @@ T.test ("(h) a field a split controller's method assigns that its root does not 
 					"-- function Controller:Old() self.old = true end"
 				}, "\n"),
 			-- unsplit: its root alone is not checked
-			["features/fixture_b/sv.lua"] = "local Controller = {}\nfunction Controller:Start() self.war = 1 end\nreturn Controller",
+			["includes/fixture_b/sv.lua"] = "local Controller = {}\nfunction Controller:Start() self.war = 1 end\nreturn Controller",
 			-- split, with no Controller table in its root
-			["features/fixture_c/sv.lua"] = 'local Part = WS.FeatureParts(getfenv(1), "fixture_c")\nPart("sv_x")\nreturn {}',
-			["features/fixture_c/sv_x.lua"] = "function Controller:Start() end"
+			["includes/fixture_c/sv.lua"] = 'local Part = WS.IncludeParts(getfenv(1), "includes/fixture_c/")\nPart("sv_x")\nreturn {}',
+			["includes/fixture_c/sv_x.lua"] = "function Controller:Start() end"
 		}
 	)
 	local undeclared = "which the root's Controller table does not declare"
@@ -756,7 +775,7 @@ T.test ("(b) parts sit at the top of their feature's folder", function ()
 	Same (NestedParts (GAMEMODE), {})
 end)
 
-T.test ("(c) only realm roots call WS.FeatureParts, each with its own name", function ()
+T.test ("(c) only realm roots call WS.IncludeParts, each with its own name", function ()
 	Same (PartsCallers (GAMEMODE), {})
 end)
 

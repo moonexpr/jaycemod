@@ -22,13 +22,13 @@ CS:S's sides are RED (terrorists, who keep the hostages) and BLU
 
 | Piece | Where | Tests |
 |---|---|---|
-| The rules as an immutable round | `features/hostage/model.lua` | `features_hostage_model_test` |
-| Hostage groups, and squads bound to them | `features/hostage/groups.lua` | `features_hostage_groups_test` |
-| The rescue zone round BLU's spawns | `features/hostage/zone.lua` | `features_hostage_zone_test` |
-| The rounds mode (arena-like, untimed, no respawns) and `HOSTAGES_RESCUED` | `features/hostage/round.lua`, `games/gameplay/rounds.lua` | `features_hostage_round_test`, `features_rounds_text_test` |
-| The AI war's scenario: BLU rescuers, RED's new HostageDefender | `features/aiwar/scenario/hostage.lua` | `aiwar_hostage_test` |
-| The controller and `hostage_entity` | `features/hostage/sv.lua`, `entities/entities/hostage_entity.lua` | live only |
-| CS:S spawns for RED and BLU | `features/aiwar/spawns.lua`, `sv_map.lua` | `aiwar_cs_spawns_test` |
+| The rules as an immutable round | `includes/hostage/model.lua` | `features_hostage_model_test` |
+| Hostage groups, and squads bound to them | `includes/hostage/groups.lua` | `features_hostage_groups_test` |
+| The rescue zone round BLU's spawns | `includes/hostage/zone.lua` | `features_hostage_zone_test` |
+| The rounds mode (arena-like, untimed, no respawns) and `HOSTAGES_RESCUED` | `includes/hostage/round.lua`, `games/gameplay/rounds.lua` | `features_hostage_round_test`, `features_rounds_text_test` |
+| The AI war's scenario: BLU rescuers, RED's new HostageDefender | `battle_brawlers/scenario/hostage.lua` | `aiwar_hostage_test` |
+| The controller and `hostage_entity` | `includes/hostage/sv.lua`, `entities/entities/hostage_entity.lua` | live only |
+| CS:S spawns for RED and BLU | `battle_brawlers/spawns.lua`, `sv_map.lua` | `aiwar_cs_spawns_test` |
 | An instance running a worktree's gamemode | `.workbench/bin/server_root.py` (`SANDCASTLE_GAMEMODE`) | `test_server_root.py` |
 | Watching a match | `.workbench/bin/hostage_watch.py`, `hostage_status.lua` | |
 
@@ -58,7 +58,7 @@ round cannot stall with BLU alive. BLU takes 60% of the soldiers.
 
 - **Gamerules:** `cs_gamerules` (on `ws_gamerules`) runs the hostage mode
   (`Mode.RULES_CLASS`) and answers CS:S's round-end inputs
-  (`features.hostage.rules`).
+  (`includes.hostage.rules`).
 - **Round timer:** `mp_hostage_roundtime` (240 s); when it runs out RED wins
   (`HOSTAGES_NOT_RESCUED`, via `Mode:StalemateTimerWin`).
 - **Match length:** `mp_winlimit 0`, `mp_maxrounds 10` (`WIN_CONDITIONS.HOSTAGE`);
@@ -68,7 +68,7 @@ round cannot stall with BLU alive. BLU takes 60% of the soldiers.
   live: 64 spawns, none on the wrong side.
 - **Rescue zones:** the map's own `func_hostage_rescue` brushes, the one nearest
   BLU's spawns first.
-- **Hotfixes** (`features.hostage.hotfixes`, applied at load, mesh files
+- **Hotfixes** (`includes.hostage.hotfixes`, applied at load, mesh files
   untouched): `cs_office`'s link through the wall at the T exit, and its eleven
   dumpster lids, named one by one.
 - **Team sizes:** new bots join the team furthest below the scenario's size, so
@@ -222,8 +222,8 @@ and mounted from `cache/`:
 | `hostage_civilian` | 3172805326, TF2 Classified Civilian/VIP | `models/player/team/fortress/npc_arces_{red,blue,green,yellow}_civilian.mdl` (the archive also has player and `jerknpc_` hostile variants, and c_arms) |
 | `hostage_fem_civilian` | 886058416, Maxxy's TF2 Female Civilian | `models/player/hwm/fem_civilian.mdl`, `fem_civilian_flexible.mdl` (skirt bones move; GMod's) |
 
-`features/hostage/models.lua` lists them (`MALE`, `FEMALE`, `All`, `Pick`);
-`features/hostage/resources.lua` has the feature preload them. Fetch with
+`includes/hostage/models.lua` lists them (`MALE`, `FEMALE`, `All`, `Pick`);
+`includes/hostage/resources.lua` has the feature preload them. Fetch with
 `steamcmd +login anonymous +workshop_download_item 4000 <item> +quit`.
 The Female Civilian's loose-files zip from the author's page has the same
 model paths; the Workshop download is what the server uses.

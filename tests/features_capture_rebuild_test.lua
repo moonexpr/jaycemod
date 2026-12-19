@@ -1,4 +1,4 @@
--- features/capture/sv_points.lua's Rebuild: a point removed this frame is
+-- includes/capture/sv_points.lua's Rebuild: a point removed this frame is
 -- still found by class until the frame ends, and is not taken into the set,
 -- or the set would hold a NULL entity from then on (a built game stopping).
 local T = dofile("tests/harness.lua")
@@ -36,7 +36,7 @@ local function Controller(found)
 	})
 	local caplinear = { GetBool = function() return true end }
 	local function Team() return Teams.UNASSIGNED end
-	setfenv(assert(loadfile(T.ROOT .. "features/capture/sv_points.lua")), env)(controller, Team, { Teams.RED, Teams.BLUE }, caplinear)
+	setfenv(assert(loadfile(T.ROOT .. "includes/capture/sv_points.lua")), env)(controller, Team, { Teams.RED, Teams.BLUE }, caplinear)
 	return controller
 end
 

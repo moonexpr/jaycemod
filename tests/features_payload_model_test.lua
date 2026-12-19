@@ -3,7 +3,7 @@
 -- system) or held by the physgun, along its track.
 local T = dofile ("tests/harness.lua")
 local P = dofile ("addons/sandcastle/gamemodes/sandcastle/entities/entities/team_train_watcher/model.lua")
-local Wetsands = T.require ("features.payload.model")
+local Wetsands = T.require ("includes.payload.model")
 local Capture = gameplay.capture
 local Master = T.require ("games.gameplay.capture.master")
 local Teams = gameplay.teams

@@ -54,7 +54,7 @@ the WIP patch it names, `.workbench/artifacts/nb2-debug-retire/`, is not in this
 
 ## Inbound: who uses it
 
-- Its model, `features.nbdebug.model`: every name it publishes is also in `nextbot2.debug.model`
+- Its model, `includes.nbdebug.model`: every name it publishes is also in `nextbot2.debug.model`
   (1,665 lines) but the layer `AIWAR` (`model.lua:28`); `DUMP_DIR` is `ws_nb` here, `nb2` there.
   Checked by name on `indev`; not checked value by value. Readers:
   - `entities/soldier/travel.lua:10` (`MARK_DETOUR`, `_GAVE_UP`, `_HOP`, `_PASS`, `_REPATH`,

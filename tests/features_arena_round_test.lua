@@ -1,4 +1,4 @@
--- The arena mode (features.arena.round): tf_logic_arena's round as TF2
+-- The arena mode (includes.arena.round): tf_logic_arena's round as TF2
 -- plays it (teamplayroundbased_gamerules.cpp's IsInArenaMode branches,
 -- CTFGameRules::SetupOnStalemateStart and CArenaLogic, tf_gamerules.cpp). The
 -- pre-round lasts mp_arena_preround_time, then the round is fought in the
@@ -7,12 +7,12 @@
 local T = dofile ("tests/harness.lua")
 local FakeObjective = dofile ("tests/fake_objective.lua")
 local Rounds = gameplay.rounds
-local Arena = T.require ("features.arena.round")
-local ControlPoints = T.require ("features.rounds.control_points")
-local Koth = T.require ("features.koth.model")
+local Arena = T.require ("includes.arena.round")
+local ControlPoints = T.require ("includes.rounds.control_points")
+local Koth = T.require ("includes.koth.model")
 local State = T.require ("games.gameplay.rounds.state")
-local Text = T.require ("features.rounds.text")
-local Scenario = T.require ("features.aiwar.scenario")
+local Text = T.require ("includes.rounds.text")
+local Scenario = T.require ("battle_brawlers.scenario")
 local Teams = gameplay.teams
 local Spawns = system.spawn_manager
 
@@ -425,7 +425,7 @@ T.test ("an arena win by elimination reads Winreason_Arena, without sudden death
 end)
 
 T.test ("the AI war fights arena with its own scenario", function ()
-	T.eq (Scenario.For (Arena.Mode.NAME), T.require ("features.aiwar.scenario.arena").Scenario, "the arena scenario")
+	T.eq (Scenario.For (Arena.Mode.NAME), T.require ("battle_brawlers.scenario.arena").Scenario, "the arena scenario")
 end)
 
 T.test ("an arena game waits for its players, on either team", function ()

@@ -111,7 +111,7 @@ soldiers saw, heard or suffered, and when.
   no enemy, a toppled base, and a taken room each end the mission well
   (`DONE`): the squad asks again from where it stands.
 
-### 2.4 Leading them (`features.aiwar.orders`)
+### 2.4 Leading them (`battle_brawlers.orders`)
 
 Each kind is a job the leader leads under the squad's mission, its members
 following as they do now:

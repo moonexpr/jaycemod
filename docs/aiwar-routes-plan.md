@@ -64,11 +64,11 @@ operator's choice of where the lanes' strategy gets its price.
 
 Paths: `G/` is `addons/sandcastle/gamemodes/wetsands/gamemode/`, `E/` is
 `addons/sandcastle/gamemodes/wetsands/entities/`, `NB/` is `addons/nextsoldier/`, `F/` is
-`addons/foundation/`, and `A/` is `G/features/aiwar/`.
+`addons/foundation/`, and `A/` is `G/battle_brawlers/`.
 
 ## 1. What `sv_routes` and `sv_blockers` do today, and for whom
 
-### 1.1 `G/features/npc/sv_routes.lua` (492 lines)
+### 1.1 `G/includes/npc_manager/sv_routes.lua` (492 lines)
 
 | Piece | What | Read by |
 |---|---|---|
@@ -77,18 +77,18 @@ Paths: `G/` is `addons/sandcastle/gamemodes/wetsands/gamemode/`, `E/` is
 | `EnginePathCost`, `ProbedCost` (`:103`, `:116`) | A per-compute cost maker, wrapped per link when a path profile watches | `E/base_nextsoldier_npc.lua:177`, for bosses with a `variant.PATH` (not the war) |
 | `NavGraph`, `FillStep` (`:132`, `:22`) | `graph.pathfinder`'s graph in Lua. `Cost` builds a step and calls the strategy's Lua `Cost` | Only a watched request (`pathWatch`, set by nbdebug, `:324`) |
 | `RequestRoute` (`:289`) | An asynchronous search, stepped in `SEARCH_SECONDS` slices on the `searches` schedule. It is native `NavSearch.New` over `SearchKnown`, and Lua `rules` are asked once per area and per link where the request has `avoid` or `body` | Bot players (`A/sv_bot_soldier.lua:308`, `MeshSearch`, the default); lanes (`A/sv_lanes.lua:298`); setup gates (`A/sv_obstacles.lua:67`); the shared port's `Soldier:RequestRoute` (`A/sv_soldier.lua:135`), which no live soldier reaches (§1.4) |
-| `RouteWaypoints` (`:455`) | Lays points along a route of areas the way `Path::Compute` places them (`nextbot2.world.portal`), plus lane middles and drops | Bots (`A/sv_bot_soldier.lua:322`), lanes (`:316`), gates (`A/sv_obstacles.lua:77`), the shared port (`A/sv_soldier.lua:153`), `G/features/npc/sv_profile.lua:149` |
+| `RouteWaypoints` (`:455`) | Lays points along a route of areas the way `Path::Compute` places them (`nextbot2.world.portal`), plus lane middles and drops | Bots (`A/sv_bot_soldier.lua:322`), lanes (`:316`), gates (`A/sv_obstacles.lua:77`), the shared port (`A/sv_soldier.lua:153`), `G/includes/npc_manager/sv_profile.lua:149` |
 
 **HL2 NPCs.** CLAUDE.md says `graph.pathfinder` is "the routes of HL2 NPCs
-(`features/npc/sv_routes.lua`)". Nothing outside `A/` calls `RequestRoute`. The Lua
+(`includes/npc_manager/sv_routes.lua`)". Nothing outside `A/` calls `RequestRoute`. The Lua
 pathfinder runs only for a request nbdebug watches. No HL2 NPC is routed by this file today.
 Step 4.3 corrects the line.
 
-### 1.2 `G/features/npc/sv_blockers.lua` (363 lines)
+### 1.2 `G/includes/npc_manager/sv_blockers.lua` (363 lines)
 
 | Piece | What | Read by |
 |---|---|---|
-| `SpawnRooms`, `SpawnRoomTeam` | The areas in `func_respawnroom`s and the team each belongs to, found again on round and room events | `EngineKnown`/`SearchKnown` (the walker's spawn-room rule); `A/sv_classes.lua:35`; `A/sv_lanes.lua` (five places); `G/features/haunting/sv.lua:36`; `G/features/boss_timer/sv.lua:62` |
+| `SpawnRooms`, `SpawnRoomTeam` | The areas in `func_respawnroom`s and the team each belongs to, found again on round and room events | `EngineKnown`/`SearchKnown` (the walker's spawn-room rule); `A/sv_classes.lua:35`; `A/sv_lanes.lua` (five places); `G/includes/haunting/sv.lua:36`; `G/includes/boss_timer/sv.lua:62` |
 | `RefreshBlockers` (`:146`) | At most once a second, when something asks: solid `func_brush`es (hull-swept, cached by position), the war's disabled hazard areas, and every `func_door*` judged by `nextbot2.world.doors` against `trigger_multiple`s and team filters. Door areas get `MarkAsUnblocked`. Builds `navBlocked`, `doorWalls`, `doorStates` and a change log | Every reader below |
 | `ClosedFor` (`:307`) | Per team: the engine's `IsBlocked` flag over every area (door areas excepted), plus the doors and brushes that close to that team | `EngineKnown`, `RequestRoute` |
 | `BlockerGeneration`, `BlockerChangesSince`, `AreaBlocked`, `DoorWalls` | What changed, for replanning | Bots' plans (`A/sv_bot_soldier.lua:419`, `:545`); lanes (`A/sv_lanes.lua:33-42`, `:274`, `:338`); `E/trigger_capture_area.lua:78` |
@@ -577,7 +577,7 @@ pinned) and in 8v8 wars. Its README has every number.
     after it avoids a merge on that file.
   - Parts 1 and 2 touch `npc_nextsoldier/locomotion/sv_locomotion.lua` (`GetNativePathSpec`,
     `GetPathGenerator`), `A/sv_enlist.lua`, `A/sv_obstacles.lua` and
-    `G/features/npc/sv_blockers.lua`. They do not touch the soldier port's methods.
+    `G/includes/npc_manager/sv_blockers.lua`. They do not touch the soldier port's methods.
   - Part 3 shrinks the bot port (`A/sv_bot_soldier.lua`, `A/sv_bot_walk.lua`), which slice 5
     moves out of the controller. Done first, slice 5 moves less.
   - **As built (2026-12-13): slice 5b went first.** The bot port is the bot class's now, word for

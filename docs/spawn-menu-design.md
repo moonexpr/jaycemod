@@ -37,13 +37,13 @@ start with `addons/`, `tests/`, `docs/` or `.workbench/`.
 | Server settings route | `ws/sh_settings.lua`, `foundation/settings.lua` | `ws_server_set <convar> <value>`, admin only, with values clamped to `Settings.SETTINGS` ranges. `WS.ServerCheckBox` and `WS.ServerSlider` build on it. |
 | Economy | `foundation/economy.lua`, `ws/sv_economy.lua` | `Bank` with `Open`, `Spend` (which raises `InsufficientFunds` rather than overdraw) and `Earn`. Accounts open at `STARTING_MONEY = 2000` in `PlayerInitialSpawn` and close in `EntityRemoved` (l.41-42). The balance is NW2 `ws_money`. `Economy.Format` mis-renders negative amounts: `-123` becomes `$-,123` and `-5` becomes `$-5` (checked under LuaJIT). No balance can go negative today, so the bug is latent; decision Q4 exposes it. |
 | Scoreboard | `ws/cl_scoreboard.lua` | A Money column (`MONEY_W`, l.23) for players and team NPCs, read from NW2 `ws_money` (l.99, l.112) and drawn with `Economy.Format` (l.224). |
-| Respawn waves | `foundation/rounds.lua:1093-1151`, `features/rounds/sv.lua:1175`, `features/aiwar/sv.lua:1152` | `Round:WaveMaxLength(team, size, scale)` is TF2's `GetRespawnWaveMaxLength`. `NextRespawn` and `WaveDue` use it for players, and the AI war's `Reinforce` uses it for soldiers. |
-| AI war | `foundation/aiwar.lua`, `foundation/aiwar/*`, `features/aiwar/sv.lua` | `War` holds fire teams and settings (`SetSquadsMax`). Tactics, lanes, posts and hearing are pure models. The Commander of `docs/aiwar-command.md` §2 is not built yet (its phase 5). |
-| Player attributes | `foundation/players/attributes.lua`, `features/attributes/sv.lua` | TF2's custom player attributes (`AddCustomAttribute`). Pure functions over one player's `attrs` table, `name -> { value, expireAt }`. `Add` (l.52) stomps a second add of the same name. `Supported` (l.47) knows `"dmg taken from fire reduced"` and the Wheel of Fate's `"major move speed bonus"`, `"major increased jump height"`, `"cancel falling damage"` and `"head scale"`. The controller's `Give(ply, name, value)` and `Take` serve the wheel; triggers use `StartTouch`/`EndTouch`. It clears every attribute on `PlayerSpawn` and `PostPlayerDeath` (l.103), syncs speed through NW2 `ws_speed_scale`, and runs a 0.1 s timer (l.99) over the players holding attributes. It is a lazy feature: only `trigger_add_or_remove_tf_player_attributes` and `features/wheel` load it. |
+| Respawn waves | `foundation/rounds.lua:1093-1151`, `includes/rounds/sv.lua:1175`, `battle_brawlers/sv.lua:1152` | `Round:WaveMaxLength(team, size, scale)` is TF2's `GetRespawnWaveMaxLength`. `NextRespawn` and `WaveDue` use it for players, and the AI war's `Reinforce` uses it for soldiers. |
+| AI war | `foundation/aiwar.lua`, `foundation/aiwar/*`, `battle_brawlers/sv.lua` | `War` holds fire teams and settings (`SetSquadsMax`). Tactics, lanes, posts and hearing are pure models. The Commander of `docs/aiwar-command.md` §2 is not built yet (its phase 5). |
+| Player attributes | `foundation/players/attributes.lua`, `features/attributes/sv.lua` | TF2's custom player attributes (`AddCustomAttribute`). Pure functions over one player's `attrs` table, `name -> { value, expireAt }`. `Add` (l.52) stomps a second add of the same name. `Supported` (l.47) knows `"dmg taken from fire reduced"` and the Wheel of Fate's `"major move speed bonus"`, `"major increased jump height"`, `"cancel falling damage"` and `"head scale"`. The controller's `Give(ply, name, value)` and `Take` serve the wheel; triggers use `StartTouch`/`EndTouch`. It clears every attribute on `PlayerSpawn` and `PostPlayerDeath` (l.103), syncs speed through NW2 `ws_speed_scale`, and runs a 0.1 s timer (l.99) over the players holding attributes. It is a lazy feature: only `trigger_add_or_remove_tf_player_attributes` and `includes/wheel` load it. |
 | Conditions and stuns | `foundation/players.lua`, `ws/sv_teams_conditions.lua`, `ws/cl_conditions.lua` | TF2's conditions (`COND`, TF2's numbers) and stuns. `STUN` holds TF2's `TF_STUN_*` flags; `Stun` (l.127) folds stuns into one (the later end, the stronger slow, every flag); `StunHas` and `MaxSpeed` read it. `WS.StunPlayer(ply, duration, reduction, flags)` (l.69) publishes NW2 `ws_stun_end_time`, `ws_stun_speed_reduction` and `ws_stun_flags`. `WS.InCondition(ply, cond)` answers conditions; there is no `COND.STUNNED` (TF2's `TF_COND_STUNNED`, 15), so a stun is not a condition today. Players only: `trigger_stun`, spells, and the Halloween bosses call it. |
-| Editors | `addons/sandcastle/.../entities/entities/ws_editor.lua`, `edit_gamerules.lua`, `edit_roundtimer.lua`; `ws/sh_editors.lua`, `ws/sh_editors_cart.lua`, `ws/sh_editors_point.lua`; `features/editors/sv.lua` | Sandbox-style editors (base `base_edit`), `Spawnable` and `AdminOnly` in the Entities tab's "Editors" category, one of each per map (`SpawnFunction`). Their fields mirror and change the game through the editors controller. `WS.EditorAction(name, def)` registers admin-only right-click properties, checked on both realms, and runs them through `WS.Feature("editors")`. Carts and control points get entries through `ws_proxy` boxes (kinds `"cart"` and `"point"`). |
+| Editors | `addons/sandcastle/.../entities/entities/ws_editor.lua`, `edit_gamerules.lua`, `edit_roundtimer.lua`; `ws/sh_editors.lua`, `ws/sh_editors_cart.lua`, `ws/sh_editors_point.lua`; `includes/editors/sv.lua` | Sandbox-style editors (base `base_edit`), `Spawnable` and `AdminOnly` in the Entities tab's "Editors" category, one of each per map (`SpawnFunction`). Their fields mirror and change the game through the editors controller. `WS.EditorAction(name, def)` registers admin-only right-click properties, checked on both realms, and runs them through `WS.Feature("editors")`. Carts and control points get entries through `ws_proxy` boxes (kinds `"cart"` and `"point"`). |
 | Feature loader | `foundation/features.lua`, `ws/sh_core.lua:131-137` | `WS.Feature(name)` loads `features/<name>/` on first call, in either realm, and tells clients to load the client part. `WS.FeatureLoaded(name)` asks without loading. Entities ask in `Initialize`, so a map loads only what its entities pull in. Features never unload before map change. |
-| Round cleanup | `features/rounds/sv.lua:65,824,1403,1441` | Every round restart runs `game.CleanUpMap(false, CLEANUP_KEEPS)`, which keeps only the proxy and the two editors; any other entity created by Lua is removed. `SetUpMap` decides the rounds mode (a master makes it control points) and makes the tf_gamerules proxy for a map with an objective, once per map (`mapSetUp`). `EnsureRules` makes the proxy when a game is begun on a map without one. `features/capture/sv.lua:1019` rebuilds the point set on `PostCleanupMap`. |
+| Round cleanup | `includes/rounds/sv.lua:65,824,1403,1441` | Every round restart runs `game.CleanUpMap(false, CLEANUP_KEEPS)`, which keeps only the proxy and the two editors; any other entity created by Lua is removed. `SetUpMap` decides the rounds mode (a master makes it control points) and makes the tf_gamerules proxy for a map with an objective, once per map (`mapSetUp`). `EnsureRules` makes the proxy when a game is begun on a map without one. `includes/capture/sv.lua:1019` rebuilds the point set on `PostCleanupMap`. |
 | Defaults | `addons/sandcastle/cfg/sandcastle_defaults.cfg` | Adds the three comfort convars. |
 | Tests | `tests/loadout_test.lua`, `tests/economy_test.lua` | The loadout model: slots, catalog, starters, buy, equip and clear, and the State round trip, with prices derived from `Loadout.PRICE`. The economy: opening, earning, spending and refusing to overdraw. The whole suite stands at `TOTAL 1800 passed, 0 failed` (`.workbench/bin/check_lua.sh`, 2026-10-10). `tests/player_attributes_test.lua`, `tests/wheel_test.lua`, `tests/editor_actions_test.lua` and `tests/editor_point_test.lua` cover the attributes and the editors. |
 
@@ -76,7 +76,7 @@ These are ranked by how much they undermine the direction. Numbers are kept stab
 6. **Refusal text is the raw `tostring` of the error** (`sv_loadout.lua:41`). Players read text like `already owned: weapon_ar2` and `insufficient funds: 10 wanted, 5 held`. It shows class names and is not localised, although `ws/cl_localization.lua` exists.
 7. **Loadouts compare catalog entries by table identity** (`foundation/loadout.lua:209,222`). A live reload of `ws/sh_loadout.lua` (operator rule: reload chunks live, never restart) builds new entry tables. Loadouts kept in `WS.Loadouts` still hold the old ones, and `sv_loadout.lua` captured `CATALOG` when it loaded. After such a reload, `Equip` can leave one weapon in both support slots, and `Owns` and `Equipped` disagree. Compare by `class` instead.
 8. **The wire widths cap the catalog.** `WEAPON_COUNT_BITS = 6` (`sh_loadout.lua:91`) allows at most 63 owned items. Map and server items in the same list will hit that.
-9. **The comfort convars are client-only** (`CreateClientConVar(..., true, false)`). The server cannot read them through `ply:GetInfoNum`. Server-driven effects (`util.ScreenShake`, `ViewPunch` and `ScreenFade` in `foundation/npc/*`, `features/spells`, `features/hazards`) therefore cannot honour them.
+9. **The comfort convars are client-only** (`CreateClientConVar(..., true, false)`). The server cannot read them through `ply:GetInfoNum`. Server-driven effects (`util.ScreenShake`, `ViewPunch` and `ScreenFade` in `foundation/npc/*`, `includes/spells`, `features/hazards`) therefore cannot honour them.
 10. **Debug panels show for everyone.** Utilities > Sandcastle > Debug NextSoldier, AI Node Graph and AI War appear for non-admins, whose clicks do nothing. Utilities is meant to hold only client options for non-admins.
 11. **There are two free model pickers.** Inventory > Player models and Sandbox's C-menu "Player Model" icon both set `cl_playermodel`, and the server applies it. Neither is gated by team, mode or price. Decision Q5 makes models paid, so both must go through the store and the server must stop trusting `cl_playermodel`.
 12. **Sandbox's stock creation tabs are still there for everyone.** Player and Inventory come after Sandbox's tabs (`TAB_ORDER` 300-301), not in their place. Decision Q2 hides the stock tabs for non-admins in Gameplay mode; decision Q10 makes them the admins' spawning surface.
@@ -257,7 +257,7 @@ Earning, the round cash limit (`EntityEarnMoney`) and NPC accounts are unchanged
   - when Gameplay mode begins (the end of the `TRANSITION` countdown, from Begin Game, `sv_gameplay_enabled 1`, the AI war, or a built game's begin, §4.3);
   - when the rounds restart out of `GAME_OVER` on the same map (`Round:RestartRound`, `foundation/rounds.lua:966`).
 
-  Both raise one hook, `WSMatchStart`, from the controllers that own them (`features/gamemode/sv.lua` and `features/rounds/sv.lua`). The rounds model returns a new `match_start` effect from `RestartRound` when it leaves `GAME_OVER`, so the rule is tested where it lives.
+  Both raise one hook, `WSMatchStart`, from the controllers that own them (`includes/gamemode/sv.lua` and `includes/rounds/sv.lua`). The rounds model returns a new `match_start` effect from `RestartRound` when it leaves `GAME_OVER`, so the rule is tested where it lives.
 - **Map change** resets everything for free: the Lua state is rebuilt.
 - Money is reset when a match starts, not when one ends, so the intermission's scoreboard still shows what everyone held.
 - A consequence: debt run up in Sandbox mode never reaches a match, because Begin Game starts one. Nothing is written to disk. A save across maps, if wanted, is P2 and happens at map end only.
@@ -286,7 +286,7 @@ Earning, the round cash limit (`EntityEarnMoney`) and NPC accounts are unchanged
 | Votes | `vote_started`, `vote_tally` (at most `TALLY_SECONDS` apart) and `vote_ended` | The Options > Voting panel and a HUD vote card |
 | Handicap | Global2 `ws_handicap_team` (the supported team, or none) | Options > Match info, and the respawn timer's "Supported" tag |
 | Match | Existing Global2 `ws_match_*`, plus `ws_match_paused` | Options > Match |
-| Game layout (builder) | `layout_state { pieces }` to admins holding `GAME_BUILD`, on change and on `client_ready` | `features/builder/cl.lua` draws the placed pieces' markers and the track for admins (§4.3). Players see only the entities themselves. |
+| Game layout (builder) | `layout_state { pieces }` to admins holding `GAME_BUILD`, on change and on `client_ready` | `includes/builder/cl.lua` draws the placed pieces' markers and the track for admins (§4.3). Players see only the entities themselves. |
 
 ---
 
@@ -449,11 +449,11 @@ The rule is a constant, `MODE_CATEGORIES[category] = { [mode] = true }`, read by
 
 **Cooldown.** `STUN_COOLDOWN` after each stun, per wearer. The model compares timestamps at the next hit; no timer runs. The cooldown and the victim's immunity reset when a match starts, with the wardrobe.
 
-**The condition it applies.** The existing `WS.StunPlayer(victim, STUN_DURATION, STUN_SLOW, STUN_FLAGS)`, folded with any other stun by `Players.Stun` as today. `foundation/players.lua` gains `COND.STUNNED = 15` (TF2's `TF_COND_STUNNED`, which TF2's `StunPlayer` adds), and `WS.InCondition(ply, COND.STUNNED)` answers true while `StunHas(stun, STUN.MOVEMENT, now)` holds, so `filter_tf_condition` and the HUD see it. Clients already predict the slow from NW2 `ws_stun_*`; `cl_conditions.lua` adds the stars over the head (as `features/npc/cl.lua` draws them for a stunned Monoculus).
+**The condition it applies.** The existing `WS.StunPlayer(victim, STUN_DURATION, STUN_SLOW, STUN_FLAGS)`, folded with any other stun by `Players.Stun` as today. `foundation/players.lua` gains `COND.STUNNED = 15` (TF2's `TF_COND_STUNNED`, which TF2's `StunPlayer` adds), and `WS.InCondition(ply, COND.STUNNED)` answers true while `StunHas(stun, STUN.MOVEMENT, now)` holds, so `filter_tf_condition` and the HUD see it. Clients already predict the slow from NW2 `ws_stun_*`; `cl_conditions.lua` adds the stars over the head (as `includes/npc_manager/cl.lua` draws them for a stunned Monoculus).
 
 **How NPCs and NextSoldier soldiers react.**
 
-- **AI war soldiers (NextSoldier).** The soldier port (`foundation/aiwar/soldier.lua`) gains `IsStunned()` and the controller (`features/aiwar/sv.lua`) gains `Soldier:Stun(duration, reduction)`, which scales the DrGBase soldier's move speed by `1 - reduction` until the stun ends and publishes the same NW2 `ws_stun_*` values on the soldier for the client effect. The orders react in one place: `ChaseWanted` answers false while `IsStunned()`, so a stunned soldier keeps its job and fights from where it is but starts no chase. A stun counts as a hit in its `hurtLog` only by the damage dealt, so the retreat rule is unchanged. `TF_STUN_CONTROLS` stuns of soldiers (which would need a `Stunned` action like `BeachBotHumiliated`) are not part of this: items only slow.
+- **AI war soldiers (NextSoldier).** The soldier port (`foundation/aiwar/soldier.lua`) gains `IsStunned()` and the controller (`battle_brawlers/sv.lua`) gains `Soldier:Stun(duration, reduction)`, which scales the DrGBase soldier's move speed by `1 - reduction` until the stun ends and publishes the same NW2 `ws_stun_*` values on the soldier for the client effect. The orders react in one place: `ChaseWanted` answers false while `IsStunned()`, so a stunned soldier keeps its job and fights from where it is but starts no chase. A stun counts as a hit in its `hurtLog` only by the damage dealt, so the retreat rule is unchanged. `TF_STUN_CONTROLS` stuns of soldiers (which would need a `Stunned` action like `BeachBotHumiliated`) are not part of this: items only slow.
 - **Other NPCs and bosses (`VICTIM_OTHER`).** Not stunned. The Halloween bosses have TF2's own stun rules (Monoculus's purgatory), and engine HL2 NPCs have no speed scale Lua can set reliably (open question S1).
 - **Players.** Slowed by `STUN_SLOW` for `STUN_DURATION`, then immune to item stuns for `STUN_IMMUNE_AFTER`.
 
@@ -482,9 +482,9 @@ The rule is a constant, `MODE_CATEGORIES[category] = { [mode] = true }`, read by
   - The catalog is now dynamic, so it must reach clients: send `store_catalog { entries = List(Record{class,name,kind,price,category}) }` on `client_ready` and on change, and `wardrobe_catalog` for cosmetics with their attributes.
   - Raise `WEAPON_COUNT_BITS` to a named `CATALOG_COUNT_BITS = 8` (gap 8).
   - The client's `WS.LoadoutCatalog` becomes "the catalog the server last sent".
-- **Consumables** (health kit, ammo refill, a Halloween spell from `features/spells`) are bought and used at once, never slotted.
+- **Consumables** (health kit, ammo refill, a Halloween spell from `includes/spells`) are bought and used at once, never slotted.
   - Events: `store_use { class }`.
-  - The server checks the window and the charge, then runs the effect through the feature that owns it (`features/spells` for spells, `WS.GiveAmmo` for ammo).
+  - The server checks the window and the charge, then runs the effect through the feature that owns it (`includes/spells` for spells, `WS.GiveAmmo` for ammo).
   - The effect is a named function in a `CONSUMABLE_EFFECTS` table in the controller, keyed by class.
 
 **P2: sell back.** `loadout_sell { weapon }` refunds `floor(price * SELL_SHARE)`. Same window, and the weapon must be unequipped first. This adds a `Loadout:Sell` value transition and an `Economy` `Earn` that does not count toward `mp_creditlimit`. That means an `EntityEarnMoney` reason, or a separate `Refund` call, so a refund cannot win a round. In Sandbox mode a refund simply reduces debt.
@@ -493,7 +493,7 @@ The rule is a constant, `MODE_CATEGORIES[category] = { [mode] = true }`, read by
 
 Admins place the gamemode's TF2 map entities with the toolgun, to set up a game on a non-TF2 map: payload on `gm_construct`, or CTF. This section is preliminary; open questions are marked **B1** and up.
 
-**Built so far (`features/builder`, the Gameplay tools `build_spawn`, `build_trolley`, `build_point`, `build_flag`, `build_sign`, and the Scenario Editor `edit_scenario`).** Any player may use them in Sandbox mode, on a map holding no objective of its own. Each helper is a folder entity of its own (`shared.lua`, `init.lua`, `cl_init.lua`) on `base_gameplay_piece`, a real thing in the world that does its own work: it holds its properties, the keyvalues of the Hammer entity it stands for, edited through Edit Properties; its Wire ports; its placement; its drawing; and what it makes as a game starts and after each cleanup. `features/builder` holds only what spans them. The tools only place helpers. **Layouts are saved with GMod's saves and dupes** (decided by the operator, 2026-11-03, over the JSON files this section first proposed, as they can be shared): the properties are network variables, which the duplicator carries, and the compiled entities are `DoNotDuplicate`. What building it settled:
+**Built so far (`includes/builder`, the Gameplay tools `build_spawn`, `build_trolley`, `build_point`, `build_flag`, `build_sign`, and the Scenario Editor `edit_scenario`).** Any player may use them in Sandbox mode, on a map holding no objective of its own. Each helper is a folder entity of its own (`shared.lua`, `init.lua`, `cl_init.lua`) on `base_gameplay_piece`, a real thing in the world that does its own work: it holds its properties, the keyvalues of the Hammer entity it stands for, edited through Edit Properties; its Wire ports; its placement; its drawing; and what it makes as a game starts and after each cleanup. `includes/builder` holds only what spans them. The tools only place helpers. **Layouts are saved with GMod's saves and dupes** (decided by the operator, 2026-11-03, over the JSON files this section first proposed, as they can be shared): the properties are network variables, which the duplicator carries, and the compiled entities are `DoNotDuplicate`. What building it settled:
 
 - **B1, R11:** a Lua `func_tracktrain` with a studio model follows its path and answers the watcher, given `manualaccelspeed`. Every `path_track` must exist before any activates, or it links to nothing.
 - **R9:** Sandbox loads stools from the gamemode's `entities/weapons/gmod_tool/stools/`.
@@ -513,10 +513,10 @@ Admins place the gamemode's TF2 map entities with the toolgun, to set up a game 
 | Team spawns | `info_player_teamspawn` | An engine class Lua cannot query; `ws/sv_world.lua` records its keyvalues (`TeamNum`) in `WS.KV` through `EntityKeyValue`. Whether that hook fires for a Lua `SetKeyValue` is research item R10. |
 | Cart path | `path_track` chain | Engine class, recorded the same way (`target`, the next node). `team_train_watcher` and `foundation/aiwar/track.lua` walk it. |
 | Cart | `func_tracktrain`, a cart prop, `team_train_watcher`, `trigger_capture_area` | The watcher and the capture area are scripted (the watcher drives the train with `handle_train_movement`). `func_tracktrain` is an engine brush entity: whether one can be created from Lua with a studio model and no brush is research item R11, and open question B1. |
-| Checkpoints and points | `team_control_point`, `team_control_point_master` | `team_control_point` is GMod's inert engine class, read by `features/capture`; the master is scripted. |
+| Checkpoints and points | `team_control_point`, `team_control_point_master` | `team_control_point` is GMod's inert engine class, read by `includes/capture`; the master is scripted. |
 | Round timer | `team_round_timer` | Scripted. |
 | Respawn rooms, resupply | `func_respawnroom`, `func_regenerate` | Scripted brush volumes on `ws_brush_volume`, which takes its bounds from a map brush model. A placed volume needs box bounds instead (`mins`/`maxs` keyvalues; plan step 18). |
-| CTF flag | `item_teamflag` | **Not implemented.** `features/gamemode/sv.lua:98` and `foundation/gameplay.lua` only count flags to describe a map. |
+| CTF flag | `item_teamflag` | **Not implemented.** `includes/gamemode/sv.lua:98` and `foundation/gameplay.lua` only count flags to describe a map. |
 | CTF capture zone | `func_capturezone` | **Not implemented.** |
 
 So payload is buildable once B1 is answered; CTF needs a CTF feature first (open question B6), and the layout model already refuses a CTF layout with `REASON_NOT_IMPLEMENTED` until it exists.
@@ -547,10 +547,10 @@ Tool modes are named `build_*`, with no `ws` prefix, and any setting a tool adds
 - **Teams.** Set when placing (the tool option), and changed afterwards with a right-click property, "Builder ▸ Team ▸ RED/BLU", registered through `WS.EditorAction` on the pieces' proxies (`ws_proxy`, kind `"build"`), the same way carts and points get theirs. Engine point entities have no body, so the proxy is what the right-click finds.
 - **Events.** `build_place { kind, pos, ang, team, option }`, `build_track_extend { pos }`, `build_checkpoint { id }`, `build_team { id, team }`, `build_remove { id }`, `clientSendable` with `BUILD_RATE`; `layout_state { pieces }` back to admins. Every request is checked with `WS.Can(ply, GAME_BUILD)` and refused outside Sandbox mode with `REASON_MODE`.
 - **Building happens in Sandbox mode.** Placing logic mid-round breaks the round (§3.1) and is undone by the next cleanup anyway; the admin stops the game, builds, then begins it.
-- **Feedback.** `features/builder/cl.lua` draws, for admins, a marker per piece (team-coloured), the track as a line through its nodes with checkpoints marked, and the volumes as boxes, from `layout_state`. A tool's HUD line shows `Check`'s first missing reason ("Needs a BLU spawn").
+- **Feedback.** `includes/builder/cl.lua` draws, for admins, a marker per piece (team-coloured), the track as a line through its nodes with checkpoints marked, and the volumes as boxes, from `layout_state`. A tool's HUD line shows `Check`'s first missing reason ("Needs a BLU spawn").
 - **Audit.** Each placement and removal is an `admin_notices` line to admins only and the server log (`BUILD_CHANGED`, a new notice in `foundation/admin_notices.lua`).
 
-**Controller: `features/builder/sv.lua`** (a lazy feature). It holds the map's layout and the entities made from it. Each request: decode, `WS.Can`, the layout transition, then create only the new piece's entities through `Entities` (or remove the piece's), commit, publish, audit. A small always-loaded `ws/sh_builder.lua` holds the console commands and, at map load, loads the feature only if a saved layout exists for the map (one `file.Exists`).
+**Controller: `includes/builder/sv.lua`** (a lazy feature). It holds the map's layout and the entities made from it. Each request: decode, `WS.Can`, the layout transition, then create only the new piece's entities through `Entities` (or remove the piece's), commit, publish, audit. A small always-loaded `ws/sh_builder.lua` holds the console commands and, at map load, loads the feature only if a saved layout exists for the map (one `file.Exists`).
 
 **From placement to a running round.**
 
@@ -616,7 +616,7 @@ Tool modes are named `build_*`, with no `ws` prefix, and any setting a tool adds
     | Map | the rounds controller's next-level setting |
     | Kick | `game.KickID` |
     | Reset | the rounds controller's restart (`mp_round_restart`'s path) |
-    | Scramble | the existing scramble path in `features/rounds/sv.lua` (`mp_teams_scramble`'s); it also clears the support |
+    | Scramble | the existing scramble path in `includes/rounds/sv.lua` (`mp_teams_scramble`'s); it also clears the support |
     | Support | supports the team opposing the callers (decision Q6, below) |
 
 - **Decision Q6: what "support the other team" does.** The caller's team votes; if it passes, the other team is supported for the rest of the match.
@@ -625,7 +625,7 @@ Tool modes are named `build_*`, with no `ws` prefix, and any setting a tool adds
     - `NO_SCALE = 1`, what an unsupported team gets.
     - `CAPABILITIES`: the AI capabilities a supported team gains, today `{ Capabilities.AMBUSH }` from `foundation/aiwar/capabilities.lua`.
     - A `Handicap` is an immutable value: `New()`, `Grant(team)` (a new value, or the refusal `AlreadySupported`), `WaveScale(team)` and `Capabilities(team)` (a capability set, empty for an unsupported team).
-  - **(a) Faster respawns.** `foundation/rounds.lua` gains `Round:SetWaveScale(team, scale)`. `Round:WaveMaxLength` multiplies its TF2 result by the team's scale, after `MIN_SCALED_WAVE` and the team-size scalar, so the handicap shortens what TF2 would have given. `NextRespawn`, `WaveDue` and `RespawnAt` all go through `WaveMaxLength`, so the players' respawn timer and the AI war's reinforcements (`features/aiwar/sv.lua:1156`) both speed up with no further change. Setup and sudden death are unchanged: setup's waves are already 0, and sudden death has none.
+  - **(a) Faster respawns.** `foundation/rounds.lua` gains `Round:SetWaveScale(team, scale)`. `Round:WaveMaxLength` multiplies its TF2 result by the team's scale, after `MIN_SCALED_WAVE` and the team-size scalar, so the handicap shortens what TF2 would have given. `NextRespawn`, `WaveDue` and `RespawnAt` all go through `WaveMaxLength`, so the players' respawn timer and the AI war's reinforcements (`battle_brawlers/sv.lua:1156`) both speed up with no further change. Setup and sudden death are unchanged: setup's waves are already 0, and sudden death has none.
   - **(b) Extra AI tactics.** The controller hands `Handicap:Capabilities(team)` to the AI war (§4.4.1). The supported team's soldiers may then use tactics their opponents' soldiers do not.
   - **Lifetime.** The handicap resets when a match starts (with money, §3.2), and a scramble clears it, because the players it was voted for are no longer one side. Global2 `ws_handicap_team` publishes it.
   - **Mode.** Refused in Sandbox mode with `REASON_MODE`. On a TF2 map without an AI war, only (a) has an effect.
@@ -714,7 +714,7 @@ Each action fires an `admin_notices` line to everyone, as TF2 announces a scramb
   become game events (`effect_shake { pos, amplitude, radius }`, `effect_fade { color, duration }`). The client consults `WS.Comfort` before drawing them. Where an effect must stay server-side, the controller checks `ply:GetInfoNum` per recipient.
 - **Client consumers.**
   - `ws/cl_conditions.lua` overlays: alpha clamped under reduced flashing, hidden under hide effects. The new stun stars (§4.2.2) are an overlay too.
-  - `features/npc/cl.lua` particles: skipped under hide effects.
+  - `includes/npc_manager/cl.lua` particles: skipped under hide effects.
   - Kill feed and capture HUD flashes: no blinking under reduced flashing.
   - A `CalcView` hook damps the view punch when motion is reduced. Whether Lua can see the engine view punch in `CalcView` needs a quick check (open research item R1).
 - **Limits** (write them in the panel's help text):
@@ -779,7 +779,7 @@ The "commands (pushed down as events)" channel in `docs/aiwar-command.md` §0.5 
 
 - **Event.** `aiwar_order { soldier, order }`, rate `ORDER_RATE`.
 - **Model: new pure `foundation/aiwar/player_orders.lua`.** Constants `FOLLOW`, `HOLD`, `PUSH`, `RELEASE` and `ORDER_PRICE` (a tuning constant, the same for every order). `Order(kind, facts)`, where `facts = { mode, callerTeam, soldierTeam, callerAlive }`, returns an order value for the soldier's fire team or raises a named refusal: `REASON_MODE` outside `AIWAR`, `NotYourTeam`, `REASON_DEAD`.
-- **Controller pass** (in `features/aiwar/sv.lua`'s event listener, which only coordinates):
+- **Controller pass** (in `battle_brawlers/sv.lua`'s event listener, which only coordinates):
   1. Decode; resolve the soldier entity to its fire team.
   2. `PlayerOrders.Order(...)`.
   3. `local amount, floor = Store.Charge(POLICY[WS.PlayMode()], PlayerOrders.ORDER_PRICE)`, then `WS.SpendMoney(ply, amount, floor)`. In `AIWAR` mode the floor is `NO_CREDIT`, so an order the player cannot afford is refused with `INSUFFICIENT_FUNDS` and nothing is charged or delivered (§3.2).
@@ -860,7 +860,7 @@ Judgment call: orders go to a squad, not a single soldier. The property targets 
 - **R11.** Whether a Lua-created `func_tracktrain` with a studio model (the cart prop) and no brush model follows its `path_track` chain and answers the watcher's speed inputs (open question B1).
 - **R12.** The exact TF2 attribute names and classes for move speed (`"move speed bonus"`, `mult_player_movespeed`), damage (`"damage bonus"`, `mult_dmg`), and any stun-on-hit attribute, from TF2's `items_game.txt`; and whether the Wheel of Fate's `"major move speed bonus"` is the same class (if so, items and the wheel multiply, as §4.2.1 assumes).
 - **R13.** Whether an admin's `gm_spawnsent` reaches the gamemode's `base_point` and `base_nextbot` scripted entities: `CanPlayerSpawnSENT` requires a `SpawnFunction` (`commands.lua:762-763`), and among the gamemode's entities only `ws_editor` defines one; whether a base class supplies one decides whether §3.1's round-logic rule is reachable today.
-- **R14.** The order of `PostCleanupMap` listeners: whether the builder can recreate its pieces before `features/capture`'s `Rebuild` reads them, or whether the rounds controller should run registered restorers inside `CleanUpMap` right after `game.CleanUpMap` and before its round listeners.
+- **R14.** The order of `PostCleanupMap` listeners: whether the builder can recreate its pieces before `includes/capture`'s `Rebuild` reads them, or whether the rounds controller should run registered restorers inside `CleanUpMap` right after `game.CleanUpMap` and before its round listeners.
 
 ## 8. Implementation plan
 
@@ -916,7 +916,7 @@ Every step follows the same rule: tests first, seen failing, then the model, the
   - New `foundation/refusals.lua` (kinds, `KindOf`) and `tests/refusals_test.lua`; `foundation/loadout.lua`, `foundation/economy.lua` and `foundation/gameplay_entities.lua` register their refusals there.
   - `foundation/loadout.lua`: compare catalog entries by `class` (gap 7), with cases in `tests/loadout_test.lua`.
   - `foundation/rounds.lua`: the `match_start` effect from `RestartRound` out of `GAME_OVER`, with a case in `tests/rounds_game_test.lua`.
-  - `ws/sv_economy.lua` and `ws/sv_loadout.lua`: `WS.AccountKey`, keys by SteamID64, NPC-only closing in `EntityRemoved`, and the rebuild on `WSMatchStart`. `features/gamemode/sv.lua` and `features/rounds/sv.lua` raise `WSMatchStart`.
+  - `ws/sv_economy.lua` and `ws/sv_loadout.lua`: `WS.AccountKey`, keys by SteamID64, NPC-only closing in `EntityRemoved`, and the rebuild on `WSMatchStart`. `includes/gamemode/sv.lua` and `includes/rounds/sv.lua` raise `WSMatchStart`.
   - Answer R5 first.
 - **Depends on.** Steps 1 and 3.
 - **Accepted when:**
@@ -992,7 +992,7 @@ Every step follows the same rule: tests first, seen failing, then the model, the
   - New `foundation/players/stunner.lua` and `tests/stunner_test.lua`.
   - `foundation/players.lua`: `COND.STUNNED`; `ws/sv_teams_conditions.lua`: `WS.InCondition` answers it from the stun; `ws/cl_conditions.lua`: the stun stars.
   - `features/attributes/sv.lua`: on a melee hit by a holder of `STUN_ON_HIT`, ask `Stunner.Try` and apply `WS.StunPlayer` or `Soldier:Stun`.
-  - `foundation/aiwar/soldier.lua` port gains `IsStunned()`; `tests/fake_soldier.lua` implements it; `features/aiwar/sv.lua` `Soldier:Stun` and `Soldier:IsStunned`; `foundation/aiwar/orders.lua` `ChaseWanted` refuses while stunned.
+  - `foundation/aiwar/soldier.lua` port gains `IsStunned()`; `tests/fake_soldier.lua` implements it; `battle_brawlers/sv.lua` `Soldier:Stun` and `Soldier:IsStunned`; `foundation/aiwar/orders.lua` `ChaseWanted` refuses while stunned.
 - **Depends on.** Step 9.
 - **Accepted when:**
   - `stunner_test`: a melee hit on a living enemy `VICTIM_PLAYER` in `GAMEPLAY` by a ready wearer returns a stun of `STUN_DURATION`, `STUN_SLOW` and `STUN_FLAGS`, and a wearer whose `readyAt` is `now + STUN_COOLDOWN`; a second hit before `readyAt` returns nil with `COOLING_DOWN`, and one at `readyAt` stuns; a `VICTIM_SOLDIER` is stunned the same way; a same-team victim (`SAME_TEAM`), a non-melee hit (`NOT_MELEE`), a `VICTIM_OTHER` (`IMMUNE_VICTIM`), any hit in `SANDBOX` (`WRONG_MODE`) and a wearer without the capability (`NO_CAPABILITY`) return nil; a victim hit again before `stun end + STUN_IMMUNE_AFTER` returns nil with `VICTIM_IMMUNE`, by a different ready wearer.
@@ -1003,7 +1003,7 @@ Every step follows the same rule: tests first, seen failing, then the model, the
 
 ### Step 11. Comfort switches made real (P0)
 
-- **Scope.** `foundation/comfort.lua` and `tests/comfort_test.lua`; `ws/sh_comfort.lua` (userinfo convars); the consumers in `ws/cl_conditions.lua` and `features/npc/cl.lua`; the server effects moved to `effect_shake`/`effect_fade` events. Answer R1 first.
+- **Scope.** `foundation/comfort.lua` and `tests/comfort_test.lua`; `ws/sh_comfort.lua` (userinfo convars); the consumers in `ws/cl_conditions.lua` and `includes/npc_manager/cl.lua`; the server effects moved to `effect_shake`/`effect_fade` events. Answer R1 first.
 - **Depends on.** Nothing in this plan.
 - **Accepted when:** `comfort_test` derives every expected factor from `MOTION_SCALE_REDUCED` and `FLASH_ALPHA_MAX_REDUCED`; `tests/cfg_defaults_test.lua` still passes; totals rise, 0 failed; in-game (manual): with `cl_reduce_motion 1`, a Merasmus bomb's shake is visibly damped.
 
@@ -1028,7 +1028,7 @@ Every step follows the same rule: tests first, seen failing, then the model, the
 
 ### Step 14. The AI capability flag (P1, decision Q6 b)
 
-- **Scope.** New `foundation/aiwar/capabilities.lua` and `tests/aiwar_capabilities_test.lua`; `foundation/aiwar.lua` `War:SetCapabilities`/`War:Capabilities` with cases in `tests/aiwar_test.lua`; `features/aiwar/sv.lua` listens to `HandicapChanged`. The ambush tactic is not part of this step.
+- **Scope.** New `foundation/aiwar/capabilities.lua` and `tests/aiwar_capabilities_test.lua`; `foundation/aiwar.lua` `War:SetCapabilities`/`War:Capabilities` with cases in `tests/aiwar_test.lua`; `battle_brawlers/sv.lua` listens to `HandicapChanged`. The ambush tactic is not part of this step.
 - **Depends on.** Step 13.
 - **Accepted when:**
   - `aiwar_capabilities_test`: `None():Has(c)` is false for every `c` in `KNOWN`; `With(c)` returns a new set that has `c` and leaves the original without it; `With` of a name not in `KNOWN` raises `UnknownCapability`.
@@ -1044,7 +1044,7 @@ Every step follows the same rule: tests first, seen failing, then the model, the
 
 ### Step 16. AI war orders from the C menu (P1, decision Q8)
 
-- **Scope.** New `foundation/aiwar/player_orders.lua` and `tests/aiwar_player_orders_test.lua`; the `aiwar_order` event and its listener in `features/aiwar/sv.lua`; the Squad property.
+- **Scope.** New `foundation/aiwar/player_orders.lua` and `tests/aiwar_player_orders_test.lua`; the `aiwar_order` event and its listener in `battle_brawlers/sv.lua`; the Squad property.
 - **Depends on.** Step 4 (store and floors) and the Commander of `docs/aiwar-command.md` (its phase 5) to deliver orders to.
 - **Accepted when:**
   - `aiwar_player_orders_test`: `T.defined(PlayerOrders.ORDER_PRICE)`; every order kind is accepted in `AIWAR` for a living caller on the soldier's team; each is refused with `REASON_MODE` in every other mode, `NotYourTeam` across teams, and `REASON_DEAD` for a dead caller.
@@ -1064,10 +1064,10 @@ This step is planned in outline: answer B1 and R9-R11, R14 first, then split it 
 
 - **Scope.**
   - New `foundation/game_layout.lua` and `tests/game_layout_test.lua`, with fixtures under `tests/fixtures/layouts/` (one playable payload, one with a bad `LAYOUT_VERSION`, one with a dangling `next`). Its refusals registered in `foundation/refusals.lua`, with phrases in `ws/cl_localization.lua`.
-  - New `features/builder/sv.lua` and `features/builder/cl.lua`; new always-loaded `ws/sh_builder.lua` (`mp_layout_save`, `mp_layout_load`, `mp_layout_clear`, `mp_layout_check`, `mp_layout_autoload`, and the autoload `file.Exists`).
+  - New `includes/builder/sv.lua` and `includes/builder/cl.lua`; new always-loaded `ws/sh_builder.lua` (`mp_layout_save`, `mp_layout_load`, `mp_layout_clear`, `mp_layout_check`, `mp_layout_autoload`, and the autoload `file.Exists`).
   - New stools `build_spawn`, `build_track`, `build_volume` (R9 decides the folder); the "Builder" properties through `WS.EditorAction` and a `ws_proxy` kind `"build"`.
   - `addons/sandcastle/gamemodes/sandcastle/entities/entities/ws_brush_volume.lua` (and `trigger_capture_area.lua`): box bounds from `mins`/`maxs` keyvalues when no brush model is given.
-  - `features/rounds/sv.lua`: `Controller:Redetect()`, and the restore hook point R14 decides. `features/gamemode/sv.lua`: Begin asks `Builder:Ready()`.
+  - `includes/rounds/sv.lua`: `Controller:Redetect()`, and the restore hook point R14 decides. `includes/gamemode/sv.lua`: Begin asks `Builder:Ready()`.
   - The `BUILD_CHANGED` notice in `foundation/admin_notices.lua` with a case in `tests/admin_notices_test.lua`.
 - **Depends on.** Steps 1 (`GAME_BUILD`, `WS.Can`), 2 (the gate's `CanTool`), 4 (refusal kinds) and 12 (`mp_round_restart`).
 - **Accepted when:**

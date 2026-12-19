@@ -1,16 +1,16 @@
--- features.aiwar.scenario.hostage: the war fought over hostages, as CS:S's
+-- battle_brawlers.scenario.hostage: the war fought over hostages, as CS:S's
 -- hostage maps are. BLU frees them and leads them to its spawn, a squad to
 -- each group of hostages; RED guards them, a squad to each group, closer and
 -- more attentively than the bomb's and the cart's defenders do: it stands
 -- tight round the hostages where they stand, goes at once for whoever takes
 -- one, and covers a group already settled.
 local T = dofile ("tests/harness.lua")
-local AiWar = T.require ("features.aiwar.model")
-local Scenario = T.require ("features.aiwar.scenario")
-local Hostage = T.require ("features.aiwar.scenario.hostage")
-local Rescue = T.require ("features.hostage.model")
-local Groups = T.require ("features.hostage.groups")
-local Ctf = T.require ("features.aiwar.scenario.ctf")
+local AiWar = T.require ("battle_brawlers.model")
+local Scenario = T.require ("battle_brawlers.scenario")
+local Hostage = T.require ("battle_brawlers.scenario.hostage")
+local Rescue = T.require ("includes.hostage.model")
+local Groups = T.require ("includes.hostage.groups")
+local Ctf = T.require ("battle_brawlers.scenario.ctf")
 local Teams = gameplay.teams
 local Distance = math.geometry.Distance
 
@@ -369,7 +369,7 @@ end)
 -- role's kit one the soldiers can carry, of weapons its side may use; a
 -- medic keeps its faction's kit, and other scenarios keep theirs.
 T.test ("hostage rescue's soldiers carry CS:S's arms, each side its own", function ()
-	local Arms = T.require ("features.aiwar.arms")
+	local Arms = T.require ("battle_brawlers.arms")
 	local scenario = Hostage.Scenario:New ()
 	local sides = { [RED] = "TERRORIST", [BLUE] = "CT" }
 	local definitions = {}

@@ -3,8 +3,8 @@
 -- the range its menu control offers.
 local T = dofile ("tests/harness.lua")
 local Settings = T.require ("includes.settings")
-local AiWar = T.require ("features.aiwar.model")
-local Slots = T.require ("features.aiwar.slots")
+local AiWar = T.require ("battle_brawlers.model")
+local Slots = T.require ("battle_brawlers.slots")
 
 T.test ("a value in range is accepted as the convar's text", function ()
 	T.eq (Settings.Parse ("mp_aiwar_team_size", "6"),  "6")

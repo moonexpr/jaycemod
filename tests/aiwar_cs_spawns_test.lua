@@ -1,8 +1,8 @@
--- features.aiwar.spawns on a CS:S map: RED, the terrorists, joins the fight at
+-- battle_brawlers.spawns on a CS:S map: RED, the terrorists, joins the fight at
 -- info_player_terrorist and BLU, the counter-terrorists, at
 -- info_player_counterterrorist, whichever faction fights for either.
 local T = dofile ("tests/harness.lua")
-local Spawns = T.require ("features.aiwar.spawns")
+local Spawns = T.require ("battle_brawlers.spawns")
 local Teams = gameplay.teams
 
 local RED, BLUE = Teams.RED, Teams.BLUE

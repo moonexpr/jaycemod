@@ -1,11 +1,11 @@
--- features.defuse.hud: what the defuse HUD shows, from what the defuse
+-- includes.defuse.hud: what the defuse HUD shows, from what the defuse
 -- controller publishes. It is CTF's flag panel with a fillable middle: the
 -- bomb site's control point inside the flag's capture zone. The middle fills
 -- red as RED plants, stays full and flashes yellow once the bomb is planted
 -- (with its seconds left), and fills blue as BLU defuses.
 local T = dofile ("tests/harness.lua")
-local Hud = T.require ("features.defuse.hud")
-local Defuse = T.require ("features.defuse.model")
+local Hud = T.require ("includes.defuse.hud")
+local Defuse = T.require ("includes.defuse.model")
 local Teams = gameplay.teams
 
 local RED, BLUE, NOBODY = Teams.RED, Teams.BLUE, 0

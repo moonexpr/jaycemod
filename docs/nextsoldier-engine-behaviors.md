@@ -125,7 +125,7 @@ What the runs found, each fixed in Lua on the shared terms:
 
 Each lap still stalls about 0.9 s in four places, at STUCK_TIME, until `player_body`'s
 jump clears it. The first order after setup also stood 9.9 s at the spawn, not yet
-explained. A war's bot player steers on the same traces (`features/npc/bot_steering.lua`).
+explained. A war's bot player steers on the same traces (`includes/npc_manager/bot_steering.lua`).
 
 **Hazards.** `wartactics.hazards` closes an area after two deaths on it, saved across maps. It
 used to count recoveries too, so a bot's failure to get on read as bad ground: with war bots

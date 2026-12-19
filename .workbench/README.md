@@ -2,7 +2,7 @@
 
 <!-- Written by `dt devtools/index`: edit the tools' first lines, not this file. -->
 
-## Tools (37)
+## Tools (38)
 
 | Tool | What |
 |---|---|
@@ -42,6 +42,7 @@
 | `bin/strip_attribution.py` | Rewrite a branch's history without Claude or Copilot attribution. |
 | `bin/teamtint_bake.py` | Bake Team Tint's team textures, and the addon's own (addons/teamtint). |
 | `bin/tf2_server_content.py` | Extract the TF2 models a dedicated GMod server needs, for the in-game harness. |
+| `bin/unmodule.py` | Turns a Lua module (...) file into a plain file returning a local table: unmodule.py FILE NAME. |
 | `bin/vendor_source_sdk.sh` | Copies the Source SDK 2013 files foundation's crate builds against from a local clone |
 
 ## Experiments (21)

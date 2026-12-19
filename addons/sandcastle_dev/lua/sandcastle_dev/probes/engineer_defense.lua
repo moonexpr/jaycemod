@@ -126,7 +126,7 @@ function E.Start (opts)
 	war:SetSlotCount (WS.TEAM_BLUE, opts.blue)
 	if not war.war then war:Start () end
 	-- BLU's respawn wave, as a map sets it (tf_gamerules' SetBlueTeamRespawnWaveTime): 0, at once
-	if opts.blueRespawn then WS.Feature ("rounds"):ProxyInput ("SetBlueTeamRespawnWaveTime", tostring (opts.blueRespawn)) end
+	if opts.blueRespawn then GAMEMODE:Include ("rounds"):ProxyInput ("SetBlueTeamRespawnWaveTime", tostring (opts.blueRespawn)) end
 	hook.Add ("ControlPointCaptured", "engdef", function (_, team) Log ("captured by " .. team) end)
 	hook.Add ("RoundWin",             "engdef", function (winner, reason) Log ("round won by " .. tostring (winner) .. " (" .. tostring (reason) .. ")") end)
 	hook.Add ("BuildingDestroyed",    "engdef", function (object, attacker)

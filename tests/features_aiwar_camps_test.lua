@@ -1,7 +1,7 @@
--- features.aiwar.camps: a spot an enemy kills from again and again, its CAMP_KILLS kills within
+-- battle_brawlers.camps: a spot an enemy kills from again and again, its CAMP_KILLS kills within
 -- CAMP_WINDOW of each other, each from within CAMP_REACH of the spot, is a camp, named once.
 local T = dofile ("tests/harness.lua")
-local Camps = T.require ("features.aiwar.camps")
+local Camps = T.require ("battle_brawlers.camps")
 
 local RED, BLUE = 2, 3
 local SPOT = { x = 100, y = 200, z = 0 }

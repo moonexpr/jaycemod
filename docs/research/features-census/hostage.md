@@ -73,13 +73,13 @@ The AI war's field reads its `Snapshot` (`:349`).
 
 Entities:
 - `hostage_entity`, `cs_logic_hostage` and `func_hostage_rescue` each load it with `WS.Feature ("hostage")`. The controller finds the entities by class.
-- `npc_civilian.lua:55` requires `features.hostage.models`.
-- `cs_gamerules.lua:14` requires `features.hostage.rules`.
+- `npc_civilian.lua:55` requires `includes.hostage.models`.
+- `cs_gamerules.lua:14` requires `includes.hostage.rules`.
 
 Features:
-- `features/aiwar/sv_field.lua:184`: `Snapshot`.
-- `features/aiwar/scenario/hostage.lua`: `features.hostage.groups`.
-- `features/aiwar/sv_fighters.lua:56`: reached through the `AIWarFighters` hook.
+- `battle_brawlers/sv_field.lua:184`: `Snapshot`.
+- `battle_brawlers/scenario/hostage.lua`: `includes.hostage.groups`.
+- `battle_brawlers/sv_fighters.lua:56`: reached through the `AIWarFighters` hook.
 
 Models: `includes/gameplay/rounds.lua:45-47` names the hostage win reasons.
 
@@ -125,7 +125,7 @@ None: Sandcastle has no CS:S game and no CS:S entity. `game_elimination` and `Re
    - `models.lua` (22 lines) moves into `npc_civilian`, its only reader;
    - `hostage_entity`, `cs_logic_hostage` and `func_hostage_rescue` stay.
 3. **The AI war's own code:**
-   - `groups.lua` (108 lines) moves to `features/aiwar/scenario/`, since it is read only by the war's hostage scenario;
+   - `groups.lua` (108 lines) moves to `battle_brawlers/scenario/`, since it is read only by the war's hostage scenario;
    - the `AIWarFighters` answer moves with it.
 4. **Hotfixes** (`hotfixes.lua`, 78 lines, plus `ApplyHotfixes`). *Contestable.*
    - My proposal: Wetsands root glue, `sv_nav_hotfixes.lua`, beside `sv_nav.lua`. The data is per map and not about hostages.

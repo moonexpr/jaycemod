@@ -25,7 +25,7 @@ itself and runs on its own, without the tactics engine; the tactics engine
 (`wartactics`) is the strategy that organises soldiers. NextSoldier's chart
 (`nextsoldier.behavior`, S2) is in place: every behaviour is one of its states.
 What is left is where each behaviour lives, which today is all
-`features/aiwar/orders.lua` (2,100 lines).
+`battle_brawlers/orders.lua` (2,100 lines).
 
 ## 1. What each behaviour reads today
 
@@ -89,7 +89,7 @@ Each ships alone, tests first, live-checked on pl_upward (the bench map),
    waypoints. The largest slice; split again if it runs long.
 4. **`BBotRetreatToCover`, `BeachBotFindHealth`**, their decisions to the strategy.
 5. **The monitors, jobs, hunt and humiliation** to `wartactics`; what is
-   left of `features/aiwar/orders.lua` is the war's wiring.
+   left of `battle_brawlers/orders.lua` is the war's wiring.
 
 After slice 5, a soldier with only NextSoldier's behaviours (no
 `wartactics`) can be stood up and driven by hand: the runtime half of "runs

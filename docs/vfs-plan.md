@@ -4,7 +4,7 @@ Status: approved 2026-12-13 and built, LuaJIT-tested, not yet checked on the ser
 naming rule (§ The API, "Names"), and caches for lookups (§ Lookup caches).
 
 The operator's review of PR #49 (2026-12-13), on the paths paragraph of
-`docs/aiwar-routes-plan.md` (`G/` is the gamemode, `A/` is `G/features/aiwar/`...):
+`docs/aiwar-routes-plan.md` (`G/` is the gamemode, `A/` is `G/battle_brawlers/`...):
 "turn this into an actual in-game virtual file system library". This plan does that:
 short virtual paths (`A/sv_lanes.lua`, `NB/lua/nextbot2/player.lua`) that game code,
 the harness and the dev workbench all resolve the same way.
@@ -96,7 +96,7 @@ A virtual path is `<mount>/<rest>`.
 
 | Method | Contract |
 |---|---|
-| `AddMount (name, target)` | `target` is a table of path ID → root (`{ LUA = "wetsands/gamemode/", GAME = "gamemodes/wetsands/gamemode/" }`, each root `""` or ending in `/`), **or** a virtual folder (`"G/features/aiwar/"`). An alias is flattened when it is mounted, into the roots of the mount it names, for each path ID that mount has. It must name a mount that already exists, so a cycle cannot be built. Mounting a name again with the identical target does nothing (live reloads). A different target is refused |
+| `AddMount (name, target)` | `target` is a table of path ID → root (`{ LUA = "wetsands/gamemode/", GAME = "gamemodes/wetsands/gamemode/" }`, each root `""` or ending in `/`), **or** a virtual folder (`"G/battle_brawlers/"`). An alias is flattened when it is mounted, into the roots of the mount it names, for each path ID that mount has. It must name a mount that already exists, so a cycle cannot be built. Mounting a name again with the identical target does nothing (live reloads). A different target is refused |
 | `RemoveMount (name)` | Refused while an alias depends on the name, or when the name is unknown |
 | `ResolvePath (vpath[, pathId])` | → real path, path ID. The longest mounted prefix wins (`NB/lua/x` takes `NB/lua` over `NB`). Without a `pathId`, the first that mount has in `PATH_ORDER = { "LUA", "GAME", "MOD" }`. With one, the longest mounted prefix that has a root under it (`NB/lua/x` under `MOD` is `NB`'s, `addons/nextsoldier/lua/x`), refused naming the longest when none has |
 | `Read`, `Exists`, `IsDir`, `Time (vpath[, pathId])` | `ResolvePath`, then the port (`Exists` and `IsDir` through the lookup cache) |
@@ -178,7 +178,7 @@ Tests (written first, over the fake port, which counts what it is asked):
 | `S` | `{ LUA = "sandcastle/gamemode/", GAME = "gamemodes/sandcastle/gamemode/" }` |
 | `G` | `{ LUA = "wetsands/gamemode/", GAME = "gamemodes/wetsands/gamemode/" }` |
 | `E` | `{ LUA = "wetsands/entities/", GAME = "gamemodes/wetsands/entities/" }` |
-| `A` | `"G/features/aiwar/"` |
+| `A` | `"G/battle_brawlers/"` |
 | `SO` | `"E/soldier/"` (the soldier's folder, added 2026-12-13 with `docs/aiwar-soldier-entities-plan.md` §4.3) |
 | `F`, `NB` | `{ MOD = "addons/foundation/" }`, `{ MOD = "addons/nextsoldier/" }` |
 | `F/lua`, `NB/lua` | `{ LUA = "" }` |
@@ -231,7 +231,7 @@ Who mounts what:
    - Write `tests/ws_mounts_test.lua` first: for every standard mount, `ResolvePath` then
      `T.CreateFilePort` gives a repo folder that exists. Also check that `A/sv_lanes.lua` and
      `NB/lua/nextbot2/player.lua` exist, that `T.File ("A/sv_lanes.lua")` equals
-     `T.File ("wetsands/gamemode/features/aiwar/sv_lanes.lua")`, and that `NB/native/`
+     `T.File ("wetsands/gamemode/battle_brawlers/sv_lanes.lua")`, and that `NB/native/`
      has no LUA root.
    - Then add `sh_mounts.lua`, its `include` line in `shared.lua`, its `AddCSLuaFile` line
      in `init.lua` (`ws_root_modules_test`, `client_shipping_test`), and `T.File`'s
@@ -239,7 +239,7 @@ Who mounts what:
    - `addons/sandcastle` is a submodule: commit it first, then the pointer.
    - Check: `check_lua.sh ws tooling`. On the server,
      `lua_run return vfs.ResolvePath ("A/sv_lanes.lua")` gives
-     `"wetsands/gamemode/features/aiwar/sv_lanes.lua", "LUA"`.
+     `"wetsands/gamemode/battle_brawlers/sv_lanes.lua", "LUA"`.
 3. **`dev.reload` takes virtual paths.**
    - Write the test first, in `tests/dev_reload_*_test.lua`:
      `dev.reload ({ files = { "A/sv_lanes.lua" } })` plans the same reload as the LUA

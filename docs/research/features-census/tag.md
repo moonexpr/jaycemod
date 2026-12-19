@@ -19,7 +19,7 @@ warnings and the chat line that names a tag (`model.lua:1-14`). Read on `indev` 
 
 - `Controller.model`: one `TagModel` (`sv.lua:36-39`), its only field `it` (the player who is IT,
   or nil). Lifetime: the map, from the first `WS.Feature ("tag")` (the Horsemann's first `Tag ()`);
-  IT lasts until the Horsemann clears it (`features/haunting/headless_hatman.lua:219,226`) or it
+  IT lasts until the Horsemann clears it (`includes/haunting/headless_hatman.lua:219,226`) or it
   passes.
 - The model's `world` port is a static table over the holiday and the player (`sv.lua:11-15`).
 
@@ -42,7 +42,7 @@ Entities:
   Halloween boss shares (`halloween_base_boss.lua:13` derives from it). Only the Horsemann calls it.
 
 Other features:
-- `features/haunting/headless_hatman.lua` (the Horsemann's behaviour, the bosses' record's), through
+- `includes/haunting/headless_hatman.lua` (the Horsemann's behaviour, the bosses' record's), through
   `me:Tag ()`: `Set (nil)` (`:219`, `:226`), `Get` and `Set (newVictim)` (`:247-295`), `Warn (it)`
   (`:372`), `Get` (`:399`). The one reader. It reaches the controller, a facade over the model.
 
@@ -51,20 +51,20 @@ Gamemode files: none. Tooling: none.
 ## Outbound: what it uses
 
 - The `holiday` controller (`HolidayActive`, `Mode ()`, the mode's `ANNOUNCES_IT`); the model reads
-  `features.holiday.model`'s `HALLOWEEN` (pure).
+  `includes.holiday.model`'s `HALLOWEEN` (pure).
 - WS root: `WS.Feature`, `WS.require`, `WS.PlaySoundTo`.
 - No games namespaces, foundation, addons or Sandcastle managers.
 
 ## Client side
 
 None. What it shows goes out by `PrintMessage` and sounds. `tests/client_shipping_test.lua:80`
-lists `features/tag/model.lua` among the files clients are sent (pure modules ship), though no
+lists `includes/tag/model.lua` among the files clients are sent (pure modules ship), though no
 client code reads it.
 
 ## Tests
 
-- `tests/tag_test.lua` (152): the model over a fake world (`T.require ("features.tag.model")` and
-  `features.holiday.model`): Set, Warn, OnMeleeHit, OnDeath, announcing.
+- `tests/tag_test.lua` (152): the model over a fake world (`T.require ("includes.tag.model")` and
+  `includes.holiday.model`): Set, Warn, OnMeleeHit, OnDeath, announcing.
 - `tests/headless_hatman_test.lua:7,18-43`: the Horsemann's behaviour with a tag controller built
   over the real model, behind a fake combatant.
 - `tests/games_gameplay_combat_test.lua:254`: quotes `ENT:Tag ()` as a parsing fixture only.
@@ -93,11 +93,11 @@ value, and the hooks matter only while a Horsemann lives.
 
 ## Blockers and risks
 
-- Its one reader is the Horsemann's behaviour in `features/haunting/` (the bosses' record): tag
+- Its one reader is the Horsemann's behaviour in `includes/haunting/` (the bosses' record): tag
   moves with it, not before. Top blocker.
 - It reads the holiday controller (`HolidayActive`, `Mode ().ANNOUNCES_IT`): the holiday's new home
   decides how the Horsemann reaches it.
 - `tests/headless_hatman_test.lua` builds a tag controller over the real model (`:18-43`): it is
   rewritten with the merge.
-- Small enough that a rename (`features/tag/` to a library) is tempting; it would make a library
+- Small enough that a rename (`includes/tag/` to a library) is tempting; it would make a library
   with one reader.

@@ -1,8 +1,8 @@
--- What the server sends clients: Features.ClientFiles over the real tree sends every file under
--- foundation/, includes/, features/ and vendor/ except server ones (sv.lua, sv_*), and every
--- module a shipped file requires is itself shipped.
+-- What the server sends clients: system.realms' ClientFiles over the real tree sends every file
+-- under foundation/, includes/, wartactics/, battle_brawlers/ and vendor/ except server ones
+-- (sv.lua, sv_*), and every module a shipped file requires is itself shipped.
 local T = dofile ("tests/harness.lua")
-local Features = system.features
+local Realms = system.realms
 
 local ENTITIES = T.ROOT .. "../entities/"
 local ADDON_ENTITIES = T.ADDON_TREES.nextsoldier .. "entities/" -- NextSoldier's base entities
@@ -66,10 +66,10 @@ local function Read (path)
 	return text
 end
 
-local shipped = Features.ClientFiles (DiskPort, Features.CLIENT_DIRS)
+local shipped = Realms.ClientFiles (DiskPort, Realms.CLIENT_DIRS)
 local bootstrap = { ["cl_init.lua"] = true, ["init.lua"] = true, ["shared.lua"] = true, ["shared_loader.lua"] = true }
 for _, name in ipairs (Names (T.ROOT, "f")) do
-	if not bootstrap [name] and name:match ("%.lua$") and Features.Ships (name) then shipped [#shipped + 1] = name end
+	if not bootstrap [name] and name:match ("%.lua$") and Realms.Ships (name) then shipped [#shipped + 1] = name end
 end
 table.sort (shipped)
 local ships = Set (shipped)
@@ -77,9 +77,9 @@ local ships = Set (shipped)
 T.test ("the files clients need are sent", function ()
 	for _, path in ipairs (
 		{
-			"features/tag/model.lua",
+			"includes/tag/model.lua",
 			"includes/sound_paths.lua",
-			"features/capture/cl.lua",
+			"includes/capture/cl.lua",
 			"includes/gameplay/teams.lua",
 			"includes/extensions/list/drawlist.lua"
 		}
@@ -91,45 +91,32 @@ end)
 T.test ("no server file is sent", function ()
 	local server = {}
 	for _, path in ipairs (shipped) do
-		if Features.Realm (Basename (path)) == Features.SERVER then server [#server + 1] = path end
+		if Realms.Realm (Basename (path)) == Realms.SERVER then server [#server + 1] = path end
 	end
 	T.eq (table.concat (server, ", "), "", "server files sent")
 end)
 
--- init.lua's former rule: all of foundation/, includes/, each feature's
--- sh.lua and cl.lua, and root sh_* and cl_* files. The new rule adds the
--- modules (the files under features/ and at the root with no realm),
--- the features' client and shared parts, and the vendored libraries.
-T.test ("the sent set is the old rule's set plus the feature and ws modules", function ()
-	local expected = Set (LuaFilesUnder (T.File ("foundation/"), T.ADDON_TREES.foundation))
-	for _, path in ipairs (LuaFilesUnder (T.ROOT .. "includes/", T.ROOT)) do expected [path] = true end
-	for _, path in ipairs (LuaFilesUnder (T.File ("wartactics/"), T.ADDON_TREES.wartactics)) do expected [path] = true end
-	for _, name in ipairs (Names (T.ROOT .. Features.ROOT, "d")) do
-		for _, part in ipairs (Features.CLIENT_PARTS) do
-			local path = Features.PartPath (name, part)
-			local file = io.open (T.ROOT .. path)
-			if file then
-				file:close ()
-				expected [path] = true
-			end
-		end
+-- The rule: every file under foundation/, includes/ (the games namespaces and the libraries),
+-- wartactics/, battle_brawlers/ and vendor/ but the server's, and the root's modules but the
+-- server's and the bootstrap. A library's server half (includes/<name>/sv.lua, sv_*) and the war's
+-- stay on the server.
+T.test ("the sent set is every file of the client folders and the root but the server's", function ()
+	local expected = {}
+	local function Add (path)
+		if Realms.Realm (Basename (path)) ~= Realms.SERVER then expected [path] = true end
+	end
+	for _, path in ipairs (LuaFilesUnder (T.File ("foundation/"), T.ADDON_TREES.foundation)) do Add (path) end
+	for _, path in ipairs (LuaFilesUnder (T.File ("wartactics/"), T.ADDON_TREES.wartactics)) do Add (path) end
+	for _, dir in ipairs ({ "includes/", "battle_brawlers/", "vendor/" }) do
+		for _, path in ipairs (LuaFilesUnder (T.ROOT .. dir, T.ROOT)) do Add (path) end
 	end
 	for _, name in ipairs (Names (T.ROOT, "f")) do
-		if not bootstrap [name] and name:match ("%.lua$") and Features.Ships (name) then expected [name] = true end
+		if not bootstrap [name] and name:match ("%.lua$") then Add (name) end
 	end
-	for _, dir in ipairs ({ Features.ROOT }) do
-		for _, path in ipairs (LuaFilesUnder (T.ROOT .. dir, T.ROOT)) do
-			if Features.Realm (Basename (path)) == nil then expected [path] = true end
-		end
-	end
-	-- a feature's client and shared parts beside its roots (rounds' cl_limits)
-	for _, path in ipairs (LuaFilesUnder (T.ROOT .. Features.ROOT, T.ROOT)) do
-		local realm = Features.Realm (Basename (path))
-		if realm == Features.CLIENT or realm == Features.SHARED then expected [path] = true end
-	end
-	-- vendored libraries, every file (docs/vendor.md)
-	for _, path in ipairs (LuaFilesUnder (T.ROOT .. "vendor/", T.ROOT)) do expected [path] = true end
-	T.eq (table.concat (shipped, "\n"), table.concat (Sorted (expected), "\n"), "sent set")
+	T.eq (expected ["includes/capture/sv.lua"], nil,                                    "a library's server half stays")
+	T.eq (expected ["battle_brawlers/sv.lua"],  nil,                                    "the war's root stays")
+	T.eq (expected ["includes/capture/cl.lua"], true,                                   "a library's client half goes")
+	T.eq (table.concat (shipped, "\n"),         table.concat (Sorted (expected), "\n"), "sent set")
 end)
 
 -- Every module a file a client may run uses (any shipped file, and every
@@ -154,7 +141,7 @@ T.test ("every module a shipped file or an entity uses is shipped", function ()
 	-- a binary module a server requires by name (foundation/sh_init.lua's), no Lua file
 	local BINARIES = { foundation = true }
 	-- The soldier's folder (entities/soldier/) is the server's alone. The war's models that read it
-	-- are sent as every file under features/ not named sv* is, and only its server files require
+	-- are sent as every file under battle_brawlers/ not named sv* is, and only its server files require
 	-- them (sv_report.lua; sv_war.lua and sv_field.lua, the scenarios), so no client reaches the
 	-- require. Any other shipped file naming the folder fails here.
 	local SOLDIER_FOLDER = "^entities/soldier/"
@@ -163,7 +150,7 @@ T.test ("every module a shipped file or an entity uses is shipped", function ()
 	-- cl_init.lua alone).
 	local SERVER_READERS =
 	{
-		"^features/aiwar/inspect%.lua$", "^features/aiwar/scenario/[%w_]+%.lua$", "^%.%./entities/soldier/",
+		"^battle_brawlers/inspect%.lua$", "^battle_brawlers/scenario/[%w_]+%.lua$", "^%.%./entities/soldier/",
 		"^%.%./entities/nextbots/", "^%.%./entities/entities/npc_nextsoldier/behavior/sv_intention%.lua$"
 	}
 	local function IsServerReader (path)

@@ -127,14 +127,14 @@ entity, a game class, a library or root glue.
 
 ## Defects found on the way (read, not run)
 
-- `entities/entities/merasmus_dancer.lua:15` requires `features.wheel.model`, which moved to
+- `entities/entities/merasmus_dancer.lua:15` requires `includes.wheel.model`, which moved to
   `includes/gameplay/wheel.lua` in sandcastle `78a02d0`: the Wheel's dance effect should fail as
   its dancer initialises.
 - Wetsands' interim `gamerules/game_control_points.lua` copies Sandcastle's `Standing`, which calls
   `master:GetControlPoints ()`; Wetsands' `team_control_point_master` (on `base_point`) has no such
-  method. `features/rounds/sv_gamerules.lua:80,113` reaches it from `EndEarly`, when the war reports
+  method. `includes/rounds/sv_gamerules.lua:80,113` reaches it from `EndEarly`, when the war reports
   the objective unreachable: on a control point map that should error.
-- `features/builder/sv.lua:245` writes `battle_brawlers.FindDirector ().baseCache`, outside the
+- `includes/builder/sv.lua:245` writes `battle_brawlers.FindDirector ().baseCache`, outside the
   director's `FIELDS`: the one service on `indev` is already reached round.
 
 ### In `util.TFBlastDamage` (once the combat controller's `Explode`), against TF2 and GMod's API

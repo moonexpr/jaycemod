@@ -1,11 +1,11 @@
--- The bomb defusal mode (features.defuse.round): a round fought in STALEMATE
+-- The bomb defusal mode (includes.defuse.round): a round fought in STALEMATE
 -- as arena's and the hostage mode's are, nobody respawning, under CS:S's
 -- gamerules; RED's bomb is carried by its own team (MvM's, RED the
--- invaders). The bomb's state (features.defuse.model), which the defuse
+-- invaders). The bomb's state (includes.defuse.model), which the defuse
 -- controller tells the rounds, keeps the round on once it is planted.
 local T = dofile ("tests/harness.lua")
-local Round = T.require ("features.defuse.round")
-local Defuse = T.require ("features.defuse.model")
+local Round = T.require ("includes.defuse.round")
+local Defuse = T.require ("includes.defuse.model")
 local State = T.require ("games.gameplay.rounds.state")
 local Rounds = gameplay.rounds
 local Teams = gameplay.teams
@@ -28,7 +28,7 @@ T.test ("the bomb is RED's own to carry, as MvM's is its invaders'", function ()
 end)
 
 T.test ("the AI war fights it with its own scenario", function ()
-	T.eq (T.require ("features.aiwar.scenario").For (Round.Mode.NAME), T.require ("features.aiwar.scenario.defuse").Scenario, "defuse")
+	T.eq (T.require ("battle_brawlers.scenario").For (Round.Mode.NAME), T.require ("battle_brawlers.scenario.defuse").Scenario, "defuse")
 end)
 
 local function World (bomb) return { objectiveState = bomb and { bomb = bomb } or nil } end

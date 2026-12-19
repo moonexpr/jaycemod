@@ -1,14 +1,15 @@
 -- Hot swapping on the dedicated server (server_root.py): code edited while
 -- the server runs, loaded without a restart, where lua_refresh_file cannot
--- reach (it re-runs included files, and modules and features are compiled).
+-- reach (it re-runs included files, and modules and libraries' roots are compiled).
 -- From the server console (srcds.py rcon) or a superadmin:
 --   ws_hotswap_module <games.gameplay.capture.area>   runs the module's file
 --     again; module(...) keeps its table, so the new functions are where
 --     every holder of the module has them, and its state stays
---   ws_hotswap_feature <capture> <Method|Table.Method> [...]   runs the
---     feature's sv.lua again, and through it every sv_ part, with its side
---     effects stubbed (hooks, timers, commands, convar callbacks, net,
---     WS.Events.Listen and Ignore, other features), and copies only the
+--   sand_hotswap_library <capture> <Method|Table.Method> [...]   runs the
+--     library's server root (includes/<name>/sv.lua, or the Battle Brawlers
+--     unit's battle_brawlers/sv.lua) again, and through it every sv_ part, with
+--     its side effects stubbed (hooks, timers, commands, convar callbacks, net,
+--     WS.Events.Listen and Ignore, other libraries), and copies only the
 --     methods named onto the live controller, whose state stays.
 --     Soldier.Move copies onto live.Soldier, so instances whose metatable
 --     it is see the new method. All or nothing: if any name is missing from
@@ -16,7 +17,7 @@
 --     over the fresh controller or a table on it (which would act on the
 --     unused fresh run, not the live state), nothing is copied and each
 --     refused name is printed with its reason.
---   ws_hotswap_feature <capture>   copies nothing; prints the methods a swap
+--   sand_hotswap_library <capture>   copies nothing; prints the methods a swap
 --     would take and the ones it would refuse, with the reasons
 -- A new sv_ part is picked up by a swap. A new cl_ or sh_ part, or a change
 -- to a local the live code already holds, still needs the map to change.
@@ -49,7 +50,7 @@ concommand.Add ("ws_hotswap_module", function (ply, _, args)
 	Tell (ply, "hotswap: " .. name .. " reloaded")
 end)
 
--- Stands for anything a feature's file reaches at load: every field and
+-- Stands for anything a library's file reaches at load: every field and
 -- call is itself, so nothing outside the rerun changes.
 local INERT = setmetatable ({}, {})
 getmetatable (INERT).__index = function () return INERT end
@@ -57,15 +58,18 @@ getmetatable (INERT).__call = function () return INERT end
 
 local STUBBED = { hook = INERT, timer = INERT, concommand = INERT, cvars = INERT, net = INERT }
 
--- The environment a feature's root reruns in; its parts get the same one
--- through WS.FeatureParts(getfenv(1), ...). WS.Events keeps Define and the
+-- The environment a library's root reruns in; its parts get the same one
+-- through WS.IncludeParts(getfenv(1), ...). GAMEMODE:Include answers INERT for
+-- every other library, and battle_brawlers.RegisterDirector does nothing. WS.Events keeps Define and the
 -- rest, but Listen and Ignore do nothing, so a listener stays the live one
 -- and never becomes a closure over the unused fresh controller. Every read
 -- of WS.Events in the rerun, a load-time alias included, gets this table.
 local function RerunEnv ()
 	local events = setmetatable ({ Listen = INERT, Ignore = INERT }, { __index = WS.Events })
-	local ws = setmetatable ({ Feature = function () return INERT end, Events = events }, { __index = WS })
-	return setmetatable ({ WS = ws }, { __index = function (_, key)
+	local ws = setmetatable ({ Events = events }, { __index = WS })
+	local gamemode = setmetatable ({ Include = function () return INERT end }, { __index = GAMEMODE })
+	local door = setmetatable ({ RegisterDirector = function (director) return director end }, { __index = battle_brawlers })
+	return setmetatable ({ WS = ws, GAMEMODE = gamemode, battle_brawlers = door }, { __index = function (_, key)
 		if STUBBED [key] then return STUBBED [key] end
 		if key == "util" then return setmetatable ({ AddNetworkString = INERT }, { __index = util }) end
 		return _G [key]
@@ -200,11 +204,23 @@ local function TellListing (ply, feature, swappable, refused)
 	end
 end
 
-concommand.Add ("ws_hotswap_feature", function (ply, _, args)
+-- The live controller of a library the map has included, and its server root's path; the Battle
+-- Brawlers unit's is its director.
+local function LiveRoot (name)
+	if name == "battle_brawlers" then return battle_brawlers.FindDirector (), "battle_brawlers/sv.lua" end
+	if not GAMEMODE:IsIncluded (name) then return nil end
+	return GAMEMODE:Include (name), "includes/" .. name .. "/sv.lua"
+end
+
+concommand.Add ("sand_hotswap_library", function (ply, _, args)
 	if not Allowed (ply) then return end
 	local feature = args [1]
-	local live = WS.Feature (feature)
-	local chunk = CompileFile (WS.LoaderFile ("features/" .. feature .. "/sv.lua"))
+	local live, rootPath = LiveRoot (feature)
+	if not live then
+		Tell (ply, "hotswap: " .. tostring (feature) .. " is not loaded on this map")
+		return
+	end
+	local chunk = CompileFile (WS.LoaderFile (rootPath))
 	local fresh = setfenv (chunk, RerunEnv ()) ()
 	if #args < 2 then
 		TellListing (ply, feature, ResolveAll (AllNames (fresh, live), fresh, live))

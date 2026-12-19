@@ -66,13 +66,13 @@ It has no convars, net messages, commands or timers of its own.
 
 Code:
 - `init.lua:244-266`: `OnControllerAdded` loads it.
-- `features/editors/sv.lua:124-134`: `CartSpeedScale`, `SetCartSpeedScale`, through the controller.
-- `features/builder/sv.lua:202`: sets the payload mode when building, through the controller and the module.
-- `features/aiwar/sv_responserules.lua:17`: requires `features.payload.model` for its constants. This reaches into the model.
+- `includes/editors/sv.lua:124-134`: `CartSpeedScale`, `SetCartSpeedScale`, through the controller.
+- `includes/builder/sv.lua:202`: sets the payload mode when building, through the controller and the module.
+- `battle_brawlers/sv_responserules.lua:17`: requires `includes.payload.model` for its constants. This reaches into the model.
 - `cl_objectives.lua`: `WS.Feature ("payload").Draw`, over `game_payload:CreatePanel`.
 
 Entities:
-- `entities/edit_gamerules.lua:18`: copies the clamp's two values. A comment names `features.payload.model`; the file does not require it.
+- `entities/edit_gamerules.lua:18`: copies the clamp's two values. A comment names `includes.payload.model`; the file does not require it.
 - `ws_proxy`: the proxies the controller keeps.
 - Sandcastle's `team_train_watcher`, through the hooks above.
 - `tf_logic_multiple_escort`, through `BindEscort`.

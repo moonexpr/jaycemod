@@ -1,8 +1,8 @@
--- The room as a squad takes it (Controller:RoomForSquad, features/aiwar/sv_marks.lua): its
+-- The room as a squad takes it (Controller:RoomForSquad, battle_brawlers/sv_marks.lua): its
 -- entrances carry its team's flow and the enemy's, so an assault stages off the enemy's ways in.
 local T = dofile ("tests/harness.lua")
 
-local file = assert (io.open (T.ROOT .. "features/aiwar/sv_marks.lua", "r"))
+local file = assert (io.open (T.ROOT .. "battle_brawlers/sv_marks.lua", "r"))
 local marks = file:read ("*a")
 file:close ()
 
@@ -20,16 +20,16 @@ T.test ("what one walking up to an entrance sees inside, for an ambush to hide f
 end)
 
 T.test ("the map's info_rooms stand over the classes the war finds, a point's owner holding its room", function ()
-	local f = io.open (T.ROOT .. "features/aiwar/sv_room_hints.lua", "r")
+	local f = io.open (T.ROOT .. "battle_brawlers/sv_room_hints.lua", "r")
 	T.eq (f ~= nil, true, "the war reads the map's hints")
 	local hints = f and f:read ("*a") or ""
 	if f then f:close () end
 	T.eq (hints:find ('ents.FindByClass ("info_room")', 1, true) ~= nil, true, "each info_room")
 	T.eq (hints:find ("Hints.Place (", 1, true) ~= nil, true, "placed in the war's rooms")
 	T.eq (hints:find ("Hints.Override (found.classed, self:RoomHints ()", 1, true) ~= nil, true, "over the classes found")
-	T.eq (hints:find ('if not WS.FeatureLoaded ("capture") then return nil end', 1, true) ~= nil, true,
+	T.eq (hints:find ('if not GAMEMODE:IsIncluded ("capture") then return nil end', 1, true) ~= nil, true,
 		"a point's owner where the map has points")
-	local root = io.open (T.ROOT .. "features/aiwar/sv.lua", "r"):read ("*a")
+	local root = io.open (T.ROOT .. "battle_brawlers/sv.lua", "r"):read ("*a")
 	T.eq (root:find ('Part %("sv_room_hints",%s*Controller%)') ~= nil,    true, "a part of the war")
 	T.eq (marks:find ("label = hinted and hinted.label", 1, true) ~= nil, true, "a squad's room carries its label")
 end)

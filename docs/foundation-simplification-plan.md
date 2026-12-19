@@ -187,24 +187,24 @@ unmapped or doubly mapped). The guard test in phase 1 encodes it.
 
 | Destination | Modules | Client needs it? |
 |---|---|---|
-| `features/gamemode` | `gameplay` | no (**phase 1**) |
-| `features/holiday` | `holiday/on_holiday` | no (**phase 1**) |
-| `features/holiday` | `holiday`, `holiday/{fortune,gift,halloween}` | `holiday`, `gift`: yes |
-| `features/boss_timer` | `npc/boss_timer` | no (**phase 1**) |
-| `features/tag` | `npc/tag` | no (**phase 1**) |
-| `features/wheel` | `holiday/wheel` | yes |
-| `features/payload` | `payload`, `payload/{hud,race}`, `rounds/payload` | yes, except `rounds/payload` |
-| `features/koth` | `rounds/koth` | no |
-| `features/arena` | `rounds/arena` | yes |
-| `features/rounds` | `rounds/{control_points,destruction,spawn_doors,text}` | all but `spawn_doors` |
-| `features/capture` | `capture/hud` | yes |
-| `features/spells` | `spells`, `spells/*` (14), `projectile/orb` | `spells`, `halloween`, `caster`: yes |
+| `includes/gamemode` | `gameplay` | no (**phase 1**) |
+| `includes/holiday` | `holiday/on_holiday` | no (**phase 1**) |
+| `includes/holiday` | `holiday`, `holiday/{fortune,gift,halloween}` | `holiday`, `gift`: yes |
+| `includes/boss_timer` | `npc/boss_timer` | no (**phase 1**) |
+| `includes/tag` | `npc/tag` | no (**phase 1**) |
+| `includes/wheel` | `holiday/wheel` | yes |
+| `includes/payload` | `payload`, `payload/{hud,race}`, `rounds/payload` | yes, except `rounds/payload` |
+| `includes/koth` | `rounds/koth` | no |
+| `includes/arena` | `rounds/arena` | yes |
+| `includes/rounds` | `rounds/{control_points,destruction,spawn_doors,text}` | all but `spawn_doors` |
+| `includes/capture` | `capture/hud` | yes |
+| `includes/spells` | `spells`, `spells/*` (14), `projectile/orb` | `spells`, `halloween`, `caster`: yes |
 | `features/hazards` | `hazards`, `hazards/*` (5) | `hazards`, `pumpkin_bomb`: yes |
-| `features/haunting` | `npc/{merasmus,eyeball_boss,headless_hatman,halloween_boss,ghost,zombie,hover}` | five of seven: yes |
-| `features/npc` | `npc/{profile,spawner}` | no |
-| `features/npc` | `npc/boss_events` | yes |
-| `features/nbdebug` | `npc/debug`, `aiwar/overlay`, `ns/overlay` | yes |
-| `features/aiwar` | `aiwar`, `aiwar/{slots,spawns}`, `aiwar/scenario`, `aiwar/scenario/*` (5), `ns/inspect`, `kill_feed` | `aiwar`, `slots`, `kill_feed`: yes |
+| `includes/haunting` | `npc/{merasmus,eyeball_boss,headless_hatman,halloween_boss,ghost,zombie,hover}` | five of seven: yes |
+| `includes/npc` | `npc/{profile,spawner}` | no |
+| `includes/npc` | `npc/boss_events` | yes |
+| `includes/nbdebug` | `npc/debug`, `aiwar/overlay`, `ns/overlay` | yes |
+| `battle_brawlers` | `aiwar`, `aiwar/{slots,spawns}`, `aiwar/scenario`, `aiwar/scenario/*` (5), `ns/inspect`, `kill_feed` | `aiwar`, `slots`, `kill_feed`: yes |
 | `features/nodegraph` | `nodegraph` (the feature is OFF) | yes |
 
 Two placements differ from the scholar's:
@@ -223,7 +223,7 @@ Two placements differ from the scholar's:
 | `factions` | `ws/sh_factions.lua` (and aiwar) | yes |
 | `scoreboard` | `ws/cl_scoreboard.lua` | yes |
 | `nav_progress` | `ws/cl_nav_progress.lua`, `ws/sv_nav.lua` | yes |
-| `admin_notices` | `ws/sv_world.lua`, `features/editors`, `features/aiwar`, an entity | yes |
+| `admin_notices` | `ws/sv_world.lua`, `includes/editors`, `battle_brawlers`, an entity | yes |
 | `npc/ragdoll` | `ws/sh_war_soldier.lua`, `ws/sv_npc_ragdolls.lua` | yes |
 | `npc/voices` | `ws/sh_war_soldier.lua` | yes |
 | `localization` | `ws/cl_localization.lua`; the KeyValues reader stays as a structure | yes |
@@ -299,12 +299,12 @@ owns a rule.
 later).
 
 ```lua
--- before: features/tag/sv.lua:6
+-- before: includes/tag/sv.lua:6
 local Tag = WS.require("foundation.npc.tag")
--- after: the same file, unchanged, now at features/tag/model.lua
-local Tag = WS.require("features.tag.model")
+-- after: the same file, unchanged, now at includes/tag/model.lua
+local Tag = WS.require("includes.tag.model")
 -- tests/tag_test.lua: only the require path changes; every assertion stays
-local Tag = T.require("features.tag.model")
+local Tag = T.require("includes.tag.model")
 ```
 
 **P2. One shared structure instead of copies** (phase 1).
@@ -409,7 +409,7 @@ Data, in the test file:
 ```lua
 local RANK = { structures = 1, formalisms = 2, gameplay = 3, ns = 4 }
 local CATEGORY = { ["npc/route"] = "structures", ... }  -- exactly §3.1, plus geometry
-local PENDING = { ["aiwar"] = "features/aiwar", ... }   -- §3.2 and §3.3, minus phase-1 moves
+local PENDING = { ["aiwar"] = "battle_brawlers", ... }   -- §3.2 and §3.3, minus phase-1 moves
 local KNOWN_INVERSIONS = {                              -- removed in phase 3
 	["aiwar/orders"] = { ["aiwar"] = true },
 	["aiwar/squad"] = { ["aiwar/slots"] = true },
@@ -436,7 +436,7 @@ Cases:
 
 **Proving the guard bites:**
 
-1. Before committing, add `local X = require("features.tag.model")` above
+1. Before committing, add `local X = require("includes.tag.model")` above
    `module(...)` in `foundation/teams.lua`.
 2. Run `luajit tests/foundation_layers_test.lua` and see case 2 fail.
 3. Revert the line.
@@ -466,17 +466,17 @@ Cases:
   remains (tactics, lanes and inspect still use it).
 - **`foundation/aiwar/track.lua:7-10`:** replace the body with
   `Distance = Geometry.Distance`. `Track.Distance` stays exported for
-  `features/aiwar/sv.lua`, `aiwar/orders.lua` and `tests/aiwar_test.lua`.
+  `battle_brawlers/sv.lua`, `aiwar/orders.lua` and `tests/aiwar_test.lua`.
 - **Leave `nodegraph.lua:42` alone.** Its feature is OFF and it moves later.
 
 ### 7.3 Four server-only feature models leave foundation (`git mv`)
 
 | From | To (module name) | Edit consumers | Edit tests (require path only) | Comments to update |
 |---|---|---|---|---|
-| `foundation/gameplay.lua` | `features/gamemode/gameplay.lua` (`features.gamemode.gameplay`) | `features/gamemode/sv.lua:18` | `tests/gameplay_test.lua:3` (4 cases) | header of the test |
-| `foundation/holiday/on_holiday.lua` | `features/holiday/on_holiday.lua` (`features.holiday.on_holiday`) | `features/holiday/sv.lua:92` | `tests/holiday_on_holiday_test.lua:6` (5 cases) | test line 1 |
-| `foundation/npc/boss_timer.lua` | `features/boss_timer/model.lua` (`features.boss_timer.model`) | `features/boss_timer/sv.lua:12`, `features/holiday/sv.lua:69` | `tests/boss_timer_test.lua` (20 cases) | `foundation/npc/merasmus.lua:35,58,347` |
-| `foundation/npc/tag.lua` | `features/tag/model.lua` (`features.tag.model`) | `features/tag/sv.lua:6` | `tests/tag_test.lua` (8), `tests/headless_hatman_test.lua` (25) | `foundation/npc/headless_hatman.lua:4` |
+| `foundation/gameplay.lua` | `includes/gamemode/gameplay.lua` (`includes.gamemode.gameplay`) | `includes/gamemode/sv.lua:18` | `tests/gameplay_test.lua:3` (4 cases) | header of the test |
+| `foundation/holiday/on_holiday.lua` | `includes/holiday/on_holiday.lua` (`includes.holiday.on_holiday`) | `includes/holiday/sv.lua:92` | `tests/holiday_on_holiday_test.lua:6` (5 cases) | test line 1 |
+| `foundation/npc/boss_timer.lua` | `includes/boss_timer/model.lua` (`includes.boss_timer.model`) | `includes/boss_timer/sv.lua:12`, `includes/holiday/sv.lua:69` | `tests/boss_timer_test.lua` (20 cases) | `foundation/npc/merasmus.lua:35,58,347` |
+| `foundation/npc/tag.lua` | `includes/tag/model.lua` (`includes.tag.model`) | `includes/tag/sv.lua:6` | `tests/tag_test.lua` (8), `tests/headless_hatman_test.lua` (25) | `foundation/npc/headless_hatman.lua:4` |
 
 - The moved files' own `require("foundation.…")` calls stay as they are. A
   feature model may depend on foundation.
@@ -514,9 +514,9 @@ Cases:
    - `ws_hotswap_feature holiday OnHolidayOutputs StartBossScenarios`
    - `ws_hotswap_feature boss_timer Run`
    - Then `dt lua` prints non-nil for
-     `WS.require("features.tag.model").New` and
-     `WS.require("features.holiday.on_holiday").Outputs`.
-   - The live `Tag` instance (`features/tag/sv.lua:35`) keeps its old code
+     `WS.require("includes.tag.model").New` and
+     `WS.require("includes.holiday.on_holiday").Outputs`.
+   - The live `Tag` instance (`includes/tag/sv.lua:35`) keeps its old code
      until the next map change. That is expected.
 
 **Deleted:** 4 foundation modules (399 lines) and 8 `Distance` copies (about
@@ -532,12 +532,12 @@ Each phase keeps the totals. Test files change only their `require` paths
 
 | Phase | Gate | Work | Acceptance (beyond the totals and the guard test) | Deletes from foundation |
 |---|---|---|---|---|
-| **2** | none | Server-only moves into features whose `sv.lua` doesn't grow: `npc/{profile,spawner}` → `features/npc/`; `rounds/spawn_doors` → `features/rounds/`; `rounds/koth` → `features/koth/model.lua`; `sound_paths` → `ws/sound_paths.lua`. | The same grep for old names prints nothing. `tests/rounds_limits_test.lua:68` (a computed `"foundation.rounds." .. name`) gets a name → path table, so `koth` resolves to `features.koth.model`; all its assertions are unchanged. | 5 modules, 472 lines |
+| **2** | none | Server-only moves into features whose `sv.lua` doesn't grow: `npc/{profile,spawner}` → `includes/npc/`; `rounds/spawn_doors` → `includes/rounds/`; `rounds/koth` → `includes/koth/model.lua`; `sound_paths` → `ws/sound_paths.lua`. | The same grep for old names prints nothing. `tests/rounds_limits_test.lua:68` (a computed `"foundation.rounds." .. name`) gets a name → path table, so `koth` resolves to `includes.koth.model`; all its assertions are unchanged. | 5 modules, 472 lines |
 | **3** | The squad fix (`aiwar.lua`, `aiwar/orders.lua` and its tests) and the spawn-menu loadout work are committed | 3a: P6 inversions. Guard test: `KNOWN_INVERSIONS` becomes `{}`. 3b: P3/P4/P5 on `economy` and `loadout`: `foundation/refusal.lua` (Structures), a plain ledger, and classes as keys. | 3a: `luajit tests/foundation_layers_test.lua` passes with an empty `KNOWN_INVERSIONS`. 3b: `tests/economy_test.lua:34` and `tests/loadout_test.lua:60,224` assert the refusal *kind*, not the metatable (the type disappears; the behaviour asserted is the same). A new test proves that a loadout made before a rerun of `foundation.loadout` still has its refusals recognised (§9.2). | 7 refusal metatables, `Bank` and both loadout classes |
-| **3c** | none | Done in its own commit: `aiwar/{orders,soldier}` leave the `ns` category for PENDING → `features/aiwar` (Amendment 4), so `KNOWN_INVERSIONS` is `{}`. A mode-neutral NextSoldier tree is architect design, gated on a second NS host. | The guard passes with `KNOWN_INVERSIONS = {}` and fails when an NS module is made to require `foundation.aiwar`. | — |
+| **3c** | none | Done in its own commit: `aiwar/{orders,soldier}` leave the `ns` category for PENDING → `battle_brawlers` (Amendment 4), so `KNOWN_INVERSIONS` is `{}`. A mode-neutral NextSoldier tree is architect design, gated on a second NS host. | The guard passes with `KNOWN_INVERSIONS = {}` and fails when an NS module is made to require `foundation.aiwar`. | — |
 | — | **The multi-file controllers task** (separate) | It must (1) ship non-`sh`/`cl` feature files that clients need (`init.lua:19-30` ships only `CLIENT_PARTS`), (2) settle the part-file naming (phase 1 uses `model.lua` or the old basename), and (3) ship unprefixed `ws/*.lua` files. | n/a | n/a |
 | **4** | Multi-file shipping exists | Client-needed models, smallest dependency first: `capture/hud`; `rounds/{control_points,destruction,text}`; `rounds/arena`; the `payload` system; `hazards`; `haunting` bosses (before spells: `spells/spawn_boss` and `spells/skeleton_horde` require them); `spells` with `projectile/orb`; `holiday`, then `wheel`; `npc/boss_events`; `nbdebug` (`npc/debug`, both overlays); `nodegraph`; §3.3 plumbing into `ws/`. | A client joins a map using each moved feature and `dt lua` on the client loads each moved model. `.workbench/bin/ingame/checks/load.lua:40` lists only `foundation*` names, so extend it to report `features.*` models too. | 57 modules |
-| **5** | Phase 3a done, and multi-file has split `features/aiwar/sv.lua` | `aiwar`, `aiwar/{slots,spawns,scenario,scenario/*,soldier,orders}`, `ns/inspect`, `kill_feed` → `features/aiwar/`. | `tests/aiwar_controller_test.lua:535-613`, `aiwar_koth_test.lua:49` and `aiwar_arena_test.lua:125` still pass their `getmetatable(...) == X.Scenario` identity checks, now under the new names. | 11 modules |
+| **5** | Phase 3a done, and multi-file has split `battle_brawlers/sv.lua` | `aiwar`, `aiwar/{slots,spawns,scenario,scenario/*,soldier,orders}`, `ns/inspect`, `kill_feed` → `battle_brawlers/`. | `tests/aiwar_controller_test.lua:535-613`, `aiwar_koth_test.lua:49` and `aiwar_arena_test.lua:125` still pass their `getmetatable(...) == X.Scenario` identity checks, now under the new names. | 11 modules |
 | **6** | none | Rename `spectate`'s `train` descriptor field to a generic objective (the scholar's note). Split `localization`'s KeyValues reader into a structure. Remove `PENDING` from the guard. | `PENDING` is empty. `tests/spectate_test.lua` asserts the same behaviour under the new field name. | — |
 
 **Where moved code lands, and which features need splitting.** Every moved
@@ -560,7 +560,7 @@ model is its own file, so no `sv.lua` grows. The folders that will grow most:
 1. **Live reloads (the server never restarts).**
    - A move changes the module's `package.loaded` key. The old copy stays in
      memory until the next map change, and live instances keep its code.
-     Example: the `Tag` model at `features/tag/sv.lua:35`.
+     Example: the `Tag` model at `includes/tag/sv.lua:35`.
    - Each phase lists the `ws_hotswap_*` commands for its consumers. They work
      with any dotted name (`hotswap.lua:38`), and a feature hotswap keeps a real
      `WS.require` (`hotswap.lua:54`).

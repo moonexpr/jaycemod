@@ -8,7 +8,7 @@ Read on `indev` (jaycemod `102b75d`, sandcastle `d4d85f7`). `G/` is `gamemodes/w
 **What it is:** CTFGameRules' holiday state as a controller: which holiday is on (the map's
 `tf_logic_holiday`, the `tf_forced_holiday` convar), whether spells are in use, and the spell drop;
 the Halloween mode's gift schedule and its gifts; and, once the map's entities are in, the boss
-scenario scan that starts the boss timer (`G/features/holiday/sv.lua:1-4,63-87`). It also stands in
+scenario scan that starts the boss timer (`G/includes/holiday/sv.lua:1-4,63-87`). It also stands in
 for the fortune teller's client resources, whose rules are the games model `gameplay.fortune`,
 covered here.
 
@@ -23,9 +23,9 @@ covered here.
 
 ## State it holds
 Controller, per map (`sv.lua:23-36`):
-- `holiday`: a `features.holiday.model` instance: `mapHoliday`, `forced`, `spellsForced`,
+- `holiday`: a `includes.holiday.model` instance: `mapHoliday`, `forced`, `spellsForced`,
   `modes`, `usingSpells`, `spellPickupPlaced`.
-- `mode` (the active mode module, `features.holiday.halloween` or nil), `gifts` (its schedule,
+- `mode` (the active mode module, `includes.holiday.halloween` or nil), `gifts` (its schedule,
   with `nextAt`), `giftLocations`, `allowHaunting` (from `tf_logic_holiday`), `bossScenario`
   (true once a boss scenario runs).
 
@@ -53,8 +53,8 @@ Entities (all through the controller's methods, a service in shape):
 - `E/tf_logic_on_holiday.lua:31,36`: `OnHolidayOutputs ()`.
 - `E/tf_spell_pickup.lua:67`: `SpellPickupPlaced ()` (a placed pickup turns spells on).
 - `E/tf_halloween_gift_spawn_location.lua:13-18`: `HolidayActive (Gift.HOLIDAY)`,
-  `AddGiftLocation (pos)`; reaches into `features.holiday.gift` for `HOLIDAY`.
-- `E/tf_halloween_gift_pickup.lua:24`: `WS.require ("features.holiday.gift")` (its model; the
+  `AddGiftLocation (pos)`; reaches into `includes.holiday.gift` for `HOLIDAY`.
+- `E/tf_halloween_gift_pickup.lua:24`: `WS.require ("includes.holiday.gift")` (its model; the
   controller creates it with `Configure { player, lifetime }`, `sv.lua:133-143`).
 - `E/base_nextsoldier_combat.lua:44,99-100`: `DropSpellPickup (v, tier)` (the skeletons' drop,
   `zombie.lua:415`) and `HolidayActive (h)` for the combatant port. No variant calls
@@ -69,7 +69,7 @@ Features:
 - `haunting/sv.lua:13,42`: `HauntingAllowed ()`.
 - `boss_timer/sv.lua:13,76`: `HolidayActive (Holiday.HALLOWEEN)`, and the model's constants.
 - `spells/sv.lua:17,353`: `UsingSpells ()` each tick (another agent's).
-- `tag/sv.lua:8,15-16`: `HolidayActive`, `Mode`; `tag/model.lua:16,52`: `features.holiday.model`'s
+- `tag/sv.lua:8,15-16`: `HolidayActive`, `Mode`; `tag/model.lua:16,52`: `includes.holiday.model`'s
   `HALLOWEEN` and the mode's `ANNOUNCES_IT` (another agent's).
 - Tooling: `.workbench/experiments/ingame/ingame/checks/gifts.lua:7,13`,
   `halloween_entities.lua:16,19`.
@@ -178,7 +178,7 @@ at `S/shared.lua:125`).
   the holiday to drop spells).
 - **Tests to rewrite:** two holiday tests, the gift half of the hazards test, `tag_test`,
   `headless_hatman_test`, `fortune_test`, and the loader fixtures.
-- **Rename-only temptation:** `features/holiday/` to `includes/holiday/` with `module (...)` kept
+- **Rename-only temptation:** `includes/holiday/` to `includes/holiday/` with `module (...)` kept
   would leave four modules where one service, one game class and three entity files suffice.
 - `docs/entity-ownership-plan.md:128` says the holiday manager "stays": a description of that plan,
   which this census revises.

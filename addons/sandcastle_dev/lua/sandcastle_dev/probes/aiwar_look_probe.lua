@@ -1,4 +1,4 @@
--- What each part of a war bot's look costs (features/aiwar/sv_bots.lua's Controller:Look), for a
+-- What each part of a war bot's look costs (battle_brawlers/sv_bots.lua's Controller:Look), for a
 -- window and then put back, run through dt lua:
 --
 --   dt gmod/lua 'return dev.probe("aiwar_look_probe")'    defines LookProbe

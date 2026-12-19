@@ -7,7 +7,7 @@ local T = dofile ("tests/harness.lua")
 local WETSANDS = "addons/sandcastle/gamemodes/wetsands/"
 local TRAIT_PATH = "wetsands/gamemode/includes/trait_soldier.lua"
 local TRAIT = T.File (TRAIT_PATH)
-local AIWAR = WETSANDS .. "gamemode/features/aiwar/"
+local AIWAR = WETSANDS .. "gamemode/battle_brawlers/"
 
 local function Exists (path)
 	local file = io.open (path)
@@ -15,7 +15,7 @@ local function Exists (path)
 	return file ~= nil
 end
 
--- The shared half of the port, read from features/aiwar/sv_soldier.lua and sv_gadgets.lua before
+-- The shared half of the port, read from battle_brawlers/sv_soldier.lua and sv_gadgets.lua before
 -- the trait took them in: every method a bot player's port inherited, but the route search no
 -- soldier's orders ask for (RequestRoute, RouteResult, RouteStale: each body plans its own way).
 local SHARED =
@@ -70,8 +70,8 @@ end
 
 T.test ("the trait is WetSands', and the war's parts that held its half are gone", function ()
 	T.eq (Exists (TRAIT),                     true,  TRAIT)
-	T.eq (Exists (AIWAR .. "sv_soldier.lua"), false, "no features/aiwar/sv_soldier.lua")
-	T.eq (Exists (AIWAR .. "sv_gadgets.lua"), false, "no features/aiwar/sv_gadgets.lua")
+	T.eq (Exists (AIWAR .. "sv_soldier.lua"), false, "no battle_brawlers/sv_soldier.lua")
+	T.eq (Exists (AIWAR .. "sv_gadgets.lua"), false, "no battle_brawlers/sv_gadgets.lua")
 	local loaded = LoadTrait ()
 	local trait = loaded.trait
 	T.eq (type (trait),                        "table",    "it returns its table")
@@ -82,9 +82,9 @@ T.test ("the trait is WetSands', and the war's parts that held its half are gone
 end)
 
 T.test ("loaded, it requires no feature; the first door mark reads its model, a punt none", function ()
-	local loaded = LoadTrait ({ ["features.nbdebug.model"] = { MARK_DOOR = "door" } })
+	local loaded = LoadTrait ({ ["includes.nbdebug.model"] = { MARK_DOOR = "door" } })
 	for _, name in ipairs (loaded.required) do
-		T.eq (name:match ("^features%."), nil, name .. " required as it loads")
+		T.eq (name:match ("^battle_brawlers%.") or name:match ("^includes%.[%w_]+%."), nil, name .. " required as it loads")
 	end
 	local port = loaded.trait.CreatePort ({})
 	local count = #loaded.required
@@ -96,7 +96,7 @@ T.test ("loaded, it requires no feature; the first door mark reads its model, a 
 	loaded.env.hook = { Run = function () end }
 	loaded.env.CurTime = function () return 0 end
 	port:HeldByDoor (door)
-	T.eq (loaded.required [count + 1], "features.nbdebug.model", "the first mark reads the debug model")
+	T.eq (loaded.required [count + 1], "includes.nbdebug.model", "the first mark reads the debug model")
 	-- a punt with no one in reach
 	port.ent = { EyePos = function () return Vector () end }
 	port.kit = { gadgets = { "punt" } }
@@ -245,7 +245,7 @@ end)
 -- from the trait.
 local HOLDER_FEATURES =
 {
-	npc_nextsoldier = "features.aiwar.arms features.aiwar.profiles",
+	npc_nextsoldier = "battle_brawlers.arms battle_brawlers.profiles",
 	player_beachbot = ""
 }
 
@@ -261,7 +261,7 @@ local function LoadHolder (load)
 			WS =
 			{
 				require = function (name)
-					if name:match ("^features%.") then required [name] = true end
+					if name:match ("^battle_brawlers%.") or name:match ("^includes%.[%w_]+%.") then required [name] = true end
 					return T.require (name)
 				end,
 				PlayerModels = { For = function () return { "models/player/soldier.mdl" } end }

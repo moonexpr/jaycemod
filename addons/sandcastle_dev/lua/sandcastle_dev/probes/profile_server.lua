@@ -12,7 +12,7 @@
 --
 -- It wraps, in place, every hook, the methods of every scripted entity class
 -- with a live instance (and its base classes), the functions and class
--- methods of every loaded foundation.* and features.* module, and the NS
+-- methods of every loaded foundation.*, includes.* and battle_brawlers.* module, and the NS
 -- action engine's per-action update, event and query, keyed by the action's
 -- or event's name. Each wrapper records calls, inclusive time, and self time
 -- (inclusive less its wrapped callees'), per coroutine, so a NextBot's
@@ -50,7 +50,7 @@ WSProfile = WSProfile or {}
 local P = WSProfile
 
 local SysTime, coroutine_running, pairs, type = SysTime, coroutine.running, pairs, type
-local MODULE_PREFIXES = { "^foundation%.", "^features%." }
+local MODULE_PREFIXES = { "^foundation%.", "^includes%.", "^battle_brawlers%." }
 -- Never wrap the profiler's own clock and bookkeeping paths.
 local SKIP_MODULES = { ["foundation.analysis.analytics"] = true }
 
@@ -240,7 +240,7 @@ end
 -- scope: P.FINE (the default) wraps everything above; P.COARSE only hooks
 -- and entity methods, whose overhead is negligible, for trustworthy totals.
 -- P.ACTIONS adds the NS action engine's per-action breakdown and the
--- methods of the loaded feature controllers (WS.Feature tables) to COARSE,
+-- methods of the libraries included (GAMEMODE:Include's tables) and the war's director to COARSE,
 -- still without the hot, tiny module functions.
 P.FINE, P.COARSE, P.ACTIONS = "fine", "coarse", "actions"
 
@@ -270,10 +270,12 @@ function P.Start (seconds, scope, options)
 	local seen = {}
 	if scope ~= P.COARSE then
 		WrapActions (seen)
-		for _, name in ipairs (WS.FeatureLoader:Loaded ()) do
-			local controller = WS.Feature (name)
-			if type (controller) == "table" then WrapTable (controller, "feature " .. name .. ":", seen) end
+		for _, name in ipairs (GAMEMODE:IncludedLibraries ()) do
+			local controller = GAMEMODE:Include (name)
+			if type (controller) == "table" then WrapTable (controller, "library " .. name .. ":", seen) end
 		end
+		local director = battle_brawlers and battle_brawlers.FindDirector ()
+		if director then WrapTable (director, "battle_brawlers:", seen) end
 	end
 	if scope == nil or scope == P.FINE then WrapModules (seen) end
 	WrapEntities (seen)

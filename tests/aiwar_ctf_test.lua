@@ -1,11 +1,11 @@
--- features.aiwar.scenario.ctf: the war fought over the intelligence.
+-- battle_brawlers.scenario.ctf: the war fought over the intelligence.
 -- Couriers fetch the enemy's flag and carry it home, defenders guard their
 -- own and run down whoever takes it, and operatives hold a remote base on
 -- the way the enemy's carrier would run, to widen the defenders' reach.
 local T = dofile ("tests/harness.lua")
-local AiWar = T.require ("features.aiwar.model")
-local Scenario = T.require ("features.aiwar.scenario")
-local Ctf = T.require ("features.aiwar.scenario.ctf")
+local AiWar = T.require ("battle_brawlers.model")
+local Scenario = T.require ("battle_brawlers.scenario")
+local Ctf = T.require ("battle_brawlers.scenario.ctf")
 local Teams = gameplay.teams
 local Geometry = math.geometry
 
@@ -52,7 +52,7 @@ end
 local function Stage (field, member) return field.doctrine.ROLES [member.role].Stage (field, member) end
 
 T.test ("CTF has its own scenario, and needs flags on the map", function ()
-	T.eq (Scenario.For (T.require ("features.flag.model").Mode.NAME),                  Ctf.Scenario, "the ctf mode's")
+	T.eq (Scenario.For (T.require ("includes.flag.model").Mode.NAME),                  Ctf.Scenario, "the ctf mode's")
 	T.eq (Ctf.Scenario:MapLacks ({ bases = { [RED] = P (0, 0), [BLUE] = P (1, 0) } }), wartactics.scenario.FLAGS, "no flags")
 	T.eq (Ctf.Scenario:MapLacks (Field ()),                                            nil, "flags and bases")
 end)

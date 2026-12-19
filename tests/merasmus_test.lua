@@ -1,9 +1,9 @@
 local T = dofile ("tests/harness.lua")
 local FakeCombatant = dofile ("tests/fake_combatant.lua")
 local NpcSystem = npc.nextbot
-local Merasmus = T.require ("features.haunting.merasmus")
-local BossEvents = T.require ("features.npc.boss_events")
-local HalloweenBoss = T.require ("features.haunting.halloween_boss")
+local Merasmus = T.require ("includes.haunting.merasmus")
+local BossEvents = T.require ("includes.npc_manager.boss_events")
+local HalloweenBoss = T.require ("includes.haunting.halloween_boss")
 local Actor = npc.actor
 local Combatant = npc.combatant
 local Players = gameplay.players
@@ -257,8 +257,8 @@ end)
 -- CMerasmusLocomotion::ShouldCollideWith, CMerasmusFlyingLocomotion's
 T.test ("players pass through him, on foot and aloft", function ()
 	T.eq (Merasmus.PLAYERS_PASS_THROUGH,                                        true, "no collision with players")
-	T.eq (T.require ("features.haunting.headless_hatman").PLAYERS_PASS_THROUGH, nil, "the Horsemann collides with them")
-	T.eq (T.require ("features.haunting.eyeball_boss").PLAYERS_PASS_THROUGH,    nil, "so does the eyeball")
+	T.eq (T.require ("includes.haunting.headless_hatman").PLAYERS_PASS_THROUGH, nil, "the Horsemann collides with them")
+	T.eq (T.require ("includes.haunting.eyeball_boss").PLAYERS_PASS_THROUGH,    nil, "so does the eyeball")
 end)
 
 -- CMerasmus::Spawn

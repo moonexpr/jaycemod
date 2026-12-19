@@ -42,7 +42,7 @@ end
 
 local controller, view = T.RealmSource ("nbdebug", "sv"), T.RealmSource ("nbdebug", "cl")
 local shared = T.RealmSource ("nbdebug", "sh")
-local aiwar = T.RealmSource ("aiwar", "sv")
+local aiwar = T.RealmSource ("battle_brawlers", "sv")
 local nextsoldier, warSoldier = ReadFile (NEXTSOLDIER), ReadFile (WAR_SOLDIER)
 local locomotion = ReadFile (LOCOMOTION)
 local nav, botSoldier = ReadFile (NAV), ReadFile (BOT_SOLDIER)
@@ -150,7 +150,7 @@ T.test ("a war's bot player's path is the engine's to lay and follow: nothing of
 end)
 
 T.test ("what a head logged reaches the overlay beside the behaviour's lines", function ()
-	local file = assert (io.open (ROOT .. "features/nbdebug/sv.lua"))
+	local file = assert (io.open (ROOT .. "includes/nbdebug/sv.lua"))
 	local controller = file:read ("*a")
 	file:close ()
 	T.eq (controller:find ("npc:LookLines (now)", 1, true) ~= nil, true, "read as the layer sends")

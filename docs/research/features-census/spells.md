@@ -5,7 +5,7 @@ entity granted one) that rolls a spell from a pickup and casts it on `+use_actio
 twelve spell strategies acting through a caster port (`caster.lua`); the spell HUD
 (CHudSpellMenu); and the spells' particles. Read on `indev` (jaycemod `102b75d`, sandcastle
 `d4d85f7`); the feature's files are byte-identical to `main`'s (`git diff main HEAD` over
-`features/spells/` is empty).
+`includes/spells/` is empty).
 
 **Size:** 2,227 lines in 19 files.
 
@@ -53,7 +53,7 @@ WS.HUD_ORDER.NOTICES)` (`:125`). Shared (`sh.lua:52-53`): `game.AddParticles` fo
 `PrecacheParticleSystem` for 32 names.
 
 No net/net2 messages, no game_events, no convars of its own (`tf_spells_enabled` is the
-holiday's, `features/holiday/sv.lua:20`).
+holiday's, `includes/holiday/sv.lua:20`).
 
 ## Inbound: who uses it
 
@@ -62,15 +62,15 @@ Entities:
 - `entities/ws_spell_projectile.lua:26`: `:Shot`, `:ThinkShot`, `:Impact` (every
   `tf_projectile_spell*` derives from it and names its strategy only in a comment).
 - `entities/tf_spell_meteorshowerspawner/init.lua:13`: `:Shot`, `:ThinkShot`.
-- `entities/pickup_spell_base.lua:22-23`: `WS.require ("features.spells.halloween")` (the tiers)
+- `entities/pickup_spell_base.lua:22-23`: `WS.require ("includes.spells.halloween")` (the tiers)
   and `:Pickup`.
-- `entities/tf_projectile_lightningorb.lua:10`: `ENT.Variant = "features.spells.orb"`.
+- `entities/tf_projectile_lightningorb.lua:10`: `ENT.Variant = "includes.spells.orb"`.
 
 All of these reach the controller (a facade) or a pure module by name; none goes through a
 service. Every reader is a spell entity.
 
 Other features:
-- `features/holiday/sv.lua:99,159`: `WS.Feature ("spells")`, load only (spells turned on, or on at
+- `includes/holiday/sv.lua:99,159`: `WS.Feature ("spells")`, load only (spells turned on, or on at
   map start). The holiday decides spells are on; the controller reads it back each tick
   (`holiday:UsingSpells ()`, `sv.lua:353,363`).
 
@@ -85,8 +85,8 @@ feature.
 
 - Features: `holiday` (`UsingSpells`), `combat` (`TeamOf`, `Explode`: `sv.lua:89,172,245`), `npc`
   (`Spawn`, `sv.lua:268`, for MONOCULUS). Pure modules of the Halloween bosses (another record's):
-  `features.haunting.zombie` (`skeleton_horde.lua:8`), `features.haunting.halloween_boss` and
-  `features.haunting.eyeball_boss` (`spawn_boss.lua:10-11`).
+  `includes.haunting.zombie` (`skeleton_horde.lua:8`), `includes.haunting.halloween_boss` and
+  `includes.haunting.eyeball_boss` (`spawn_boss.lua:10-11`).
 - Entities made by class: `tf_pumpkin_bomb` (the hazards family's), `tf_projectile_spellspawnzombie`
   and its skeleton, `eyeball_boss`.
 - games models: `gameplay.teams` (every strategy and `model.lua`), `gameplay.players` (`COND`,
@@ -99,7 +99,7 @@ feature.
 ## Client side
 
 `cl.lua` is TF2's spell HUD, drawn from the weapon's NW2 values; it requires
-`features.spells.model` (EMPTY, UNKNOWN) and `features.spells.halloween` (COUNT, `Definition`,
+`includes.spells.model` (EMPTY, UNKNOWN) and `includes.spells.halloween` (COUNT, `Definition`,
 icons), so those ship to clients. `sh.lua` registers the particles on both realms. The HUD is
 needed whenever a `tf_weapon_spellbook` can exist: the holiday loads the feature, but `Arm`
 (`sv.lua:339`) also serves a spellbook from the spawn menu (inferred from `Arm`'s comment).
@@ -165,11 +165,11 @@ becomes arguable only if NPC casters (the unrealised `Grant`) arrive from other 
   overheal, stealth, athletic, bats and the tiny/stealth display need them. They go upstream first
   or with spells. This is the top blocker.
 - **combat** (`TeamOf`, `Explode`) and **npc** (`Spawn`) are Wetsands features; the Halloween
-  bosses (`features.haunting.*`, read by `spawn_boss.lua` and `skeleton_horde.lua` at their top) and
+  bosses (`includes.haunting.*`, read by `spawn_boss.lua` and `skeleton_horde.lua` at their top) and
   `tf_pumpkin_bomb` (hazards) must reach Sandcastle with or before spells. Coupling to note for
   the bosses' record: two spell strategies require boss modules by name.
 - **`ws_projectile`** is the base of every spell projectile; it is Wetsands' and goes up too.
 - **holiday** decides whether spells are on and loads the feature; the two move together.
-- A rename-only move (`features/spells/*.lua` to `includes/spells/*.lua`, `require` paths kept)
+- A rename-only move (`includes/spells/*.lua` to `includes/spells/*.lua`, `require` paths kept)
   would keep 16 module files and the by-name strategy lookup the principle retires.
 - `Grant`/`Revoke` are API with no caller: keep or drop on purpose.

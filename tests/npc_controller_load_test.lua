@@ -1,4 +1,4 @@
--- The npc controller's root, features/npc/sv.lua, loaded once in a fake
+-- The npc controller's root, includes/npc_manager/sv.lua, loaded once in a fake
 -- GMod: its top level runs, and what it wires (hooks, console commands,
 -- convar callbacks, timers, event listeners) is recorded by T.Wiring, as are
 -- the features it asks WS.Feature for. The recorded keys and features are the
@@ -13,9 +13,9 @@
 -- ever does.
 local T = dofile ("tests/harness.lua")
 
-local SOURCE = T.ROOT .. "features/npc/sv.lua"
+local SOURCE = T.ROOT .. "includes/npc_manager/sv.lua"
 
--- the wiring of features/npc/sv.lua, sorted
+-- the wiring of includes/npc_manager/sv.lua, sorted
 local WIRING =
 {
 	"concommand ws_path_bench",
@@ -30,7 +30,7 @@ local WIRING =
 	"hook Think ws_npc_spawners"
 }
 
--- the features features/npc/sv.lua asks WS.Feature for, in order
+-- the features includes/npc_manager/sv.lua asks WS.Feature for, in order
 local FEATURES = {}
 
 local Inert = setmetatable ({},
@@ -47,7 +47,7 @@ local function Load ()
 	local ws = setmetatable (
 		{
 			require = T.require,
-			FeatureParts = T.FeatureParts,
+			IncludeParts = T.IncludeParts,
 			Events = wiring.Events,
 			Feature = function (name)
 				features [#features + 1] = name

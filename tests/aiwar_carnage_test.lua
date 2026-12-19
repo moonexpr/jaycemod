@@ -102,7 +102,7 @@ end)
 -- The humiliation phase in the soldiers' orders ------------------------------
 
 local N = npc.nextbot
-local AiWar = T.require ("features.aiwar.model")
+local AiWar = T.require ("battle_brawlers.model")
 local Doctrine = T.require ("entities.soldier.doctrine")
 local Situation = T.require ("entities.soldier.situation")
 local RetreatModule = T.require ("entities.soldier.retreat")

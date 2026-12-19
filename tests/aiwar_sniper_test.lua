@@ -5,8 +5,8 @@
 local T = dofile ("tests/harness.lua")
 local FS = dofile ("tests/fake_soldier.lua")
 local N = npc.nextbot
-local AiWar = T.require ("features.aiwar.model")
-local Sniper = T.require ("features.aiwar.sniper")
+local AiWar = T.require ("battle_brawlers.model")
+local Sniper = T.require ("battle_brawlers.sniper")
 local Doctrine = T.require ("entities.soldier.doctrine")
 local Intention = T.require ("entities.soldier.intention")
 local Snipe = nextsoldier.squad.behaviors.snipe

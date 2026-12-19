@@ -1,4 +1,4 @@
--- The Player/Robot Destruction stand-in (features.rounds.destruction):
+-- The Player/Robot Destruction stand-in (includes.rounds.destruction):
 -- CTFGameRules::Activate settles the game type in order, the destruction
 -- logics after the train watchers and KOTH, arena last. pd_watergate's UFO
 -- rides a team_train_watcher, but the map is Player Destruction: not
@@ -6,10 +6,10 @@
 -- round limits decide its rounds (an objective-less mode).
 local T = dofile ("tests/harness.lua")
 local Rounds = gameplay.rounds
-local Destruction = T.require ("features.rounds.destruction")
-local Payload = T.require ("features.payload.round")
-local Koth = T.require ("features.koth.model")
-local Arena = T.require ("features.arena.round")
+local Destruction = T.require ("includes.rounds.destruction")
+local Payload = T.require ("includes.payload.round")
+local Koth = T.require ("includes.koth.model")
+local Arena = T.require ("includes.arena.round")
 local Limits = T.require ("games.gameplay.rounds.limits")
 
 local function Settings ()

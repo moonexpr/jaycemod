@@ -58,13 +58,13 @@ local function Readers (files, patterns, leftOut)
 	return found
 end
 
--- Where .npc is another thing's word: the Npc the npc feature binds to an entity of its own
--- (features/npc's self.npcs:Bind, kept as the entity's self.npc), which the halloween bosses and
+-- Where .npc is another thing's word: the Npc the npc_manager library binds to an entity of its own
+-- (includes/npc_manager's self.npcs:Bind, kept as the entity's self.npc), which the halloween bosses and
 -- their tests read. A soldier's entry has no such field.
 local NPC_FEATURE_FILES =
 {
-	WETSANDS .. "gamemode/features/npc/",
-	WETSANDS .. "gamemode/features/haunting/",
+	WETSANDS .. "gamemode/includes/npc_manager/",
+	WETSANDS .. "gamemode/includes/haunting/",
 	WETSANDS .. "entities/entities/base_nextsoldier_npc.lua",
 	WETSANDS .. "entities/entities/merasmus.lua",
 	"tests/eyeball_boss_test.lua",
@@ -116,12 +116,13 @@ local function ErrorOf (fn, ...)
 	return not ok and tostring (err) or nil
 end
 
--- The feature loader, refusing: what loads nothing must not ask it.
+-- The war's root, refusing to run: what loads nothing must not compile it.
 local function WithoutLoader (fn)
-	local before = rawget (_G, "WS")
-	WS = { Feature = function (name) error ("the feature loader was asked for " .. tostring (name)) end }
+	local before, compile = rawget (_G, "WS"), rawget (_G, "CompileFile")
+	WS = { LoaderFile = function (path) error ("the root was looked for: " .. tostring (path)) end }
+	CompileFile = function (path) error ("the root was compiled: " .. tostring (path)) end
 	local ok, err = pcall (fn)
-	WS = before
+	WS, CompileFile = before, compile
 	if not ok then error (err, 0) end
 end
 
@@ -214,7 +215,7 @@ end)
 -- The soldier's side: the trait, both bodies and the behaviours' folder
 
 local TRAIT = "wetsands/gamemode/includes/trait_soldier.lua"
-local AIWAR = WETSANDS .. "gamemode/features/aiwar/"
+local AIWAR = WETSANDS .. "gamemode/battle_brawlers/"
 -- A body's facts about the map, the trait's: a point as a table and back, doors, the pair that no
 -- longer collides, a point dropped onto the floor, and the walk sweep's box.
 local MAP_HELPERS =
@@ -290,30 +291,53 @@ T.test ("the port is closed: the soldier's side reads the director by the port's
 	T.eq (count > 20, true, "the reads were found")
 end)
 
-T.test ("the director is loaded through the feature loader, by the library alone", function ()
+T.test ("the director is loaded by running the unit's root once, by the library alone", function ()
 	local library = T.BattleBrawlers ()
-	local director, asked = {}, {}
-	local before = rawget (_G, "WS")
-	WS = { Feature = function (name)
-		asked [#asked + 1] = name
-		return director
-	end }
-	local loaded = library.LoadDirector ()
-	WS = before
-	T.eq (loaded,                    director, "what the loader gives")
-	T.eq (table.concat (asked, " "), "aiwar",  "asked once, for the war's feature")
+	local director, compiled = FakeDirector (), {}
+	local before, compile = rawget (_G, "WS"), rawget (_G, "CompileFile")
+	WS = { LoaderFile = function (path) return "wetsands/gamemode/" .. path end }
+	CompileFile = function (path)
+		compiled [#compiled + 1] = path
+		return function () library.RegisterDirector (director) end
+	end
+	local ok, loaded = pcall (library.LoadDirector)
+	local again = ok and library.LoadDirector ()
+	WS, CompileFile = before, compile
+	T.eq (ok,                           true,                                    tostring (loaded))
+	T.eq (loaded,                       director,                                "what the root registered")
+	T.eq (again,                        director,                                "asked again, the same")
+	T.eq (table.concat (compiled, " "), "wetsands/gamemode/battle_brawlers/sv.lua", "the root compiled once")
 end)
 
-T.test ("no file but the library and the war's own names the war's feature", function ()
+T.test ("a root that fails is not run again on this map", function ()
+	local library = T.BattleBrawlers ()
+	local runs = 0
+	local before, compile = rawget (_G, "WS"), rawget (_G, "CompileFile")
+	WS = { LoaderFile = function (path) return path end }
+	CompileFile = function ()
+		return function ()
+			runs = runs + 1
+			error ("broken part", 0)
+		end
+	end
+	local first = ErrorOf (library.LoadDirector)
+	local second = ErrorOf (library.LoadDirector)
+	WS, CompileFile = before, compile
+	T.eq (first,                                     "broken part", "the root's error")
+	T.eq (second ~= nil and second:find ("broken part", 1, true) ~= nil, true, "told again, from memory")
+	T.eq (runs,                                      1,             "run once")
+end)
+
+T.test ("no file but the library and the war's own names the war's root", function ()
 	local files = LuaFiles ({ WETSANDS, WORKBENCH, ".workbench/bin", ".workbench/server_lua" })
-	local own = { AIWAR, LIBRARY }
-	local patterns = { '(Feature%s*%(%s*"aiwar"%s*%))', '(FeatureLoaded%s*%(%s*"aiwar"%s*%))' }
+	local own = { AIWAR, LIBRARY, ".workbench/server_lua/hotswap.lua", WORKBENCH .. "lua/sandcastle_dev/sv_reload.lua" }
+	local patterns = { '("battle_brawlers/sv%.lua")', '(Include%s*%(%s*"battle_brawlers"%s*%))' }
 	T.eq (table.concat (Readers (files, patterns, own), "\n"), "", "reached past the library")
 end)
 
 T.test ("the soldier's side asks the library only what loads nothing", function ()
 	local files = SoldierFiles ()
-	T.eq (table.concat (Readers (files, { "(LoadDirector)", "(WS%.Feature%s*%(%s*\"aiwar\")" }), "\n"), "")
+	T.eq (table.concat (Readers (files, { "(LoadDirector)", '("battle_brawlers/sv%.lua")' }), "\n"), "")
 end)
 
 T.test ("every method of the port is one the soldier's side calls", function ()

@@ -1,12 +1,12 @@
--- The dev workbench's reload of a feature (sandcastle_dev's sv_reload.lua) runs the feature's
+-- The dev workbench's reload of a library (sandcastle_dev's sv_reload.lua) runs the library's
 -- server root again with its `local Controller = {` rewritten to adopt the live controller. A
--- root the rewrite does not find is refused, so every feature's server files stop reloading: each
+-- root the rewrite does not find is refused, so every library's server files stop reloading: each
 -- root's declaration must be one the reload's own pattern finds, exactly once, however the
 -- formatter lays its opening brace.
 local T = dofile ("tests/harness.lua")
 
 local RELOAD = "addons/sandcastle_dev/lua/sandcastle_dev/sv_reload.lua"
-local FEATURES = "addons/sandcastle/gamemodes/wetsands/gamemode/features/"
+local GAMEMODE_ROOT = "addons/sandcastle/gamemodes/wetsands/gamemode/"
 
 local function ReadFile (path)
 	local file = assert (io.open (path))
@@ -26,15 +26,15 @@ end
 
 local function Roots ()
 	local roots = {}
-	local found = io.popen ("ls " .. FEATURES .. "*/sv.lua")
+	local found = io.popen ("ls " .. GAMEMODE_ROOT .. "includes/*/sv.lua " .. GAMEMODE_ROOT .. "battle_brawlers/sv.lua")
 	for path in found:lines () do roots [#roots + 1] = path end
 	found:close ()
 	return roots
 end
 
--- A root with no controller (the system feature's: only its parts) has nothing to adopt, and the
--- reload says so; the rule is for the roots that declare one.
-T.test ("the reload adopts the controller of every feature's server root that declares one, once", function ()
+-- A root with no controller (only its parts) has nothing to adopt, and the reload says so; the rule
+-- is for the roots that declare one.
+T.test ("the reload adopts the controller of every library's server root that declares one, once", function ()
 	local from, to = Adoption ()
 	local declaring, missed = 0, {}
 	for _, path in ipairs (Roots ()) do

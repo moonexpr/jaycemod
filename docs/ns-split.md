@@ -22,7 +22,7 @@ one (NextSoldier as the soldier AI with its tactical planning):
   sides fighting the map's own round. It decides who fights, for which side,
   in which job, and when the dead come back. It uses NS for the soldiers.
 
-Today both live in `foundation/aiwar/` and `features/aiwar/`. Only this
+Today both live in `foundation/aiwar/` and `battle_brawlers/`. Only this
 session's debugging tools are named NS (`foundation/ns/`, `ns_*` commands
 and convars, `docs/ns-debugging.md`). The goal is one direction of dependency:
 **AIWar → NS → foundation.npc**, with nothing in NS requiring
@@ -61,13 +61,13 @@ side of a doctrine.
 
 ## 3. The controller split
 
-`features/aiwar/sv.lua` (about 2,600 lines) becomes two features:
+`battle_brawlers/sv.lua` (about 2,600 lines) becomes two features:
 
 - **`features/ns/sv.lua`**: the soldier port (`Soldier`), gadgets, relating
   soldiers, the observer and door watchdog, posts, lane planning, the
   overlay snapshot, and the reports and commands. It owns an NS roster
   and runs the soldiers' `Update`.
-- **`features/aiwar/sv.lua`**: start and end, enlisting and spawning,
+- **`battle_brawlers/sv.lua`**: start and end, enlisting and spawning,
   reinforcement waves, the round, the field (carts, points, clocks,
   gates, setup zone, spawn doors, forcefields), humiliation, and the
   scenario. It asks the NS feature to take a soldier, gives it a job,

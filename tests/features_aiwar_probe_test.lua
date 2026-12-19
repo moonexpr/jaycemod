@@ -1,4 +1,4 @@
--- features/aiwar/sv_probe.lua: ns_lanes_probe sends one of NextSoldier's path followers along
+-- battle_brawlers/sv_probe.lua: ns_lanes_probe sends one of NextSoldier's path followers along
 -- each lane of each team, from the lane's first point, given the rest to walk (GiveProbe), on
 -- the lane's team. A follower walks its points only when it spawns as a probe's (ProbeManaged
 -- set before it spawns: npc_pathfollower's InitialAction); else it waits for a console's task.
@@ -64,7 +64,7 @@ local function Probes (laneSets, doors)
 		SPAWN_LIFT = Point (0, 0, 8),
 		IsDoor = function (ent) return doors [ent] ~= nil end
 	}
-	local chunk = assert (loadfile (T.ROOT .. "features/aiwar/sv_probe.lua"))
+	local chunk = assert (loadfile (T.ROOT .. "battle_brawlers/sv_probe.lua"))
 	local ok, err = pcall (chunk, Controller, Map)
 	if ok then ok, err = pcall (Controller.ProbeLanes, Controller) end
 	local function Restore () ents, IsValid, WS, timer = saved.ents, saved.IsValid, saved.WS, saved.timer end

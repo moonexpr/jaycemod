@@ -1,7 +1,7 @@
--- features.aiwar.looks: what a bot soldier's look is shown. How the looks are spread over the
+-- battle_brawlers.looks: what a bot soldier's look is shown. How the looks are spread over the
 -- ticks is the war's calendar's (tests/list_calendar_test.lua).
 local T = dofile ("tests/harness.lua")
-local Looks = T.require ("features.aiwar.looks")
+local Looks = T.require ("battle_brawlers.looks")
 
 -- A roster's term, and a tick within it.
 local INTERVAL, TICK = 0.2, 0.015

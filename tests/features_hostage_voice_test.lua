@@ -1,8 +1,8 @@
--- The hostages' voice (features.hostage.voice): TF2 Classic's Civilian
+-- The hostages' voice (includes.hostage.voice): TF2 Classic's Civilian
 -- (Benjamoose's lines, sound/vo/civilian_benjamoose/), a line for each thing
 -- that happens to a hostage, picked by a number the caller draws.
 local T = dofile ("tests/harness.lua")
-local Voice = T.require ("features.hostage.voice")
+local Voice = T.require ("includes.hostage.voice")
 
 local EVENTS = { Voice.TAKEN, Voice.FOLLOWING, Voice.LEFT, Voice.CALLING, Voice.RESCUED }
 

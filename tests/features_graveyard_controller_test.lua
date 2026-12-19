@@ -1,4 +1,4 @@
--- features/graveyard/sv.lua: a ghost stays one. A bot's outfit and loadout can
+-- includes/graveyard/sv.lua: a ghost stays one. A bot's outfit and loadout can
 -- arrive after it becomes a ghost, so it is held to it, and it harms nobody.
 local T = dofile("tests/harness.lua")
 local Teams = gameplay.teams
@@ -10,18 +10,18 @@ local function Controller()
 	local env = setmetatable({
 		WS = setmetatable({
 			require = T.require,
-			Feature = function() return features end,
 			TEAM_RED = Teams.RED,
 			TEAM_BLUE = Teams.BLUE,
 			TEAM_UNASSIGNED = Teams.UNASSIGNED,
 			InCondition = function() return false end,
 		}, { __index = function() return function() end end }),
+		GAMEMODE = T.FakeGamemode (function() return features end),
 		GetConVar = function() return { GetString = function() return "1" end, SetBool = function() end, SetString = function() end } end,
 		hook = { Add = function(event, _, fn) hooks[event] = fn end },
 		team = { GetPlayers = function() return {} end },
 		IsValid = function(ent) return ent ~= nil end,
 	}, { __index = _G })
-	local controller = setfenv(assert(loadfile(T.ROOT .. "features/graveyard/sv.lua")), env)()
+	local controller = setfenv(assert(loadfile(T.ROOT .. "includes/graveyard/sv.lua")), env)()
 	return controller, hooks
 end
 

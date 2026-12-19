@@ -295,7 +295,7 @@ local function DefineIn (events, file, name, fields)
 	chunk (events, fields)
 end
 
-local CAPTURE = "addons/sandcastle/gamemodes/wetsands/gamemode/features/capture/sh.lua"
+local CAPTURE = "addons/sandcastle/gamemodes/wetsands/gamemode/includes/capture/sh.lua"
 
 T.test ("each definition is registered with net2, a feature's in a registry of its own", function ()
 	local w = World ()

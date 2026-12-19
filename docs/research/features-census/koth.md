@@ -1,6 +1,6 @@
 # koth
 
-**What it is:** TF2's King of the Hill: the koth variant of Wetsands' round (`features.koth.model`'s
+**What it is:** TF2's King of the Hill: the koth variant of Wetsands' round (`includes.koth.model`'s
 `Mode`, extending control points: an owner wins at its clock's zero, every cap plays
 `Hud.PointCaptured`) and `CKothLogic`'s rules (two team clocks, the hill locked at the round's
 start), both driven by the entity `tf_logic_koth`; plus the KOTH HUD (`CTFHudKothTimeStatus`) and
@@ -27,7 +27,7 @@ The working server side is the entity `entities/entities/tf_logic_koth/init.lua`
   holds `self.clocks` (team to its `team_round_timer`, remade every RoundSpawn, `:71-81`). Lifetime:
   the map; clocks per round.
 - The rounds controller holds the team clocks too (`SetTeamClock`, `TeamClock`,
-  `ActivateTeamClock`: `features/rounds/sv_timers.lua:351-367`).
+  `ActivateTeamClock`: `includes/rounds/sv_timers.lua:351-367`).
 - Client view: per team `serial` and `armed` warnings. Lifetime: the client's map.
 
 ## Wiring
@@ -44,37 +44,37 @@ Entity (`tf_logic_koth/init.lua`, for the record): round listeners `PHASE_SPAWN`
 
 Elsewhere: `tf_gamerules`' `SetRed/BlueKothClockActive` inputs arrive at Wetsands' gamerules entity
 (`entities/ws_gamerules.lua:78-79,105-106`), go through the rounds controller's `ProxyInput`
-(`features/rounds/sv_gamerules.lua:299-310`) to `ActivateTeamClock` (`sv_timers.lua:362`); the
+(`includes/rounds/sv_gamerules.lua:299-310`) to `ActivateTeamClock` (`sv_timers.lua:362`); the
 model's `ClockActive` (`model.lua:113`) states the rule. The rounds view hides its timer in koth and
-counts the hill's lock under the clocks (`features/rounds/cl.lua:103-106,206-233,486`,
+counts the hill's lock under the clocks (`includes/rounds/cl.lua:103-106,206-233,486`,
 `text.lua:206-209`).
 
 ## Inbound: who uses it
 
 Entities:
-- `entities/tf_logic_koth/init.lua:14,50,52,98`: `WS.require ("features.koth.model")` (`New`,
+- `entities/tf_logic_koth/init.lua:14,50,52,98`: `WS.require ("includes.koth.model")` (`New`,
   `Logic:Clocks`, `Logic:PointLock`, `Mode`, `CLOCK_INPUTS`) and `WS.Feature ("koth")`. The model by
   name; no service.
 - `entities/edit_scenario/shared.lua:18,81-85` and `init.lua:52`: the scenario editor (the
   builder's) builds a `tf_logic_koth` with `timer_length` and `unlock_point`.
 
 Features and gamemode files:
-- `features/rounds/*` (above): koth's clocks, HUD type and text, through `games.gameplay.rounds`'
+- `includes/rounds/*` (above): koth's clocks, HUD type and text, through `games.gameplay.rounds`'
   `HUD_KOTH` (`includes/gameplay/rounds.lua:132`), not through the module.
-- `features/aiwar/scenario/koth.lua:28`, `features/aiwar/scenario.lua:34`: the mode's name `"koth"`.
-- `features/gamemode/gameplay.lua:33`: the map prefix `koth_`.
-- `docs/wetsands-sdk-ports-plan.md:219,226` lists `features/koth/sv.lua` among the rounds' and
+- `battle_brawlers/scenario/koth.lua:28`, `battle_brawlers/scenario.lua:34`: the mode's name `"koth"`.
+- `includes/gamemode/gameplay.lua:33`: the map prefix `koth_`.
+- `docs/wetsands-sdk-ports-plan.md:219,226` lists `includes/koth/sv.lua` among the rounds' and
   capture's readers; still stale on `indev`: `sv.lua` reads nothing, the reading is the entity's.
 
 Tooling: `.workbench/experiments/ingame/ingame_tests.py:117` (`lacks_modules`), `ingame/checks/koth.lua`.
 
 ## Outbound: what it uses
 
-- `model.lua`: `gameplay.rounds` (`HUD_KOTH`), `features.rounds.control_points` (`Mode:Extend`,
+- `model.lua`: `gameplay.rounds` (`HUD_KOTH`), `includes.rounds.control_points` (`Mode:Extend`,
   `SUCCESS`, `FAILURE`), `gameplay.teams` (`:12-14`).
 - `cl.lua` (`:17-20`): `WS.Feature ("rounds")` (`Pregame`, `KothUnlockEnd`),
   `games.gameplay.rounds.timer` (`ArmClientWarnings`, `NextClientWarning`, `Speaks`,
-  `WarningSound`), `features.rounds.text` (`KothClocksLive`), `includes.tf_hud` and `WS.TFHud`
+  `WarningSound`), `includes.rounds.text` (`KothClocksLive`), `includes.tf_hud` and `WS.TFHud`
   (`KothPanels`, `KothActiveFrame`, `DrawTimerBackground`, `DrawPie`...), `WS.GameplayStopped`,
   `WS.Active`, `WS.HUD`.
 - The entity: the rounds controller (`SetMode`, `AddRoundListener`, `CreateTimer`, `TimerInput`,
@@ -114,7 +114,7 @@ Partial. `game_control_points` (34 lines) holds points and their standing and at
 Wetsands' `gamemode/includes/tf_hud.lua` (385 lines) is Sandcastle's `includes/modules/tf_hud.lua`
 byte for byte but for line 11 (`module (...)` against `module ("tf_hud")`, checked by `diff` on
 `indev`). Its readers are five: `cl_tf_hud.lua`, `cl_votes.lua`, `cl_spawn_manager.lua`,
-`features/gamemode/cl.lua` and koth's `cl.lua`.
+`includes/gamemode/cl.lua` and koth's `cl.lua`.
 
 ## Proposed destination
 
@@ -146,12 +146,12 @@ Upstream into Sandcastle. **Nothing global**: koth is one game's rules and its H
   (round), 4 (timer), 5 (gamerules: the clock-active inputs) and 6 (capture) of
   `docs/wetsands-sdk-ports-plan.md`, none built. It cannot go before them. Top blocker.
 - Sandcastle's master must gain the clock-aware win (`MayWinByPoints`).
-- The view reads the rounds view (`Pregame`, `KothUnlockEnd`), `features.rounds.text` and
+- The view reads the rounds view (`Pregame`, `KothUnlockEnd`), `includes.rounds.text` and
   `games.gameplay.rounds.timer`'s warning rules; those need Sandcastle homes (the client warnings
   belong with `team_round_timer`).
 - The builder's `edit_scenario` builds a `tf_logic_koth`: once the builder is upstream, koth must
   be too, or a built koth game makes an entity Sandcastle lacks.
-- A rename-only move of `model.lua` would carry `features.rounds.control_points` and
+- A rename-only move of `model.lua` would carry `includes.rounds.control_points` and
   `gameplay.rounds` into Sandcastle (`tests/ws_sandcastle_stands_alone_test.lua` forbids it).
 - Sandcastle's other "controller" (`controllers.lua`, `GM:AddController`: map entities registering
   with the games) may take `tf_logic_koth` as a "koth" controller, as `team_train_watcher` is the

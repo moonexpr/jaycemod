@@ -1,4 +1,4 @@
--- The capture controller's root, features/capture/sv.lua, loaded once in a
+-- The capture controller's root, includes/capture/sv.lua, loaded once in a
 -- fake GMod: its top level runs, and what it wires (hooks, console
 -- commands, convar callbacks, timers, event listeners) is recorded by
 -- T.Wiring, as are the features it asks WS.Feature for. The recorded keys
@@ -13,9 +13,9 @@
 -- ever does.
 local T = dofile ("tests/harness.lua")
 
-local SOURCE = T.ROOT .. "features/capture/sv.lua"
+local SOURCE = T.ROOT .. "includes/capture/sv.lua"
 
--- the wiring of features/capture/sv.lua, sorted
+-- the wiring of includes/capture/sv.lua, sorted
 local WIRING =
 {
 	"cvars tf_caplinear ws_capture",
@@ -24,7 +24,7 @@ local WIRING =
 	"hook Think ws_capture"
 }
 
--- the features features/capture/sv.lua asks WS.Feature for, in order
+-- the features includes/capture/sv.lua asks WS.Feature for, in order
 local FEATURES =
 {
 	"rounds"
@@ -39,21 +39,24 @@ local Inert = setmetatable ({},
 
 local function Load ()
 	local wiring = T.Wiring ()
-	local features = {} -- the names WS.Feature is asked for, in order
+	local features = {} -- the libraries GAMEMODE:Include is asked for, in order
 	local deferred = {} -- timer.Simple's functions, kept and never run
 	local ws = setmetatable (
 		{
 			require = T.require,
-			FeatureParts = T.FeatureParts,
-			Events = wiring.Events,
-			Feature = function (name)
-				features [#features + 1] = name
-				return Inert
-			end
+			IncludeParts = T.IncludeParts,
+			Events = wiring.Events
 		}, { __index = function () return Inert end })
 	local env = setmetatable (
 		{
 			WS = ws,
+			GAMEMODE =
+			{
+				Include = function (_, name)
+					features [#features + 1] = name
+					return Inert
+				end
+			},
 			hook = wiring.hook,
 			concommand = wiring.concommand,
 			cvars = wiring.cvars,
@@ -93,9 +96,9 @@ T.test ("the wiring keys are the baseline's", function ()
 	T.eq (actual, expected, "the sorted wiring keys")
 end)
 
-T.test ("the features asked for are the baseline's", function ()
+T.test ("the libraries included are the baseline's", function ()
 	local actual, expected = table.concat (features, "\n"), table.concat (FEATURES, "\n")
-	T.eq (actual, expected, "the WS.Feature names, in order")
+	T.eq (actual, expected, "the GAMEMODE:Include names, in order")
 end)
 
 T.finish ()

@@ -4,8 +4,8 @@
 -- the cleanup, their entities are made again, and a bot on the cart pushes it to
 -- the win. builder_lay_points() and builder_lay_flags() lay the other games out,
 -- each on a fresh map, as the mode only rises. Use on a server of your own.
-local Builder = WS.Feature ("builder")
-local Model = WS.require ("features.builder.model")
+local Builder = GAMEMODE:Include ("builder")
+local Model = WS.require ("includes.builder.model")
 
 local function Open ()
 	local bot = player.GetBots () [1] or player.CreateNextBot ("builder_check")
@@ -66,7 +66,7 @@ function builder_load ()
 end
 
 function builder_status ()
-	local capture = WS.Feature ("capture")
+	local capture = GAMEMODE:Include ("capture")
 	local train = ents.FindByClass ("func_tracktrain") [1]
 	local watcher = ents.FindByClass ("team_train_watcher") [1]
 	local owners = {}
@@ -82,7 +82,7 @@ function builder_status ()
 			active = WS.Active (),
 			halted = WS.GameplayStopped (),
 			state = WS.State (),
-			mode = WS.Feature ("rounds"):Mode ().NAME,
+			mode = GAMEMODE:Include ("rounds"):Mode ().NAME,
 			pieces = #Builder:PieceEnts (),
 			red_spawns = spawnTeams [2],
 			blu_spawns = spawnTeams [3],
@@ -98,13 +98,13 @@ end
 
 -- The properties as the game took them.
 function builder_applied ()
-	local capture = WS.Feature ("capture")
+	local capture = GAMEMODE:Include ("capture")
 	local out =
 	{
 		caplayout = capture.master and capture.master:CapLayout (),
 		per_capture = capture.master and capture.master:ScorePerCapture (),
 		red_wave = WS.Rules:TeamRespawnWaveTime (WS.TEAM_RED),
-		mode = WS.Feature ("rounds"):Mode ().NAME,
+		mode = GAMEMODE:Include ("rounds"):Mode ().NAME,
 		names = {},
 		plates = 0,
 		cart_prop = IsValid (WS.FindByName ("build_cart_prop")),
@@ -146,7 +146,7 @@ function builder_war_start (teams)
 	local ok, why = war:Start ()
 	local spawns = {}
 	for _, spawn in ipairs (ents.FindByClass ("info_player_teamspawn")) do spawns [#spawns + 1] = WS.SpawnState (spawn).team end
-	return util.TableToJSON ({ ok = ok, why = why, running = Builder.running, compiled = table.Count (Builder.compiled), spawns = #spawns, mode = WS.Feature ("rounds"):Mode ().NAME, war = WS.AiWarActive () })
+	return util.TableToJSON ({ ok = ok, why = why, running = Builder.running, compiled = table.Count (Builder.compiled), spawns = #spawns, mode = GAMEMODE:Include ("rounds"):Mode ().NAME, war = WS.AiWarActive () })
 end
 
 return "loaded"

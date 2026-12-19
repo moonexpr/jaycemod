@@ -159,7 +159,7 @@ Where Lua's time goes (15v15, JIT on, share of the server thread):
 
 - **Treatment A**, `mp_aiwar_revive_enabled 1` (now the default; the old
   remove-and-respawn pattern is `ns_use_regular_spawns 1`)
-  (`features/aiwar/reserve.lua`, `sv_reserve.lua`): a soldier the respawn
+  (`battle_brawlers/reserve.lua`, `sv_reserve.lua`): a soldier the respawn
   system drafted that falls while waves run lies dormant (`NSRest`, hidden
   and not solid, its DrGBase death coroutine held before the removal), and
   the next wave revives the same entity (`NSRevive`) instead of creating

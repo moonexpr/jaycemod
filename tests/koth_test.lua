@@ -5,8 +5,8 @@
 -- scoring per round).
 local T = dofile ("tests/harness.lua")
 local Rounds = gameplay.rounds
-local ControlPoints = T.require ("features.rounds.control_points")
-local Koth = T.require ("features.koth.model")
+local ControlPoints = T.require ("includes.rounds.control_points")
+local Koth = T.require ("includes.koth.model")
 local Timer = T.require ("games.gameplay.rounds.timer")
 local Capture = gameplay.capture
 local Master = T.require ("games.gameplay.capture.master")

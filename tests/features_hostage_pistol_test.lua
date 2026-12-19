@@ -1,10 +1,10 @@
--- features.hostage.pistol: the round's one pistol among the hostages. One
+-- includes.hostage.pistol: the round's one pistol among the hostages. One
 -- hostage, drawn at random, is armed as the round begins; when it dies the
 -- pistol lies where it fell and every hostage still held or following rushes
 -- for it, the first within PICKUP_RANGE taking it up.
 local T = dofile ("tests/harness.lua")
-local Pistol = T.require ("features.hostage.pistol")
-local Rescue = T.require ("features.hostage.model")
+local Pistol = T.require ("includes.hostage.pistol")
+local Rescue = T.require ("includes.hostage.model")
 
 T.defined (Pistol.PICKUP_RANGE, "PICKUP_RANGE")
 T.defined (Pistol.RELOAD,       "RELOAD")

@@ -86,7 +86,7 @@ defined and tested for being defined; the tests derive from it.
 
 ## 3. The request on the slow lane
 
-`features/aiwar/sv_missions.lua`, a controller part:
+`battle_brawlers/sv_missions.lua`, a controller part:
 
 - **The alpha squad comes first.** Each team always has one alpha squad,
   tending the objective directly: the direct lane to its front (pushing or
@@ -136,7 +136,7 @@ Each step is a commit with its tests first, and keeps the suite green.
 3. `sv_missions.lua`: the request on the slow lane, its refusals, the
    mission on the squad. Its transaction is tested under LuaJIT with
    `list.schedule` on a fake clock (the transaction library is pure).
-4. The leader's muster, ask and wait in `features.aiwar.orders`
+4. The leader's muster, ask and wait in `battle_brawlers.orders`
    (`Objective`), with the scan and the forward signal. The members
    gather. Orders tests with the fake soldier.
 5. Regrouping on casualties or no progress, to a hiding spot, and asking

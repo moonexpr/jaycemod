@@ -1,6 +1,6 @@
--- features.aiwar.sightlines: how far a soldier sees from where it stands, measured once a place.
+-- battle_brawlers.sightlines: how far a soldier sees from where it stands, measured once a place.
 local T = dofile ("tests/harness.lua")
-local Sightlines = T.require ("features.aiwar.sightlines")
+local Sightlines = T.require ("battle_brawlers.sightlines")
 
 T.test ("its measure is tuned", function ()
 	T.defined (Sightlines.RAYS,     "rays round a place")

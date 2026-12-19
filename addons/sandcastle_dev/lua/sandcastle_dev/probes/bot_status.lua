@@ -1,4 +1,4 @@
--- The AI war's bot soldiers at a glance (features/aiwar/sv_bots.lua), on
+-- The AI war's bot soldiers at a glance (battle_brawlers/sv_bots.lua), on
 -- the dev server: dt gmod/lua 'return dev.probe("bot_status")'. Defines the global
 -- BotStatus() and returns its report: each bot's team, life, enlistment,
 -- role, weapon, distance to its move target, speed, contact, whether it may

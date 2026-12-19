@@ -197,9 +197,9 @@ local function Gorge ()
 			WS =
 			{
 				TEAM_UNASSIGNED = NOBODY,
-				KeyValues = function (ent) return ent.kv end,
-				Feature = function () return capture end
+				KeyValues = function (ent) return ent.kv end
 			},
+			GAMEMODE = T.FakeGamemode (function () return capture end),
 			ents =
 			{
 				FindByClass = function (class) return byClass [class] or {} end,

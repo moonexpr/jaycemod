@@ -596,7 +596,7 @@ from the plan, §4.4.4), steps 1 to 4, then checked live (below).
 
 - **What:**
   - The bot's half of the soldier port is `entities/nextbots/player_beachbot/`'s: `sv_port.lua`
-    (was `features/aiwar/sv_bot_soldier.lua`), `sv_walk.lua` (`sv_bot_walk.lua`), `sv_legs.lua`
+    (was `battle_brawlers/sv_bot_soldier.lua`), `sv_walk.lua` (`sv_bot_walk.lua`), `sv_legs.lua`
     and `sv_threats.lua` (`entities/soldier/bot_legs.lua`, `bot_threats.lua`), plain files
     `init.lua` includes by hand in that order, moved word for word. The port class is
     `BOT.warPort`, one table kept across a reload of the class and filled again in place.
@@ -613,7 +613,7 @@ from the plan, §4.4.4), steps 1 to 4, then checked live (below).
   - The war's `Enlist` keeps the war's side (the member, the slot, a sniper's mission, the
     roster, then the body's one call, a bot's look as a calendar job, an NPC's path spec and
     relations, the squad, the tree's schedule); `DischargeSoldier` calls the body's
-    `EndEnlistment` where it destroyed the tree. `features/aiwar/` has no per-soldier file, no
+    `EndEnlistment` where it destroyed the tree. `battle_brawlers/` has no per-soldier file, no
     `BotSoldier`, and makes no port and no tree. `director.behaviors` joined the port's
     `FIELDS`.
   - NextSoldier: `nextbot2.player.IsRegistered (name)`.
@@ -640,7 +640,7 @@ from the plan, §4.4.4), steps 1 to 4, then checked live (below).
   keep theirs.
 - **Live, 2026-12-14, passed** (ctf_2fort, loaded by a map change):
   - No war: `FindDirector ()` nil, `player_beachbot` registered. Six of the war's pure models
-    are loaded on every map (`features.aiwar.arms`, `kill_feed`, `marksmanship`, `model`,
+    are loaded on every map (`battle_brawlers.arms`, `kill_feed`, `marksmanship`, `model`,
     `profiles`, `slots`), none of the director's parts or the soldier's folder: whether those
     six should load is for review (not measured before this slice).
   - 16 bots, 170 s: 20 deaths, respawns after each, 15 of 15 on the roster enlisted with a
@@ -667,7 +667,7 @@ from the plan, §4.4.4), steps 1 to 4, then checked live (below).
     first folder class whose `init.lua` includes files beside it through NextBot2's loader;
   - a map with no war (`mp_aiwar_autostart 0` for one map change, put back after):
     `WS.FeatureLoaded ("aiwar")` false, and `package.loaded` has none of
-    `features.aiwar.marksmanship`, `features.aiwar.sniper`, `features.npc.bot_steering`,
+    `battle_brawlers.marksmanship`, `battle_brawlers.sniper`, `includes.npc_manager.bot_steering`,
     `entities.soldier.intention`;
   - 16 NPCs (`ns_soldiers_actor npc`): as 5a's run (66 ticks, 24.7 to 30.9 ms/s, every stack
     whole, deaths and respawns, `aiwar_route_parity` 40 of 40); an `npc_ctfbot` enlists and
@@ -709,15 +709,15 @@ body making its own enlistment) is not started.
     (was `aiwar`).
   - `battle_brawlers`, Wetsands' first library in `gamemode/includes/modules/`, the server's:
     `PORT`, `METHODS` (19), `FIELDS` (`carts`, `doors`, `plans`, `war`), `RegisterDirector`,
-    `LoadDirector`, `FindDirector`, `IsRunning`. `features/aiwar/sv.lua` registers its
-    controller with it each time it runs. Nothing outside `features/aiwar/` names the aiwar
+    `LoadDirector`, `FindDirector`, `IsRunning`. `battle_brawlers/sv.lua` registers its
+    controller with it each time it runs. Nothing outside `battle_brawlers/` names the aiwar
     feature but the library.
   - On the director, renamed at every caller: `IsKitReachable`, `FindSetupZone`,
     `CountGadgets`, `MeasureReadyDistance`, `PlayGesture`, `ReportFallen`, `DischargeSoldier`;
     added: `IsSoldier`, `FindCart`, `FindSeats`, `IsPaused`, and `seats` in the root.
   - A body's facts about the map (`Point`, `ToVector`, `IsDoor`, `DoorOpenable`,
     `PassThrough`, `OnFloor`, `WALK_MINS`, `WALK_MAXS`, `WALK_LIFT`, `WALK_MAX_RISE`) are the
-    soldier trait's exports; `features/aiwar/sv_map.lua` takes them from it.
+    soldier trait's exports; `battle_brawlers/sv_map.lua` takes them from it.
   - `dev.reload` reloads the gamemode's `includes/modules/<name>.lua` in place (kind
     `library`).
 - **The one behaviour changed (decision P):** a soldier's body on a map with no war (an
@@ -728,7 +728,7 @@ body making its own enlistment) is not started.
   Nothing in wartactics, nextsoldier or foundation; no Rust.
 - **Checks:** `check_lua.sh war tooling ws nextsoldier features` at each step, both passes
   (with `foundation` at step 2 and `games rounds addons foundation` at step 5): only
-  `cfg_defaults` and `hook_names` fail (and `foundation_index` over `features/wheel/cl.lua` in
+  `cfg_defaults` and `hook_names` fail (and `foundation_index` over `includes/wheel/cl.lua` in
   the foundation group), as before. New tests: `aiwar_director_test` (15 cases) and
   `dev_reload_library_test` (3); cases added to `aiwar_controller_test`,
   `aiwar_npc_soldier_test`, `aiwar_bot_class_test` and `foundation_layers_test`. Each was seen
@@ -750,7 +750,7 @@ body making its own enlistment) is not started.
 - **To look at in review:**
   - decisions I to R of the plan's §5, taken as recommended, the operator away. Three are
     product calls to confirm: the name `battle_brawlers` (I), the director's parts staying in
-    `features/aiwar/` with `Controller` as their local (K), and `KIND = "WarDirectives"` (N);
+    `battle_brawlers/` with `Controller` as their local (K), and `KIND = "WarDirectives"` (N);
   - the library is sent to clients as source, as `trait_soldier.lua` is, by `init.lua`'s scan
     of `includes/`, and run by none: should the scan leave `includes/modules/` and the traits
     out?
@@ -765,7 +765,7 @@ body making its own enlistment) is not started.
   - `dev.reload`'s `library` kind is the running gamemode's own `includes/modules/` only:
     Sandcastle's libraries keep state in file locals a rerun would lose;
   - who loads and who finds (§4.4.4): `sv_voices.lua`, `sh_toggles.lua` and
-    `features/builder` find where they loaded, each behind a war known to run;
+    `includes/builder` find where they loaded, each behind a war known to run;
   - the tests' locals named `npc` were left, and `docs/aiwar-command.md` got a note of the
     words rather than a rewrite.
 
@@ -774,7 +774,7 @@ body making its own enlistment) is not started.
 Slice 4 of `docs/aiwar-soldier-entities-plan.md` (§4.3; what was built and where it departs
 from the plan, §4.3.3), steps 1 to 7.
 
-- **What:** `features/aiwar/nextsoldier/` is gone. Its 2,322-line `behaviors.lua` is eight
+- **What:** `battle_brawlers/nextsoldier/` is gone. Its 2,322-line `behaviors.lua` is eight
   files of Wetsands' `entities/soldier/` (`doctrine`, `situation`, `travel`, `objective`,
   `retreat`, `carnage`, `sniper`, `intention`), with `bot_legs` and `bot_threats` beside them,
   cut word for word; the largest is `objective.lua`, 885 lines. The 15 registered action names
@@ -788,7 +788,7 @@ from the plan, §4.3.3), steps 1 to 7.
   docs commit after them. Nothing in wartactics, nextsoldier or foundation; no Rust.
 - **Checks:** `check_lua.sh war tooling ws nextsoldier` at each step (`foundation war tooling`
   at the first), both passes: only `cfg_defaults` and `hook_names` fail (and `foundation_index`
-  over `features/wheel/cl.lua` in the foundation group), as before. New tests:
+  over `includes/wheel/cl.lua` in the foundation group), as before. New tests:
   `aiwar_soldier_folder_test` (17 cases) and `dev_reload_soldier_test` (6).
 - **Live, 2026-12-13, passed** (loaded by a map change): no global `entities`; the actions'
   functions come from `travel.lua`, `objective.lua`, `retreat.lua`, `carnage.lua` and
@@ -828,7 +828,7 @@ from the plan, §4.3.3), steps 1 to 7.
 - **Where:** foundation `2ecec23`, nextsoldier `dc610fb`, sandcastle `aa6288a`, wartactics
   `d6fc160`, superproject `c77dfe13`.
 - **Checks:** `check_lua.sh foundation games nextsoldier navgenplus war features tooling`, both
-  passes: only `cfg_defaults`, `hook_names` and `foundation_index` (`features/wheel/cl.lua`)
+  passes: only `cfg_defaults`, `hook_names` and `foundation_index` (`includes/wheel/cl.lua`)
   fail, as before. `cargo test`: foundation 81 pass, nextsoldier and the api crate pass,
   nextbot2's 4 server-binary-pinned failures as before. Clippy clean on foundation and
   nextsoldier's crate.

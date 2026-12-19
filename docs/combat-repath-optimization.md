@@ -27,7 +27,7 @@ compute duration, callback count/time, clearance area/link cache hits and
 misses, and actual `TraceHull` count/time. Report cold-cache and warm-cache
 repaths separately, plus percentiles and maximum duration.
 
-The existing `ws_path_profile` / `ws_path_bench` in `features.npc.sv_profile`
+The existing `ws_path_profile` / `ws_path_bench` in `includes.npc.sv_profile`
 profiles controller-managed NextBots, not the AI-war player bots whose
 navigator is `ws_bot_navigator`; it is not sufficient evidence for this
 symptom. Do not run `ws_path_bench` during play: it intentionally performs

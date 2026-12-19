@@ -97,7 +97,7 @@ end
 
 T.test ("the monitors load without the war's feature", function ()
 	T.eq (package.loaded ["entities.soldier.intention"], nil, "orders")
-	T.eq (package.loaded ["features.aiwar.model"],       nil, "model")
+	T.eq (package.loaded ["battle_brawlers.model"],      nil, "model")
 end)
 
 T.test ("the tree runs tactical, squad, a role, scenario, then the mode's side", function ()
