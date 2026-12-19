@@ -439,3 +439,21 @@ the rest by `GAMEMODE:Include`. To check:
 - On Sandcastle alone no client includes a library's client half: Wetsands' `system_library_load`
   does that, and Sandcastle has nothing like it (as for arena and koth). The views of capture,
   flag, payload, graveyard and the rest draw nothing there until it does.
+
+### Sandcastle's own client-half library load (2026-12-19, unchecked)
+
+Sandcastle alone had no way to tell clients to include a library's client half: only Wetsands'
+`system_library_load` did. `shared.lua` now does it on `game_events`: `LibraryIncluded` fires
+`sand_library_load { names }` for a library with `includes/<name>/cl.lua` or `sh.lua` in the
+running gamemode or a base, and a client's `InitPostEntity` fires `sand_library_ready`, answered
+with every such library held so far. Doubts:
+
+- On Wetsands, its `LibraryIncluded` hook of the same id (`sand_library_load`) replaces
+  Sandcastle's, but Sandcastle's `sand_library_ready` round trip still runs beside Wetsands'
+  `system_client_ready` one: each client is told its libraries twice. `Include` is idempotent, so
+  this is traffic, not a bug. Retire Wetsands' `system_library_load` and keep Sandcastle's?
+- `HasClientHalf` walks `GAMEMODE`/`BaseClass` by `FolderName`, as Wetsands' does; a library whose
+  root lives in a base but whose client half lives only in the derived gamemode is found, the
+  reverse too. Neither checked in game.
+- The client's `game_events.Listen` takes `fields.names` on trust from the server: fine, it is the
+  server's message, but a name with no file errors in `Include` on the client.
