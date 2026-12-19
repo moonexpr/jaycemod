@@ -1,8 +1,8 @@
 local T = dofile ("tests/harness.lua")
 local Tag = T.require ("includes.tag.model")
 local Teams = gameplay.teams
-local Holiday = T.require ("includes.holiday.model")
-local Halloween = T.require ("includes.holiday.halloween")
+local Holiday = T.GAMEMODE:Include ("holiday/model")
+local Halloween = T.GAMEMODE:Include ("holiday/halloween")
 
 -- The tag model's world: the holiday controller's HolidayActive and Mode
 -- (backed here by a real includes.holiday.model model), and players' teams and

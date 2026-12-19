@@ -2,8 +2,8 @@
 -- (CLogicOnHoliday::InputFire, tf_logic_on_holiday.cpp), the outputs it
 -- fires for the holidays the holiday model says are on.
 local T = dofile ("tests/harness.lua")
-local Holiday = T.require ("includes.holiday.model")
-local OnHoliday = T.require ("includes.holiday.on_holiday")
+local Holiday = T.GAMEMODE:Include ("holiday/model")
+local OnHoliday = T.GAMEMODE:Include ("holiday/on_holiday")
 
 local function Model (forced, mapHoliday)
 	return Holiday.New (

@@ -5,9 +5,9 @@ local Pumpkin = T.GAMEMODE:Include ("hazards/pumpkin_bomb")
 local GenericBomb = T.GAMEMODE:Include ("hazards/generic_bomb")
 local Zapper = T.GAMEMODE:Include ("hazards/zapper")
 local Teams = gameplay.teams
-local Holiday = T.require ("includes.holiday.model")
-local Halloween = T.require ("includes.holiday.halloween")
-local Gift = T.require ("includes.holiday.gift")
+local Holiday = T.GAMEMODE:Include ("holiday/model")
+local Halloween = T.GAMEMODE:Include ("holiday/halloween")
+local Gift = T.GAMEMODE:Include ("holiday/gift")
 
 local V = Fake.Vector
 local NONE, EXPLODE, FIZZLE, ZAP = Hazards.NONE, Hazards.EXPLODE, Hazards.FIZZLE, Hazards.ZAP
