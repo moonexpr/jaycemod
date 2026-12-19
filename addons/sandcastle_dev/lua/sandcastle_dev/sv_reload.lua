@@ -42,7 +42,8 @@
 --     through action_registry, which refills each registered class in place, and its caches are
 --     keyed by one another's tables, so none is left stale. A changed file this map has not
 --     loaded is skipped
---   a plain library of either gamemode's (<gamemode>/gamemode/includes/<name>.lua, a file returning
+--   a plain library of either gamemode's (<gamemode>/gamemode/includes/<name>.lua, or a part in a
+--     folder of Sandcastle's, includes/hazards/croc.lua: a file returning
 --     its table, held by GAMEMODE:Include): run again into the table its readers hold
 --     (GAMEMODE:ReloadLibrary), once; on the server alone, clients keep what they were sent. One
 --     GAMEMODE:Include has not handed out on this map is skipped
@@ -195,6 +196,10 @@ local SOLDIER_FILE = "^[%w_]+/entities/soldier/([%w_]+)%.lua$"
 local SOLDIER_MODULES = "entities.soldier."
 -- A plain library of either gamemode's, which GAMEMODE:Include hands out by its name.
 local INCLUDED_FILE = "^[%w_]+/gamemode/includes/([%w_]+)%.lua$"
+-- A part of one, in a folder of Sandcastle's includes/ (hazards/croc): Wetsands' folders there are
+-- its games namespaces, and modules/ and extensions/ are neither.
+local INCLUDED_PART = "^sandcastle/gamemode/includes/([%w_]+/[%w_]+)%.lua$"
+local NOT_PARTS = { modules = true, extensions = true }
 -- A library of the gamemode's, under its root: a global named as its file is.
 local LIBRARY_DIR = "includes/modules/"
 local LIBRARY_FILE = "^" .. LIBRARY_DIR .. "([%w_]+)%.lua$"
@@ -272,6 +277,8 @@ function Classify (path)
 	end
 	local included = string.match (path, INCLUDED_FILE)
 	if included then return { kind = "included", name = included } end
+	local part = string.match (path, INCLUDED_PART)
+	if part and not NOT_PARTS [string.match (part, "^[%w_]+")] then return { kind = "included", name = part } end
 	local soldierFile = string.match (path, SOLDIER_FILE)
 	if soldierFile then return { kind = "soldier", name = SOLDIER_MODULES .. soldierFile } end
 	local tree = string.match (path, "^[%w_]+/")

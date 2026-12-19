@@ -95,6 +95,22 @@ function T.File (path, pathId)
 	return (T.ADDON_TREES [path:match ("^([%w_]+)/")] or T.ROOT) .. path
 end
 
+-- GAMEMODE:Include, as Sandcastle's shared.lua makes it (includes/libraries.lua): Wetsands' library
+-- of a name first, then Sandcastle's, each run once with T.GAMEMODE as its GAMEMODE.
+do
+	local Libraries = dofile ("addons/sandcastle/gamemodes/sandcastle/gamemode/includes/libraries.lua")
+	local env = setmetatable ({ GAMEMODE = T.GAMEMODE }, { __index = _G, __newindex = _G })
+	local function Exists (path)
+		local f = io.open (T.File (path))
+		if not f then return false end
+		f:close ()
+		return true
+	end
+	local function Run (path) return setfenv (assert (loadfile (T.File (path))), env) () end
+	local include = Libraries.New (Run, Exists, { "wetsands", "sandcastle" })
+	function T.GAMEMODE:Include (name) return include (name) end
+end
+
 local ENTITY_MODULE = "^entities%."
 local function Path (name)
 	if not name:find (".", 1, true) then

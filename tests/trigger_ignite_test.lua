@@ -1,8 +1,8 @@
--- games.gameplay.hazards.ignite: trigger_ignite (CTriggerIgnite, tf_triggers.cpp)
+-- Sandcastle's library hazards/ignite: trigger_ignite (CTriggerIgnite, tf_triggers.cpp)
 -- on cp_lavapit_final's lava (burn_duration 5, damage_percent_per_second 4),
 -- driven on a fake clock against a fake player port.
 local T = dofile ("tests/harness.lua")
-local Ignite = T.require ("games.gameplay.hazards.ignite")
+local Ignite = T.GAMEMODE:Include ("hazards/ignite")
 local Players = gameplay.players
 local Conditions = conditions
 
