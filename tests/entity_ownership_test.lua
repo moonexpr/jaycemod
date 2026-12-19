@@ -26,7 +26,7 @@ local LAZY =
 	{ WETSANDS, "tf_point_weapon_mimic" },
 	{ WETSANDS, "ent_projectile_pipe" },
 	{ WETSANDS, "filter_tf_damaged_by_weapon_in_slot" },
-	{ WETSANDS, "trigger_add_or_remove_tf_player_attributes" },
+	{ SANDCASTLE, "trigger_add_or_remove_tf_player_attributes" },
 	{ WETSANDS, "merasmus" },
 	{ SANDCASTLE, "tf_halloween_minigame" },
 	{ SANDCASTLE, "tf_logic_minigames" },

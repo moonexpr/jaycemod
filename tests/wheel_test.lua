@@ -3,7 +3,7 @@ local FakeActor = dofile ("tests/fake_actor.lua")
 local Wheel = gameplay.wheel
 local Players = gameplay.players
 local Conditions = conditions
-local Attributes = T.require ("games.gameplay.players.attributes")
+local Attributes = T.GAMEMODE:Include ("attributes")
 local Teams = gameplay.teams
 
 local V = FakeActor.Vector
