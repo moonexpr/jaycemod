@@ -201,7 +201,7 @@ end)
 T.test ("a round becoming active activates it again", function ()
 	local watcher = NewWorld ()
 	watcher.activated = false
-	World.hooks.OnRoundStateChanged [watcher] (watcher, ROUND_ACTIVE)
+	World.hooks.RoundStateChanged [watcher] (watcher, nil, ROUND_ACTIVE)
 	T.eq (watcher.activated, true)
 end)
 

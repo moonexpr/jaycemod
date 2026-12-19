@@ -184,7 +184,7 @@ end)
 -- controller makes. A fake map: its objective or none, and the gamerules
 -- entities made on it, which bind as they spawn (their Initialize). As the
 -- entities declare it, TF2's gamerules run rounds and Sandcastle's do not.
-local RUNS_ROUNDS = { tf_gamerules = true, ws_gamerules = false }
+local RUNS_ROUNDS = { tf_gamerules = true, sc_gamerules = false }
 
 local function Map (hasObjective)
 	local map = { created = {}, published = {}, spawnStatus = {} }
@@ -233,7 +233,7 @@ end
 T.test ("a map without an objective gets Sandcastle's gamerules, running no rounds", function ()
 	local map = Map (false)
 	map.controller:EnsureProxy ()
-	T.eq (map:Made (),                    "ws_gamerules/ws_gamerules", "made")
+	T.eq (map:Made (),                    "sc_gamerules/sc_gamerules", "made")
 	T.eq (map.ws.Rules,                   map.created [1],             "WS.Rules")
 	T.eq (map.published.ws_rounds_active, false,                       "no rounds")
 end)
@@ -262,7 +262,7 @@ end)
 T.test ("gamerules removed by a cleanup are made again after it, rounds as they stood", function ()
 	for _, case in ipairs (
 		{
-			{ objective = false, made = "ws_gamerules/ws_gamerules", rounds = false },
+			{ objective = false, made = "sc_gamerules/sc_gamerules", rounds = false },
 			{ objective = true, made = "tf_gamerules/tf_gamerules", rounds = true }
 		}
 	) do
@@ -294,7 +294,7 @@ T.test ("gamerules removed outside a cleanup are replaced at once under their na
 	own:SetName ("tf_gamerules")
 	own:Spawn ()
 	map:Remove (own, true)
-	T.eq (map:Made (),                    "ws_gamerules/tf_gamerules", "replaced")
+	T.eq (map:Made (),                    "sc_gamerules/tf_gamerules", "replaced")
 	T.eq (map.ws.Rules,                   map.created [1],             "WS.Rules")
 	T.eq (map.published.ws_rounds_active, true,                        "the rounds go on")
 end)
@@ -306,14 +306,14 @@ T.test ("a game begun on a map without rounds runs them on its gamerules", funct
 	local map = Map (false)
 	map.controller:EnsureProxy ()
 	map.controller:EnsureRules ()
-	T.eq (map:Made (),                    "ws_gamerules/ws_gamerules", "no other gamerules")
+	T.eq (map:Made (),                    "sc_gamerules/sc_gamerules", "no other gamerules")
 	T.eq (map.published.ws_rounds_active, true,                        "rounds")
 end)
 
 T.test ("a game begun before the map was set up makes its gamerules", function ()
 	local map = Map (false)
 	map.controller:EnsureRules ()
-	T.eq (map:Made (),                    "ws_gamerules/ws_gamerules", "made")
+	T.eq (map:Made (),                    "sc_gamerules/sc_gamerules", "made")
 	T.eq (map.ws.Rules,                   map.created [1],             "WS.Rules")
 	T.eq (map.published.ws_rounds_active, true,                        "rounds")
 end)
