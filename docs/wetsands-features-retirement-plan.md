@@ -245,8 +245,8 @@ not Battle Brawlers or NextBot2 goes up too: the `games.*` models in `includes/`
 lines in 96 files: rounds, players, conditions, combat, projectiles, economy, capture...), most of
 the 114 root glue files (about 14,000 lines: HUD, menus, loadout, economy, teams, spawns), the
 `player_combatant` classes, and the entities that are not the war's. Rounds' `map_rotation` and
-`round_text`, the census's Wetsands libraries, and gamemode's leftovers go up with them, and so,
-in the end, does `includes/extensions/util_gameplay.lua`. Each is re-expressed in Sandcastle's
+`round_text`, the census's Wetsands libraries, and gamemode's leftovers go up with them
+(Wetsands' `includes/extensions/util_gameplay.lua` went first, in wave 4). Each is re-expressed in Sandcastle's
 terms (decisions 5 and 6: no `module (...)` forward design, globals only for services and
 utilities) and keeps reading foundation where it does today (63 Wetsands files outside the war
 read a foundation global), so its data structures move with it rather than being rewritten.
