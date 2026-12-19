@@ -3,7 +3,7 @@
 -- announced once; a team with nobody left alive loses.
 local T = dofile("tests/harness.lua")
 local Teams = gameplay.teams
-local Model = T.require("includes.graveyard.model")
+local Model = T.GAMEMODE:Include ("graveyard/model")
 local RED, BLUE = Teams.RED, Teams.BLUE
 
 local function Counts(red, blue) return { [RED] = red, [BLUE] = blue } end
@@ -85,7 +85,7 @@ local function LogicScript(loaded)
 			return { RunScriptCode = function(_, code) loaded.code = code end }
 		end),
 	}, { __index = _G })
-	setfenv(assert(loadfile("addons/sandcastle/gamemodes/wetsands/entities/entities/logic_script.lua")), env)()
+	setfenv(assert(loadfile("addons/sandcastle/gamemodes/sandcastle/entities/entities/logic_script.lua")), env)()
 	return ENT
 end
 
