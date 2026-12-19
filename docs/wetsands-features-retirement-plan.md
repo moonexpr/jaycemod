@@ -424,3 +424,18 @@ To check: Sandcastle now has both `game_mvm` (teams, fill, respawn: `docs/mvm-pl
 mvm library (the round's mode, the bombs, the spawn rooms) running on an MvM map; they were written
 apart and may both decide the same thing (who is an invader, respawns). `mvm/sv.lua` keeps the
 convar `ws_mvm_setup_time` and the NW `ws_mvm` under their old names.
+
+### Payload and admin_notices
+
+The payload library moved up whole (`payload`, `payload/model`, `race`, `round`, `hud`, `sv`,
+`cl`), and the hook that hands it a map's carts (`sand_payload_library`) moved to Sandcastle's
+`init.lua`. `admin_notices` (pure: what an admin's change tells each side) moved to Sandcastle's
+`includes/` too; Wetsands' `sv_world.lua` reads it by `include` (it runs as the gamemode loads),
+the rest by `GAMEMODE:Include`. To check:
+
+- Sandcastle had its own cart HUD (`hud/cl_payload.lua`, on `cart_hud`) and `game_payload`; the
+  library's TF2 cart HUD (`payload/cl.lua`) now runs beside them on Sandcastle. Two HUDs may
+  draw the cart; one should go, or the library's view should be Wetsands' (the TF2 HUD) alone.
+- On Sandcastle alone no client includes a library's client half: Wetsands' `system_library_load`
+  does that, and Sandcastle has nothing like it (as for arena and koth). The views of capture,
+  flag, payload, graveyard and the rest draw nothing there until it does.
