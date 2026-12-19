@@ -322,3 +322,14 @@ Fate's model (`wheel/model`) and library (`wheel`; `wheel_of_doom` stays Wetsand
 the boss scenarios, the haunting's permission). Readers were moved to `GAMEMODE:Include
 ("holiday/<part>")` rather than aliased: an alias at `includes/holiday/model.lua` would find itself
 first and recurse. None of it has run in game.
+Then tag (`tag`, `tag/model`: TF2's IT) and the graveyard (`graveyard`, `graveyard/model`, with
+`logic_script`, which plays it), on `round_host` in place of `WS.*`.
+
+**Where it stops, and why.** What is left is not a leaf. `world` reads `nextbot2.world.doors` and
+`WS.MapIO`; `boss_timer` reads `capture` and `haunting`; `mvm` reads `flag`; `tf_logic_koth` reads
+`capture`; `editors` reads `WS.Active`, `WS.Rules`, `WS.Notify`. Each waits on one of three
+reconciliations, none of them a move: Wetsands' capture library against Sandcastle's
+`logic_sc_control_point`/`trigger_capture_area`; Wetsands' flag library against Sandcastle's
+`item_teamflag`/`game_ctf`; and `games.world.io` (`WS.MapIO`) against what Sandcastle reads of a map's
+I/O. Two implementations of one TF2 entity have to be merged by choosing what each keeps, which
+wants the game running to judge.
