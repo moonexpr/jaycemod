@@ -147,7 +147,7 @@ local W8_BINDINGS = {
 	WETSANDS .. "tf_point_weapon_mimic/init.lua",
 	WETSANDS .. "ent_projectile_pipe.lua",
 	WETSANDS .. "filter_tf_damaged_by_weapon_in_slot.lua",
-	WETSANDS .. "trigger_add_or_remove_tf_player_attributes/init.lua",
+	SANDCASTLE .. "trigger_add_or_remove_tf_player_attributes/init.lua",
 	WETSANDS .. "merasmus.lua",
 	SANDCASTLE .. "tf_halloween_minigame.lua",
 	SANDCASTLE .. "tf_logic_minigames.lua",

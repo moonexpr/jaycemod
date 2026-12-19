@@ -28,7 +28,17 @@ dofile ("addons/sandcastle/gamemodes/sandcastle/gamemode/gamerules/game_ctf.lua"
 -- Lua 5.1's require for a module(...) file under T.ROOT, as WS.require
 -- does in the game: once, calling the chunk with its dotted name. Above its
 -- module(...) call the chunk sees this require, to load its siblings.
-local CHUNK_ENV = setmetatable ({}, { __index = _G })
+-- A module's globals are the test's, but for GAMEMODE where the test set none: T.GAMEMODE, so a
+-- module reading a library by GAMEMODE:Include as it loads reads Sandcastle's.
+local CHUNK_ENV = setmetatable ({},
+	{
+		__index = function (_, key)
+			local value = _G [key]
+			if value == nil and key == "GAMEMODE" then return T.GAMEMODE end
+			return value
+		end
+	}
+)
 
 -- The repo's own addons' GMod modules (lua/includes/modules/<name>.lua,
 -- which GMod's require loads by a name without dots).

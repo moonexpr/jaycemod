@@ -1,5 +1,5 @@
 local T = dofile ("tests/harness.lua")
-local Attributes = T.require ("games.gameplay.players.attributes")
+local Attributes = T.GAMEMODE:Include ("attributes")
 local Actor = npc.actor
 
 local FIRE = Attributes.FIRE_DAMAGE_TAKEN

@@ -122,7 +122,6 @@ local GAMES =
 	["system/personalities"] = "formalisms",
 
 	["gameplay/players"] = "gameplay",
-	["gameplay/players/attributes"] = "gameplay",
 	["gameplay/kill_icons"] = "gameplay",
 	["gameplay/kill_credit"] = "gameplay",
 	["gameplay/player_analytics"] = "gameplay",

@@ -145,6 +145,14 @@ on one). `util.PlayersInside` and `util.IsAliveInGame` are Sandcastle's (`util_g
 Wetsands' `WS.*` names alias them. The harness gives tests `T.GAMEMODE:Include`, on Sandcastle's
 `libraries.lua`. Unchecked in game.
 
+Attributes, done (2026-12-19): the model is Sandcastle's library `attributes`, the Player extension
+(`includes/extensions/player/attributes.lua`) gives, takes and clears them and scales damage and falls,
+and the gameplay unit's clock (`gameplay/attributes.lua`) applies them again every 0.1 s. The trigger
+is Sandcastle's; the wheel calls the player. The NW2 name is `sc_speed_scale`. Unchecked in game.
+
+The wheel is not a leaf: it calls haunting (`BeginHaunting`) and spawns Wetsands' `merasmus_dancer`
+and `tf_projectile_jar`. It goes up with haunting, or across a seam (a hook) haunting answers.
+
 ### Wave 2b: the team-class games, up
 
 Done (2026-12-18): the seven files and Black Mesa's two spawn entities are Sandcastle's, sent from
