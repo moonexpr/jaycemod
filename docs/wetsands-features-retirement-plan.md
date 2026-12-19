@@ -333,3 +333,64 @@ reconciliations, none of them a move: Wetsands' capture library against Sandcast
 `item_teamflag`/`game_ctf`; and `games.world.io` (`WS.MapIO`) against what Sandcastle reads of a map's
 I/O. Two implementations of one TF2 entity have to be merged by choosing what each keeps, which
 wants the game running to judge.
+
+## After the round, unchecked (2026-12-19)
+
+The operator's word for this stretch: "no tests or validation right now. indev can be broken and
+this is okay. If there is anything you are unsure about, just write it in the plan." From here each
+move is syntax-checked with `luajit -bl` and nothing else: no test was run or changed, so the
+tests that name the old paths (`includes.capture.*`, `games.gameplay.capture.*`, Wetsands'
+entities) fail until they are retargeted. What follows is what to look at closely.
+
+The rewrites are mechanical first: `.workbench/bin/sand_migrate.py` turns a moved file's `WS.*`
+services into `round_host`'s (`Host.*`), team numbers into GMod's globals, `WS.STATE.X` into
+`GR_STATE_X`, `gameplay.teams` into `team_manager`, `gameplay.rounds` into `round_rules`,
+`module (...)` into a plain library, and named `WS.require`s into `Include`s. Its rules are worth
+reading once, since every moved file went through them.
+
+### round_host grew into the gamemode's port
+
+`round_host` now answers what the libraries ask, not only the rounds: `Active`, `State`,
+`InOvertime`, `InSetup`, `TeamNumber`, `Rules`, `FindByName`, `KeyValues`, `MembersInside`,
+`TeamMembers`, `Proxy`, `ProxyBodies`, `TiedTo`, `BroadcastSoundscapeToOthers`, `PlaySoundTo`,
+`Notify`, `ExpectedPlayersIn`, `AutoTeam`, `SpawnPoints`, `KillFeedObjective` (and Wetsands'
+`SpawnState`, `MapIO`). Wetsands' answers are its WS services; Sandcastle's are new and unchecked:
+
+- `KeyValues`: an `EntityKeyValue` hook records every entity's keyvalues, an `On*` key as an
+  output split on ESC or comma. It is only as good as that split, and keeps no order across keys.
+  Wetsands' `MapIO` does more (lookups by class, observers); Sandcastle has no `MapIO`, and
+  `Host.MapIO` is Wetsands' alone.
+- `MembersInside`, `TeamMembers`: none (Sandcastle has no non-player members). `Proxy`: none, so on
+  Sandcastle alone a team_control_point has no stand-in bots see.
+- `SpawnPoints`: a team's `info_player_teamspawn`s, else `info_player_start`; no spawn state.
+- `Notify`: announces each notice; Wetsands' spaces the spoken lines (`admin_notices`).
+- The name may want to change (`game_host`?) now that it is the port for everything.
+
+### Capture: Wetsands' wins
+
+Sandcastle had its own capture (`logic_sc_control_point`, `trigger_capture_area`,
+`team_control_point_master`) beside Wetsands' library and bindings, which stood in for it under
+Wetsands. Wetsands' moved up whole and Sandcastle's was deleted:
+
+- `includes/capture.lua` and `capture/` (controller, parts, view, `hud`), the models from games
+  (`capture/model`, `area`, `master`, `point_timer`; Wetsands keeps aliases at
+  `includes/gameplay/capture*.lua` for `gameplay.capture`'s readers);
+- the entities `trigger_capture_area`, `team_control_point_master`, `team_control_point_round`
+  (Wetsands' bindings), in Sandcastle's `entities/`;
+- `logic_sc_control_point` deleted; Sandcastle's `game_control_points` patches nothing and reads its
+  standing from the library; Wetsands' `game_control_points` deleted.
+
+To check:
+
+- `sc_gamerules`' `TeamMayCapturePoint` and `ShouldScorePerRound` now forward to the library; its
+  `BaseControlPointForTeam` and `GetFarthestOwnedControlPoint` were deleted (only the deleted
+  entities called them). Anything outside Lua (a map's VScript, a probe) that called them breaks.
+- The capture events' definitions (`game_teamplay_point_captured`, `_capture_blocked`) moved to
+  Wetsands' `sh_announcer.lua`: Sandcastle's `game_events` needs none. Check Sandcastle alone fires
+  them through `game_events` with tables it can send.
+- The kill feed's kinds are passed as the strings `"captured"`/`"defended"`, which are
+  `battle_brawlers.kill_feed`'s values today.
+- `world.snapshot` (games') is read by `capture/*` as it already was by `round_rules`: Sandcastle
+  alone has no such global. It belongs in foundation or Sandcastle.
+- The parts runner is `libraries.lua`'s new `Libraries.Parts (env, folder)`.
+- `tf_caplinear` is created by the capture library alone now (sc_gamerules created it too).
