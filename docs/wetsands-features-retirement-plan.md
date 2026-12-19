@@ -313,3 +313,12 @@ deleted; CLAUDE.md's layout and indexes rewritten to match.
 - **Team semantics in combat:** settled for wave 0 by keeping them exactly: a victim's or a
   toucher's team is its own `Team ()`, never its owner's (`trait_teamplay`'s owner rule was not
   taken up), and `base_hazard_bomb` still credits by attacker.
+
+**Progress after the round (2026-12-19).** Up into Sandcastle: KOTH's mode (`round_rules/koth`) and
+view (`koth`; `tf_logic_koth` stays Wetsands' while it reads the capture library); the Wheel of
+Fate's model (`wheel/model`) and library (`wheel`; `wheel_of_doom` stays Wetsands' while it reads
+`haunting`); the holiday library whole (`holiday`, `holiday/model`, `gift`, `halloween`,
+`on_holiday`), which Wetsands' `includes/holiday.lua` extends with what stays Wetsands' (spells,
+the boss scenarios, the haunting's permission). Readers were moved to `GAMEMODE:Include
+("holiday/<part>")` rather than aliased: an alias at `includes/holiday/model.lua` would find itself
+first and recurse. None of it has run in game.

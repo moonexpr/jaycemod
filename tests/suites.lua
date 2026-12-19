@@ -118,8 +118,8 @@ return
 		sources =
 		{
 			G .. "includes/boss_timer", G .. "includes/builder", G .. "includes/defuse", G .. "includes/editors",
-			G .. "includes/graveyard", G .. "includes/haunting", G .. "includes/holiday", G .. "includes/hostage",
-			G .. "includes/nbdebug", G .. "includes/spells", G .. "includes/tag", G .. "includes/wheel", S .. "includes/wheel",
+			G .. "includes/graveyard", G .. "includes/haunting", G .. "includes/holiday", S .. "includes/holiday", G .. "includes/hostage",
+			G .. "includes/nbdebug", G .. "includes/spells", G .. "includes/tag", S .. "includes/wheel",
 			G .. "includes/npc_manager",
 			G .. "vendor/", E, SE, "tests/fake_actor.lua", "tests/fake_builder.lua", "tests/fake_combatant.lua", "tests/fake_caster.lua"
 		}
