@@ -46,10 +46,14 @@ through it as of this note.
 
 ## What it lacks, held against the goal
 
-1. A tenant. Nothing says "this is TF2's" or "this is CS:S's": a game is a `game_*.lua` class, a
-   rounds mode and some gameplay-unit parts, and CS:S's defuse and hostage ride TF2's round state
-   machine (`round_rules`) as modes. Left 4 Dead 2 (a director, a campaign, no round of TF2's
-   shape) does not fit `round_rules`, so the tenant's boundary has to be drawn before it.
+1. A seam for each tenant. A tenant is a gameplay scenario, not the game it came from (the
+   operator: "tenant boundaries are between gameplay scenarios, not universes. so payload sits
+   next to mvm and bomb defusal"): payload, capture the flag, control points, king of the hill,
+   arena, Mann vs. Machine, bomb defusal, hostage rescue, tag, each a peer. Today a scenario is
+   spread over a `game_*.lua` class, a rounds mode, a gameplay-unit part, client glue and its
+   map entities, with no one place that is the scenario; and all of them ride one round state
+   machine (`round_rules`) as modes, which a scenario of another shape (Left 4 Dead 2's campaign
+   under a director) will not fit as a mode.
 2. Bots that do anything. `CreateBot` makes the player; what drives it is its game's. Wetsands'
    bot (`nextbot2.engine.CreateBotPlayer`, `player_beachbot`) is not yet the answer to
    `GM:CreateBotPlayer`, and Sandcastle may name no addon's library.
