@@ -4,8 +4,8 @@
 -- invaders). The bomb's state (includes.defuse.model), which the defuse
 -- controller tells the rounds, keeps the round on once it is planted.
 local T = dofile ("tests/harness.lua")
-local Round = T.require ("includes.defuse.round")
-local Defuse = T.require ("includes.defuse.model")
+local Round = T.GAMEMODE:Include ("defuse/round")
+local Defuse = T.GAMEMODE:Include ("defuse/model")
 local State = T.require ("games.gameplay.rounds.state")
 local Rounds = gameplay.rounds
 local Teams = gameplay.teams

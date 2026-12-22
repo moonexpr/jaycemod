@@ -2,7 +2,7 @@
 -- inputs do to a round, and when a timed round runs out. cs_gamerules, the
 -- entity, forwards to these.
 local T = dofile ("tests/harness.lua")
-local Rules = T.require ("includes.hostage.rules")
+local Rules = T.GAMEMODE:Include ("hostage/rules")
 local Rounds = gameplay.rounds
 local Teams = gameplay.teams
 

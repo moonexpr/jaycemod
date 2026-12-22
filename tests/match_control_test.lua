@@ -55,10 +55,7 @@ local function Load (players, opts)
 				TEAM_UNASSIGNED = UNASSIGNED,
 				TEAM_SPECTATOR = SPECTATOR
 			},
-			GAMEMODE = T.FakeGamemode (function (name)
-				if name == "rounds" then return rounds end
-				error ("feature " .. name)
-			end),
+			gameplay_system = { Rounds = rounds },
 			CreateConVar = function () return { GetInt = function () return opts.reward or 0 end } end,
 			concommand = { Add = function (name, fn) s.commands [name] = fn end },
 			hook =

@@ -1,5 +1,5 @@
--- The round's moments as hooks, for addons: the rounds controller
--- (Sandcastle's includes/rounds/sv.lua) runs RoundSetup, RoundStart, RoundBonus,
+-- The round's moments as hooks, for addons: the gameplay unit's rounds
+-- (Sandcastle's gameplay/rounds.lua) run RoundSetup, RoundStart, RoundBonus,
 -- RoundBonusEnd and MatchEnded from the model's effects (and the map's
 -- timers' setup), each once a moment, with what decided it. MatchStart is
 -- the gamemode's (tests/gamemode_round_players_ready_test.lua).
@@ -78,7 +78,6 @@ local function Load ()
 	local ws = setmetatable (
 		{
 			require = T.require,
-			IncludeParts = T.IncludeParts,
 			Events = wiring.Events,
 			STATE = STATE,
 			TEAM_UNASSIGNED = Teams.UNASSIGNED,

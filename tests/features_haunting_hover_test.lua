@@ -1,6 +1,6 @@
 local T = dofile ("tests/harness.lua")
 local Fake = dofile ("tests/fake_actor.lua")
-local Hover = T.require ("includes.haunting.hover")
+local Hover = T.require ("entities.entities.halloween_base_boss.hover")
 
 local V = Fake.Vector
 local DT = 0.1

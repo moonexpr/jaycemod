@@ -4,8 +4,8 @@
 -- red as RED plants, stays full and flashes yellow once the bomb is planted
 -- (with its seconds left), and fills blue as BLU defuses.
 local T = dofile ("tests/harness.lua")
-local Hud = T.require ("includes.defuse.hud")
-local Defuse = T.require ("includes.defuse.model")
+local Hud = T.GAMEMODE:Include ("defuse/hud")
+local Defuse = T.GAMEMODE:Include ("defuse/model")
 local Teams = gameplay.teams
 
 local RED, BLUE, NOBODY = Teams.RED, Teams.BLUE, 0

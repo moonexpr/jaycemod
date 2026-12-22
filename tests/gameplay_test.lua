@@ -1,6 +1,6 @@
--- includes.gamemode.gameplay: the game mode and objectives told as a new game starts.
+-- match_start/describe: the game mode and objectives told as a new game starts.
 local T = dofile ("tests/harness.lua")
-local Gameplay = T.require ("includes.gamemode.gameplay")
+local Gameplay = T.GAMEMODE:Include ("match_start/describe")
 
 T.test ("a map with a train is payload, and its checkpoints and stages are told", function ()
 	local title, lines = Gameplay.Describe ({ map = "pl_goldrush", trains = 1, points = 7, rounds = 3 })
@@ -24,7 +24,7 @@ T.test ("other modes by what the map holds or its prefix", function ()
 end)
 
 T.test ("a map without an objective plays to the round limits, frags first", function ()
-	local title, lines = Gameplay.Describe ({ map = "gm_construct", fraglimit = 30, cashlimit = 10000 })
+	local title, lines = Gameplay.Describe ({ map = "gm_construct", fraglimit = 30, cashlimit = 10000, cash = "$10,000" })
 	T.eq (title,     "Deathmatch gameplay activated!",                           "the title")
 	T.eq (lines [1], "No objective: the first team to 30 frags wins the round.", "frags")
 	T.eq (lines [2], "Or the first team to earn $10,000 in it.",                 "then money")

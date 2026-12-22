@@ -20,7 +20,7 @@ T.test ("the variant comes from the rounds mode's name; any other is freeform", 
 	-- a mode the war does not know, or none, is fought freeform (aiwar_freeform_test.lua)
 	T.eq (Scenario.For ("none"), T.require ("battle_brawlers.scenario.freeform").Scenario, "an unknown mode")
 	T.eq (Scenario.For (nil), T.require ("battle_brawlers.scenario.freeform").Scenario, "no rounds")
-	T.eq (Scenario.For (T.require ("includes.mvm.model").Mode.NAME), T.require ("battle_brawlers.scenario.mvm").Scenario, "MvM")
+	T.eq (Scenario.For (T.GAMEMODE:Include ("mvm/model").Mode.NAME), T.require ("battle_brawlers.scenario.mvm").Scenario, "MvM")
 	T.eq (Payload.Scenario.NAME, Payload.MODE, "the payload variant is named for its mode")
 end)
 
@@ -36,8 +36,13 @@ end)
 
 T.test ("the variants are keyed by the rounds modes' NAMEs", function ()
 	local names = {}
-	for _, path in ipairs ({ "includes.payload.round", "includes.rounds.control_points", "includes.koth.model", "includes.arena.round", "includes.flag.model", "includes.mvm.model", "includes.hostage.round", "includes.defuse.round" }) do
-		names [T.require (path).Mode.NAME] = true
+	local LIBRARIES =
+	{
+		"payload/round", "round_rules/control_points", "round_rules/koth", "round_rules/arena", "flag/model", "mvm/model",
+		"hostage/round", "defuse/round"
+	}
+	for _, library in ipairs (LIBRARIES) do
+		names [T.GAMEMODE:Include (library).Mode.NAME] = true
 	end
 	names [gameplay.rounds.DEATHMATCH] = true
 	for name in pairs (Scenario.VARIANTS) do T.eq (names [name], true, name .. " is a rounds mode") end

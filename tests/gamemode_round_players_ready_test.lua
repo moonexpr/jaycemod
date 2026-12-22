@@ -1,5 +1,5 @@
--- RoundPlayersReady: the gamemode controller (includes/gamemode/sv.lua)
--- runs the hook once as a game is set to begin with its players, whichever
+-- RoundPlayersReady: the gameplay unit's match start (Sandcastle's
+-- gameplay/match_start.lua) runs the hook once as a game is set to begin with its players, whichever
 -- way it came to: a request for Gameplay mode on a map without rounds (the
 -- Begin Game button, the AI war), a wait for players that ends (MvM's
 -- ready-up), or a map's load countdown opening (cut short by Hurry as the
@@ -8,16 +8,17 @@
 -- runs. Wetsands is always in Gameplay mode: a map with rounds loads in it,
 -- and only a map without them sits in Sandbox mode until a game begins.
 --
--- The controller is loaded in a fake GMod: a hook library that runs its
--- listeners as GMod's does, a clock, convars, players and a rounds feature
--- under the test's hand; every other engine global and WS function is an
--- inert stub.
+-- The part is loaded in a fake GMod, as Wetsands runs it (its round_host,
+-- always in Gameplay mode): a hook library that runs its listeners as GMod's
+-- does, a clock, convars, players and the rounds part under the test's hand;
+-- every other engine global and WS function is an inert stub.
 local T = dofile ("tests/harness.lua")
-local Gamemode = system.gamemode
+local Gamemode = T.GAMEMODE:Include ("match_start")
 local Teams = gameplay.teams
 local Rounds = gameplay.rounds
 
-local SOURCE = T.ROOT .. "includes/gamemode/sv.lua"
+local SOURCE = "addons/sandcastle/gamemodes/sandcastle/gamemode/gameplay/match_start.lua"
+local HOST = T.ROOT .. "includes/round_host.lua"
 local HOOK = "RoundPlayersReady"
 
 local Inert = setmetatable ({},
@@ -95,8 +96,8 @@ local function Load (w)
 		w.heard [#w.heard + 1] = HOOK
 	end)
 	hook.Add ("GameplayBotsReady", "test_bots",  function () return w.botsReady end)
-	hook.Add ("MatchStart",          "test_addon", function () w.heard [#w.heard + 1] = "MatchStart" end)
-	hook.Add ("MatchTimerHurried",   "test_addon", function () w.hurried = w.hurried + 1 end)
+	hook.Add ("MatchStart",        "test_addon", function () w.heard [#w.heard + 1] = "MatchStart" end)
+	hook.Add ("MatchTimerHurried", "test_addon", function () w.hurried = w.hurried + 1 end)
 	local rounds =
 	{
 		Mode = function ()
@@ -112,10 +113,6 @@ local function Load (w)
 			TEAM_UNASSIGNED = Teams.UNASSIGNED,
 			TEAM_SPECTATOR = Teams.SPECTATOR,
 			Active = function () return w.rounds end,
-			Feature = function (name)
-				if name == "rounds" then return rounds end
-				return Inert
-			end,
 			TeamOf = function (ply) return ply.team end,
 			ExpectedPlayersIn = function () return w.expectedIn end,
 			-- the gamerules: beginning the game starts the rounds, whose first
@@ -127,10 +124,23 @@ local function Load (w)
 				CleanUp = function () end
 			}
 		}, { __index = function () return Inert end })
+	local host
 	local env = setmetatable (
 		{
 			WS = ws,
+			SERVER = true,
 			hook = hook,
+			gameplay_system = { Hook = function () end, Rounds = rounds },
+			-- Wetsands: its own round host, Sandcastle's libraries, always in Gameplay mode
+			GAMEMODE =
+			{
+				Include = function (_, name)
+					if name == "round_host" then return host end
+					return T.GAMEMODE:Include (name)
+				end,
+				IsAlwaysGameplay = function () return true end,
+				IsGameplay = function () return true end
+			},
 			IsValid = function (value) return value ~= nil end,
 			CurTime = function () return w.now end,
 			CreateConVar = function () return Convar (w.waiting) end,
@@ -155,7 +165,24 @@ local function Load (w)
 			end
 		}
 	)
-	return setfenv (assert (loadfile (SOURCE)), env) ()
+	host = setfenv (assert (loadfile (HOST)), env) ()
+	local part = setfenv (assert (loadfile (SOURCE)), env) ()
+	-- The part's clocks, each run when the test says, as due: the transition's (Tick) and the
+	-- wait's count (WaitTick), which the unit's tick runs at their own paces.
+	local controller = setmetatable ({}, { __index = part })
+	local function Run (due, other)
+		local held = part [other]
+		part [other] = nil
+		if part [due] then part [due] = w.now end
+		part.Tick (w.now)
+		part [other] = part [other] or held
+	end
+	function controller:Tick () Run ("clockAt", "waitAt") end
+	function controller:WaitTick () Run ("waitAt", "clockAt") end
+	function controller:Request (...) return part.Request (...) end
+	function controller:StartAtLoad () return part.StartAtLoad () end
+	function controller:ToggleReady (ply) return part.ToggleReady (ply) end
+	return controller
 end
 
 T.test ("an admin's Begin Game, on a map without rounds with the players there, runs it once", function ()

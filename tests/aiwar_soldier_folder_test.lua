@@ -13,7 +13,7 @@ local PARTS =
 	"doctrine", "situation", "travel", "objective", "retreat", "carnage", "sniper", "intention"
 }
 -- The war's models the folder reads, which are features' and make the global features as they load.
-local FEATURES = { "battle_brawlers.model", "battle_brawlers.health", "battle_brawlers.sniper", "includes.nbdebug.model" }
+local FEATURES = { "battle_brawlers.model", "battle_brawlers.health", "battle_brawlers.sniper" }
 
 -- The lines a shell command prints.
 local function Lines (command)
@@ -313,7 +313,7 @@ T.test ("the folder names no body and no gamemode glue, and asks the war three t
 		for name in code:gmatch ("%f[%w_]war:([%w_]+)") do asked [name] = true end
 	end
 	T.eq (table.concat (Sorted (features), " "),
-		"battle_brawlers.health battle_brawlers.model battle_brawlers.sniper includes.nbdebug.model", "the war's models read")
+		"battle_brawlers.health battle_brawlers.model battle_brawlers.sniper", "the war's models read")
 	T.eq (table.concat (Sorted (asked), " "), "Field FireTeamMembers Member", "asked of the war")
 end)
 

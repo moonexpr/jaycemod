@@ -1,10 +1,10 @@
--- includes.hostage.pistol: the round's one pistol among the hostages. One
+-- hostage_entity/pistol.lua: the round's one pistol among the hostages. One
 -- hostage, drawn at random, is armed as the round begins; when it dies the
 -- pistol lies where it fell and every hostage still held or following rushes
 -- for it, the first within PICKUP_RANGE taking it up.
 local T = dofile ("tests/harness.lua")
-local Pistol = T.require ("includes.hostage.pistol")
-local Rescue = T.require ("includes.hostage.model")
+local Pistol = T.Include ("wetsands/entities/entities/hostage_entity/pistol.lua")
+local Rescue = T.GAMEMODE:Include ("hostage/model")
 
 T.defined (Pistol.PICKUP_RANGE, "PICKUP_RANGE")
 T.defined (Pistol.RELOAD,       "RELOAD")
@@ -53,11 +53,11 @@ T.test ("every hostage held or following rushes for a pistol lying, none for one
 	local round = Rescue.New ({ "h1", "h2", "h3", "h4" })
 	round = round:Follow ("h2", "leader"):Follow ("h3", "leader"):Rescue ("h3"):Kill ("h1")
 	local lying = Pistol.Arm ({ "h1" }, function (low) return low end):Drop (P (0, 0))
-	local rushers = lying:Rushers (round)
+	local rushers = lying:Rushers (round, Rescue)
 	table.sort (rushers)
 	T.eq (table.concat (rushers, ","), "h2,h4", "the following and the held, not the rescued nor the dead")
 	local held = Pistol.Arm ({ "h2" }, function (low) return low end)
-	T.eq (#held:Rushers (round), 0, "held: none rushes")
+	T.eq (#held:Rushers (round, Rescue), 0, "held: none rushes")
 end)
 
 T.test ("the nearest rusher within PICKUP_RANGE takes it up; none farther", function ()

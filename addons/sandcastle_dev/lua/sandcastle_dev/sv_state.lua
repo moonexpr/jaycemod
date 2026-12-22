@@ -360,7 +360,7 @@ end, function (players, _, report)
 			end
 			ply:RemoveAllConditions ()
 			for cond, left in pairs (p.conditions) do
-				ply:AddCondition (tonumber (cond) or cond, left == "permanent" and Players.PERMANENT or left)
+				ply:AddCondition (tonumber (cond) or cond, left == "permanent" and conditions.PERMANENT or left)
 			end
 			-- with the economy off, money is no part of the game, and spending it is refused
 			local money = WS.EconomyEnabled () and WS.Money (ply) or p.money

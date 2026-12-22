@@ -1,10 +1,10 @@
--- includes.spells.model: the SpellBook's pickup, roll, cast and cooldown rules,
+-- entities.weapons.tf_weapon_spellbook.model: the SpellBook's pickup, roll, cast and cooldown rules,
 -- the Library that grants and revokes books, and a shot's refund, driven
 -- through whole scenarios with the TF2 set and a fake caster.
 local T = dofile ("tests/harness.lua")
 local Fake = dofile ("tests/fake_caster.lua")
-local Spells = T.require ("includes.spells.model")
-local SpellSet = T.require ("includes.spells.halloween")
+local Spells = T.require ("entities.weapons.tf_weapon_spellbook.model")
+local SpellSet = T.require ("entities.weapons.tf_weapon_spellbook.halloween")
 local Teams = gameplay.teams
 
 local V = Fake.Vector
@@ -339,7 +339,7 @@ end)
 
 local Projectile = gameplay.projectile
 local Jar = T.require ("games.gameplay.projectile.jar")
-local Orb = T.require ("includes.spells.orb")
+local Orb = T.require ("entities.entities.tf_projectile_lightningorb.model")
 
 local WORLD =
 {

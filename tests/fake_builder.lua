@@ -2,7 +2,23 @@
 -- as GMod loads a folder entity, and helpers on them whose getters and setters
 -- read and write a plain table.
 local T = dofile ("tests/harness.lua")
-local ENTITIES = "addons/sandcastle/gamemodes/wetsands/entities/"
+-- A helper's folder is Sandcastle's, but for the scenario's editor, which is Wetsands'.
+local ENTITIES =
+{
+	"addons/sandcastle/gamemodes/sandcastle/entities/",
+	"addons/sandcastle/gamemodes/wetsands/entities/"
+}
+local function ClassFolder (class)
+	for _, root in ipairs (ENTITIES) do
+		local folder = root .. "entities/" .. class .. "/"
+		local f = io.open (folder .. "init.lua", "r")
+		if f then
+			f:close ()
+			return folder
+		end
+	end
+	error ("no gamemode has the entity " .. class)
+end
 
 CLIENT, SERVER = false, true
 AddCSLuaFile = function () end
@@ -20,15 +36,15 @@ timer = { Simple = function (_, fn) fn () end }
 GetGlobal2Bool = function () return true end
 hook = hook or { Add = function () end, Run = function () end }
 
-local Fake = { classes = {}, registered = {} }
+local Fake = { classes = {}, registered = {}, ClassFolder = ClassFolder }
 duplicator = { RegisterEntityClass = function (class) Fake.registered [class] = true end }
 scripted_ents = { GetStored = function (class) return { t = Fake.classes [class] } end }
 
 -- As GMod: the folder's init.lua, in which ENT is global only as it runs.
 local function LoadClass (class)
 	local ENT = {}
-	local folder = ENTITIES .. "entities/" .. class .. "/"
-	local env = setmetatable ({ ENT = ENT }, { __index = _G })
+	local folder = ClassFolder (class)
+	local env = setmetatable ({ ENT = ENT, GAMEMODE = T.GAMEMODE }, { __index = _G })
 	env.include = function (file)
 		local chunk = assert (loadfile (folder .. file))
 		setfenv (chunk, env)
@@ -40,7 +56,7 @@ local function LoadClass (class)
 	return ENT
 end
 
-local Builder = T.require ("includes.builder.model")
+local Builder = T.GAMEMODE:Include ("builder/model")
 Fake.Builder = Builder
 Fake.base = LoadClass ("base_gameplay_piece")
 for _, kind in ipairs (Builder.KINDS) do Fake.classes [kind] = LoadClass (Builder.CLASSES [kind]) end

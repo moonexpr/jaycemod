@@ -1,9 +1,9 @@
 local T = dofile ("tests/harness.lua")
 local FakeCombatant = dofile ("tests/fake_combatant.lua")
 local NpcSystem = npc.nextbot
-local Merasmus = T.require ("includes.haunting.merasmus")
-local BossEvents = T.require ("includes.npc_manager.boss_events")
-local HalloweenBoss = T.require ("includes.haunting.halloween_boss")
+local Merasmus = T.require ("entities.entities.merasmus.model")
+local BossEvents = T.require ("includes.boss_events")
+local HalloweenBoss = T.require ("entities.entities.halloween_base_boss.model")
 local Actor = npc.actor
 local Combatant = npc.combatant
 local Players = gameplay.players
@@ -256,9 +256,9 @@ end)
 
 -- CMerasmusLocomotion::ShouldCollideWith, CMerasmusFlyingLocomotion's
 T.test ("players pass through him, on foot and aloft", function ()
-	T.eq (Merasmus.PLAYERS_PASS_THROUGH,                                        true, "no collision with players")
-	T.eq (T.require ("includes.haunting.headless_hatman").PLAYERS_PASS_THROUGH, nil, "the Horsemann collides with them")
-	T.eq (T.require ("includes.haunting.eyeball_boss").PLAYERS_PASS_THROUGH,    nil, "so does the eyeball")
+	T.eq (Merasmus.PLAYERS_PASS_THROUGH,                                              true, "no collision with players")
+	T.eq (T.require ("entities.entities.headless_hatman.model").PLAYERS_PASS_THROUGH, nil,  "the Horsemann collides with them")
+	T.eq (T.require ("entities.entities.eyeball_boss.model").PLAYERS_PASS_THROUGH,    nil,  "so does the eyeball")
 end)
 
 -- CMerasmus::Spawn
@@ -1504,7 +1504,7 @@ local function ReadFile (path)
 end
 
 T.test ("the merasmus binding defines his port and forwards the props' events", function ()
-	local text = ReadFile (ENTITIES .. "merasmus.lua")
+	local text = ReadFile (ENTITIES .. "merasmus/shared.lua")
 	for _, name in ipairs (Merasmus.METHODS) do
 		T.eq (text:find ("function ENT:" .. name .. "%s*%(") ~= nil, true, "merasmus " .. name)
 	end
@@ -1516,7 +1516,7 @@ end)
 
 -- An entity file loads nothing at top level.
 T.test ("the merasmus bindings load nothing at top level", function ()
-	for _, file in ipairs ({ "merasmus.lua", "tf_merasmus_trick_or_treat_prop.lua" }) do
+	for _, file in ipairs ({ "merasmus/shared.lua", "tf_merasmus_trick_or_treat_prop.lua" }) do
 		for line in ReadFile (ENTITIES .. file):gmatch ("[^\n]+") do
 			local top = not (line:match ("^%s") or line:match ("^function "))
 			local loads = line:find ("WS.require", 1, true) ~= nil or line:find ("WS.Feature", 1, true) ~= nil

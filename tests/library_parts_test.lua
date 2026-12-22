@@ -1,10 +1,11 @@
--- GAMEMODE:Include refuses a library that returns nothing, and a library's file (includes/<name>.lua)
--- returns its realm root's value: every sv.lua and cl.lua ends by returning its table. Found by a
--- client joining a payload map.
+-- A realm root ends by returning its table (the war director, which battle_brawlers/sv.lua
+-- registers and hands back to the door that ran it).
 --
--- A library's realm root (includes/<name>/, or the Battle Brawlers unit's battle_brawlers/) runs its
--- parts: the structural checks (a)-(h) below run over the real tree, and each is shown to bite on a
--- fixture library in a temp directory, never under the gamemode.
+-- A library's realm root runs its parts. Battle Brawlers' (battle_brawlers/sv.lua and its sv_*
+-- files) is the one a gamemode keeps: what ran the game from includes/<name>/sv.lua is the gameplay
+-- unit's, a part a file with no root. The structural checks (a)-(h) below ((c) went with
+-- WS.IncludeParts) run over the real tree,
+-- and each is shown to bite on a fixture library in a temp directory, never under the gamemode.
 local T = dofile ("tests/harness.lua")
 local Realms = system.realms
 
@@ -25,7 +26,7 @@ T.test ("every library's realm root ends by returning its table", function ()
 		T.eq (LastLine (path):match ("^return [%w_{]") ~= nil, true, path)
 	end
 	list:close ()
-	T.eq (count > 10, true, "found the libraries' roots")
+	T.eq (count > 0, true, "found the war's root")
 end)
 
 -- The tree on disk -------------------------------------------------------------
@@ -33,10 +34,7 @@ end)
 local REALMS = { Realms.SERVER, Realms.CLIENT, Realms.SHARED }
 local MAX_LINES = 600 -- a realm file's longest; past it, split into parts
 -- Realm files still over MAX_LINES; a split that lands removes its entry.
-local PENDING_SPLIT =
-{
-	"nbdebug/cl.lua" -- the ws_nb_* views it draws retire for nb2_debug's (docs/nb2-debug-retire-ws-nb-plan.md)
-}
+local PENDING_SPLIT = {}
 
 local function Lines (command)
 	local list = assert (io.popen (command))
@@ -56,7 +54,7 @@ local function ReadFile (path)
 end
 
 -- A gamemode tree: `gamemode` is the gamemode folder (ends in "/"); `scan` the folders whose every
--- .lua file checks (c) and (d) read. Its libraries are the folders of includes/ holding a realm root,
+-- .lua file check (d) reads. Its libraries are the folders of includes/ holding a realm root,
 -- and battle_brawlers/ when it holds one.
 local function Tree (gamemode, scan)
 	local tree = { gamemode = gamemode }
@@ -194,34 +192,6 @@ local function NestedParts (tree)
 		for _, path in ipairs (tree:Nested (name)) do
 			if Realms.Realm (path:match ("([^/]+)$")) then
 				problems [#problems + 1] = name .. "/" .. path .. " is a realm file in a subfolder"
-			end
-		end
-	end
-	return problems
-end
-
--- (c) Only a realm root calls WS.IncludeParts, as
--- WS.IncludeParts(getfenv(1), "<its own folder>").
-local function PartsCallers (tree)
-	local problems = {}
-	for _, path in ipairs (tree:Scanned ()) do
-		local code = Code (ReadFile (path))
-		local _, calls = code:gsub ("IncludeParts%s*%(", "")
-		local _, definitions = code:gsub ("function%s+WS%.IncludeParts%s*%(", "")
-		calls = calls - definitions
-		if calls > 0 then
-			local library, fileName = tree:LibraryOf (path)
-			local isRoot = library and fileName:match ("^%a%a%.lua$") and Realms.Realm (fileName)
-			if not isRoot then
-				problems [#problems + 1] = path .. " calls WS.IncludeParts but is not a library's realm root"
-			else
-				local own, folder = 0, T.LibraryFolder (library)
-				for passed in code:gmatch ('WS%.IncludeParts%s*%(%s*getfenv%s*%(%s*1%s*%)%s*,%s*"([^"]*)"%s*%)') do
-					if passed == folder then own = own + 1 end
-				end
-				if own ~= calls then
-					problems [#problems + 1] = path .. ' must call WS.IncludeParts(getfenv(1), "' .. folder .. '")'
-				end
 			end
 		end
 	end
@@ -478,31 +448,9 @@ T.test ("T.RealmSource refuses a realm with no root, naming it", function ()
 	T.eq (tostring (err):find ("includes/fixture_a/cl.lua", 1, true) ~= nil, true,  "names it: " .. tostring (err))
 end)
 
-T.test ("T.RealmSource and T.IncludeParts read the gamemode", function ()
-	local root = ReadFile (T.ROOT .. "includes/capture/sv.lua")
-	T.eq (T.RealmSource ("capture", Realms.SERVER):sub (1, #root), root, "capture's root first")
-	local Part = T.IncludeParts ({}, "includes/capture/")
-	T.eq (type (Part), "function", "a part runner")
-end)
-
-T.test ("T.IncludeParts runs a part from disk in the env given, with the arguments", function ()
-	local tree = FixtureTree (
-		{
-			["includes/fixture_a/sv_map.lua"] = "local Controller, n = ...\nController.marker = MARKER\nreturn n + 1, 'map'\n",
-			["includes/fixture_a/sv_broken.lua"] = "this is not lua"
-		}
-	)
-	local Part = T.LibraryTree (tree.gamemode).IncludeParts ({ MARKER = "the root's env" }, "includes/fixture_a/")
-	local controller = {}
-	local n, map = Part ("sv_map", controller, 1)
-	T.eq (n,                 2,                "returned")
-	T.eq (map,               "map",            "second value")
-	T.eq (controller.marker, "the root's env", "read from the env")
-	for _, part in ipairs ({ "sv_broken", "sv_missing" }) do
-		local ok, err = pcall (Part, part)
-		T.eq (ok,             false,                                                   part)
-		T.eq (tostring (err), "includes/fixture_a/" .. part .. ".lua did not compile", part)
-	end
+T.test ("T.RealmSource reads the gamemode", function ()
+	local root = ReadFile (T.ROOT .. "battle_brawlers/sv.lua")
+	T.eq (T.RealmSource ("battle_brawlers", Realms.SERVER):sub (1, #root), root, "the war's root first")
 end)
 
 T.test ("T.Wiring: the same key registered twice is one duplicate", function ()
@@ -547,7 +495,7 @@ end)
 T.test ("(a) a part no root names, one named twice, and a named part not there all fail", function ()
 	local tree = FixtureTree (
 		{
-			["includes/fixture_a/sv.lua"] = 'local Part = WS.IncludeParts(getfenv(1), "includes/fixture_a/")\nPart("sv_twice")\nPart("sv_twice")\nPart("sv_gone")\nPart("sv_ok")\nreturn {}\n',
+			["includes/fixture_a/sv.lua"] = 'local function Part(name, ...) end\nPart("sv_twice")\nPart("sv_twice")\nPart("sv_gone")\nPart("sv_ok")\nreturn {}\n',
 			["includes/fixture_a/sv_twice.lua"] = "",
 			["includes/fixture_a/sv_ok.lua"] = "",
 			["includes/fixture_a/sv_orphan.lua"] = "",
@@ -573,28 +521,6 @@ T.test ("(b) a realm file in a feature's subfolder fails", function ()
 		}
 	)
 	Same (NestedParts (tree), { "fixture_a/scenario/sv_koth.lua is a realm file in a subfolder" })
-end)
-
-T.test ("(c) a part, a non-root, or a root passing another name calling WS.IncludeParts fails", function ()
-	local tree = FixtureTree (
-		{
-			["includes/fixture_a/sv.lua"] = 'local Part = WS.IncludeParts(getfenv(1), "includes/fixture_b/")\nreturn {}',
-			["includes/fixture_a/sv_x.lua"] = 'local Part = WS.IncludeParts(getfenv(1), "includes/fixture_a/")',
-			["includes/fixture_b/sv.lua"] = 'local Part = WS.IncludeParts(getfenv(2), "includes/fixture_b/")\nreturn {}',
-			["includes/fixture_c/sv.lua"] = 'local Part = WS.IncludeParts(getfenv(1), "includes/fixture_c/")\nreturn {}',
-			["sh_core.lua"] = "function WS.IncludeParts(env, folder) end",
-			["sv_x.lua"] = 'WS.IncludeParts(getfenv(1), "includes/fixture_a/")'
-		}
-	)
-	local root = tree.gamemode
-	Same (PartsCallers (tree),
-		{
-			root .. 'includes/fixture_a/sv.lua must call WS.IncludeParts(getfenv(1), "includes/fixture_a/")',
-			root .. "includes/fixture_a/sv_x.lua calls WS.IncludeParts but is not a library's realm root",
-			root .. 'includes/fixture_b/sv.lua must call WS.IncludeParts(getfenv(1), "includes/fixture_b/")',
-			root .. "sv_x.lua calls WS.IncludeParts but is not a library's realm root"
-		}
-	)
 end)
 
 T.test ("(d) requiring a part, with WS.require or require, in an underscored feature, fails", function ()
@@ -724,7 +650,7 @@ T.test ("(h) a field a split controller's method assigns that its root does not 
 					'\ttracks = setmetatable({}, { mode = "k" }),',
 					"\t-- slots = nil, -- read when first needed",
 					"}",
-					'local Part = WS.IncludeParts(getfenv(1), "includes/fixture_a/")',
+					"local function Part(name, ...) end",
 					'Part("sv_a", Controller)',
 					"function Controller:Stop()",
 					"\tself.war = nil",
@@ -750,7 +676,7 @@ T.test ("(h) a field a split controller's method assigns that its root does not 
 			-- unsplit: its root alone is not checked
 			["includes/fixture_b/sv.lua"] = "local Controller = {}\nfunction Controller:Start() self.war = 1 end\nreturn Controller",
 			-- split, with no Controller table in its root
-			["includes/fixture_c/sv.lua"] = 'local Part = WS.IncludeParts(getfenv(1), "includes/fixture_c/")\nPart("sv_x")\nreturn {}',
+			["includes/fixture_c/sv.lua"] = 'local function Part(name, ...) end\nPart("sv_x")\nreturn {}',
 			["includes/fixture_c/sv_x.lua"] = "function Controller:Start() end"
 		}
 	)
@@ -774,10 +700,6 @@ end)
 
 T.test ("(b) parts sit at the top of their feature's folder", function ()
 	Same (NestedParts (GAMEMODE), {})
-end)
-
-T.test ("(c) only realm roots call WS.IncludeParts, each with its own name", function ()
-	Same (PartsCallers (GAMEMODE), {})
 end)
 
 T.test ("(d) nothing requires a part", function ()

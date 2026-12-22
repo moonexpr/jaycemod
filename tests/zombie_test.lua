@@ -1,12 +1,12 @@
--- includes.haunting.zombie: TF2's skeletons (CZombie and its actions), their
+-- entities.entities.tf_zombie.model: TF2's skeletons (CZombie and its actions), their
 -- spawner's keyvalues, and the skull grenade that hatches them, driven as
 -- whole scenarios against tests/fake_combatant.lua.
 local T = dofile ("tests/harness.lua")
 local FC = dofile ("tests/fake_combatant.lua")
 local N = npc.nextbot
-local Zombie = T.require ("includes.haunting.zombie")
+local Zombie = T.require ("entities.entities.tf_zombie.model")
 local Actor = npc.actor
-local Spawner = T.require ("includes.npc_manager.spawner")
+local Spawner = T.require ("includes.zombie_spawner")
 local Players = gameplay.players
 local Conditions = conditions
 local Teams = gameplay.teams
@@ -901,7 +901,7 @@ local function LoadsAtTopLevel (line)
 end
 
 T.test ("the skeleton bindings load nothing at top level and shadow no engine method", function ()
-	for _, file in ipairs ({ "tf_zombie.lua", "tf_zombie_spawner/init.lua", "tf_projectile_spellspawnzombie.lua" }) do
+	for _, file in ipairs ({ "tf_zombie/shared.lua", "tf_zombie_spawner/init.lua", "tf_projectile_spellspawnzombie.lua" }) do
 		local text = ReadFile (ENTITIES .. file)
 		for line in text:gmatch ("[^\n]+") do
 			T.eq (LoadsAtTopLevel (line), false, file .. ": " .. line)

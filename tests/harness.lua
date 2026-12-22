@@ -141,14 +141,27 @@ do
 	function T.GAMEMODE:IncludedLibraries () return included () end
 end
 
--- The rounds controller's server half (Sandcastle's includes/rounds/sv.lua) run in env, as
--- Wetsands runs it: its parts compiled from the repo, its host Wetsands' round_host (run in env, so
--- it reads env's WS), and GAMEMODE:Include answering the round rules from the harness's libraries
--- and every other library from inner. Returns the controller.
-T.ROUNDS_CONTROLLER = "sandcastle/gamemode/includes/rounds/sv.lua"
+-- The gameplay unit's rounds (Sandcastle's gameplay/rounds.lua) run in env, as Wetsands runs
+-- them: its rounds_* files included from beside it, its host Wetsands' round_host (run in env, so
+-- it reads env's WS), GAMEMODE:Include answering the round rules from the harness's libraries and
+-- every other library from inner, and gameplay_system env's own or one whose Hook registers
+-- nothing and whose parts are inert. Returns the part, which begins at the first read of what it holds.
+T.ROUNDS_PART = "sandcastle/gamemode/gameplay/rounds.lua"
 function T.LoadRoundsController (env, inner)
 	local host
-	rawset (env, "CompileFile", function (path) return loadfile (T.File (path)) end)
+	local folder = T.File (T.ROUNDS_PART):match ("^(.*/)")
+	rawset (env, "include", function (path) return setfenv (assert (loadfile (folder .. path)), env) () end)
+	if rawget (env, "gameplay_system") == nil then
+		-- every other part inert: any field of it is the stub, any call of it returns it
+		local inert = setmetatable ({},
+			{
+				__index = function (stub) return stub end,
+				__call = function (stub) return stub end
+			}
+		)
+		local unit = setmetatable ({ Hook = function () end }, { __index = function () return inert end })
+		rawset (env, "gameplay_system", unit)
+	end
 	rawset (env, "GAMEMODE",
 		{
 			Include = function (self, name)
@@ -160,7 +173,7 @@ function T.LoadRoundsController (env, inner)
 		}
 	)
 	host = setfenv (assert (loadfile (T.File ("wetsands/gamemode/includes/round_host.lua"))), env) ()
-	return setfenv (assert (loadfile (T.File (T.ROUNDS_CONTROLLER))), env) ()
+	return setfenv (assert (loadfile (T.File (T.ROUNDS_PART))), env) ()
 end
 
 -- A fake GAMEMODE for a test that hands its code the libraries it reads: Include (name) answers
@@ -612,7 +625,7 @@ function T.BotSoldierPort (env, parts)
 				{
 					Marksmanship = T.require ("battle_brawlers.marksmanship"),
 					Sniper = T.require ("battle_brawlers.sniper"),
-					BotSteering = T.require ("includes.npc_manager.bot_steering")
+					BotSteering = T.require ("includes.bot_steering")
 				}
 			return models
 		end
@@ -661,8 +674,6 @@ end
 --   RealmSource(name, realm): the text of library name's <realm>.lua, then of every <realm>_*.lua
 --     beside it in name order, joined by newlines, so a test reading a root's text reads its parts
 --     too.
---   IncludeParts(env, folder): system.realms Parts over files loaded from root, as
---     WS.IncludeParts in the game.
 function T.LibraryTree (root)
 	local tree = {}
 	local function Read (path)
@@ -688,19 +699,12 @@ function T.LibraryTree (root)
 		return table.concat (texts, "\n")
 	end
 
-	local port = {}
-	function port:Compile (path)
-		return (loadfile (root .. path))
-	end
-	function tree.IncludeParts (env, folder)
-		return T.require ("games.system.realms").Parts (port, env, folder)
-	end
 	return tree
 end
 
 do
 	local gamemode = T.LibraryTree (T.ROOT)
-	T.RealmSource, T.IncludeParts = gamemode.RealmSource, gamemode.IncludeParts
+	T.RealmSource = gamemode.RealmSource
 end
 
 -- A recorder of a load's wiring, whose ids must be unique across a

@@ -1,9 +1,12 @@
--- The npc controller's routes (includes/npc_manager/sv_routes.lua): the whole-mesh searches the war's
--- planners ask (lanes, setup gates) on the navsearch snapshot, and the bosses' path cost. Over
--- fakes of the nav mesh and of graph.meshsearch, which keep what they were asked.
+-- The routes over the gameplay unit's Npcs: the whole-mesh searches the war's planners ask (lanes,
+-- setup gates: battle_brawlers/nav_routes.lua) on the navsearch snapshot, and the bosses' path cost
+-- (gameplay/npcs_mesh.lua). Over fakes of the nav mesh and of graph.meshsearch, which keep what
+-- they were asked.
 local T = dofile ("tests/harness.lua")
 
-local SOURCE = T.ROOT .. "includes/npc_manager/sv_routes.lua"
+local MESH = T.ROOT .. "gameplay/npcs_mesh.lua"
+local ROUTES = T.ROOT .. "battle_brawlers/nav_routes.lua"
+local ROUTES_MODULE = "battle_brawlers.nav_routes"
 local Pathfinder = graph.pathfinder
 local RED = 2
 
@@ -14,7 +17,7 @@ local function Area (id)
 	return area
 end
 
--- The controller's part run among fakes: a mesh of ten areas, the navsearch module (Told and
+-- The Npcs' part and the war's requests run among fakes: a mesh of ten areas, the navsearch module (Told and
 -- Calculator answer what they were given; New a search found in one step along route), and the
 -- blockers' answers the part reads of its controller.
 local function World ()
@@ -45,6 +48,7 @@ local function World ()
 	world.controller = controller
 	world.env = setmetatable (
 		{
+			gameplay_system = { Npcs = controller },
 			WS =
 			{
 				TEAM_UNASSIGNED = 0,
@@ -99,7 +103,12 @@ local function World ()
 			CurTime = function () return world.now end,
 			SysTime = function () return 0 end
 		}, { __index = _G })
-	setfenv (assert (loadfile (SOURCE)), world.env) (controller)
+	setfenv (assert (loadfile (MESH)), world.env) () (controller)
+	-- the war's requests, handed their table as WS.require hands it, so module (...) makes no global
+	local routes = {}
+	package.loaded [ROUTES_MODULE] = routes
+	setfenv (assert (loadfile (ROUTES)), world.env) (ROUTES_MODULE)
+	package.loaded [ROUTES_MODULE] = nil
 	-- a request from area 1 to area 3, answered into world.done
 	function world:Request (fields)
 		local request =
@@ -111,7 +120,7 @@ local function World ()
 			onDone = function (route, found) world.done = { route = route, found = found } end
 		}
 		for key, value in pairs (fields or {}) do request [key] = value end
-		controller:RequestRoute (request)
+		routes.Request (request)
 		controller.searches:Run (1)
 		return request, self.searched [#self.searched]
 	end
@@ -163,13 +172,12 @@ T.test ("a request through the blockers is told nothing they close", function ()
 end)
 
 T.test ("a watched NPC's request runs on the mesh as any other: no Lua pathfinder, a step of the mesh's", function ()
-	local SearchStep = T.require ("includes.npc_manager.search_step")
 	local world = World ()
 	world.controller.pathWatch [9] = { costs = true }
 	local _, search = world:Request ()
-	T.eq (search ~= nil,    true,            "the native search")
-	T.eq (search.steps [1], SearchStep.MESH, "expanding a step's worth between looks at the clock")
-	T.eq (world.done.found, true,            "answered")
+	T.eq (search ~= nil,        true, "the native search")
+	T.eq (search.steps [1] > 1, true, "expanding a step's worth between looks at the clock, several areas")
+	T.eq (world.done.found,     true, "answered")
 end)
 
 T.test ("a body is no option of a request: a walker's fit is its own search's to price", function ()
