@@ -1,7 +1,7 @@
 -- The rescue zone (includes.hostage.zone): the area round BLU's spawns,
 -- where a hostage led in is rescued.
 local T = dofile ("tests/harness.lua")
-local Zone = T.require ("includes.hostage.zone")
+local Zone = T.GAMEMODE:Include ("hostage/zone")
 
 local function P (x, y, z) return { x = x, y = y, z = z or 0 } end
 

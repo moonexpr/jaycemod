@@ -107,8 +107,9 @@ T.test ("a war's file by its virtual path reloads as its LUA path does", functio
 	local dev = Workbench (Tree ())
 	local byVirtualPath = dev.reload ({ files = { "A/sv_lanes.lua" } })
 	local byLuaPath = dev.reload ({ files = { LANES } })
-	T.eq (Summary (byVirtualPath),   Summary (byLuaPath),                                       "the same reload")
-	T.eq (byVirtualPath.skipped [1], "the battle_brawlers library is not included on this map", "taken as the war's file")
+	T.eq (Summary (byVirtualPath), Summary (byLuaPath), "the same reload")
+	T.eq (byVirtualPath.skipped [1], "battle_brawlers has no server root to reload: only battle_brawlers keeps one, while it runs",
+		"taken as the war's file")
 end)
 
 T.test ("a virtual path is stamped under its LUA path", function ()

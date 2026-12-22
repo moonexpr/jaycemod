@@ -764,7 +764,8 @@ T.test ("a variant's particle systems are its PARTICLES, and a variant without t
 	local listed = { "some_particle" }
 	T.eq (N.Particles ({ PARTICLES = listed }), listed, "listed")
 	T.eq (#N.Particles ({}),                    0,      "none")
-	for _, name in ipairs ({ "includes.haunting.zombie", "includes.haunting.headless_hatman", "includes.haunting.eyeball_boss" }) do
+	for _, class in ipairs ({ "tf_zombie", "headless_hatman", "eyeball_boss" }) do
+		local name = "entities.entities." .. class .. ".model"
 		T.eq (#N.Particles (T.require (name)) > 0, true, name .. " lists its systems")
 	end
 end)
@@ -819,14 +820,14 @@ T.test ("a nextbot whose binding fails reports it once from Initialize, then rem
 			{
 				require = function (name) return T.require (name) end
 			},
-			GAMEMODE = T.FakeGamemode (function () return controller end)
+			gameplay_system = { Npcs = controller }
 		}, { __index = _G })
 	local chunk = assert (loadfile ("addons/sandcastle/gamemodes/wetsands/entities/entities/base_nextsoldier_npc.lua"))
 	setfenv (chunk, env) ()
 
 	local ent = setmetatable (
 		{
-			Variant = "includes.haunting.zombie",
+			Variant = "entities.entities.tf_zombie.model",
 			removes = 0
 		}, { __index = ENT })
 	function ent:Remove () self.removes = self.removes + 1 end

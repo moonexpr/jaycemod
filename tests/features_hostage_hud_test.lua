@@ -4,8 +4,8 @@
 -- rescue zone, in its state's tint: held, following, rescued (at the car),
 -- or killed (where it fell).
 local T = dofile ("tests/harness.lua")
-local Hud = T.require ("includes.hostage.hud")
-local Rescue = T.require ("includes.hostage.model")
+local Hud = T.GAMEMODE:Include ("hostage/hud")
+local Rescue = T.GAMEMODE:Include ("hostage/model")
 
 local function P (x) return { x = x, y = 0, z = 0 } end
 local HOME, ZONE = P (0), P (1000)

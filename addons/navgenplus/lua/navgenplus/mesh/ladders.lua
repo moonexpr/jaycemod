@@ -352,7 +352,9 @@ function Ladders.Reconnect ()
 			local area, side = at [1], at [2]
 			if IsValid (area) and not Lists (area, side, ladder) then
 				area:ConnectTo (ladder)
-				joined = joined + 1
+				-- the engine picks the side it lists the ladder on: an end it listed on the other
+				-- is not joined, and counting it would save the mesh at every load
+				if Lists (area, side, ladder) then joined = joined + 1 end
 			end
 		end
 	end

@@ -1,10 +1,11 @@
 -- cs_logic_hostage: a map's hostage settings, parsed from its keyvalues as they arrive: the class
 -- of entity each hostage_entity spawns as the hostage it observes, the model it is given, and
 -- whether one hostage a round is armed. A map without the entity, or a key left out or empty,
--- takes the defaults; a value that is not one is refused, naming the key, and the default stands.
+-- takes the defaults (the body's class then the hostage_entity's own choice); a value that is not
+-- one is refused, naming the key, and the default stands.
 local T = dofile ("tests/harness.lua")
 
-local FILE = "addons/sandcastle/gamemodes/wetsands/entities/entities/cs_logic_hostage/init.lua"
+local FILE = "addons/sandcastle/gamemodes/sandcastle/entities/entities/cs_logic_hostage/init.lua"
 local ENT = T.LoadEntity (FILE, setmetatable ({}, { __index = _G }))
 
 -- A logic given keyvalues as a map gives them: each one GMod hands KeyValue, an error in one
@@ -26,15 +27,14 @@ end
 
 T.test ("no keyvalues: the defaults", function ()
 	local config = Config ({})
-	T.eq (config.bodyClass, ENT.BODY_CLASS, "the default body")
-	T.eq (config.bodyClass, "npc_civilian", "the civilian")
-	T.eq (config.pistol,    true,           "one armed")
+	T.eq (config.bodyClass, nil,  "the body left to the hostage_entity (its npc_civilian)")
+	T.eq (config.pistol,    true, "one armed")
 end)
 
 T.test ("the body may be any entity class", function ()
 	T.eq (Config ({ bodyclass = "prop_physics" }).bodyClass, "prop_physics", "a prop")
 	T.eq (Config ({ BodyClass = "prop_physics" }).bodyClass, "prop_physics", "in any case")
-	T.eq (Config ({ bodyclass = "" }).bodyClass,             ENT.BODY_CLASS, "empty: the default")
+	T.eq (Config ({ bodyclass = "" }).bodyClass,             nil,            "empty: the default")
 end)
 
 T.test ("a body's model is given, or left to the body", function ()

@@ -4,7 +4,7 @@
 -- key, and the default stands.
 local T = dofile ("tests/harness.lua")
 
-local FILE = "addons/sandcastle/gamemodes/wetsands/entities/entities/cs_defuse_logic/init.lua"
+local FILE = "addons/sandcastle/gamemodes/sandcastle/entities/entities/cs_defuse_logic/init.lua"
 local ENT = T.LoadEntity (FILE, setmetatable ({}, { __index = _G }))
 local DEFAULTS = ENT.DEFAULTS
 

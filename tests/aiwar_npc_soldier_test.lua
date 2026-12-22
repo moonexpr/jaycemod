@@ -101,6 +101,8 @@ local function Environment ()
 				IsRunning = function () return liveWar ~= nil and liveWar.war ~= nil end
 			},
 			util = setmetatable ({ PrecacheModel = function () end }, { __index = util }),
+			-- npc_civilian lists its models' addon for clients as the first is made
+			resource = { AddWorkshop = function () end },
 			FindMetaTable = function () return {} end,
 			baseclass = { Get = function (name) return classes [name] end },
 			ents = { FindByClass = function () return {} end },
@@ -412,15 +414,17 @@ local function FakeWar ()
 		{
 			WS =
 			{
-				require = T.require,
+				-- the war's route requests search the gameplay unit's mesh: none is asked here
+				require = function (name)
+					if name == "battle_brawlers.nav_routes" then return {} end
+					return T.require (name)
+				end,
 				PlayerModels = { For = function () return {} end },
 				SetTeamMember = function () end,
 				SoldierKind = function (ent) return ent:GetClass () end
 			},
-			GAMEMODE = T.FakeGamemode (function (name)
-				assert (name == "npc_manager", "the war's soldiers price their paths over npc_manager, not " .. tostring (name))
-				return npcs
-			end),
+			-- the war's soldiers price their paths over the gameplay unit's Npcs, and no other part
+			gameplay_system = { Npcs = npcs },
 			navmesh = { FindInBox = function () return npcs.boxAreas end },
 			CreateConVar = function () return { GetBool = function () return true end } end,
 			cvars = { AddChangeCallback = function () end },

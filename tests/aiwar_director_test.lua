@@ -58,22 +58,20 @@ local function Readers (files, patterns, leftOut)
 	return found
 end
 
--- Where .npc is another thing's word: the Npc the npc_manager library binds to an entity of its own
--- (includes/npc_manager's self.npcs:Bind, kept as the entity's self.npc), which the halloween bosses and
--- their tests read. A soldier's entry has no such field.
+-- Where .npc is another thing's word: the Npc the gameplay unit's Npcs part binds to an entity of its own
+-- (gameplay/npcs.lua's self.npcs:Bind, kept as the entity's self.npc), which the halloween bosses and
+-- their tests read. A soldier's entry has no such field. A path here is a prefix.
 local NPC_FEATURE_FILES =
 {
-	WETSANDS .. "gamemode/includes/npc_manager/",
-	WETSANDS .. "gamemode/includes/haunting/",
+	WETSANDS .. "gamemode/gameplay/npcs",
+	WETSANDS .. "gamemode/gameplay/haunting.lua",
 	WETSANDS .. "entities/entities/base_nextsoldier_npc.lua",
-	WETSANDS .. "entities/entities/merasmus.lua",
+	WETSANDS .. "entities/entities/merasmus/",
 	"tests/eyeball_boss_test.lua",
 	"tests/halloween_boss_test.lua",
 	"tests/headless_hatman_test.lua",
 	"tests/merasmus_test.lua"
 }
--- Where .controller is another thing's field: a fixture's own name for the rounds controller.
-local OTHER_CONTROLLER_FILES = { "tests/rounds_controller_load_test.lua" }
 
 T.test ("the retired words are gone: an entry's npc, warOrders, a port's controller", function ()
 	local files = LuaFiles ({ WETSANDS, WORKBENCH, "tests" })
@@ -83,7 +81,7 @@ T.test ("the retired words are gone: an entry's npc, warOrders, a port's control
 	T.eq (table.concat (told, "\n"), "", "a directed intention is told and asked as .intention")
 	T.eq (table.concat (Readers (files, { "(warOrders)" }), "\n"), "", "the NPC's bridge is ENT.directedIntention")
 	local fields = { "(self%.controller)%f[%W]", "(soldier%.controller)%f[%W]", "(port%.controller)%f[%W]" }
-	local ports = Readers (files, fields, OTHER_CONTROLLER_FILES)
+	local ports = Readers (files, fields)
 	T.eq (table.concat (ports, "\n"), "", "a port holds the director as its director field")
 end)
 
@@ -190,7 +188,7 @@ T.test ("the library's file run again keeps the director it was given", function
 	library.RegisterDirector (director)
 	local stale = library.FindDirector
 	dofile (LIBRARY)
-	T.eq (battle_brawlers,                  library,  "the same table")
+	T.eq (battle_brawlers,               library,  "the same table")
 	T.eq (library.FindDirector ~= stale, true,     "its functions made again")
 	T.eq (library.FindDirector (),       director, "the director kept")
 	library.RegisterDirector (director)
@@ -303,9 +301,9 @@ T.test ("the director is loaded by running the unit's root once, by the library 
 	local ok, loaded = pcall (library.LoadDirector)
 	local again = ok and library.LoadDirector ()
 	WS, CompileFile = before, compile
-	T.eq (ok,                           true,                                    tostring (loaded))
-	T.eq (loaded,                       director,                                "what the root registered")
-	T.eq (again,                        director,                                "asked again, the same")
+	T.eq (ok,                           true,                                       tostring (loaded))
+	T.eq (loaded,                       director,                                   "what the root registered")
+	T.eq (again,                        director,                                   "asked again, the same")
 	T.eq (table.concat (compiled, " "), "wetsands/gamemode/battle_brawlers/sv.lua", "the root compiled once")
 end)
 
@@ -323,9 +321,9 @@ T.test ("a root that fails is not run again on this map", function ()
 	local first = ErrorOf (library.LoadDirector)
 	local second = ErrorOf (library.LoadDirector)
 	WS, CompileFile = before, compile
-	T.eq (first,                                     "broken part", "the root's error")
-	T.eq (second ~= nil and second:find ("broken part", 1, true) ~= nil, true, "told again, from memory")
-	T.eq (runs,                                      1,             "run once")
+	T.eq (first,                                                         "broken part", "the root's error")
+	T.eq (second ~= nil and second:find ("broken part", 1, true) ~= nil, true,          "told again, from memory")
+	T.eq (runs,                                                          1,             "run once")
 end)
 
 T.test ("no file but the library and the war's own names the war's root", function ()

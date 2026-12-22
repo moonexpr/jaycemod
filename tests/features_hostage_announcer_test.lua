@@ -3,8 +3,8 @@
 -- BLU, the rescuers, hear them as "our VIP"'s team, RED as the other side's,
 -- as a hostage is taken, let go, rescued or killed.
 local T = dofile ("tests/harness.lua")
-local Announcer = T.require ("includes.hostage.announcer")
-local Rescue = T.require ("includes.hostage.model")
+local Announcer = T.GAMEMODE:Include ("hostage/announcer")
+local Rescue = T.GAMEMODE:Include ("hostage/model")
 local Teams = gameplay.teams
 
 local RED, BLUE = Teams.RED, Teams.BLUE

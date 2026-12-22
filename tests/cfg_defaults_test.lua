@@ -2,7 +2,8 @@
 -- creates, each at the default its code gives it (commented out where it
 -- needs sv_cheats), and only those. Wetsands' code is its gamemode's, and of
 -- Sandcastle's the games it plays (gamerules/), the libraries it stands on
--- (net2, includes/hit_audit.lua) and the payload's train watcher;
+-- (net2, includes/hit_audit.lua), the gameplay unit (gameplay/: the rounds'
+-- convars, MvM's setup time; cl_rounds.lua: the round HUD's) and the payload's train watcher;
 -- the rest of Sandcastle is Sandbox's and its TF2 rules' proxies, whose
 -- convars (its tools', its spawn menu's, mp_waitingforplayers_*) no cfg resets.
 local T = dofile ("tests/harness.lua")
@@ -13,6 +14,8 @@ local CODE =
 	"addons/sandcastle/gamemodes/wetsands",
 	"addons/sandcastle/gamemodes/sandcastle/gamemode/gamerules",
 	"addons/sandcastle/gamemodes/sandcastle/gamemode/includes",
+	"addons/sandcastle/gamemodes/sandcastle/gamemode/gameplay",
+	"addons/sandcastle/gamemodes/sandcastle/gamemode/cl_rounds.lua",
 	"addons/sandcastle/gamemodes/sandcastle/entities/entities/team_train_watcher",
 	"addons/sandcastle/gamemodes/sandcastle/entities/entities/tf_logic_arena"
 }
@@ -57,16 +60,19 @@ end
 
 -- The convars created from constants, loops and tables, resolved from the
 -- modules that hold their defaults.
+local SANDCASTLE = "addons/sandcastle/gamemodes/sandcastle/gamemode/"
 local function IndirectDefaults (defaults)
 	defaults.mp_aiwar_team_size = tostring (T.require ("battle_brawlers.model").TEAM_SIZE_DEFAULT)
-	defaults.tf_max_active_zombie = tostring (T.require ("includes.haunting.zombie").MAX_ACTIVE_DEFAULT)
-	defaults.tf_flag_caplimit = tostring (T.require ("includes.flag.model").CAPLIMIT_DEFAULT)
-	defaults.ws_mvm_setup_time = tostring (T.require ("includes.mvm.model").SETUP_SECONDS)
+	defaults.tf_max_active_zombie = tostring (T.require ("entities.entities.tf_zombie.model").MAX_ACTIVE_DEFAULT)
+	defaults.tf_flag_caplimit = assert (
+		ReadFile (SANDCASTLE .. "gamerules/game_ctf.lua"):match ("local CAPLIMIT_DEFAULT = (%d+)"))
+	defaults.ws_mvm_setup_time = assert (
+		ReadFile (SANDCASTLE .. "includes/mvm/model.lua"):match ("\nSETUP_SECONDS = (%d+)"))
 	defaults.tf_bot_difficulty = tostring (T.require ("battle_brawlers.marksmanship").DEFAULT)
-	for _, boss in ipairs ({ "includes.haunting.eyeball_boss", "includes.haunting.headless_hatman", "includes.haunting.merasmus" }) do
-		for name, value in pairs (T.require (boss).CONVARS) do defaults [name] = tostring (value) end
+	for _, boss in ipairs ({ "eyeball_boss", "headless_hatman", "merasmus" }) do
+		for name, value in pairs (T.require ("entities.entities." .. boss .. ".model").CONVARS) do defaults [name] = tostring (value) end
 	end
-	local Overlay = T.require ("includes.nbdebug.ns_overlay")
+	local Overlay = T.require ("battle_brawlers.overlay_parts")
 	for _, part in ipairs (Overlay.PARTS) do defaults [Overlay.ConVar (part)] = "1" end
 end
 

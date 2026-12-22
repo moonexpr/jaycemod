@@ -4,7 +4,7 @@
 -- (IsPlayerReady, "F4 = Toggle Ready") once there are enough of them
 -- (PlayerReadyStatus_HaveMinPlayersToEnable).
 local T = dofile ("tests/harness.lua")
-local Ready = T.require ("includes.gamemode.ready")
+local Ready = T.GAMEMODE:Include ("match_start/ready")
 local Teams = gameplay.teams
 
 local RED, BLUE, UNASSIGNED, SPECTATOR = Teams.RED, Teams.BLUE, Teams.UNASSIGNED, Teams.SPECTATOR

@@ -4,9 +4,9 @@ local Projectile = gameplay.projectile
 local Rocket = T.require ("games.gameplay.projectile.rocket")
 local Teams = gameplay.teams
 local NpcSystem = npc.nextbot
-local Eyeball = T.require ("includes.haunting.eyeball_boss")
-local BossEvents = T.require ("includes.npc_manager.boss_events")
-local HalloweenBoss = T.require ("includes.haunting.halloween_boss")
+local Eyeball = T.require ("entities.entities.eyeball_boss.model")
+local BossEvents = T.require ("includes.boss_events")
+local HalloweenBoss = T.require ("entities.entities.halloween_base_boss.model")
 local Actor = npc.actor
 local Players = gameplay.players
 local Conditions = conditions
@@ -1174,8 +1174,8 @@ end
 
 T.test ("the eyeball_boss binding defines the eyeball's port", function ()
 	for _, name in ipairs (Eyeball.METHODS) do
-		T.eq (Defines ("eyeball_boss.lua", name), true, "eyeball_boss " .. name)
-		T.eq (Actor.ENGINE [name],                nil,  "not an engine method: " .. name)
+		T.eq (Defines ("eyeball_boss/shared.lua", name), true, "eyeball_boss " .. name)
+		T.eq (Actor.ENGINE [name],                       nil,  "not an engine method: " .. name)
 	end
 end)
 

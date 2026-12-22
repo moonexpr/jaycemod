@@ -2,7 +2,7 @@
 -- lookup of TF2 localization tokens in tf_english.txt (UTF-16LE).
 local T = dofile ("tests/harness.lua")
 local R = gameplay.rounds
-local Text = T.require ("includes.rounds.text")
+local Text = T.GAMEMODE:Include ("round_rules/text")
 
 local W = R.WINREASON
 local Teams = gameplay.teams

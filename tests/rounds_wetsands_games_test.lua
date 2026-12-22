@@ -53,16 +53,10 @@ local function Games (wetsands)
 	for _, name in ipairs ({ "game_default", "game_teamplay", "game_control_points" }) do
 		dofile (SANDCASTLE .. "gamerules/" .. name .. ".lua")
 	end
-	local sandcastle =
-	{
-		game_teamplay = game_manager.GetClass ("game_teamplay"),
-		game_control_points = game_manager.GetClass ("game_control_points")
-	}
-	if wetsands then
-		for _, name in ipairs ({ "game_teamplay", "game_control_points" }) do
-			dofile (WETSANDS .. "gamerules/" .. name .. ".lua")
-		end
-	end
+	-- Sandcastle's games Wetsands replaces: control points are Sandcastle's own (its capture part
+	-- runs the points for both, and its game patches nothing)
+	local sandcastle = { game_teamplay = game_manager.GetClass ("game_teamplay") }
+	if wetsands then dofile (WETSANDS .. "gamerules/game_teamplay.lua") end
 	return game_manager, sandcastle
 end
 

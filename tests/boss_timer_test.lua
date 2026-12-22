@@ -1,8 +1,13 @@
 local T = dofile ("tests/harness.lua")
 local FakeActor = dofile ("tests/fake_actor.lua")
-local BossTimer = T.require ("includes.boss_timer.model")
-local Merasmus = T.require ("includes.haunting.merasmus")
-local HalloweenBoss = T.require ("includes.haunting.halloween_boss")
+-- The timer's model is a plain file of the gameplay unit's, which the part includes; it reads the
+-- boss's model by the gamemode's require.
+local BossTimer = setfenv (
+	assert (loadfile (T.File ("wetsands/gamemode/gameplay/boss_timer/model.lua"))),
+	setmetatable ({ WS = { require = T.require } }, { __index = _G })
+) ()
+local Merasmus = T.require ("entities.entities.merasmus.model")
+local HalloweenBoss = T.require ("entities.entities.halloween_base_boss.model")
 local Teams = gameplay.teams
 
 local V = FakeActor.Vector
@@ -279,7 +284,7 @@ local function Map (names, classes)
 end
 
 T.test ("Merasmus's scenario is a map with his arrival relay and no Merasmus of its own", function ()
-	T.eq (MERASMUS_SCENARIO.variant,      "includes.haunting.merasmus",                        "his")
+	T.eq (MERASMUS_SCENARIO.variant,      "entities.entities.merasmus.model",                  "his")
 	T.eq (MERASMUS_SCENARIO.arrivalRelay, Merasmus.ENTER_RELAY,                                "boss_enter_relay")
 	T.eq (MERASMUS_SCENARIO.bossClass,    HalloweenBoss.CLASSES [HalloweenBoss.BOSS_MERASMUS], "merasmus")
 	-- koth_lakeside_event: the relays, the wheel, no merasmus

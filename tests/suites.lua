@@ -90,11 +90,12 @@ return
 			G .. "includes/gameplay/teams",
 			G .. "init.lua", S .. "init.lua", G .. "shared.lua", S .. "shared.lua", G .. "player_class/", S .. "player_class/",
 			G .. "sv_spawn_manager.lua", G .. "sv_teams.lua",
-			S .. "includes/rounds/", S .. "includes/rounds.lua", S .. "includes/round_host.lua", S .. "rounds.lua", G .. "includes/round_host.lua",
-			G .. "includes/rounds", G .. "includes/world", G .. "includes/capture", G .. "includes/koth", S .. "includes/koth", G .. "includes/flag",
-			G .. "includes/payload", G .. "includes/arena", S .. "includes/arena", G .. "includes/mvm", G .. "includes/gamemode",
+			S .. "gameplay/", S .. "includes/round_rules", S .. "includes/round_host.lua", S .. "rounds.lua", G .. "includes/round_host.lua",
+			S .. "cl_rounds", G .. "gameplay/door", S .. "includes/capture", S .. "cl_capture.lua", S .. "cl_koth.lua", S .. "includes/flag",
+			S .. "cl_flag.lua", G .. "includes/trait_flag_carrier.lua", S .. "includes/payload", S .. "cl_payload.lua", S .. "cl_arena.lua",
+			S .. "includes/mvm", S .. "includes/match_start", S .. "cl_match_start.lua",
 			"tests/fake_objective.lua", "tests/fake_points.lua",
-			E .. "entities/team_", E .. "entities/tf_logic_", E .. "entities/game_", E .. "entities/trigger_capture_area",
+			E .. "entities/tf_logic_", E .. "entities/game_",
 			E .. "entities/edit_", SE .. "entities/info_player_",
 			SE .. "entities/team_", SE .. "entities/tf_logic_", SE .. "entities/game_", SE .. "entities/func_respawnroom",
 			SE .. "entities/func_capturezone", SE .. "entities/trigger_capture_area", SE .. "entities/item_teamflag",
@@ -117,10 +118,12 @@ return
 		},
 		sources =
 		{
-			G .. "includes/boss_timer", G .. "includes/builder", G .. "includes/defuse", G .. "includes/editors",
-			S .. "includes/graveyard", G .. "includes/haunting", G .. "includes/holiday", S .. "includes/holiday", G .. "includes/hostage",
-			G .. "includes/nbdebug", G .. "includes/spells", S .. "includes/tag", S .. "includes/wheel",
-			G .. "includes/npc_manager",
+			G .. "gameplay/", S .. "includes/builder", S .. "gameplay/builder.lua", S .. "includes/defuse", S .. "gameplay/defuse.lua",
+			S .. "cl_defuse.lua", S .. "includes/graveyard", S .. "gameplay/graveyard.lua", S .. "cl_graveyard.lua", S .. "includes/holiday",
+			S .. "gameplay/holiday.lua", S .. "sh_holiday.lua", S .. "includes/hostage", S .. "gameplay/hostage.lua", S .. "cl_hostage.lua",
+			S .. "includes/tag", S .. "gameplay/tag.lua", S .. "includes/wheel", S .. "sh_wheel.lua", S .. "cl_wheel.lua",
+			G .. "includes/boss_events.lua", G .. "includes/bot_steering.lua", G .. "includes/path_profile.lua",
+			G .. "includes/zombie_spawner.lua",
 			G .. "vendor/", E, SE, "tests/fake_actor.lua", "tests/fake_builder.lua", "tests/fake_combatant.lua", "tests/fake_caster.lua"
 		}
 	},
@@ -137,7 +140,7 @@ return
 		sources =
 		{
 			G .. "cl_", G .. "sh_", G .. "sv_", G .. "logging.lua", G .. "gamerules/", S,
-			G .. "includes/admin_notices.lua", G .. "includes/demo_autorecord.lua", G .. "includes/factions.lua", G .. "includes/friendly_id.lua",
+			G .. "includes/demo_autorecord.lua", G .. "includes/factions.lua", G .. "includes/friendly_id.lua",
 			G .. "includes/kill_icons_sheet.lua", G .. "includes/localization.lua",
 			G .. "includes/nav_progress.lua",
 			G .. "includes/ragdoll.lua", G .. "includes/replicated.lua",
@@ -145,7 +148,8 @@ return
 			G .. "includes/sound_paths.lua", G .. "includes/soundscapes.lua",
 			G .. "includes/tf_materials.lua",
 			G .. "includes/voices.lua", G .. "includes/vote_hud.lua",
-			E .. "entities/info_ladder", E .. "entities/ws_editor", E .. "entities/ws_gameplay_settings", E .. "entities/ws_proxy"
+			E .. "entities/info_ladder", SE .. "entities/base_gameplay_editor", SE .. "entities/gameplay_settings",
+			E .. "entities/ws_proxy", S .. "gameplay/editors.lua", S .. "gameplay/tampering.lua"
 		}
 	},
 	{

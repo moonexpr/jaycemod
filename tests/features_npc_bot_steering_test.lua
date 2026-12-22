@@ -1,8 +1,8 @@
--- includes.npc_manager.bot_steering: how a bot player's body takes its group's push, the spacing the
+-- includes.bot_steering: how a bot player's body takes its group's push, the spacing the
 -- engine's tree beside its main one works out (addons/nextsoldier/native's behavior/main_nextlegs.rs).
 -- Its way along a route is the engine's follower's; this steps it aside where it stands.
 local T = dofile ("tests/harness.lua")
-local BotSteering = T.require ("includes.npc_manager.bot_steering")
+local BotSteering = T.require ("includes.bot_steering")
 
 local push = { 0, 0 }
 nextbot2.engine = { GroupPush = function () return push [1], push [2] end }

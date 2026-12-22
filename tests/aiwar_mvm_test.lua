@@ -50,7 +50,7 @@ local function Goal (field, member) return Role (field, member).Goal (field, mem
 local function Stage (field, member) return Role (field, member).Stage (field, member) end
 
 T.test ("MvM has its own scenario, and needs BLU's bomb and its hatch", function ()
-	T.eq (Scenario.For (T.require ("includes.mvm.model").Mode.NAME), Mvm.Scenario, "the mvm mode's")
+	T.eq (Scenario.For (T.GAMEMODE:Include ("mvm/model").Mode.NAME), Mvm.Scenario, "the mvm mode's")
 	local bare = { bases = { [RED] = P (0, 0), [BLUE] = P (1, 0) } }
 	T.eq (Mvm.Scenario:MapLacks (bare),     wartactics.scenario.BOMB, "no bomb")
 	T.eq (Mvm.Scenario:MapLacks (Field ()), nil,                      "BLU's bomb alone is enough: RED has none")

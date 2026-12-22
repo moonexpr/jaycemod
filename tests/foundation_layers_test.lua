@@ -110,7 +110,6 @@ local GAMES =
 	["npc/combatant"] = "formalisms",
 	["system/events"] = "formalisms",
 	["system/realms"] = "formalisms",
-	["system/gamemode"] = "formalisms",
 	["system/idle"] = "formalisms",
 	["system/spawn_manager"] = "formalisms",
 	["system/play_mode"] = "formalisms",

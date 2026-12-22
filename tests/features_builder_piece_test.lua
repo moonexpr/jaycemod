@@ -8,7 +8,7 @@ local Fake = dofile ("tests/fake_builder.lua")
 local Builder = Fake.Builder
 local Classes = Fake.classes
 
-local ENTITIES = "addons/sandcastle/gamemodes/wetsands/entities/"
+local ENTITIES = "addons/sandcastle/gamemodes/sandcastle/entities/"
 local TOOLS = { "build_spawn", "build_trolley", "build_point", "build_flag", "build_sign" }
 
 local function Load (path, global, value)
@@ -24,7 +24,9 @@ end
 
 local compiled = {}
 local builder = { compiled = compiled, Adopt = function (self, piece) self.adopted = piece end }
-GAMEMODE = T.FakeGamemode (function () return builder end)
+-- the helpers and the tools reach the builder through the gameplay unit's door
+gameplay_system = { Builder = builder }
+GAMEMODE = T.GAMEMODE
 
 T.test ("every kind's helper is a folder entity on the base", function ()
 	for _, kind in ipairs (Builder.KINDS) do
@@ -32,7 +34,7 @@ T.test ("every kind's helper is a folder entity on the base", function ()
 		T.eq (class.Base, "base_gameplay_piece", kind)
 		T.eq (class.Kind, kind,                  kind .. "'s kind")
 		for _, file in ipairs ({ "shared.lua", "init.lua", "cl_init.lua" }) do
-			T.eq (assert (loadfile (ENTITIES .. "entities/" .. Builder.CLASSES [kind] .. "/" .. file)) ~= nil, true, file)
+			T.eq (assert (loadfile (Fake.ClassFolder (Builder.CLASSES [kind]) .. file)) ~= nil, true, file)
 		end
 	end
 end)
@@ -304,11 +306,7 @@ end)
 T.test ("every tool is in the Gameplay category and clicks through the builder", function ()
 	for _, name in ipairs (TOOLS) do
 		local calls = {}
-		local gamemode = GAMEMODE
-		GAMEMODE = T.FakeGamemode (function (asked)
-			T.eq (asked, "builder", name .. " asks the builder")
-			return { Do = function (_, method) calls [#calls + 1] = method return true end }
-		end)
+		gameplay_system.Builder = { Do = function (_, method) calls [#calls + 1] = method return true end }
 		local TOOL =
 		{
 			GetOwner = function () return "player" end,
@@ -322,16 +320,16 @@ T.test ("every tool is in the Gameplay category and clicks through the builder",
 		T.eq (TOOL:Reload ({}),        true,       name .. " reload")
 		T.eq (#calls,                  3,          name .. " three actions")
 		T.eq (type (TOOL.BuildCPanel), "function", name .. " panel")
-		GAMEMODE = gamemode
+		gameplay_system.Builder = builder
 	end
 end)
 
 T.test ("each tool's action is one the builder or the helper's class has", function ()
-	local source = assert (io.open ("addons/sandcastle/gamemodes/wetsands/gamemode/includes/builder/sv.lua")):read ("*a")
+	local source = assert (io.open ("addons/sandcastle/gamemodes/sandcastle/gamemode/gameplay/builder.lua")):read ("*a")
 	for _, name in ipairs (TOOLS) do
 		local text = assert (io.open (ENTITIES .. "weapons/gmod_tool/stools/" .. name .. ".lua")):read ("*a")
 		for method in text:gmatch ('Run%s*%(self, "(%w+)"') do
-			T.eq (source:find ("function Controller:" .. method .. "%s*%(") ~= nil, true, name .. " uses " .. method)
+			T.eq (source:find ("function Builder:" .. method .. "%s*%(") ~= nil, true, name .. " uses " .. method)
 		end
 		for kind, action in text:gmatch ('Run%s*%(self, "Act", Builder%.(%u+), "(%w+)"') do
 			T.eq (type (Classes [Builder [kind]] [action]), "function", name .. " acts " .. action)

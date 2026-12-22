@@ -470,8 +470,20 @@ T.test ("the capture bindings require no foundation module", function ()
 	end
 end)
 
-T.test ("the capture controller defines every method other features call", function ()
-	local text = T.RealmSource ("capture", "sv")
+-- The capture part's source (Sandcastle's gameplay/capture.lua and its capture_* files).
+local function CapturePartSource ()
+	local text = {}
+	local files = { "capture", "capture_points", "capture_master", "capture_areas", "capture_hud", "capture_snapshot" }
+	for _, name in ipairs (files) do
+		local f = assert (io.open ("addons/sandcastle/gamemodes/sandcastle/gamemode/gameplay/" .. name .. ".lua", "rb"))
+		text [#text + 1] = f:read ("*a")
+		f:close ()
+	end
+	return table.concat (text, "\n")
+end
+
+T.test ("the capture part defines every method other code calls", function ()
+	local text = CapturePartSource ()
 	local methods =
 	{
 		"BindMaster", "BindRound", "BindArea", "AreaThink", "AreaInput", "MasterInput", "RoundInput",
@@ -480,7 +492,7 @@ T.test ("the capture controller defines every method other features call", funct
 		"SetHudHidden", "SetPointTimer", "SetPointLocked", "SetPointUnlockTime"
 	}
 	for _, name in ipairs (methods) do
-		T.eq (text:find ("function Controller:" .. name .. "%s*%(") ~= nil, true, name)
+		T.eq (text:find ("function Capture:" .. name .. "%s*%(") ~= nil, true, name)
 	end
 end)
 

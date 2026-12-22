@@ -5,12 +5,12 @@
 -- (includes.payload.hud). Also the seams of the payload feature.
 local T = dofile ("tests/harness.lua")
 local Rounds = gameplay.rounds
-local ControlPoints = T.require ("includes.rounds.control_points")
-local PayloadMode = T.require ("includes.payload.round")
+local ControlPoints = T.GAMEMODE:Include ("round_rules/control_points")
+local PayloadMode = T.GAMEMODE:Include ("payload/round")
 local Payload = dofile ("addons/sandcastle/gamemodes/sandcastle/entities/entities/team_train_watcher/model.lua")
-local Admin = T.require ("includes.payload.model")
-local Race = T.require ("includes.payload.race")
-local Hud = T.require ("includes.payload.hud")
+local Admin = T.GAMEMODE:Include ("payload/model")
+local Race = T.GAMEMODE:Include ("payload/race")
+local Hud = T.GAMEMODE:Include ("payload/hud")
 local Timer = T.require ("games.gameplay.rounds.timer")
 local Teams = gameplay.teams
 
@@ -403,10 +403,10 @@ T.test ("the legacy payload files are gone", function ()
 	end
 end)
 
-T.test ("the payload controller defines every method other code calls", function ()
-	local text = T.RealmSource ("payload", "sv")
+T.test ("the payload part defines every method other code calls", function ()
+	local text = Read ("addons/sandcastle/gamemodes/sandcastle/gamemode/gameplay/payload.lua")
 	for _, name in ipairs ({ "CartSpeedScale", "SetCartSpeedScale", "HasMultipleTrains", "Watchers", "BindEscort", "ChooseMode" }) do
-		T.eq (text:find ("function Controller:" .. name .. "%s*%(") ~= nil, true, name)
+		T.eq (text:find ("function Payload:" .. name .. "%s*%(") ~= nil, true, name)
 	end
 end)
 
@@ -435,14 +435,15 @@ T.test ("the watcher and the race's logic are the gamemode's controllers", funct
 	T.eq (escort:find ('GAMEMODE:AddController%s*%(%s*{%s*type%s*=%s*"cart_race"') ~= nil, true, "the escort: a race")
 end)
 
-T.test ("Wetsands loads its payload feature for a map's cart, and for a race", function ()
-	local init = Read (T.ROOT .. "init.lua")
+T.test ("the payload part hears of a map's cart, and of a race", function ()
+	local init = Read ("addons/sandcastle/gamemodes/sandcastle/gamemode/gameplay/payload.lua")
 	T.eq (init:find ('controller.type == "cart"', 1, true) ~= nil,      true, "a cart")
 	T.eq (init:find ('controller.type == "cart_race"', 1, true) ~= nil, true, "a race")
 end)
 
 T.test ("the payload view reads only networked state", function ()
-	T.eq (T.RealmSource ("payload", "cl"):find ("ents.Find", 1, true), nil, "no ents.Find")
+	local view = Read ("addons/sandcastle/gamemodes/sandcastle/gamemode/cl_payload.lua")
+	T.eq (view:find ("ents.Find", 1, true), nil, "no ents.Find")
 end)
 
 T.finish ()

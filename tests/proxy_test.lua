@@ -50,16 +50,21 @@ T.test ("it is no spawnable thing and takes no tools", function ()
 	T.eq (next (ENT.m_tblToolsAllowed), nil, "no tool works on it")
 end)
 
--- The cart's right-click entries (sh_editors_cart.lua) show on a
+-- The cart's right-click entries (Sandcastle's editor_actions.lua) show on a
 -- proxy for a cart's watcher.
 local function LoadCart ()
 	local added = {}
 	local env = setmetatable (
 		{
-			WS = { EditorAction = function (name, def) added [name] = def end },
+			TEAM_RED = 2, TEAM_BLUE = 3, TF_TEAM_UNASSIGNED = 0, TF_TEAM_SPECTATOR = 1,
+			properties =
+			{
+				AddEditorAction = function (name, def) added [name] = def end,
+				AddAdminAction = function () end
+			},
 			IsValid = function (v) return v ~= nil end
 		}, { __index = _G })
-	setfenv (assert (loadfile ("addons/sandcastle/gamemodes/wetsands/gamemode/sh_editors_cart.lua")), env) ()
+	setfenv (assert (loadfile ("addons/sandcastle/gamemodes/sandcastle/gamemode/editor_actions.lua")), env) ()
 	return added
 end
 
@@ -79,7 +84,7 @@ end
 
 T.test ("the cart's entries show on a cart's proxy, by its kind, and nowhere else", function ()
 	local added = LoadCart ()
-	for _, name in ipairs ({ "ws_retract_cart", "ws_advance_cart" }) do
+	for _, name in ipairs ({ "sand_retract_cart", "sand_advance_cart" }) do
 		local match = added [name].match
 		T.eq (match (Ent ("ws_proxy", "cart")),  true,  name)
 		T.eq (match (Ent ("ws_proxy", "point")), false, name .. ": a point's proxy")
@@ -95,7 +100,7 @@ T.test ("the cart's entries also show on the train and the props riding it", fun
 	local proxy = Ent ("ws_proxy", "cart")
 	local train = Ent ("func_tracktrain", nil, nil, { proxy })
 	local prop = Ent ("prop_physics", nil, train)
-	local match = added.ws_advance_cart.match
+	local match = added.sand_advance_cart.match
 	T.eq (match (train),                                              true,  "the train")
 	T.eq (match (prop),                                               true,  "a prop riding it")
 	T.eq (match (Ent ("prop_physics", nil, Ent ("func_tracktrain"))), false, "a train with no cart proxy")
@@ -107,7 +112,7 @@ end)
 T.test ("the cart's entries show on the body tied to the train, which names the cart's proxy", function ()
 	local added = LoadCart ()
 	local proxy = Ent ("ws_proxy", "cart")
-	local match = added.ws_retract_cart.match
+	local match = added.sand_retract_cart.match
 	T.eq (match (Ent ("prop_physics", nil, nil, nil, proxy)), true,  "the cart's body")
 	T.eq (match (Ent ("prop_physics")),                       false, "another prop")
 end)

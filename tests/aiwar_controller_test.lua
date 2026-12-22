@@ -15,11 +15,11 @@ local Freeform = T.require ("battle_brawlers.scenario.freeform")
 local Posts = wartactics.posts
 local Lanes = wartactics.lanes
 local HL2Path = nextsoldier.locomotion.path_hl2
-local Gamemode = system.gamemode
+local Gamemode = T.GAMEMODE:Include ("match_start")
 local Rounds = gameplay.rounds
-local PayloadMode = T.require ("includes.payload.round")
-local ControlPointsMode = T.require ("includes.rounds.control_points")
-local KothMode = T.require ("includes.koth.model")
+local PayloadMode = T.GAMEMODE:Include ("payload/round")
+local ControlPointsMode = T.GAMEMODE:Include ("round_rules/control_points")
+local KothMode = T.GAMEMODE:Include ("round_rules/koth")
 local STATE = T.require ("games.gameplay.rounds.state")
 local Teams = gameplay.teams
 local Slots = T.require ("battle_brawlers.slots")
@@ -185,7 +185,6 @@ local function World ()
 	w:Load ("npc_manager",
 		{
 			CheckNavMesh = function () end,
-			RequestRoute = function (_, request) w.routes [#w.routes + 1] = request end,
 			SearchesRunning = function () return 0 end,
 			BlockerGeneration = function () return w.blockerGeneration or 0 end,
 			-- the areas changed since a generation; nil (the default) when not known
@@ -215,10 +214,17 @@ local function Env (w)
 	-- each load's registrations, keyed as GMod keys them (T.Wiring)
 	local wiring = T.Wiring ()
 	w.wiring = wiring
+	-- the war's route requests (battle_brawlers.nav_routes), which search the gameplay unit's mesh: the
+	-- fake records each, for a test to answer
+	local navRoutes = { Request = function (request) w.routes [#w.routes + 1] = request end }
 	local ws =
 	{
-		require = T.require,
-		IncludeParts = T.IncludeParts,
+		require = function (name)
+			if name == "battle_brawlers.nav_routes" then return navRoutes end
+			return T.require (name)
+		end,
+		Logger = function () return function () end end,
+		LoaderFile = function (path) return T.ROOT .. path end,
 		BulletSteps = T.require ("games.gameplay.combat.bullet_steps").New (),
 		TEAM_RED = RED,
 		TEAM_BLUE = BLUE,
@@ -307,6 +313,9 @@ local function Env (w)
 		MASK_PLAYERSOLID_BRUSHONLY = 6,
 		NULL = false,
 		IsValid = function (v) return v ~= nil and v ~= false end,
+		isfunction = function (v) return type (v) == "function" end,
+		-- GMod's CompileFile, of a path the fake's WS.LoaderFile gave
+		CompileFile = function (path) return (loadfile (path)) end,
 		CurTime = function () return w.now end,
 		SetGlobal2Bool = function () end,
 		SetGlobal2Int = function (key, value) w.globals [key] = value end,
@@ -356,17 +365,38 @@ local function Env (w)
 				end
 			}, { __index = table })
 	}
-	-- the gamemode's libraries: the fake includes none, so asking for one not included fails the test
-	env.GAMEMODE =
-	{
-		Include = function (_, name) return w.features [name] or error ("included a library to check it: " .. name) end,
-		IsIncluded = function (_, name) return w.features [name] ~= nil end,
-		IncludedLibraries = function ()
-			local list = {}
-			for i, name in ipairs (w.order) do list [i] = name end
-			return list
-		end
-	}
+	-- the gamemode's plain libraries (the models the war reads: admin_notices, match_start), Sandcastle's own
+	env.GAMEMODE = T.GAMEMODE
+	-- the gameplay unit's parts the war reads, each the fake the map loaded (w:Load), and one not loaded
+	-- a part that has not started, as on a map without it
+	env.gameplay_system = setmetatable ({},
+		{
+			__index = function (_, part)
+				local features = w.features
+				if part == "Npcs" then return features.npc_manager end
+				if part == "MatchStart" then
+					return { Request = function (...) return features.gamemode:Request (...) end }
+				end
+				if part == "Rounds" then
+					local rounds = features.rounds or {}
+					rounds.Started = function () return features.rounds ~= nil end
+					return rounds
+				end
+				if part == "Capture" then
+					local capture = features.capture or {}
+					capture.Started = function () return features.capture ~= nil end
+					return capture
+				end
+				if part == "Flag" then
+					local flag = features.flag or {}
+					flag.started = features.flag ~= nil
+					return flag
+				end
+				if part == "Hostage" then return features.hostage or { Snapshot = function () return {}, nil end } end
+				error ("a part of the gameplay unit the fake lacks: " .. tostring (part), 2)
+			end
+		}
+	)
 	-- GMod's include of a file by its LUA path, run among the same globals (the soldier trait reads WS)
 	env.include = function (path) return setfenv (assert (loadfile (T.File (path))), env) () end
 	return setmetatable (env,
@@ -415,7 +445,7 @@ local function Reload (w, live)
 	T.eq (count, 1, "the root has a controller literal to adopt")
 	local env = Env (w)
 	rawset (env, "battle_brawlers", w.director)
-	rawset (env, "__dev_adopt",  function (fresh)
+	rawset (env, "__dev_adopt",     function (fresh)
 		for key, value in pairs (fresh) do
 			if live [key] == nil then live [key] = value end
 		end
@@ -1003,7 +1033,7 @@ local function BombAndHatch (w, noHatch)
 end
 
 T.test ("an MvM map with its bomb and hatch starts the war; without the hatch it says why not", function ()
-	local MvmMode = T.require ("includes.mvm.model").Mode
+	local MvmMode = T.GAMEMODE:Include ("mvm/model").Mode
 	local w = World ()
 	BombAndHatch (w)
 	w:Load ("rounds", FakeRounds (MvmMode, w))
@@ -1021,7 +1051,7 @@ end)
 
 T.test ("an MvM war sizes its sides by the scenario's split, and keeps the slots that need", function ()
 	local Mvm = T.require ("battle_brawlers.scenario.mvm")
-	local MvmMode = T.require ("includes.mvm.model").Mode
+	local MvmMode = T.GAMEMODE:Include ("mvm/model").Mode
 	local w = World ()
 	w.teamSize = 8
 	BombAndHatch (w)
@@ -1369,7 +1399,7 @@ end)
 
 T.test ("arena's round is the arena phase; a sudden death after it is sudden death's", function ()
 	local w = World ()
-	local controller = Started (w, T.require ("includes.arena.round").Mode, {})
+	local controller = Started (w, T.GAMEMODE:Include ("round_rules/arena").Mode, {})
 	w.active, w.state = true, STATE.STALEMATE
 	T.eq (controller:Survey (NOW).phase, AiWar.PHASES.arena, "the arena round")
 	w.suddenDeath = true

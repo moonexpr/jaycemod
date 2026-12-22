@@ -19,13 +19,13 @@ T.test ("a bench war is started as the war is, by its own call", function ()
 end)
 
 T.test ("it leaves the gamemode, the map's other NPCs and the notices be", function ()
-	T.eq (war:find ("if not self.bench then GAMEMODE:Include (\"gamemode\"):Request (", 1, true) ~= nil, true, "no gameplay request")
+	T.eq (war:find ("if not self.bench then gameplay_system.MatchStart.Request (", 1, true) ~= nil, true, "no gameplay request")
 	T.eq (war:find ("if not self.bench then self:Consider (ent) end", 1, true) ~= nil, true, "no NPC enlisted at the start")
 	T.eq (enlist:find ("if self.bench then return end", 1, true) ~= nil, true, "nor as they come")
 end)
 
 T.test ("it brings no bots and drafts no waves", function ()
-	T.eq (bots:find ("if not self.bench then\n\t\t\tself:MaintainBotQuota ()", 1, true) ~= nil,         true, "no quota")
+	T.eq (bots:find ("if not self.bench then\n\t\t\tself:MaintainBotQuota ()", 1, true) ~= nil, true, "no quota")
 	T.eq (field:find ("if field.phase.reinforce and not self.bench then self:Reinforce (now) end", 1, true) ~= nil, true, "no waves")
 end)
 

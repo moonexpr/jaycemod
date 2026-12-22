@@ -51,7 +51,7 @@ local environment = setmetatable (
 		isentity = function (value) return type (value) == "table" end,
 		CurTime = function () return 1 end,
 		WS = { require = T.require },
-		GAMEMODE = T.FakeGamemode (function () return npcFeature end),
+		gameplay_system = { Npcs = npcFeature },
 		nextbot2 = setmetatable (
 			{
 				vision = {},
@@ -299,14 +299,14 @@ local function Speccing (ready)
 	}
 	local saved =
 	{
-		feature = environment.GAMEMODE,
+		feature = environment.gameplay_system,
 		hull = environment.WS.NavHullClearance,
 		masks = environment.WS.ClipMasks,
 		number = environment.GetConVarNumber,
 		convar = environment.GetConVar,
 		reach = environment.gameplay.movement.JumpReach
 	}
-	environment.GAMEMODE = T.FakeGamemode (function () return npcs end)
+	environment.gameplay_system = { Npcs = npcs }
 	environment.WS.NavHullClearance = function (ent)
 		asked.hullOf = ent
 		return clearance
@@ -333,7 +333,7 @@ local function Speccing (ready)
 			}
 		}, BotSoldier)
 	local function Done ()
-		environment.GAMEMODE, environment.WS.NavHullClearance = saved.feature, saved.hull
+		environment.gameplay_system, environment.WS.NavHullClearance = saved.feature, saved.hull
 		environment.WS.ClipMasks = saved.masks
 		environment.GetConVarNumber, environment.GetConVar = saved.number, saved.convar
 		environment.gameplay.movement.JumpReach = saved.reach
@@ -574,13 +574,13 @@ T.test ("its route is one search of the engine's on the bot itself, laid as the 
 end)
 
 T.test ("the war's own route search is never asked for a bot's route", function ()
-	local feature = environment.GAMEMODE
+	local feature = environment.gameplay_system
 	local npcs = setmetatable ({ RequestRoute = function () error ("the war's search asked for a bot's route") end },
 		{ __index = npcFeature })
-	environment.GAMEMODE = T.FakeGamemode (function () return npcs end)
+	environment.gameplay_system = { Npcs = npcs }
 	local soldier = NewSoldier ({ { x = 200, y = 50, z = 0 }, goal }, true)
 	soldier:Steer (1)
-	environment.GAMEMODE = feature
+	environment.gameplay_system = feature
 	T.eq (soldier.searched.count,    1,    "the engine's search answered")
 	T.eq (soldier.followPath ~= nil, true, "with its route")
 end)

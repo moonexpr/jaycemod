@@ -1,7 +1,7 @@
--- includes.nbdebug.ns_overlay: the NextSoldier overlay's parts, each its own
+-- battle_brawlers.overlay_parts: the NextSoldier overlay's parts, each its own
 -- client convar.
 local T = dofile ("tests/harness.lua")
-local Overlay = T.require ("includes.nbdebug.ns_overlay")
+local Overlay = T.require ("battle_brawlers.overlay_parts")
 
 T.test ("each part of the overlay has its own client convar, ns_<part>_debug", function ()
 	local seen = {}

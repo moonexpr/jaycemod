@@ -8,7 +8,7 @@ local Capture = gameplay.capture
 local Area = T.require ("games.gameplay.capture.area")
 local Master = T.require ("games.gameplay.capture.master")
 local PointTimer = T.require ("games.gameplay.capture.point_timer")
-local Flag = T.require ("includes.flag.model")
+local Flag = T.GAMEMODE:Include ("flag/model")
 local FlagState = dofile ("addons/sandcastle/gamemodes/sandcastle/entities/entities/item_teamflag/state.lua")
 local Teams = gameplay.teams
 

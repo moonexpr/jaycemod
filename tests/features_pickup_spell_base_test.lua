@@ -1,5 +1,5 @@
 -- pickup_spell_base (CSpellPickup's taking) and tf_spell_pickup on it: any caster of its team
--- (TeamNum 0: any) collects it through the spells controller, which rolls a spell of its tier;
+-- (TeamNum 0: any) collects it through the gameplay unit's spells, which roll a spell of its tier;
 -- a player alone hears it, a rare one's _rare. A map's pickup comes back as pickup_base's do; a
 -- thrown one is taken once and removed after its touch.
 local T = dofile ("tests/harness.lua")
@@ -13,7 +13,7 @@ local offered, heard, removing = {}, {}, {}
 local spells =
 {
 	-- a caster holding a book takes a spell
-	Pickup = function (_, caster, tier)
+	Pickup = function (caster, tier)
 		offered [#offered + 1] = { caster = caster, tier = tier }
 		return caster.book == true
 	end
@@ -38,12 +38,9 @@ local env = setmetatable (
 				return loaded [name]
 			end
 		},
+		gameplay_system = { Spells = spells, Holiday = { SpellPickupPlaced = function () end } },
 		WS =
 		{
-			Feature = function (name)
-				if name == "spells" then return spells end
-				return { SpellPickupPlaced = function () end }
-			end,
 			require = function () return { TIER_COMMON = COMMON, TIER_RARE = RARE } end,
 			PlaySoundTo = function (ply, _, sound) heard [#heard + 1] = { to = ply, sound = sound } end
 		}
@@ -93,7 +90,7 @@ local function Caster (team, isPlayer)
 	return { team = team, book = true, IsPlayer = function () return isPlayer end, Team = function (self) return self.team end }
 end
 
-T.test ("a caster of its team collects it through the spells controller, of its tier", function ()
+T.test ("a caster of its team collects it through the gameplay unit's spells, of its tier", function ()
 	offered, heard = {}, {}
 	local book, ply = Book ({ team = RED, tier = RARE }), Caster (RED, true)
 	book:Touch (Caster (BLU, true))
