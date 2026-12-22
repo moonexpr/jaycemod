@@ -748,3 +748,27 @@ Sandbox successor." The goal, the surface a game reshapes play through and what 
 `docs/sandcastle-game-utilities.md`. The operator's choices that day: the utility seam first,
 before more of Wetsands moves up; Wetsands stays always in Gameplay mode while Sandcastle
 commutes.
+
+### Checked in game (2026-12-22, a dedicated server in Docker, no client)
+
+Wetsands, with the native modules built, on `cp_dustbowl`, `pl_badwater`, `ctf_2fort` and
+`koth_viaduct`. What the first boot found and what was fixed:
+
+- A file read while Wetsands loads asked `(GAMEMODE or GM):Include` before the gamemode had derived
+  from Sandcastle: `sv_teams_spawn.lua` and all after it failed. `shared.lua` binds the base and
+  its library methods after `DeriveGamemode`.
+- The boss and spell entities made folders had `shared.lua` alone, which a server does not load
+  (doubt 9 above, confirmed): each has an `init.lua` and `cl_init.lua`.
+- Older than the retirement, met on the way: the workbench's `PLAYER:AddCondition` called itself;
+  `base_cstrike` called the removed `WS.Inflict`.
+
+Seen working, as returned values: every part on `gameplay_system`; each map in its rounds mode
+with its points, cart or flag found; a round restarted, won by `round_manager.EndRound` and begun
+again; `round_manager.AddTime`, `SetTimeLeft`, `AddTeamScore`, `Announce` (no error; unheard),
+`game_manager.CreateBot`; the editors' clock through them; the AI war started, twelve bot players
+enlisted, armed and fighting, BLU scoring on dustbowl with time added to the clock.
+
+Not checked: anything a client draws or hears (every `cl_` glue file, the HUDs, `round_view`, the
+boss bar), Sandcastle alone and its switch between Sandbox and Gameplay, Mann vs. Machine, bomb
+defusal, hostages, the Halloween bosses and spells in play, the editors' entities, the workbench's
+reload. A new entity file is not seen by a running server: it took a restart.
