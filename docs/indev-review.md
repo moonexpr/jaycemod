@@ -4,6 +4,66 @@
 pins each at its `indev` commit. Each entry says what landed, where, and what was checked. Newest
 first. Checked live means dev instance 1, ctf_2fort, 8v8 (16 soldiers), never more.
 
+## 2026-12-22: the controllers retired; the gameplay unit; first run in game
+
+Sandcastle `88ecb33`, `436ee4e`, `7585e61`; cstrike_weapons `5c81684` (on its `main`: it has no
+`indev`); the superproject `1c980669` to `b6d2f36b`. 367 files of the sandcastle addon, about
+10,600 lines in and 11,900 out. The whole account, its doubts and the stale tests are
+`docs/wetsands-features-retirement-plan.md`, "The controllers retired"; this is what a reviewer
+should look at first.
+
+- **What went.** Every library root that chose `includes/<name>/{sv,cl,sh}.lua`, every
+  `Controller` handed out by `GAMEMODE:Include`, the part runners (`WS.IncludeParts`,
+  `system.realms.Parts`, `Libraries.Parts`) and the messages that told a client to load a half
+  (`system_library_load`, `sand_library_load`, `sand_library_ready`), in both gamemodes.
+  `GAMEMODE:Include` is left for plain libraries.
+- **What stands in their place.** The gameplay unit (`gamemode/gameplay/init.lua` in each
+  gamemode), one global, `gameplay_system`, its parts each a file added by a line: Sandcastle's
+  fourteen and Wetsands' five. A part's clock is `Tick (now)` from `GM:Think`. Client sides are
+  root glue loaded on every map.
+- **Hooks.** A part hears a gamemode hook by `gameplay_system.Hook`, which patches the gamemode's
+  function; no part calls `hook.Add`. **Look at this hardest**: it patches per owner (`GM` at load,
+  `GAMEMODE` after), unwraps nested patches, and patches again at the unit's first tick. A callback
+  now runs after every `hook.Add` listener, where a hook ran among them; a function written onto
+  the gamemode after the first tick is not patched.
+- **Entities told by input.** The hostage part tells `hostage_entity` by `ent:Input`
+  (`HostagesTaken`, `HostageThink`, `HostageKilled`, `HostagesObserved`), answered in
+  `AcceptInput` by `Armed:HandleAcceptInput`; four `hook.Run` events and their listeners are gone.
+  Seventeen entity files still call `hook.Add`.
+- **The utilities.** `round_manager.TimeLeft`, `AddTime`, `SetTimeLeft`, `Announce`;
+  `game_manager.CreateBot` over `GM:CreateBotPlayer`. The surface and its gaps:
+  `docs/sandcastle-game-utilities.md`. The editors moved up behind `sv_gameplay_tampering` and
+  `sv_gameplay_tampering_notification` (its default, 3, was not the operator's choice).
+- **Checked: no test suite.** By the operator's word for this work, none was run and the tests the
+  moves left stale are listed in the plan, not fixed. Every changed file compiles (`luajit -bl`;
+  `sandcastle/gamemode/cl_init.lua` fails as before, on GMod's `continue`).
+- **Checked in game**, a Linux dedicated server in Docker with the native modules built, no client:
+  no Lua error at boot once four faults were fixed (a library asked for before Wetsands derived
+  from Sandcastle; fourteen folder entities with no `init.lua`; the workbench's
+  `PLAYER:AddCondition` calling itself; `base_cstrike` calling the removed `WS.Inflict`, the last
+  two older than this work). `cp_dustbowl`, `pl_badwater`, `ctf_2fort` and `koth_viaduct` each in
+  their rounds mode with points, cart or flag found; a round restarted, won and begun again; each
+  new utility returning what it should; a war of twelve bot players enlisted, armed and fighting,
+  BLU scoring on dustbowl. One war of a few minutes, not measured: no recoveries, routes or tick
+  times were read, so it does not compare with the tables below.
+- **Not checked:** anything a client draws or hears (every `cl_` glue file, the HUDs,
+  `round_view`, the boss bar); Sandcastle alone and its switch between Sandbox and Gameplay; Mann
+  vs. Machine, bomb defusal, hostages and their inputs, the Halloween bosses and spells in play,
+  the editors' entities; win64; humans on the server. The workbench's reload and hot swap adopt
+  only Battle Brawlers' root now: a gameplay part is not reloaded in place.
+- **Suspected, not changed:** match start reads `START_TRANSITION` where `START_LOAD_COUNTDOWN`
+  looks meant; Rounds and Capture start on first read (`__index`) and the other parts by
+  `Start ()`, two rules for one thing.
+
+## 2026-12-18 to 12-19: Wetsands' gameplay moves up into Sandcastle (no entry was written)
+
+Sandcastle `f2901b5` to `2e315c6`, thirty-odd commits; the superproject `78b1ac8c` to `e0858a04`.
+Written on 2026-12-22 from the commits' own titles, by no one who checked them: conditions,
+attributes, hazards, the blast, the round rules, limits, modes and view, the TF2 HUD, arena, KOTH,
+the wheel, holiday, tag, the graveyard, capture, flag, mvm, payload, defuse, the editors and the
+builder each went up; `war_director` became `battle_brawlers`; grey became a fifth team. Several
+say "(unchecked)" in their titles. What was run of them in game is only what the entry above ran.
+
 ## 2026-12-16: a bot's sight, a flyer's way and a path's fit stop at doors and brushes
 
 Nextsoldier. The question the clearance work left open (its "Found, not changed").
