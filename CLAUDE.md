@@ -50,7 +50,8 @@ players enjoy a game of Team Fortress 2, Counter-Strike: Source, later Left 4 De
 commutes between Sandbox and Gameplay mode (`sandcastle_gameplay`), so gameplay elements
 reconfigured in Sandbox are playtested at once in Gameplay. Wetsands is our own game on
 Sandcastle's components, always in Gameplay mode, and is to add nothing but `battle_brawlers`:
-what else it holds moves up. A game, a map entity and an editor reshape play through one surface,
+what else it holds moves up. A tenant is a gameplay scenario, not the game it came from: payload sits beside
+Mann vs. Machine and bomb defusal, each with its own seam. A game, a map entity and an editor reshape play through one surface,
 `round_manager` and `game_manager` (restart the round, add a point, add time, an announcer's line,
 a player bot), listed with what it lacks in `docs/sandcastle-game-utilities.md`; new game code is
 written against it, and a utility a game needs is added there, never reached for inside a
