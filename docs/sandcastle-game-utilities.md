@@ -23,6 +23,36 @@ back on leaving it in one). "One major feature Sandcastle will introduce is the 
 reconfigure gameplay elements in Sandbox mode and immediately playtest them in gameplay mode."
 Wetsands stays always in Gameplay mode (`GM:IsAlwaysGameplay`), by the operator's choice.
 
+## The story it is built toward
+
+The operator, 2026-12-22: "I envision a user story where two friends are able to create their own
+simple savable game on gm_construct without ever touching lua code. Perhaps they create a CTF
+game crossed with a CP game where all players spawn in one part of the game, use CPs with NPC
+spawners to slowly conquer areas of the city, before they finally get to the waste management
+zone and have to go through heavy combat to finally end the game. They would then steal the
+briefcase, escape a pursuit of enemies, and make it back to their base. We would provide forward
+spawns via captured CPs, environment spawners, and all of gameplay logic."
+
+What the story asks of the code, each a thing to build or to show is there:
+
+- A game made of placed entities alone: every rule the friends use is a gameplay entity they
+  place in Sandbox (the builder's `ent_gameplay_*` pieces today: point, flag, zone, sign, node,
+  locker) and wire by inputs and outputs, with a tool to wire them, never a script.
+- Scenarios that compose. A point's capture enables a spawn and an NPC spawner, the last point
+  unlocks the flag, the flag's capture ends the game. Today a map plays one rounds mode
+  (`control_points`, `ctf`...) chosen once; a CTF crossed with CP has no mode, so the win
+  condition has to come from the entities' outputs (a `game_round_win` fired by the flag's
+  capture), not from a mode.
+- Forward spawns by captured points (TF2's `team_control_point` with `info_player_teamspawn`'s
+  control point association does this; the placed pieces must too).
+- Environment spawners: an entity that spawns NPCs or bots while enabled, enabled and disabled by
+  input, its spawn counted and capped. `game_manager.CreateBot` makes the player; nothing places
+  or drives enemies yet outside Battle Brawlers and Mann vs. Machine's populator.
+- A pursuit: enemies told to chase the flag's carrier, an input on the spawner or a squad.
+- Saving. The game is the placed entities and their wiring, saved and loaded as a GMod save or
+  duplication keeps them; the builder's pieces must each keep their state through one.
+- Sandbox to Gameplay and back, at once, with the round built from what is placed (gap 5 below).
+
 ## The surface
 
 Two globals, both the server's, both there before this note: `round_manager` (the round) and
