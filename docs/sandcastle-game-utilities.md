@@ -14,6 +14,10 @@ round, adding a point, adding time, sending an announcer line, spawning player b
 thing Wetsands adds is battle_brawlers at this point." And: "We are retiring the features
 controller so Sandcastle can complete its mission of standing as a Sandbox successor."
 
+"Sandcastle is kind of a Super Smash Bros of the Source Engine, many worlds coming together to
+experience the gameplay housed in one universe." The games supply the cast and the stages; the
+scenarios are the peers that share the house and its utilities.
+
 Sandcastle commutes between Sandbox and Gameplay mode (`sandcastle_gameplay`; the operator went
 back on leaving it in one). "One major feature Sandcastle will introduce is the ability to
 reconfigure gameplay elements in Sandbox mode and immediately playtest them in gameplay mode."
