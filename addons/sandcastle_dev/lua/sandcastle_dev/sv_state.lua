@@ -99,9 +99,6 @@ local GAMEPLAY_CONVARS =
 	"ns_squads_min"
 }
 
--- Controllers that take and restore their own state, by library name.
-local CONTROLLERS = { "rounds", "capture", "flag" }
-
 local SECTIONS = {}
 local ORDER = {}
 
@@ -136,26 +133,59 @@ end, function (values, _, report)
 end
 )
 
-for _, library in ipairs (CONTROLLERS) do
-	Section (library, function (now)
-		if not GAMEMODE:IsIncluded (library) then return nil end
-		local controller = GAMEMODE:Include (library)
-		if not controller.Snapshot then
-			dev.Fail ("the " .. library .. " controller has no Snapshot: the server runs older code; changelevel to load it")
-		end
-		return controller:Snapshot (now, Refs)
-	end, function (data, now, report)
-		if not GAMEMODE:IsIncluded (library) then
-			report:Note ("the " .. library .. " library is not included on this map; its state was not restored")
-			return { restored = false }
-		end
-		local result = GAMEMODE:Include (library):Restore (data, now, Refs)
-		for _, key in ipairs (result.missing or {}) do report:Missing (library, key) end
-		for _, text in ipairs (result.notes or {}) do report:Note (library .. ": " .. text) end
-		return { restored = true }
+-- The gameplay unit's rounds take and restore their own state.
+Section ("rounds", function (now)
+	local rounds = gameplay_system.Rounds
+	if not rounds.Started () then return nil end
+	return rounds:Snapshot (now, Refs)
+end, function (data, now, report)
+	local rounds = gameplay_system.Rounds
+	if not rounds.Started () then
+		report:Note ("the rounds have not begun on this map; their state was not restored")
+		return { restored = false }
 	end
-	)
+	local result = rounds:Restore (data, now, Refs)
+	for _, key in ipairs (result.missing or {}) do report:Missing ("rounds", key) end
+	for _, text in ipairs (result.notes or {}) do report:Note ("rounds: " .. text) end
+	return { restored = true }
 end
+)
+
+-- The gameplay unit's capture part, on a map where it has begun.
+Section ("capture", function (now)
+	local capture = gameplay_system.Capture
+	if not capture:Started () then return nil end
+	return capture:Snapshot (now, Refs)
+end, function (data, now, report)
+	local capture = gameplay_system.Capture
+	if not capture:Started () then
+		report:Note ("the capture part has not begun on this map; its state was not restored")
+		return { restored = false }
+	end
+	local result = capture:Restore (data, now, Refs)
+	for _, key in ipairs (result.missing or {}) do report:Missing ("capture", key) end
+	for _, text in ipairs (result.notes or {}) do report:Note ("capture: " .. text) end
+	return { restored = true }
+end
+)
+
+-- The gameplay unit's flag part, on a map where it has started.
+Section ("flag", function (now)
+	local flag = gameplay_system.Flag
+	if not flag.started then return nil end
+	return flag:Snapshot (now, Refs)
+end, function (data, now, report)
+	local flag = gameplay_system.Flag
+	if not flag.started then
+		report:Note ("the flag part has not started on this map; its state was not restored")
+		return { restored = false }
+	end
+	local result = flag:Restore (data, now, Refs)
+	for _, key in ipairs (result.missing or {}) do report:Missing ("flag", key) end
+	for _, text in ipairs (result.notes or {}) do report:Note ("flag: " .. text) end
+	return { restored = true }
+end
+)
 
 local WATCHER = "team_train_watcher"
 
@@ -573,16 +603,16 @@ function dev.state (opts)
 	for _, ply in ipairs (player.GetAll ()) do
 		summary.players [#summary.players + 1] = string.format ("%s team %d %s hp %d", ply:Nick (), ply:Team (), ply:Alive () and "alive" or "dead", ply:Health ())
 	end
-	if GAMEMODE:IsIncluded ("capture") and GAMEMODE:Include ("capture").set then
-		local set = GAMEMODE:Include ("capture").set
+	if gameplay_system.Capture:Started () and gameplay_system.Capture.set then
+		local set = gameplay_system.Capture.set
 		summary.points = {}
 		for _, point in ipairs (set:Ids ()) do
 			if IsValid (point) then summary.points [point:GetName ()] = set:Owner (point) .. (set:Locked (point) and " locked" or "") end
 		end
 	end
-	if GAMEMODE:IsIncluded ("flag") then
+	if gameplay_system.Flag.started then
 		summary.flags = {}
-		for ent, flag in pairs (GAMEMODE:Include ("flag"):Flags ()) do
+		for ent, flag in pairs (gameplay_system.Flag:Flags ()) do
 			if IsValid (ent) then summary.flags [ent:GetName () ~= "" and ent:GetName () or tostring (ent:EntIndex ())] = flag:State () end
 		end
 	end
@@ -686,8 +716,8 @@ end
 -- stripped of ammo. Returns what it did.
 local function Disturb ()
 	local done = {}
-	if GAMEMODE:IsIncluded ("capture") then
-		local C = GAMEMODE:Include ("capture")
+	if gameplay_system.Capture:Started () then
+		local C = gameplay_system.Capture
 		local flipped = FlipWithoutWin (C)
 		if flipped then done [#done + 1] = "flipped " .. flipped:GetName () end
 		for _, point in ipairs (C:Set ():Ids ()) do
@@ -717,8 +747,8 @@ local function Disturb ()
 		end
 		done [#done + 1] = "killed " .. killed .. " soldiers"
 	end
-	if GAMEMODE:IsIncluded ("flag") then
-		local F = GAMEMODE:Include ("flag")
+	if gameplay_system.Flag.started then
+		local F = gameplay_system.Flag
 		for ent, flag in pairs (F:Flags ()) do
 			if IsValid (ent) and flag:State () ~= "carried" then
 				for _, ply in ipairs (player.GetAll ()) do
