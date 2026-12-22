@@ -45,6 +45,17 @@ NextSoldier, the AI-war's NextBot soldiers. Below, `gamemode/` is
 | `.workbench/server_lua/` | This repo's own server Lua, mounted on the dev server beside the plugin's (`gmod.toml`'s `[server_lua]`): `hotswap.lua`, `sandcastle_dev.lua` (the workbench) |
 | `.workbench/docker/` | `native-linux`: the image that builds the binary modules for Linux (`native_linux.py`); the Linux server's own image is the plugin's |
 
+**What Sandcastle is for** (the operator, 2026-12-22): a gameplay successor to Sandbox, in which
+players enjoy a game of Team Fortress 2, Counter-Strike: Source, later Left 4 Dead 2, and which
+commutes between Sandbox and Gameplay mode (`sandcastle_gameplay`), so gameplay elements
+reconfigured in Sandbox are playtested at once in Gameplay. Wetsands is our own game on
+Sandcastle's components, always in Gameplay mode, and is to add nothing but `battle_brawlers`:
+what else it holds moves up. A game, a map entity and an editor reshape play through one surface,
+`round_manager` and `game_manager` (restart the round, add a point, add time, an announcer's line,
+a player bot), listed with what it lacks in `docs/sandcastle-game-utilities.md`; new game code is
+written against it, and a utility a game needs is added there, never reached for inside a
+gameplay-unit part.
+
 **Entities first** (the operator, 2026-12-22: "the mission of our retirement is to actually use
 the technology Source Engine and Garry's Mod already provides to us in what I am calling
 appropriate. Putting entities first, emphasizing the input/output system, and limiting our
