@@ -58,8 +58,8 @@ getmetatable (INERT).__call = function () return INERT end
 
 local STUBBED = { hook = INERT, timer = INERT, concommand = INERT, cvars = INERT, net = INERT }
 
--- The environment a library's root reruns in; its parts get the same one
--- through WS.IncludeParts(getfenv(1), ...). GAMEMODE:Include answers INERT for
+-- The environment the unit's root reruns in; its parts get the same one
+-- through the root's own part runner (getfenv (1)). GAMEMODE:Include answers INERT for
 -- every other library, and battle_brawlers.RegisterDirector does nothing. WS.Events keeps Define and the
 -- rest, but Listen and Ignore do nothing, so a listener stays the live one
 -- and never becomes a closure over the unused fresh controller. Every read
@@ -208,8 +208,8 @@ end
 -- Brawlers unit's is its director.
 local function LiveRoot (name)
 	if name == "battle_brawlers" then return battle_brawlers.FindDirector (), "battle_brawlers/sv.lua" end
-	if not GAMEMODE:IsIncluded (name) then return nil end
-	return GAMEMODE:Include (name), "includes/" .. name .. "/sv.lua"
+	-- no other library keeps a server root: the gameplay unit's parts are not hot swapped yet
+	return nil
 end
 
 concommand.Add ("sand_hotswap_library", function (ply, _, args)

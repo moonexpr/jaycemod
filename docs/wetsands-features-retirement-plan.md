@@ -564,3 +564,179 @@ Doubts:
   `TeamCaps`), and the upkeep puts bots out as they do: the intended trade, but unchecked.
 - A capture's score event carries the carrier's side (BLU), so the score is BLU's; grey's own score
   stays 0.
+
+## The controllers retired (2026-12-22, unchecked)
+
+No library of either gamemode keeps a realm root now. `includes/<name>.lua` choosing
+`includes/<name>/{sv,cl,sh}.lua`, the `Controller` table `GAMEMODE:Include ("<name>")` handed out,
+the `<realm>_<part>.lua` parts and their runner (`WS.IncludeParts`, `system.realms.Parts`,
+Sandcastle's `Libraries.Parts`), and the messages that told clients to include a client half
+(`system_library_load`, `sand_library_load`, `sand_library_ready`) are deleted. The sections above
+describe the stages before this one; where they name `includes/<name>/sv.lua` or a library by
+`GAMEMODE:Include`, read the table below. `GAMEMODE:Include` stays, for plain libraries (a file
+returning its table: `round_host`, `round_rules`, `hostage/model`, `capture/master`).
+
+Nothing here was run in the game or under a test: every file was held only to `luajit -bl` and
+`lua_format.py`. indev is expected broken until a session with the game.
+
+### The operator's words for this stage
+
+- Done means all eight Wetsands controller libraries dissolved, the part runner and the client
+  load messages deleted, the docs rewritten; unchecked in game, stale tests left stale.
+- The bosses stay Wetsands', de-controllered; their rebase onto GMod's `base_nextbot` waits for
+  the game.
+- Editors: "Keep it simple, move it into Sandcastle and just check for IsAdmin (), whether the
+  game is allowing non-admin gameplay tampering (sv_gameplay_tampering MODE=2). 0 is disabled, 1
+  is superadmin only, 2 is admin only, 3 is everyone. Use the ConVar
+  sv_gameplay_tampering_notification NOTIFY_FIELD. 0 is server console only, 0b001 adds HUD
+  notifications (with sound), 0b010 adds chat notifications (no sound), 0b100 is client console
+  replicated notifications."
+- Hostage: split, the CS:S mode up into Sandcastle, the war's pieces to Battle Brawlers.
+- "some of the includes files also still uses the controller machinery such as boss_timer/sv.lua.
+  a better home for this is in a 'gameplay' subsystem, next to battle_brawlers".
+- "let's avoid using hook.Add. patch using the GM function directly"; "subsystems get direct
+  access to these hooks by registering a callback".
+- Of an entity file's hooks: "trade these hooks for entity io", "or some other proxy"; "my concern
+  with entity hooks is that it fills up an already crowded hook table, we have other methods of
+  communication for entities".
+- The mission: "to actually use the technology Source Engine and Garry's Mod already provides to
+  us in what I am calling appropriate. Putting entities first, emphasizing the input/output
+  system, and limiting our footprint on the global table for strategically chosen components.
+  We're creating a more homogenous substance that can be reshaped and reformed to suite game
+  names."
+
+### The gameplay unit, and what it is not
+
+What ran the game from a server controller is a part of the gameplay unit: a file of
+`sandcastle/gamemode/gameplay/` or `wetsands/gamemode/gameplay/`, added by a line written by hand
+in that folder's `init.lua` (`Add ("Capture", include ("capture.lua"))`) and reached as
+`gameplay_system.<Part>`. A part with a clock answers `Tick (now)`, run from `GM:Think`
+(`gameplay_system.Tick`, and Wetsands' `gameplay_system.SandTick`); none has a Think hook or a
+timer loop. A part hears a gamemode hook by `gameplay_system.Hook (event, "sand_<part>", callback)`,
+which patches the gamemode's own function of that name on the gamemode being loaded or running
+and runs the callbacks before it; no part calls `hook.Add`. Wetsands' unit loads after its `sv_`
+files, so a function they write is patched, not lost; the unit sees to every hooked event again
+at its first tick.
+
+Held against the mission, the unit is a staging ground and not the destination. It is one global
+holding some twenty singletons that entities call into, and `gameplay_system.Hook` is a second
+hook table GMod's tools cannot see. Each part below either folds into the entity that owns its
+rules, speaking by inputs and outputs, or is given a reason to stay a global. That is its own
+piece of work and needs the game; only the hostage round's outbound half was done this way
+(`Hostage:Tell` sends `HostagesTaken`, `HostageThink`, `HostageKilled`, `HostagesObserved` as
+inputs to the `hostage_entity` observers, whose `AcceptInput` hands them to
+`Armed:HandleAcceptInput`).
+
+| Part | Was | Folds into (proposed) |
+|---|---|---|
+| Sandcastle `Rounds` (+ `rounds_*`) | `includes/rounds/sv.lua` and parts | `sc_gamerules` and `team_round_timer`; `round_manager` stays the global |
+| `Capture` (+ `capture_*`) | `includes/capture/sv.lua` and parts | `team_control_point_master`, the points and areas |
+| `Flag`, `Payload`, `Defuse`, `Mvm`, `Tag` | `includes/<name>/sv.lua` | `item_teamflag`, `team_train_watcher`, `func_bomb_target`, `tf_logic_mann_vs_machine`, a tag logic entity |
+| `Hostage` | Wetsands' `includes/hostage/sv.lua` | `cs_logic_hostage` |
+| `Holiday`, `Graveyard`, `Builder` | `includes/<name>/sv.lua` | `tf_logic_holiday`, `logic_script`, the builder's pieces |
+| `Editors`, `Tampering`, `MatchStart` | `includes/editors/sv.lua`; Wetsands' editors framework; Wetsands' `gamemode` library | `base_gameplay_editor`; stays (convars and notices); `gameplay_settings` |
+| Wetsands `Doors` (+ `door_kinds`) | `includes/world/` | stays, or a logic entity of the map's doors |
+| `BossTimer`, `Haunting`, `Spells` | `includes/{boss_timer,haunting,spells}/sv.lua` | the boss entities, `tf_weapon_spellbook` |
+| `Npcs` (+ `npcs_*`) | `includes/npc_manager/sv.lua` and parts | stays (the mesh snapshot, blockers, the search slice), or NextBot2's |
+| Wetsands `holiday.lua`, `builder.lua` | `includes/holiday.lua`, `includes/builder.lua` | extend the Sandcastle part in place |
+
+### Where the rest went
+
+- Models beside their entities: a boss's rules are `entities/entities/<class>/model.lua`
+  (`entities.entities.<class>.model`, also its `ENT.Variant`), a thrown spell's strategy
+  `spell.lua` in its projectile's folder, the spellbook's models in
+  `entities/weapons/tf_weapon_spellbook/`. The hostage's pistol and its round wiring are
+  `hostage_entity/pistol.lua` and `armed.lua`; the civilian models are inline in `npc_civilian`.
+- To Battle Brawlers: `hostage_groups`, the fighters answer (`sv_fighters.lua`), `nav_routes`
+  (the war's route requests), the war overlay (`overlay_layout`, `overlay_parts`).
+- nbdebug is gone for `nextbot2.debug.model`: readers name it, the war's overlay claims `GAME1`
+  (`sh_war_overlay.lua`, `cl_war_overlay.lua`), `ws_nb_select` and the old NPCs' debug view are
+  dropped (`docs/nb2-debug-retire-ws-nb-plan.md`).
+- Client and shared halves are root glue, loaded by hand on every map and drawing nothing until
+  the server's state arrives: Sandcastle's `cl_rounds.lua` (the global `round_view`),
+  `cl_rounds_limits.lua`, `cl_capture.lua`, `cl_koth.lua`, `cl_arena.lua`, `cl_payload.lua`,
+  `cl_flag.lua`, `cl_defuse.lua` (`PayloadView`, `FlagView`, `DefuseView`), `cl_hostage.lua`,
+  `cl_match_start.lua`, `sh_holiday.lua`, `sh_wheel.lua`, `cl_wheel.lua`, `cl_graveyard.lua`;
+  Wetsands' `sh_spells.lua`, `cl_spells.lua`, `sh_bosses.lua`, `cl_bosses.lua` (`WS.BossView`),
+  `sh_war_overlay.lua`, `cl_war_overlay.lua`, `sv_nav_hotfixes.lua`.
+- Up into Sandcastle: the editors behind `GAMEMODE:MayTamper (ply)` (`tampering.lua`,
+  `editor_actions.lua`, `properties.AddEditorAction`, `properties.AddAdminAction`), the entities
+  `base_gameplay_editor` (was `ws_editor`), `gameplay_settings` (was `ws_gameplay_settings`),
+  `cs_logic_hostage`, `func_hostage_rescue`, `cs_gamerules`; the match start as the library
+  `match_start` and its part; `GM:IsAlwaysGameplay ()` (Wetsands answers true).
+- Wetsands' `includes/flag/soldier.lua` is `includes/trait_flag_carrier.lua`.
+
+### Doubts, each to settle in the game
+
+1. Callback order. A part's callback runs as the gamemode function: after every `hook.Add`
+   listener, where before it ran among them in no order. An addon hook answering
+   `EntityTakeDamage` ends it before spells' invulnerability; `sc_gamerules`' `CartRules` hook
+   always answers, so Payload's never wins; `game_mvm`'s `FlagRules` always wins over Flag's.
+2. A gamemode function written after a unit loads takes the patch's place until the first tick
+   patches it again; a callback wanted before the first tick (`InitPostEntity`) on such an event
+   is lost. Sandcastle's unit loads at `init.lua:100`, before `GM:PlayerSpawn` and
+   `GM:EntityTakeDamage` there.
+3. Lazy starts differ by part. Rounds and Capture begin on the first read of a missing key
+   (`__index`); the others by `Start ()` or a local `Begin ()`. One rule should be chosen. Every
+   map still begins rounds at `InitPostEntity`.
+4. The rounds think after `game_manager.RunActive ("Think")` now, not before; `GM:RoundThink` is
+   gone, so a derived gamemode overriding it (Club Random?) loses that point.
+5. Sandcastle alone: `sandcastle_gameplay 0` halts the rounds on a map that has them, `1` goes
+   through the countdown; how this sits with `round_manager.StartMatch` is unverified. Wetsands
+   still fakes `sandcastle_gameplay` off.
+6. A suspected defect kept as found: the match start's wait tick checks `START_TRANSITION` while
+   the model's `Players` answers `START_LOAD_COUNTDOWN`, so a wait that ends may never open the
+   countdown.
+7. `sv_gameplay_tampering_notification` defaults to 3 (HUD and chat): the default was not the
+   operator's. Reset Round lost its own privilege (now `MayTamper`); `mp_gameplay_begin` is under
+   `MayTamper` too. `system.permissions.NPC_DEBUG` is unused; nb2's commands are superadmin's.
+8. Entities converted to folders (the bosses, the spell projectiles, the spellbook SWEP) load
+   from `shared.lua` alone: whether GMod loads each and clients get what they read is unchecked.
+   `ENT.Variant` strings changed, and `npcs:Shared (variant)` keys with them.
+9. Always-loaded glue: particle files, soundscapes, fonts and HUD spans now load on every map and
+   both realms; `+use_action_slot_item` exists on every map. Glue that adds HUD elements does so
+   in `Initialize`, relying on `WS.HUD` existing by then.
+10. Hostage: `cs_logic_hostage` no longer defaults the body class (Wetsands' `hostage_entity`
+    does); the civilian models are listed and precached at the first `npc_civilian`; the nav
+    hotfixes apply at `InitPostEntity` or the first `HostageThink`, no longer before the war's
+    snapshot; `hostage_entity` now accepts every input; the lying pistol is a `prop_physics` of
+    the pistol's model, so no pickup hook. Sandcastle has no `hostage_entity` of its own: alone,
+    a hostage map plays as a plain map.
+11. Wetsands' boss-scenario scan and the builder's war-start callback are guarded by "already
+    started", to keep the old load moment; unguarded may be what was meant.
+12. Cart and point editor entries match Wetsands' `ws_proxy` class by name, so are inert on
+    Sandcastle alone; Switch Team's Spectator uses `TF_TEAM_SPECTATOR`.
+13. Globals this pass added, against the mission: `round_view`, `PayloadView`, `FlagView`,
+    `DefuseView`, `WS.BossView`, `WS.EnsureHostageNavHotfixes`.
+14. Seventeen entity files still call `hook.Add` (`sc_gamerules.lua` ten of them); none was
+    added, none converted.
+
+### The workbench
+
+`dev.reload`'s controller kind and `sand_hotswap_library` adopt only Battle Brawlers' root now
+and say so for any other name: a gameplay-unit part is not reloaded in place yet (a fresh table
+would lose its state, and a lazily begun one its start). `sv_state.lua` reads the rounds, capture
+and flag sections from `gameplay_system`. `probes/hotswap_listing.lua` still stubs `IncludeParts`.
+
+### Tests left broken by this stage
+
+Not run, not edited. By the workers' greps: `tests/suites.lua`, `tests/harness.lua`,
+`library_parts_test`, `client_shipping_test`, `games_system_realms_test`, `ws_root_modules_test`,
+`ws_sandcastle_stands_alone_test`, `server_hotswap_test`, `foundation_layers_test`,
+`local_before_use_test`, `cfg_defaults_test`, `ws_logging_test`, `ws_replicated_test`, `vfs_test`;
+the Halloween tests (`boss_timer`, `eyeball_boss`, `ghost`, `halloween_boss`, `headless_hatman`,
+`merasmus`, `zombie`, `boss_events`, `features_haunting_hover`, `features_spells_*`, `spells_cast`,
+`fake_caster.lua`); the hostage tests (`features_hostage_*`, `aiwar_hostage`); the npc and nbdebug
+tests (`npc_*`, `features_npc_*`, `games_npc_nextbot`, `features_nbdebug_*`, `nbdebug_contract`,
+`ns_debug_panel`, `dev_route_parity`, `nextsoldier_bot_players`); the war's (`aiwar_controller`,
+`aiwar_director`, `aiwar_points`, `aiwar_npc_soldier`, `aiwar_soldier_*`, `features_aiwar_*`);
+the editors' and match start's (`admin_properties`, `editor_actions`, `editor_point`,
+`gameplay_settings`, `gameplay`, `gamemode_*`, `games_system_gamemode`, `proxy`, `match_control`,
+`nav_generate`); the rounds' and modes' (`rounds_*`, `features_rounds_*`,
+`games_gameplay_rounds_limits`, `capture_controller_load`, `features_capture_*`,
+`games_gameplay_capture_*`, `koth`, `features_arena_round`, `flag`, `payload_mode`, `mvm`, `tag`,
+`votes_controller`, `entity_ownership`); the holiday family's (`features_graveyard*`,
+`features_builder_piece`, `fake_builder.lua`, `features_holiday_model`, `holiday_on_holiday`,
+`ws_scoreboard`); `dev_reload_trait`, `dev_run`, `dev_library_index`. Docs naming old paths:
+`docs/hostage-rescue-plan.md`, `docs/ns-debugging.md`, `docs/sandcastle-subsystems.md`,
+`.workbench/experiments/ingame`.

@@ -134,7 +134,7 @@ local function Wrap ()
 end
 
 local function Unwrap ()
-	local rounds = WS and GAMEMODE:Include ("rounds")
+	local rounds = WS and gameplay_system.Rounds
 	for method, original in pairs (live.originals) do
 		if rounds then rounds [method] = original end
 	end
