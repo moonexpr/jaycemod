@@ -740,3 +740,11 @@ the editors' and match start's (`admin_properties`, `editor_actions`, `editor_po
 `ws_scoreboard`); `dev_reload_trait`, `dev_run`, `dev_library_index`. Docs naming old paths:
 `docs/hostage-rescue-plan.md`, `docs/ns-debugging.md`, `docs/sandcastle-subsystems.md`,
 `.workbench/experiments/ingame`.
+
+### What the retirement is for (2026-12-22)
+
+"We are retiring the features controller so Sandcastle can complete its mission of standing as a
+Sandbox successor." The goal, the surface a game reshapes play through and what it lacks are
+`docs/sandcastle-game-utilities.md`. The operator's choices that day: the utility seam first,
+before more of Wetsands moves up; Wetsands stays always in Gameplay mode while Sandcastle
+commutes.
