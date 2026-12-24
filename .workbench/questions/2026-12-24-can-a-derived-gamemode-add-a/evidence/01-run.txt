@@ -1,0 +1,81 @@
+$ sed -n 257,333p addons/sandcastle/gamemodes/sandcastle/gamemode/includes/modules/team_manager.lua
+exit 0
+--- stdout ---
+
+-- Team classes ----------------------------------------------------------------
+-- A team class says what the two teams (CreateTeams' RED and BLU, which keep
+-- their names and colours) play as on a map: HL2's rebels and Combine, CS:S's
+-- terrorists and counter-terrorists. Per side: its spawn classes, the entity
+-- classes it owns (set on its team as they are made), and the player class its
+-- players play as unless they pick another (player_manager's, which dresses
+-- them and gives their loadout). A derived gamemode
+-- registers its classes; a game picks one by its rules' team_class
+-- (game_manager's GetCurrentScenario():GetRules()).
+--
+-- RegisterClass(name, { sides = { [RED] = side, [BLUE] = side } }), side:
+-- { spawns = { class... }, owns = { class... }, player_class = name }.
+
+local SIDES = { [RED] = "RED", [BLUE] = "BLUE" }
+
+local classes = {}
+
+local function Refuse (name, why, ...)
+	error (format ("team class %q: " .. why, tostring (name), ...), 3)
+end
+
+local function Owners (name, sides)
+	local owner = {}
+	for side, spec in pairs (sides) do
+		if not SIDES [side] then Refuse (name, "side %s is not RED or BLUE", tostring (side)) end
+		if type (spec.player_class) ~= "string" then Refuse (name, "side %s names no player_class", SIDES [side]) end
+		for _, class in ipairs (spec.owns or {}) do
+			if owner [class] and owner [class] ~= side then Refuse (name, "%s is owned by both sides", class) end
+			owner [class] = side
+		end
+	end
+	return owner
+end
+
+function RegisterClass (name, class)
+	if type (class.sides) ~= "table" then Refuse (name, "has no sides") end
+	class.name = name
+	class.owner = Owners (name, class.sides)
+	classes [name] = class
+	return class
+end
+
+function GetClass (name)
+	return classes [name]
+end
+
+-- Every registered class's spawn classes for a team, in class name order,
+-- each once: what CreateTeams gives team.SetSpawnPoint.
+function SpawnClasses (team)
+	local names = {}
+	for name in pairs (classes) do names [#names + 1] = name end
+	sort (names)
+	local spawns, seen = {}, {}
+	for _, name in ipairs (names) do
+		for _, spawn in ipairs (classes [name].sides [team].spawns) do
+			if not seen [spawn] then
+				seen [spawn] = true
+				spawns [#spawns + 1] = spawn
+			end
+		end
+	end
+	return spawns
+end
+
+-- The team class the games being played name, or nil.
+function Current ()
+	local name = game_manager.GetCurrentScenario ():GetRules ().team_class
+	return name and classes [name]
+end
+
+-- The side of the current team class a team plays, or nil.
+function SideOf (team)
+	local class = Current ()
+	return class and class.sides [team]
+end
+
+--- stderr ---

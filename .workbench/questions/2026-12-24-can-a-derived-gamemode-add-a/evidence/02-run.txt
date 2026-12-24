@@ -1,0 +1,7 @@
+$ grep -c -E 'RegisterClass|GetClass|Current|SideOf|sides' tests/team_manager_test.lua; grep -rn -E 'team_manager\.(RegisterClass|GetClass|Current|SideOf)|RegisterClass = function \(name, class\)' tests | head -20
+exit 0
+--- stdout ---
+1
+tests/player_combatant_roles_test.lua:181:				RegisterClass = function (name, class) classes [name] = class end
+tests/player_expressive_base_test.lua:37:	player_manager   = { RegisterClass = function (name, class) registered = class end }
+--- stderr ---
