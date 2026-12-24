@@ -1,0 +1,35 @@
+$ gh api 'repos/moonexpr/wartactics/pulls?state=open' --jq length; git -C /home/user/wartactics log --format='%h %an <%ae> %ad %s' --date=short origin/main..origin/indev; git -C /home/user/wartactics rev-list --count origin/indev..origin/main; git -C /home/user/wartactics diff --shortstat origin/main...origin/indev; cd /tmp/claude-0/s/013360677536/scratchpad/fw-arch-foundation-wartactics/jaycemod && sed -n 204,222p addons/sandcastle/gamemodes/wetsands/entities/soldier/intention.lua; for n in BeachBotHumiliated BBotSeekAndDestroy BBotRetreatToCover BeachBotCallMedic BeachBotOpenDoor; do grep -rnE "Extend \(\"$n\"" addons/sandcastle/gamemodes/wetsands/entities/soldier | cut -c1-150; done; grep -n 'graph.meshsearch' addons/foundation/lua/foundation/graph/sh_index.lua; grep -n 'IMPASSABLE *=' addons/foundation/lua/foundation/graph/meshsearch.lua | head -2
+exit 0
+--- stdout ---
+0
+c475c1a John Chandara <john.chandara@icloud.com> 2026-12-18 monitors: the mode names what TacticalMonitor suspends for
+d6fc160 John Chandara <john.chandara@icloud.com> 2026-12-13 Lanes read graph.meshsearch, once wetsands.navsearch
+0
+ 3 files changed, 26 insertions(+), 19 deletions(-)
+local DETOUR_NAMES =
+{
+	["humiliated"] = "BeachBotHumiliated",
+	["hunt"]       = "BBotSeekAndDestroy",
+	["retreat"]    = "BBotRetreatToCover",
+	["call medic"] = "BeachBotCallMedic",
+	["open door"]  = "BeachBotOpenDoor"
+}
+
+local HOST = Monitors.HOST:Check (
+	{
+		Sides = SideFor,
+		Hunting = function (state) return Situation.Hunting (state.war:Field (), state.member) end,
+		Treated = function (state, now) return RetreatModule.Treated (state.member, now) end,
+		-- the entry the controller puts on the field; nil in a field without one
+		Scenario = function (state) return state.war:Field ().scenario end,
+		DetourName = function (purpose) return DETOUR_NAMES [purpose] end
+	}
+)
+addons/sandcastle/gamemodes/wetsands/entities/soldier/carnage.lua:55:local Humiliated = Action.Extend ("BeachBotHumiliated")
+addons/sandcastle/gamemodes/wetsands/entities/soldier/carnage.lua:112:local SeekAndDestroy = Action.Extend ("BBotSeekAndDestroy")
+addons/sandcastle/gamemodes/wetsands/entities/soldier/retreat.lua:27:local RetreatToCover = Action.Extend ("BBotRetreatToCover")
+addons/sandcastle/gamemodes/wetsands/entities/soldier/retreat.lua:29:local CallMedic = Action.Extend ("BeachBotCallMedic")
+addons/sandcastle/gamemodes/wetsands/entities/soldier/travel.lua:354:local OpenDoor = Action.Extend ("BeachBotOpenDoor")
+7:Twin (graph, "meshsearch", require ("foundation.graph.meshsearch"))
+103:IMPASSABLE = -1
+--- stderr ---

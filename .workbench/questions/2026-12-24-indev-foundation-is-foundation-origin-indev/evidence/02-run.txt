@@ -1,0 +1,12 @@
+$ cd /tmp/claude-0/s/013360677536/scratchpad/indev/foundation/native && CARGO_TARGET_DIR=/tmp/claude-0/s/013360677536/scratchpad/target-foundation cargo test --locked 2>&1 | grep -E 'test result|error|FAILED|failed|warning: unused|Running|panicked' | head -30; CARGO_TARGET_DIR=/tmp/claude-0/s/013360677536/scratchpad/target-foundation cargo clippy --all-targets --locked -- -D warnings 2>&1 | tail -8; CARGO_TARGET_DIR=/tmp/claude-0/s/013360677536/scratchpad/target-foundation cargo check --locked --no-default-features 2>&1 | tail -3
+exit 0
+--- stdout ---
+     Running unittests src/lib.rs (/tmp/claude-0/s/013360677536/scratchpad/target-foundation/debug/deps/foundation-e39dabafe86d3e0a)
+test exchange::tests::a_refusal_says_what_the_domain_error_says ... ok
+test result: ok. 82 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+    Checking foundation v0.1.0 (/tmp/claude-0/s/013360677536/scratchpad/indev/foundation/native)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 4.21s
+    Checking foundation v0.1.0 (/tmp/claude-0/s/013360677536/scratchpad/indev/foundation/native)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.71s
+--- stderr ---

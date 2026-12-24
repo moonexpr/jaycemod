@@ -1,0 +1,18 @@
+# indev-sandcastle-deletions: of the lines sandcastle indev deletes, what has a home on some repo's indev and what is gone?
+
+**Status:** answered · **Asked by:** claude · **Opened:** 2026-12-24 · **Id:** `2026-12-24-indev-sandcastle-deletions-of-the-lines`
+
+## What would answer it
+
+Each deleted file and each rewritten file's removed lines matched against the five indev trees, and the subjects with no home named.
+
+## Evidence
+
+1. file `.workbench/experiments/indev-sandcastle-deletions/results/survival.txt`: `evidence/01-survival.txt`
+2. ran `cd /home/user/sandcastle && for t in 50 15; do echo "rename detection $t%: $(git -c diff.renameLimit=20000 diff -M$t% --diff-filter=D --numstat origin/main...origin/indev | awk "{d+=\$2;n++} END{print n\" files deleted outright, \"d\" lines\"}"); renamed+modified: $(git -c diff.renameLimit=20000 diff -M$t% --diff-filter=MR --numstat origin/main...origin/indev | awk "{d+=\$2;n++} END{print n\" files, \"d\" lines removed\"}")"; done; echo "== the nodegraph feature"; git log --format="%h %ad %s" --date=short --diff-filter=D origin/main..origin/indev -- gamemodes/wetsands/gamemode/features/nodegraph/sv.lua gamemodes/wetsands/gamemode/sh_nodegraph.lua; grep -n -A1 "nodegraph\*\*: deleted" /tmp/claude-0/s/013360677536/scratchpad/indev/jaycemod/docs/wetsands-features-retirement-plan.md; echo "== what still reads or writes a .ain on the five indev trees"; cd /tmp/claude-0/s/013360677536/scratchpad/indev && grep -rnE "\.ain\"" --include=*.lua sandcastle nextsoldier/lua wartactics jaycemod/addons foundation/lua | cut -c1-170; echo "== tf_gamerules inputs (ws_gamerules.lua Input* methods gone) are a table on indev"; grep -c "= WaveSetter\|= WaveAdder\|= GoalSetter\|= RoleSetter\|= ScoreAdder\|= VoiceTo\|= ClockActivator\|= Ignore" sandcastle/gamemodes/sandcastle/gamemode/gameplay/rounds_gamerules.lua`, exit 0: `evidence/02-run.txt`
+
+## Verdict
+
+Accounted for; four subjects are gone with no home, all by the branch's stated intent, none by accident that I found. The 26,872 are 16,165 lines in 85 deleted files plus 10,707 removed inside 390 renamed or modified files (at 15% rename detection: 63 files, 10,163 lines, with no counterpart). Of the 5,242 code lines in those 63 files, 3,769 exist verbatim on indev: 3,118 elsewhere in sandcastle (Wetsands' features moved up into Sandcastle's includes/, gameplay/ and cl_ glue), 604 in nextsoldier (the nbdebug model, view and threats, now NextBot2's debug layer), 47 in jaycemod and foundation; 1,473 have no verbatim twin. Nothing moved to wartactics, navgenplus or vfs. Gone with no home: (1) the nodegraph feature (features/nodegraph/sv.lua 561 lines, sh_nodegraph.lua 116; 79472bb, the plan's wave 0): nothing on the five indev trees writes a .ain any more and nextbot2/locomotion/flight.lua:44 only reads one; (2) Sandcastle's own earlier round and capture stack (logic_sc_control_point 321, logic_sc_roundrules 220, logic_sc_timer_proxy 45, and the old bodies of round_manager, team_round_timer, trigger_capture_area, sc_gamerules, team_control_point_master, about 1,250 removed lines), replaced by Wetsands' implementation moving up (c77f3b5, 40d2e51); (3) the feature loader and every controller root (includes/system/features.lua 273, the features/*/sv.lua and cl.lua roots; 79472bb, 2db49ec, 88ecb33); (4) what was left of Wetsands' NextBot debug controller after its model went to nextsoldier (features/nbdebug/sv.lua 116 code lines, cl_nb_menu.lua's OverlayMenu, sv_nbdebug.lua). Checked and not lost: ws_gamerules.lua's 21 Input* methods are a table in gameplay/rounds_gamerules.lua. Limits: matching is by identical line, so a rewritten line counts as gone; behaviour was not compared.
+
+Cites evidence 1, 2.

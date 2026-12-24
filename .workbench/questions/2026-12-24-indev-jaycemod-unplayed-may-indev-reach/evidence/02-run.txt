@@ -1,0 +1,20 @@
+$ git show origin/indev:docs/indev-review.md | grep -n -A3 "Still not checked by anyone"; git show origin/indev:docs/indev-review.md | grep -n -A6 "^- \*\*Not checked:\*\* anything a client"; git show origin/indev:docs/indev-review.md | grep -n -A4 "^- \*\*Checked: no test suite"
+exit 0
+--- stdout ---
+72:**Still not checked by anyone:** a client. Every finding above on the client realm came from
+73-reading; none of the `cl_` files has drawn a frame since the move. Sandcastle alone has not been
+74-booted. Mann vs. Machine, bomb defusal, hostages, the bosses and spells have not been played.
+75-
+122:- **Not checked:** anything a client draws or hears (every `cl_` glue file, the HUDs,
+123-  `round_view`, the boss bar); Sandcastle alone and its switch between Sandbox and Gameplay; Mann
+124-  vs. Machine, bomb defusal, hostages and their inputs, the Halloween bosses and spells in play,
+125-  the editors' entities; win64; humans on the server. The workbench's reload and hot swap adopt
+126-  only Battle Brawlers' root now: a gameplay part is not reloaded in place.
+127-- **Suspected, not changed:** match start reads `START_TRANSITION` where `START_LOAD_COUNTDOWN`
+128-  looks meant; Rounds and Capture start on first read (`__index`) and the other parts by
+110:- **Checked: no test suite.** By the operator's word for this work, none was run and the tests the
+111-  moves left stale are listed in the plan, not fixed. Every changed file compiles (`luajit -bl`;
+112-  `sandcastle/gamemode/cl_init.lua` fails as before, on GMod's `continue`).
+113-- **Checked in game**, a Linux dedicated server in Docker with the native modules built, no client:
+114-  no Lua error at boot once four faults were fixed (a library asked for before Wetsands derived
+--- stderr ---

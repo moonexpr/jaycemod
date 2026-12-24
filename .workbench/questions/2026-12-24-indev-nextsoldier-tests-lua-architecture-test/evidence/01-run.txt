@@ -1,0 +1,21 @@
+$ cd /tmp/claude-0/s/013360677536/scratchpad/compose/addons/nextsoldier && luajit tests/lua/architecture_test.lua; echo "indev b8b022b exit $?"; cd /tmp/claude-0/s/013360677536/scratchpad/ns-main-full && luajit tests/lua/architecture_test.lua | tail -1; echo "main d3eaf74 exit $?"; echo; echo 'runners naming the test:'; grep -rn 'architecture_test' /tmp/claude-0/s/013360677536/scratchpad/indev/jaycemod/tests/suites.lua /tmp/claude-0/s/013360677536/scratchpad/indev/jaycemod/.workbench/bin/check /tmp/claude-0/s/013360677536/scratchpad/indev/nextsoldier/.github 2>/dev/null | head -3; echo '(none above = no runner)'; grep -n 'architecture_test' /tmp/claude-0/s/013360677536/scratchpad/indev/nextsoldier/README.md; grep -n 'function Loco:Update' /tmp/claude-0/s/013360677536/scratchpad/indev/nextsoldier/lua/entities/base_nextbot2/locomotion/sv_locomotion.lua; grep -n 'Existing tests keep running' /tmp/claude-0/s/013360677536/scratchpad/indev/nextsoldier/CLAUDE.md | cut -c1-400; echo 'first failing first-parent commit by bisect: 6e6d66e (2026-12-17)'
+exit 0
+--- stdout ---
+3 of 5 passed
+indev b8b022b exit 1
+5 of 5 passed
+main d3eaf74 exit 0
+
+runners naming the test:
+(none above = no runner)
+217:`luajit tests/lua/architecture_test.lua`.
+175:function Loco:Update (now)
+45:- **Test creation is paused (the PROMPTER, 2026-12-18: "we are also avoiding test creation at the moment because we are revision test policy").** Do not write new tests, and do not add test files, until the PROMPTER says the policy is settled. Existing tests keep running and must keep passing. The conventions below describe how tests are written once creation resumes.
+first failing first-parent commit by bisect: 6e6d66e (2026-12-17)
+--- stderr ---
+FAIL test_native_locomotion_answers_its_interface: tests/lua/architecture_test.lua:50: sv_locomotion's Loco has no Update, which locomotion's interface asks
+FAIL test_components_touch_only_their_own: tests/lua/architecture_test.lua:131: 
+  base_nextsoldier/sv_intention.lua:53 touches the locomotion (state.loco)
+  npc_pathfollower/init.lua:202 touches the locomotion (state.loco)
+  npc_pathfollower/init.lua:226 touches the locomotion (state.loco)
+  npc_pathfollower/init.lua:295 touches the locomotion (state.loco)

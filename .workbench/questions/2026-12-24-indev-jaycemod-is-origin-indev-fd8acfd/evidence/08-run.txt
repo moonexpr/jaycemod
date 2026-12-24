@@ -1,0 +1,8 @@
+$ for n in 46 37 18 16; do gh api repos/moonexpr/jaycemod/pulls/$n --jq "\"#\(.number) \(.title[0:60]) base=\(.base.sha[0:9]) head=\(.head.sha[0:9]) mergeable=\(.mergeable) state=\(.mergeable_state) updated=\(.updated_at)\""; done
+exit 0
+--- stdout ---
+#46 Mann vs. Machine: the three defects fixed (handoff, spawn ro base=e1177779e head=2aa8abc61 mergeable=false state=dirty updated=2026-12-15T17:53:39Z
+#37 navgenplus.silhouette: a prop's convexes as the walker meets base=632b4837e head=975763c10 mergeable=false state=dirty updated=2026-12-07T23:10:51Z
+#18 TF2 weapons in your own hands: the spike, the gate, and reco base=60e1b00e6 head=a46441b11 mergeable=false state=dirty updated=2026-11-15T18:17:48Z
+#16 Point the suites and tests at Sandcastle's and Wetsands' roo base=e4764240e head=3169725ca mergeable=false state=dirty updated=2026-11-12T13:13:41Z
+--- stderr ---

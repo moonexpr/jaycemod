@@ -1,0 +1,7 @@
+$ cd /tmp/claude-0/s/013360677536/scratchpad/indev/foundation/native && git rev-parse HEAD && CARGO_TARGET_DIR=/tmp/claude-0/s/013360677536/scratchpad/target-foundation cargo check --all-targets --locked 2>&1 | tail -15
+exit 0
+--- stdout ---
+f6d204ea7b9db2da373db499e27279d634fa85f7
+    Checking foundation v0.1.0 (/tmp/claude-0/s/013360677536/scratchpad/indev/foundation/native)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 2.02s
+--- stderr ---

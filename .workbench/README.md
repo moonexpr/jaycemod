@@ -47,7 +47,7 @@
 | `bin/unmodule.py` | Turns a Lua module (...) file into a plain file returning a local table: unmodule.py FILE NAME. |
 | `bin/vendor_source_sdk.sh` | Copies the Source SDK 2013 files foundation's crate builds against from a local clone |
 
-## Experiments (21)
+## Experiments (25)
 
 Each folder holds its scripts, a README and its results (`results/`, ignored by git).
 
@@ -64,6 +64,10 @@ Each folder holds its scripts, a README and its results (`results/`, ignored by 
 | `experiments/follower-gaps/` | where is the engine's `PathFollower` on NextBot2's native `PlayerLocomotion` (`ns_bots_follow_engine 1`) slower than, stalled against or failing against Lua's `path_delegate` (0) for the AI war's bot players, on single routes and in an 8v8 war? | **answered 2026-12-15 |
 | `experiments/foundation-bench/` | are the foundation modules the hand-rolled-code epic (#12) built faster than the code they replaced, as Lua twins and as native twins? | open |
 | `experiments/hostage-survey/` | how does the AI war's hostage rescue play on each CS:S map, and where do the maps need hotfixes? | open |
+| `experiments/indev-foundation-wartactics-merge/` | Is every file foundation's indev deletes moved or gone, and does anything on the sibling indevs still read what it retires? | answered, 2026-12-24; the records are ` |
+| `experiments/indev-nextsoldier-unsafe-audit/` | How many `unsafe` sites in nextsoldier's native crates lack a `SAFETY` statement, on main and on indev? | answered for the indev->main merge review of 2026-12-24 (see the discourse record `indev-nextsoldier-*`) |
+| `experiments/indev-sandcastle-dangling/` | After Wetsands' features moved up into Sandcastle on indev, which names does the sandcastle addon's Lua still read that nothing on indev defines (WS.*, gameplay_system.*, the manager modules' functions, GAMEMODE:Include and WS.require targets)? | answered for the indev->main merge review of 2026-12-24 (` |
+| `experiments/indev-sandcastle-deletions/` | Of the lines sandcastle's indev deletes against main, which survive somewhere in the indev trees (sandcastle, foundation, nextsoldier, wartactics, jaycemod) and which are gone? | answered for the indev->main merge review of 2026-12-24 (` |
 | `experiments/ingame/` | do Sandcastle's features work in game, map by map? | open |
 | `experiments/long-ticks/` | what makes a server tick run past 100 ms during an 8v8 AI war of bot players, and what makes it worse with `ns_bots_follow_engine 1`? | **answered 2026-12-15, but for one thing |
 | `experiments/nav-seeds/` | does seeding the nav generator at a spawn's origin, rather than at the floor under it, leave the spikes and holes seen at TF2 spawns, and does dropping the seed to the floor (`sv_nav.lua`'s `SeedGround`) remove them? | answered |

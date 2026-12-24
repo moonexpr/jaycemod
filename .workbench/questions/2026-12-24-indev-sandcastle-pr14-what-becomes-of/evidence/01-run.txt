@@ -1,0 +1,65 @@
+$ cd /home/user/sandcastle && H=e98c7916e51515eda381edbf4a6e631ff1a83def && gh api repos/moonexpr/sandcastle/pulls/14 --jq "{title,state,base:.base.ref,base_sha:.base.sha,head_sha:.head.sha,mergeable,mergeable_state,commits,changed_files,updated_at,body}" && gh api "repos/moonexpr/sandcastle/pulls/14/files?per_page=100" --jq ".[] | \"\(.status) +\(.additions) -\(.deletions) \(.filename)\"" && echo "merge-base with main and with indev: $(git merge-base $H origin/main) $(git merge-base $H origin/indev); main commits past it: $(git rev-list --count $(git merge-base $H origin/main)..origin/main)" && echo "--- merge-tree PR head into main" && git merge-tree --write-tree --name-only origin/main $H | tail -n +2; echo "--- merge-tree PR head into indev"; git merge-tree --write-tree --name-only origin/indev $H | tail -n +2; for rev in origin/main origin/indev $H; do echo "== $rev: files naming"; for pat in tank_boss InvaderClass placeable RespawnTeams "GAMEMODE:Include" "includes/libraries.lua" DestroyIfAtCapturePoint; do echo "  $pat: $(git grep -lF "$pat" $rev -- gamemodes sandcastle.fgd | wc -l)"; done; done
+exit 0
+--- stdout ---
+{"base":"main","base_sha":"dc428611bc917d7276263cbd87bacc10cc01c3e3","body":"The three defects in jaycemod's `docs/mvm-handoff.md`, a respawn loop found while checking them, and MvM recast in standard GMod architecture. jaycemod#46 holds the tests and the pointer.\n\n- **The waves are `game_mvm`'s** (TF2's CPopulationManager): its model (`GAME.Population`, ex `includes/population.lua`) and director (ex `includes/populator.lua`) run on the invaders' slots, begun and reset with the round, only while a round is played. `popfile` is a global library beside `keyvalues`. `tf_populator` is the map's side only, the game's `WORLD`, naming no game. `includes/libraries.lua` and `GAMEMODE:Include` are gone.\n- **Spawn room**: an invader is put only where a player fits (TF2's `IsSpaceToSpawnHere`, players counted), one a place; a group spawns as far as there are places, the rest holding their slots.\n- **Respawn loop**: dead invaders never respawn by themselves, and `round_manager`'s round reset skips a team the game's `RespawnTeams` gives away.\n- **Robot classes**: a game's rules may name a robot's player class (`InvaderClass`); otherwise it has its TF2 class's health and speed (`tf_populator`'s `CLASSES`).\n- **The Tank**: `tank_boss`, TF2's CTFTankBoss with its rules in the entity, drives the path_tracks itself, sounds TF2's alerts, shows its damage, deploys its bomb (the map then gives BLU the round) and answers `DestroyIfAtCapturePoint`; its death is GMod's `OnNPCKilled`. FGD class added.\n\nChecked on `mvm_decoy`; see jaycemod#46.","changed_files":11,"commits":4,"head_sha":"e98c7916e51515eda381edbf4a6e631ff1a83def","mergeable":false,"mergeable_state":"dirty","state":"open","title":"MvM: spawn room, robot classes, the Tank","updated_at":"2026-12-15T17:48:07Z"}
+added +364 -0 gamemodes/sandcastle/entities/entities/tank_boss.lua
+modified +150 -146 gamemodes/sandcastle/entities/entities/tf_populator.lua
+modified +577 -23 gamemodes/sandcastle/gamemode/gamerules/game_mvm.lua
+removed +0 -27 gamemodes/sandcastle/gamemode/includes/libraries.lua
+renamed +5 -5 gamemodes/sandcastle/gamemode/includes/modules/popfile.lua
+modified +5 -2 gamemodes/sandcastle/gamemode/includes/modules/round_manager.lua
+removed +0 -381 gamemodes/sandcastle/gamemode/includes/population.lua
+removed +0 -105 gamemodes/sandcastle/gamemode/includes/populator.lua
+modified +1 -1 gamemodes/sandcastle/gamemode/init.lua
+modified +1 -8 gamemodes/sandcastle/gamemode/shared.lua
+modified +7 -0 sandcastle.fgd
+merge-base with main and with indev: 7548ded77601880c6893eb6af08774fb7896b75f 7548ded77601880c6893eb6af08774fb7896b75f; main commits past it: 36
+--- merge-tree PR head into main
+gamemodes/sandcastle/gamemode/gamerules/game_mvm.lua
+
+Auto-merging gamemodes/sandcastle/gamemode/gamerules/game_mvm.lua
+CONFLICT (content): Merge conflict in gamemodes/sandcastle/gamemode/gamerules/game_mvm.lua
+--- merge-tree PR head into indev
+gamemodes/sandcastle/entities/entities/tf_populator.lua
+gamemodes/sandcastle/gamemode/gamerules/game_mvm.lua
+gamemodes/sandcastle/gamemode/includes/libraries.lua
+gamemodes/sandcastle/gamemode/includes/modules/round_manager.lua
+gamemodes/sandcastle/gamemode/init.lua
+gamemodes/sandcastle/gamemode/shared.lua
+
+Auto-merging gamemodes/sandcastle/entities/entities/tf_populator.lua
+CONFLICT (content): Merge conflict in gamemodes/sandcastle/entities/entities/tf_populator.lua
+Auto-merging gamemodes/sandcastle/gamemode/gamerules/game_mvm.lua
+CONFLICT (content): Merge conflict in gamemodes/sandcastle/gamemode/gamerules/game_mvm.lua
+CONFLICT (modify/delete): gamemodes/sandcastle/gamemode/includes/libraries.lua deleted in e98c7916e51515eda381edbf4a6e631ff1a83def and modified in origin/indev.  Version origin/indev of gamemodes/sandcastle/gamemode/includes/libraries.lua left in tree.
+Auto-merging gamemodes/sandcastle/gamemode/includes/modules/round_manager.lua
+CONFLICT (content): Merge conflict in gamemodes/sandcastle/gamemode/includes/modules/round_manager.lua
+Auto-merging gamemodes/sandcastle/gamemode/init.lua
+CONFLICT (content): Merge conflict in gamemodes/sandcastle/gamemode/init.lua
+Auto-merging gamemodes/sandcastle/gamemode/shared.lua
+CONFLICT (content): Merge conflict in gamemodes/sandcastle/gamemode/shared.lua
+== origin/main: files naming
+  tank_boss: 0
+  InvaderClass: 0
+  placeable: 2
+  RespawnTeams: 2
+  GAMEMODE:Include: 3
+  includes/libraries.lua: 2
+  DestroyIfAtCapturePoint: 0
+== origin/indev: files naming
+  tank_boss: 0
+  InvaderClass: 0
+  placeable: 2
+  RespawnTeams: 2
+  GAMEMODE:Include: 94
+  includes/libraries.lua: 2
+  DestroyIfAtCapturePoint: 0
+== e98c7916e51515eda381edbf4a6e631ff1a83def: files naming
+  tank_boss: 3
+  InvaderClass: 1
+  placeable: 0
+  RespawnTeams: 3
+  GAMEMODE:Include: 0
+  includes/libraries.lua: 0
+  DestroyIfAtCapturePoint: 2
+--- stderr ---

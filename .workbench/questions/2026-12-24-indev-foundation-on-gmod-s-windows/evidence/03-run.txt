@@ -1,0 +1,32 @@
+$ cd /tmp/claude-0/s/013360677536/scratchpad/fw-arch-foundation-wartactics/jaycemod && sed -n 1,16p tests/foundation_native_boundary_test.lua && sed -n 264,274p tests/list_calendar_test.lua && git -C /tmp/claude-0/s/013360677536/scratchpad/indev/jaycemod log --format='%h %ad %s' --date=short -1 -- tests/list_calendar_test.lua
+exit 0
+--- stdout ---
+-- The boundary between Lua and the native foundation: what the bindings rely on
+-- when a call fails, whichever twin the rest of the suite runs.
+local T = dofile ("tests/harness.lua")
+
+local native = T.native ("foundation")
+
+T.test ("a Lua error raised in native code drops the Rust values it unwinds past", function ()
+	local before = native.probe.Dropped ()
+	local ok, err = pcall (native.probe.RaiseDropping)
+	T.eq (ok,                      false,                       "raised")
+	T.eq (err,                     "raised with a value alive", "its message")
+	T.eq (native.probe.Dropped (), before + 1,                  "the value dropped")
+end)
+
+T.test ("a native object refused mid-call is not left held: the next call takes it", function ()
+	local store = native.configstore.New ("the options")
+T.test ("a job's error is raised from the run, the job taken out first", function ()
+	local calendar, clock = Fixture ()
+	calendar:System ("war", 1)
+	local ran = 0
+	calendar:Every ("war", 1, function () error ("broken job") end, 0)
+	calendar:Every ("war", 1, function () ran = ran + 1 end,        0)
+	T.eq (Raises (calendar.Run, calendar, 1):find ("broken job", 1, true) ~= nil, true, "its message")
+	T.eq (calendar:Size (),                                                       1,    "the broken one gone")
+	calendar:Run (1)
+	T.eq (ran, 1, "the rest go on")
+end)
+68303c8 2026-12-06 Round tests: commands refused at the seam, the match's state Main's (addons/sandcastle f446595)
+--- stderr ---

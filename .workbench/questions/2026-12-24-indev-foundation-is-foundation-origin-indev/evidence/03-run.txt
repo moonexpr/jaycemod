@@ -1,0 +1,6 @@
+$ /tmp/claude-0/s/013360677536/scratchpad/fw-arch-run-group.sh foundation
+exit 0
+--- stdout ---
+group foundation: run_lua_tests.sh exit 0; test files run (Lua + native passes): 126
+passed 1357 failed 0
+--- stderr ---

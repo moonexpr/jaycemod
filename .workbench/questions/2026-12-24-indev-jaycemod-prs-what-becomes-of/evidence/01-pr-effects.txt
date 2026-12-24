@@ -1,0 +1,100 @@
+Open PRs against main, read 2026-12-24 with gh api (mergeable is against main today, before indev lands).
+
+#46 Mann vs. Machine: the three defects fixed (handoff, spawn room, robot classes, the Tank)
+  base=e1177779e head=2aa8abc61 mergeable=false state=dirty files=13 updated=2026-12-15T17:53:39Z
+  PR paths: 13; present on main: 10; present on indev: 9
+
+#37 navgenplus.silhouette: a prop's convexes as the walker meets them
+  base=632b4837e head=975763c10 mergeable=false state=dirty files=66 updated=2026-12-07T23:10:51Z
+  PR paths: 66; present on main: 47; present on indev: 46
+
+#18 TF2 weapons in your own hands: the spike, the gate, and recompiled viewmodels
+  base=60e1b00e6 head=a46441b11 mergeable=false state=dirty files=32 updated=2026-11-15T18:17:48Z
+  PR paths: 32; present on main: 3; present on indev: 3
+
+#16 Point the suites and tests at Sandcastle's and Wetsands' roots
+  base=e4764240e head=3169725ca mergeable=false state=dirty files=61 updated=2026-11-12T13:13:41Z
+  PR paths: 61; present on main: 56; present on indev: 55
+
+#46: paths also changed base(e1177779)..main:
+  M	CLAUDE.md
+  M	addons/sandcastle
+  M	tests/suites.lua
+#46: paths also changed base..indev:
+  M	CLAUDE.md
+  M	addons/sandcastle
+  M	tests/game_mvm_test.lua
+  D	tests/round_manager_test.lua
+  M	tests/sandcastle_libraries_test.lua
+  M	tests/suites.lua
+  M	tests/tf_populator_test.lua
+#46 sandcastle pin e98c7916: branches holding it:   origin/claude/dreamy-edison-02s998 ; commits not in sandcastle indev: 4
+    e98c791 MvM's waves are game_mvm's; popfile a global library; tf_populator the map's side
+    43b4ae0 MvM's Tank: tank_boss drives the map's path_tracks, deploys its bomb, and dies
+    a0e8375 MvM robots are their TF2 class: a game's player class, or the class's health and speed
+    ec8fb73 MvM invaders spawn only where a player fits, and their dead wait for the popfile
+     .../sandcastle/entities/entities/tank_boss.lua     | 364 +++++++++++++
+     .../sandcastle/entities/entities/tf_populator.lua  | 296 +++++-----
+     .../sandcastle/gamemode/gamerules/game_mvm.lua     | 600 ++++++++++++++++++++-
+     .../sandcastle/gamemode/includes/libraries.lua     |  27 -
+     .../gamemode/includes/{ => modules}/popfile.lua    |  10 +-
+     .../gamemode/includes/modules/round_manager.lua    |   7 +-
+     .../sandcastle/gamemode/includes/population.lua    | 381 -------------
+     .../sandcastle/gamemode/includes/populator.lua     | 105 ----
+     gamemodes/sandcastle/gamemode/init.lua             |   2 +-
+     gamemodes/sandcastle/gamemode/shared.lua           |   9 +-
+     sandcastle.fgd                                     |   7 +
+     11 files changed, 1110 insertions(+), 698 deletions(-)
+  tank_boss on sandcastle indev: 0
+
+#37: paths also changed base(632b4837)..main:
+  M	.workbench/README.md
+  M	CLAUDE.md
+  M	addons/foundation
+  M	addons/nextsoldier
+  M	addons/sandcastle
+  M	addons/sandcastle_dev/lua/sandcastle_dev/probes/navsearch_live_check.lua
+  M	tests/aiwar_controller_test.lua
+  M	tests/foundation_layers_test.lua
+  M	tests/foundation_twin_parity_test.lua
+  M	tests/nextbot2_info_annotator_test.lua
+  M	tests/suites.lua
+  M	tests/wetsands_navsearch_test.lua
+#37: paths also changed base..indev:
+  M	.workbench/README.md
+  M	.workbench/experiments/dev-nb2-lake/nb2_plain/gamemode/shared.lua
+  M	.workbench/experiments/dev-nb2-lake/plain_bench.lua
+  M	CLAUDE.md
+  M	addons/foundation
+  M	addons/navgenplus/lua/navgenplus/clearance.lua
+  M	addons/navgenplus/lua/navgenplus/mesh.lua
+  M	addons/navgenplus/lua/navgenplus/mesh/ladders.lua
+  M	addons/navgenplus/lua/navgenplus/mesh/links.lua
+  M	addons/navgenplus/lua/navgenplus/sh_init.lua
+  M	addons/nextsoldier
+  M	addons/sandcastle
+  M	addons/sandcastle_dev/lua/sandcastle_dev/probes/navsearch_live_check.lua
+  M	docs/navgenplus-obstacles-plan.md
+  M	tests/aiwar_controller_test.lua
+  M	tests/client_shipping_test.lua
+  M	tests/foundation_layers_test.lua
+  M	tests/foundation_twin_parity_test.lua
+  M	tests/nav_generate_test.lua
+  M	tests/navgenplus_mesh_test.lua
+  M	tests/nextbot2_info_annotator_test.lua
+  D	tests/nextbot2_world_annotations_test.lua
+  A	tests/nextsoldier_path_parts_test.lua
+  M	tests/suites.lua
+  D	tests/wetsands_navsearch_test.lua
+  its new modules on indev: convex_silhouette:no obstacles:no mesh/obstacles:no 
+
+#18: base 60e1b00e and #16: base e4764240 are not in this (shallow) clone, so no three-way check was possible.
+#18 paths under .devtools/bin (a folder neither main nor indev has): 16; under addons/tf_weapons (new): 8
+#16 paths missing on indev:
+  .devtools/bin/suites.lua (on main: no)
+  addons/sandcastle/gamemodes/sandcastle/gamemode/gamerules/game_default.lua (on main: no)
+  addons/sandcastle/gamemodes/sandcastle/gamemode/gamerules/game_elimination.lua (on main: no)
+  tests/feature_parts_test.lua (on main: yes)
+  tests/nextsoldier_base_test.lua (on main: no)
+  tests/nextsoldier_navigator_test.lua (on main: no)
+#16 edits addons/sandcastle/gamemodes/... as plain files; on main and indev addons/sandcastle is a submodule: 160000 commit

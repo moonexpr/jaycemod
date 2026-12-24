@@ -1,0 +1,11 @@
+$ git -C /home/user/sandcastle rev-list --left-right --count origin/main...origin/indev; git -C /home/user/sandcastle rev-parse origin/main origin/indev; git -C /home/user/sandcastle diff -M --shortstat origin/main...origin/indev; git -C /home/user/sandcastle diff -M --summary origin/main...origin/indev | cut -d" " -f2 | sort | uniq -c
+exit 0
+--- stdout ---
+0	106
+9200a473635b5c5a526721023098abe79e3530e9
+6513b7e5875cd93e981c2b3624e5bb185fed6a48
+ 578 files changed, 23215 insertions(+), 26872 deletions(-)
+    103 create
+     85 delete
+    235 rename
+--- stderr ---

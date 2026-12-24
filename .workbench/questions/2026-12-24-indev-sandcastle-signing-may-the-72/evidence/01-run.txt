@@ -1,0 +1,21 @@
+$ cd /home/user/sandcastle && echo "indev over main, signature state by day (N none, E present but not checkable here):"; git log --format="%G? %ad" --date=short origin/main..origin/indev 2>/dev/null | sort | uniq -c; echo "main, whole history:"; git log --format="%G?" origin/main 2>/dev/null | sort | uniq -c; echo "attribution lines in indev messages: $(git log --format=%B origin/main..origin/indev | grep -ciE "co-authored-by|claude-session|generated with")"; git log --format="%an <%ae>" origin/main..origin/indev | sort | uniq -c
+exit 0
+--- stdout ---
+indev over main, signature state by day (N none, E present but not checkable here):
+     15 E 2026-12-13
+      1 E 2026-12-14
+      3 E 2026-12-15
+      6 E 2026-12-16
+      3 E 2026-12-17
+      6 E 2026-12-18
+     14 N 2026-12-17
+     28 N 2026-12-18
+     26 N 2026-12-19
+      4 N 2026-12-22
+main, whole history:
+     79 E
+     13 N
+attribution lines in indev messages: 0
+      7 John <john.chandara@icloud.com>
+     99 John Chandara <john.chandara@icloud.com>
+--- stderr ---

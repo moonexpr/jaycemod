@@ -1,0 +1,15 @@
+$ cd /tmp/claude-0/s/013360677536/scratchpad/compose/addons/nextsoldier && luajit tests/lua/architecture_test.lua; echo "indev b8b022b exit $?"; cd /tmp/claude-0/s/013360677536/scratchpad/ns-main-full && luajit tests/lua/architecture_test.lua | tail -1; echo "main exit $?"; echo 'first failing commit on first-parent history (manual bisect over git archive of lua tests native/src native/api/src): 6e6d66e 2026-12-17 base_nextbot2: locomotion keeps a move and tells its behaviours how it ended'
+exit 0
+--- stdout ---
+3 of 5 passed
+indev b8b022b exit 1
+5 of 5 passed
+main exit 0
+first failing commit on first-parent history (manual bisect over git archive of lua tests native/src native/api/src): 6e6d66e 2026-12-17 base_nextbot2: locomotion keeps a move and tells its behaviours how it ended
+--- stderr ---
+FAIL test_native_locomotion_answers_its_interface: tests/lua/architecture_test.lua:50: sv_locomotion's Loco has no Update, which locomotion's interface asks
+FAIL test_components_touch_only_their_own: tests/lua/architecture_test.lua:131: 
+  base_nextsoldier/sv_intention.lua:53 touches the locomotion (state.loco)
+  npc_pathfollower/init.lua:202 touches the locomotion (state.loco)
+  npc_pathfollower/init.lua:226 touches the locomotion (state.loco)
+  npc_pathfollower/init.lua:295 touches the locomotion (state.loco)

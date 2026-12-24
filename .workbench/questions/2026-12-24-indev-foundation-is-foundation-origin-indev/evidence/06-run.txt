@@ -1,0 +1,12 @@
+$ gh api 'repos/moonexpr/foundation/pulls?state=open' --jq length; git -C /home/user/foundation log --format='%h %an <%ae> %ad %s' --date=short origin/main..origin/indev; git -C /home/user/foundation rev-list --count origin/indev..origin/main; git -C /home/user/foundation diff --shortstat -M origin/main...origin/indev; cd /tmp/claude-0/s/013360677536/scratchpad/indev/foundation/native && CARGO_TARGET_DIR=/tmp/claude-0/s/013360677536/scratchpad/target-foundation cargo check --locked --target x86_64-pc-windows-msvc 2>&1 | tail -2; cd /tmp/claude-0/s/013360677536/scratchpad/fw-arch-foundation-wartactics/jaycemod/addons/nextsoldier/native && cargo build --release --workspace --quiet 2>&1 | tail -3; ls target/release/libnextbot2.so target/release/libnextsoldier.so
+exit 0
+--- stdout ---
+0
+f6d204e John Chandara <john.chandara@icloud.com> 2026-12-05 A calendar lets itself go before raising a job's error
+2ecec23 John Chandara <john.chandara@icloud.com> 2026-12-13 graph.meshsearch: the route search's general home; the Source SDK constants leave
+0
+ 28 files changed, 50 insertions(+), 5134 deletions(-)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.01s
+target/release/libnextbot2.so
+target/release/libnextsoldier.so
+--- stderr ---
