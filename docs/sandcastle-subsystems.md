@@ -205,7 +205,7 @@ Wetsands has for it today.
 |---|---|---|---|---|
 | Games | service, `game_manager` (exists) | `RegisterClass`, `Active`, `GetCurrentScenario ():GetRules ()`; game classes in `gamerules/` | features' modes, `WS.Rules` | |
 | Rounds | service, `round_manager` (exists) | `State`, `InSetup`, `SetWaiting`, `EndRound`, `WinningTeam`; grows overtime, freeze, stalemate as the round, a timer's win (the SDK plan's slice 3) | `WS.State`, `STATE`, `Active`, `InSetup`, `InOvertime`, `includes/rounds` | 26, 5 |
-| Teams | service, `team_manager` (exists); extension `Entity:Team`/`SetTeam` (exists) | `EnemyOf`, `SideOf`, `RegisterClass`; grows `Members (team)`; green and yellow no player's (decision 5) | `WS.TeamOf`, `TeamNumber`, `SetTeamMember`, `SetPlayerTeam`, `EnemyOf`, `TeamMembers`, `TEAM_*` | 35, 11 |
+| Teams | service, `team_manager` (exists); extension `Entity:Team`/`SetTeam` (exists) | `EnemyOf`, `SideOf`, `RegisterUniverse`, `SetRoster`, `RosterOf` (a universe's sides and the player classes each may pick: `docs/universes-plan.md`); grows `Members (team)`; green and yellow no player's (decision 5) | `WS.TeamOf`, `TeamNumber`, `SetTeamMember`, `SetPlayerTeam`, `EnemyOf`, `TeamMembers`, `TEAM_*` | 35, 11 |
 | Conditions | extension, Player (decision 4); their clock the `gameplay` unit's | `AddCondition`, `InCondition`, `RemoveCondition`, `Stun`, `IsLoser` | `sv_teams_conditions.lua`, `gameplay.players`' conditions | 17, 1 |
 | Events | service, `game_events` (exists) | as now, plus transactions (decision 3) | `WS.Events`, `sh_events.lua` | 54, 3 |
 | Objectives | the `gameplay` unit (capture's clock and state) | who holds which point, a point's progress | `includes/capture` | |

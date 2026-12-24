@@ -1,7 +1,9 @@
 # Universes: a roster, weapons and soldiers of its own for each game's side: plan
 
 Status: proposed, 2026-12-24. The decisions in §0 are the operator's, taken in conversation that
-day; the design in §3 and the phases in §4 are a proposal for review. Nothing below is built.
+day; the design in §3 and the phases in §4 are a proposal for review. Phase 1 (§4) is built, 2026-12-24: universes carry rosters, `mixed` holds the nine and
+every universe offers it, and §3.5's rename is done for the files it touched; §1 describes the code
+before it. Nothing else below is built.
 
 This is also the hand-off for the session that starts the work. It was written from a session
 with no checkout of this repository's `indev` to run: every path and line was read from
@@ -221,8 +223,13 @@ Each open item here and in §6 that work depends on is a parked `discourse` reco
 - That TF2's player models carry `ACT_MP_*_LOSER` and every act §3.3 leans on: read them with
   Model Viewer (`cl_model_viewer models/player/scout.mdl`) or pull request 18's `mdl_rig.py`.
 - That the carry gesture's acts are absent from a TF2 body (assumed from the skeleton).
-- That `team_manager` can take a roster from a derived gamemode without a change to its
-  registration (§3.1).
+- ~~That `team_manager` can take a roster from a derived gamemode without a change to its
+  registration (§3.1).~~ Answered, 2026-12-24
+  (`.workbench/questions/2026-12-24-can-a-derived-gamemode-add-a/`): registration keeps the caller's
+  table, so a field added to it would be read, but it is lost when the universe is registered again
+  and gives a map of no universe nothing. So a roster is a second call, `team_manager.SetRoster
+  (universe, team, classes)`, kept apart from the registered table; `W/sh_universes.lua` sets
+  `mixed`'s, and `GM:GetTeamRoster (team)` is the team's side's or else `mixed`'s.
 - Pull request 18's own list of what it has not verified still stands.
 - The local checkout these notes began from was 42 commits behind in Sandcastle; everything
   above was re-read from `origin/indev`, but line numbers move.

@@ -351,4 +351,228 @@ T.test ("the team menu with caps disables a full team and ignores the unbalance 
 	T.eq (menu.teams [2].reason,  "Team is full", "and says so")
 end)
 
+-- Universes: what RED and BLU are on a map, and the player classes each side may pick.
+
+local MODULE = "addons/sandcastle/gamemodes/sandcastle/gamemode/includes/modules/team_manager.lua"
+
+-- The manager with no universe registered: its file run again, as a map's load runs it.
+local function EmptyManager ()
+	dofile (MODULE)
+	return team_manager
+end
+
+local function Side (spawns, owns)
+	return { spawns = spawns, owns = owns, player_class = "player_sandcastle" }
+end
+
+local function Aperture ()
+	return
+	{
+		sides =
+		{
+			[RED] = Side ({ "info_player_subject" }, { "npc_subject" }),
+			[BLU] = Side ({ "info_player_core" }, { "npc_turret" })
+		}
+	}
+end
+
+-- Runs fn while the games being played name a universe in their rules (nil: none does).
+local function WhilePlaying (universe, fn)
+	local real = game_manager.GetCurrentScenario
+	game_manager.GetCurrentScenario = function ()
+		return { GetRules = function () return { universe = universe } end }
+	end
+	local ok, err = pcall (fn)
+	game_manager.GetCurrentScenario = real
+	if not ok then error (err, 0) end
+end
+
+local function RefusalOf (fn, ...)
+	local ok, err = pcall (fn, ...)
+	T.eq (ok, false, "refused")
+	return tostring (err)
+end
+
+local function Says (message, part, what)
+	T.eq (message:find (part, 1, true) ~= nil, true, what .. " (got: " .. message .. ")")
+end
+
+T.test ("a universe registered is kept by its name, with its sides and what each owns", function ()
+	local Manager = EmptyManager ()
+	local universe = Manager.RegisterUniverse ("aperture", Aperture ())
+	T.eq (Manager.GetUniverse ("aperture"),   universe,              "found by its name")
+	T.eq (universe.name,                      "aperture",            "named")
+	T.eq (universe.sides [RED].spawns [1],    "info_player_subject", "RED's spawns")
+	T.eq (universe.sides [BLU].player_class,  "player_sandcastle",   "BLU's player class")
+	T.eq (universe.owner.npc_subject,         RED,                   "RED's NPC")
+	T.eq (universe.owner.npc_turret,          BLU,                   "BLU's NPC")
+	T.eq (Manager.GetUniverse ("black_mesa"), nil,                   "one never registered")
+	T.eq (Manager.RegisterClass,              nil,                   "the old name is gone")
+	T.eq (Manager.GetClass,                   nil,                   "the old lookup is gone")
+	T.eq (Manager.Current,                    nil,                   "the old current is gone")
+end)
+
+T.test ("a universe of the wrong shape is refused by its name", function ()
+	local Manager = EmptyManager ()
+	local noSides = RefusalOf (Manager.RegisterUniverse, "aperture", {})
+	Says (noSides, 'universe "aperture"', "no sides: names the universe")
+	Says (noSides, "has no sides",        "no sides: says why")
+
+	local third = Aperture ()
+	third.sides [HALLOWEEN] = Side ({}, {})
+	local badSide = RefusalOf (Manager.RegisterUniverse, "aperture", third)
+	Says (badSide, 'universe "aperture"', "a third side: names the universe")
+	Says (badSide, "is not RED or BLUE",  "a third side: says why")
+
+	local classless = Aperture ()
+	classless.sides [BLU].player_class = nil
+	local noClass = RefusalOf (Manager.RegisterUniverse, "aperture", classless)
+	Says (noClass, 'universe "aperture"',             "no player class: names the universe")
+	Says (noClass, "side BLUE names no player_class", "no player class: names the side")
+
+	local shared = Aperture ()
+	shared.sides [BLU].owns = { "npc_subject" }
+	local both = RefusalOf (Manager.RegisterUniverse, "aperture", shared)
+	Says (both, 'universe "aperture"',                "an NPC of both sides: names the universe")
+	Says (both, "npc_subject is owned by both sides", "an NPC of both sides: names it")
+	T.eq (Manager.GetUniverse ("aperture"), nil, "none of them was registered")
+end)
+
+T.test ("each team's spawn classes are every universe's, in universe name order, each once", function ()
+	local Manager = EmptyManager ()
+	local portal = { sides = { [RED] = Side ({ "info_player_subject", "info_player_chell" }), [BLU] = Side ({}) } }
+	Manager.RegisterUniverse ("portal",   portal)
+	Manager.RegisterUniverse ("aperture", Aperture ())
+	local red = Manager.SpawnClasses (RED)
+	T.eq (#red,                        2,                     "RED's, the repeat once")
+	T.eq (red [1],                     "info_player_subject", "aperture's first")
+	T.eq (red [2],                     "info_player_chell",   "then portal's")
+	T.eq (#Manager.SpawnClasses (BLU), 1,                     "a side with no spawns adds none")
+end)
+
+T.test ("the current universe is the one the games being played name", function ()
+	local Manager = EmptyManager ()
+	local universe = Manager.RegisterUniverse ("aperture", Aperture ())
+	WhilePlaying ("aperture", function ()
+		T.eq (Manager.CurrentUniverse (),            universe,             "the one named")
+		T.eq (Manager.SideOf (RED),                  universe.sides [RED], "RED's side of it")
+		T.eq (Manager.SideOf (BLU),                  universe.sides [BLU], "BLU's side of it")
+		T.eq (Manager.SideOf (SPEC),                 nil,                  "spectators have no side")
+		T.eq (Manager.OwnerByClass ("npc_turret"),   BLU,                  "an NPC's team")
+		T.eq (Manager.OwnerByClass ("npc_headcrab"), nil,                  "an NPC of neither side")
+	end)
+	WhilePlaying (nil, function ()
+		T.eq (Manager.CurrentUniverse (),          nil, "no game names one")
+		T.eq (Manager.SideOf (RED),                nil, "so no side")
+		T.eq (Manager.OwnerByClass ("npc_turret"), nil, "and no owner")
+	end)
+	WhilePlaying ("black_mesa", function ()
+		T.eq (Manager.CurrentUniverse (), nil, "one named but never registered")
+	end)
+end)
+
+-- A roster: the player classes a universe's side may pick, set by the gamemode whose classes they are.
+
+T.test ("a side's roster is kept by universe and team, and read back in order", function ()
+	local Manager = EmptyManager ()
+	Manager.RegisterUniverse ("aperture", Aperture ())
+	Manager.SetRoster ("aperture", RED, { "player_subject", "player_chell" })
+	Manager.SetRoster ("aperture", BLU, { "player_core" })
+	local red = Manager.GetRoster ("aperture", RED)
+	T.eq (#red,                                    2,                "RED's two")
+	T.eq (red [1],                                 "player_subject", "in order")
+	T.eq (red [2],                                 "player_chell",   "in order")
+	T.eq (Manager.GetRoster ("aperture", BLU) [1], "player_core",    "BLU's own")
+	T.eq (Manager.GetRoster ("black_mesa", RED),   nil,              "a universe never registered has none")
+	Manager.SetRoster ("aperture", RED, { "player_chell" })
+	T.eq (#Manager.GetRoster ("aperture", RED),    1,              "set again, it is replaced")
+	T.eq (Manager.GetRoster ("aperture", RED) [1], "player_chell", "by the new one")
+end)
+
+T.test ("a roster is refused for a universe not registered, a team that does not play, or a bad list", function ()
+	local Manager = EmptyManager ()
+	Manager.RegisterUniverse ("aperture", Aperture ())
+	local unknown = RefusalOf (Manager.SetRoster, "black_mesa", RED, { "player_subject" })
+	Says (unknown, 'universe "black_mesa"', "names the universe")
+	Says (unknown, "is not registered", "says why")
+	Says (RefusalOf (Manager.SetRoster, "aperture", SPEC, { "player_subject" }), "is not RED or BLUE", "spectators")
+	Says (RefusalOf (Manager.SetRoster, "aperture", nil, { "player_subject" }), "is not RED or BLUE", "no team")
+	local LIST = "is not a list of player class names"
+	Says (RefusalOf (Manager.SetRoster, "aperture", RED, nil),                          LIST, "no list")
+	Says (RefusalOf (Manager.SetRoster, "aperture", RED, "player_subject"),             LIST, "a name alone")
+	Says (RefusalOf (Manager.SetRoster, "aperture", RED, {}),                           LIST, "an empty list")
+	Says (RefusalOf (Manager.SetRoster, "aperture", RED, { "player_subject", 7 }),      LIST, "a number in it")
+	Says (RefusalOf (Manager.SetRoster, "aperture", RED, { first = "player_subject" }), LIST, "names by key")
+	local keyed = { "player_subject", extra = "player_chell" }
+	Says (RefusalOf (Manager.SetRoster, "aperture", RED, keyed), LIST, "a key beside the list")
+	local twice = RefusalOf (Manager.SetRoster, "aperture", RED, { "player_subject", "player_chell", "player_subject" })
+	Says (twice, 'universe "aperture"',        "a repeat: names the universe")
+	Says (twice, "names player_subject twice", "a repeat: names the class")
+	T.eq (Manager.GetRoster ("aperture", RED), nil, "none of them was kept")
+end)
+
+T.test ("a team's roster is its side's of the current universe, or none", function ()
+	local Manager = EmptyManager ()
+	Manager.RegisterUniverse ("aperture", Aperture ())
+	Manager.RegisterUniverse ("portal",   Aperture ())
+	Manager.SetRoster ("aperture", RED, { "player_subject", "player_chell" })
+	WhilePlaying (nil, function ()
+		T.eq (Manager.RosterOf (RED), nil, "no universe is current")
+	end)
+	WhilePlaying ("portal", function ()
+		T.eq (Manager.RosterOf (RED), nil, "the current universe has no roster")
+	end)
+	WhilePlaying ("aperture", function ()
+		local red = Manager.RosterOf (RED)
+		T.eq (#red,                    2,                "RED's of the current universe")
+		T.eq (red [1],                 "player_subject", "in order")
+		T.eq (red [2],                 "player_chell",   "in order")
+		T.eq (Manager.RosterOf (BLU),  nil,              "a side with none set")
+		T.eq (Manager.RosterOf (SPEC), nil,              "a team that does not play")
+	end)
+end)
+
+T.test ("a universe registered again keeps its rosters", function ()
+	local Manager = EmptyManager ()
+	Manager.RegisterUniverse ("aperture", Aperture ())
+	Manager.SetRoster ("aperture", RED, { "player_subject" })
+	local again = Manager.RegisterUniverse ("aperture", Aperture ())
+	T.eq (Manager.GetUniverse ("aperture"),        again,            "the new registration stands")
+	T.eq (Manager.GetRoster ("aperture", RED) [1], "player_subject", "its roster kept")
+	WhilePlaying ("aperture", function ()
+		T.eq (Manager.RosterOf (RED) [1], "player_subject", "and offered")
+	end)
+end)
+
+T.test ("a roster is the manager's own: neither the list given nor a list read changes it", function ()
+	local Manager = EmptyManager ()
+	Manager.RegisterUniverse ("aperture", Aperture ())
+	local given = { "player_subject", "player_chell" }
+	Manager.SetRoster ("aperture", RED, given)
+	given [1], given [3] = "player_wheatley", "player_cave"
+	local read = Manager.GetRoster ("aperture", RED)
+	T.eq (#read,    2,                "the caller's later names are not in it")
+	T.eq (read [1], "player_subject", "nor its changes")
+	read [1], read [3] = "player_wheatley", "player_cave"
+	T.eq (Manager.GetRoster ("aperture", RED) [1], "player_subject", "a list read is a copy")
+	T.eq (#Manager.GetRoster ("aperture", RED),    2,                "of its own length")
+	WhilePlaying ("aperture", function ()
+		local offered = Manager.RosterOf (RED)
+		offered [1] = "player_wheatley"
+		T.eq (Manager.RosterOf (RED) [1], "player_subject", "the current roster read is a copy too")
+	end)
+end)
+
+T.test ("the classes of every roster, in universe name order, RED's then BLU's, each once", function ()
+	local Manager = EmptyManager ()
+	T.eq (#Manager.RosterClasses (), 0, "none before a roster is set")
+	Manager.RegisterUniverse ("portal",   Aperture ())
+	Manager.RegisterUniverse ("aperture", Aperture ())
+	Manager.SetRoster ("portal",   BLU, { "player_chell", "player_core" })
+	Manager.SetRoster ("aperture", BLU, { "player_core", "player_subject" })
+	Manager.SetRoster ("aperture", RED, { "player_subject", "player_cave" })
+	local all = Manager.RosterClasses ()
+	T.eq (table.concat (all, " "), "player_subject player_cave player_core player_chell", "each once, in order")
+end)
+
 T.finish ()

@@ -153,11 +153,18 @@ T.test ("the medium roles move as Sandbox does, the others in proportion to TF2'
 	end
 end)
 
-T.test ("shared.lua offers the nine roles, in TF2's menu order, and nothing else", function ()
-	local file = assert (io.open (T.ROOT .. "shared.lua"))
-	local shared = file:read ("*a")
+local function Source (path)
+	local file = assert (io.open (T.ROOT .. path))
+	local text = file:read ("*a")
 	file:close ()
-	local list = assert (shared:match ("WS%.COMBAT_CLASSES%s*=%s*(%b{})"), "WS.COMBAT_CLASSES is a table")
+	return text
+end
+
+-- The nine are the roster of the universe `mixed` (sh_universes.lua), which every universe offers
+-- until it has one of its own (tests/sand_universes_test.lua); shared.lua loads their files.
+T.test ("the mixed roster offers the nine roles, in TF2's menu order, and nothing else", function ()
+	local shared = Source ("shared.lua")
+	local list = assert (Source ("sh_universes.lua"):match ("local MIXED_ROSTER%s*=%s*(%b{})"), "MIXED_ROSTER is a table")
 	local offered = {}
 	for name in list:gmatch ('"([%w_]+)"') do offered [#offered + 1] = name end
 	T.eq (#offered, #ROLES, "nine classes")
@@ -169,35 +176,35 @@ T.test ("shared.lua offers the nine roles, in TF2's menu order, and nothing else
 	end
 end)
 
--- The team classes (Sandcastle's team_class/), loaded with a team_manager that keeps what they register.
-local function TeamClasses ()
-	local classes = {}
+-- The universes (Sandcastle's universes/), loaded with a team_manager that keeps what they register.
+local function Universes ()
+	local universes = {}
 	local env = setmetatable (
 		{
 			team_manager =
 			{
 				RED = TEAM_RED,
 				BLUE = TEAM_BLUE,
-				RegisterClass = function (name, class) classes [name] = class end
+				RegisterUniverse = function (name, universe) universes [name] = universe end
 			}
 		}, { __index = _G }
 	)
 	for _, name in ipairs ({ "hl2", "cstrike", "blackmesa" }) do
-		setfenv (assert (loadfile ("addons/sandcastle/gamemodes/sandcastle/gamemode/team_class/" .. name .. ".lua")), env) ()
+		setfenv (assert (loadfile ("addons/sandcastle/gamemodes/sandcastle/gamemode/universes/" .. name .. ".lua")), env) ()
 	end
-	return classes
+	return universes
 end
 
-T.test ("every team class's side plays Sandcastle's player, which Wetsands puts its Soldier before", function ()
-	for name, class in pairs (TeamClasses ()) do
-		for t, side in pairs (class.sides) do
+T.test ("every universe's side plays Sandcastle's player, which Wetsands puts its Soldier before", function ()
+	for name, universe in pairs (Universes ()) do
+		for t, side in pairs (universe.sides) do
 			T.eq (side.player_class, "player_sandcastle", name .. " side " .. t)
 		end
 	end
 end)
 
 T.test ("Black Mesa's HECU fight for BLU, its staff for RED, as the roles dress them", function ()
-	local sides = TeamClasses ().blackmesa.sides
+	local sides = Universes ().blackmesa.sides
 	T.eq (sides [TEAM_BLUE].spawns [1], "info_player_marine",    "the marines spawn on BLU")
 	T.eq (sides [TEAM_RED].spawns [1],  "info_player_scientist", "the staff spawn on RED")
 	local owned = {}
