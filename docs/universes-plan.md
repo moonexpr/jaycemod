@@ -4,8 +4,14 @@ Status: proposed, 2026-12-24. The decisions in §0 are the operator's, taken in 
 day; the design in §3 and the phases in §4 are a proposal for review. Phase 1 (§4) is built, 2026-12-24: universes carry rosters, `mixed` holds the nine and
 every universe offers it, and §3.5's rename is done for the files it touched; §1 describes the code
 before it. Provisional rosters for HL2, CS:S and Black Mesa exist too, 2026-12-24 (§5.1): the operator
-asked for them ahead of phase 6's order, to be reworked. Phase 2's module (§3.4) is started: see §4.
-Nothing else below is built.
+asked for them ahead of phase 6's order, to be reworked. Phase 2 (§3.4) is partly built, 2026-12-24,
+uncommitted and run in LuaJIT only: the module is `nextbot2.body.acts` (`NB/nextbot2/body/acts.lua`,
+`tests/nextbot2_body_acts_test.lua`), the server's alone until a client's file reads it; `sv_jump.lua`
+and `sv_body.lua` build their names through it, HL2MP's unchanged. What remains: `sv_weapons.lua`'s
+two gestures and Wetsands' callers still ask `GetHoldAct` by a prefix, which reads it as a move of the
+module's (a method that takes a move is a new one on the body, not yet designed); its TF2 scheme names
+only `STAND`, `RUN` and the three jump phases in the primary, secondary and melee slots; and no body
+plays TF2's scheme yet (phase 5). Nothing else below is built.
 
 This is also the hand-off for the session that starts the work. It was written from a session
 with no checkout of this repository's `indev` to run: every path and line was read from
@@ -236,7 +242,7 @@ bots' preset rosters, the war's medics and snipers: `gameplay.class_roster`), or
 | Universe, side | Class (`player_...`) | Body | Kit | Pace | Health | Role | Why |
 |---|---|---|---|---|---|---|---|
 | HL2, RED | `hl2_rebel` "Rebel" | `group03/` (15) | `weapon_smg1`, `weapon_shotgun`, `weapon_pistol`, `weapon_frag`, `weapon_crowbar` | 300 | 150 | soldier | The resistance's rank and file: the side's default all-rounder |
-| HL2, RED | `hl2_rebel_medic` "Rebel Medic" | `group03m/` (15) | `weapon_medkit`, `weapon_smg1`, `weapon_pistol`, `weapon_crowbar` | 320 | 125 | medic | HL2 has rebel medics and bodies for them; the medkit is GMod's, HL2's health kit in the hand |
+| HL2, RED | `hl2_rebel_medic` "Rebel Medic" | `group03m/` (15) | `weapon_medkit`, `weapon_smg1`, `weapon_pistol`, `weapon_crowbar` | 320 | 125 | medic | HL2 has rebel medics and bodies for them; the medkit is GMod's on HL2's own model, which the operator allows (2026-12-24) |
 | HL2, RED | `hl2_alyx` "Alyx" | `alyx` | `weapon_shotgun`, `weapon_pistol`, `weapon_357`, `weapon_crowbar` | 360 | 125 | scout | The one fast, frail rebel body; stock weapons only, her own gun being the Workshop's |
 | HL2, RED | `hl2_barney` "Barney" | `barney` | `weapon_ar2`, `weapon_rpg`, `weapon_pistol`, `weapon_crowbar` | 280 | 175 | heavy | The last rebel body the tree names carries the side's heavy weapons |
 | HL2, BLU | `hl2_combine_soldier` "Overwatch Soldier" | `combine_soldier` | `weapon_smg1`, `weapon_shotgun`, `weapon_pistol`, `weapon_frag`, `weapon_stunstick` | 280 | 175 | soldier | The Combine's rank and file: the side's default |
@@ -255,6 +261,15 @@ bots' preset rosters, the war's medics and snipers: `gameplay.class_roster`), or
 | Black Mesa, BLU | `blackmesa_marine` "Marine" | `marine`, `marine_old` | `weapon_bmesa_mp5`, `weapon_bmesa_glock`, `weapon_bmesa_frag`, `weapon_bmesa_crowbar` | 280 | 175 | soldier | The HECU's rank and file: the side's default |
 | Black Mesa, BLU | `blackmesa_grenadier` "Grenadier" | `yukon/hecu/hecu_01_player`, `hecu_02_player` | `weapon_bmesa_rpg`, `weapon_bmesa_shotgun`, `weapon_bmesa_frag`, `weapon_bmesa_crowbar` | 250 | 200 | heavy | The HECU's heavy weapons on the second addon's bodies |
 | Black Mesa, BLU | `blackmesa_sharpshooter` "Sharpshooter" | `marine_romka` | `weapon_bmesa_crossbow`, `weapon_bmesa_357`, `weapon_bmesa_glock`, `weapon_bmesa_crowbar` | 300 | 125 | sniper | The pack has no sniper rifle, so its crossbow |
+
+**Bots' classes.** A bot takes the class filling the next place of TF2's preset roster its teammates
+leave open, by Role; once they fill every place its side's classes can (three to six on these rosters,
+twelve on mixed), it takes the offered class the fewest teammates play, the earlier offered on a tie, so
+the answer is the same however often it is asked while its team stays as it is, and a side spreads evenly
+over its roster. Known limits: beyond the preset places the spread is even, not weighted, so a three-class
+CS:S side settles at a third marksmen, each of whom the war enlists as a sniper, where mixed gave one in
+twelve; a human with no pick is counted as no class, though they play the side's first; and bots waiting
+in their spawn room change class to rebalance when a teammate's pick changes.
 
 Bodies are `models/player/<name>.mdl` for HL2 and CS:S (GMod's own) and `models/humans/pm/<name>.mdl`
 or the path given for Black Mesa (the Workshop's, `W/sh_blackmesa_models.lua`).

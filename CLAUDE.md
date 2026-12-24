@@ -462,7 +462,7 @@ from NextSoldier's reference by `.workbench/bin/check/nextsoldier_index.py`, whi
 while the block or the commit is stale. What each name does is on its page of the reference,
 `addons/nextsoldier/docs/reference/`.
 
-<!-- nextsoldier-index: begin b8b022b51dfe7c8d74e5cd3d3b4046fa7449bf48 -->
+<!-- nextsoldier-index: begin b1db61d5ce25eaa2bc05833b7d50ea640c3479ad -->
 ```text
 action_registry: ROOT, Register, Pending, Get, Responders, Unanswered, Check, New, Exists, BaseOf, GetAll
 nav_notes: KINDS, FILTER_KEYS, AVOID_FACTOR, PREFER_FACTOR, FIND_RADIUS, New, Parted, FindAt, Iterator, Annotator
@@ -471,6 +471,7 @@ nextbot2.behavior: EVENTS, QUERIES, YES_NO_QUERIES, Responder
 nextbot2.behavior.action: CONTINUE, CHANGE_TO, SUSPEND_FOR, DONE, SUSTAIN, RESULT_TRY, RESULT_IMPORTANT, RESULT_CRITICAL, ANSWER_NO, ANSWER_YES, ANSWER_UNDEFINED, INHERITED_HOOKS, Extend, Monitor, Passthrough, Registered, LEGS_HOLD, LEGS_RELEASE, HoldsLegs, DebugNpc, Paths, PathsOf, EngineBehavior, EngineBehaviorFor
 nextbot2.behavior.battery: Enable, Enabled, New
 nextbot2.behavior.intention: CHASE, AVOID, HOLD, MELEE, RANGED, Ranges, Stage, Attack
+nextbot2.body.acts: HL2MP, TF2, PLAIN_HOLD, UNKNOWN, Moves, Slots, SlotOf, Name, PlainName, Names, ParsePrefix
 nextbot2.body.area_exposure: NEAR_RANGE, VIEW_CONE, PRUNE_INTERVAL, CLEAR_RATE, CLEAR_MAX, New, ClearTime
 nextbot2.body.attention: SIGNIFICANCE, New
 nextbot2.body.gaze: YAW_LIMIT, PITCH_LIMIT, LOOK_RANGE, HINT_SECONDS, TURN_RATE, Toward, Goal, Step, Approach, Turn

@@ -229,6 +229,7 @@ local NEXTBOT2 =
 	["player/vinputcmd"]          = "nextbot2",
 	["player/components"]         = "nextbot2",
 	["npc"]                       = "nextbot2",
+	["body/acts"]                 = "nextbot2",
 	["body/attention"]            = "nextbot2",
 	["body/gaze"]                 = "nextbot2",
 	["body/area_exposure"]        = "nextbot2",
