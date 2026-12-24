@@ -1,5 +1,8 @@
 # Team classes and team-owned entities: plan
 
+> Since 2026-12-24 the current design is `docs/universes-plan.md`: a team class becomes a universe
+> that owns its roster, weapons and soldiers. This document is kept as the history of the mechanism.
+
 > Since 2026-12-18 (the features retirement, wave 2b) the team classes and their games are
 > Sandcastle's (`sandcastle/gamemode/team_class/`, `gamerules/game_{team_class,hl2,cstrike,blackmesa}.lua`),
 > their sides naming `player_sandcastle`; `WS.SetTeamClasses` is `GM:SetTeamClasses`, which
