@@ -728,14 +728,19 @@ local function BotPlayer (index, team, controller, order)
 	}
 end
 
--- run, with a bot player's input controller the one it carries and its player class the one named.
-local function AmongBots (playerClass, run)
+-- run, with a bot player's input controller the one it carries and its player class the one named,
+-- whose table is class (player_manager's: what a universe's class names its Role on; none for
+-- mixed's, which say theirs in their names).
+local function AmongBots (playerClass, run, class)
 	local InputController = nextbot2.player.InputController
+	local realBaseclass = baseclass
 	nextbot2.player.InputController = function (ply) return ply.inputController end
 	rawset (_G, "player_manager", { GetPlayerClass = function () return playerClass end })
+	rawset (_G, "baseclass",      { Get = function (name) return name == playerClass and class or {} end })
 	local ok, why = pcall (run)
 	nextbot2.player.InputController = InputController
 	rawset (_G, "player_manager", nil)
+	rawset (_G, "baseclass",      realBaseclass)
 	assert (ok, why)
 end
 
@@ -781,6 +786,28 @@ T.test ("a sniper-class bot is handed its mission on its member, before its clas
 		T.eq (type (member.snipe), "table",                           "its mission, as its class made its enlistment")
 		T.eq (member.snipe,        controller.war:Member (bot).snipe, "the member's own")
 	end)
+end)
+
+-- A universe's own class is no player_combatant_<role>: it snipes by the Role it names.
+T.test ("a bot playing a universe's class snipes when its Role is the sniper's, and not otherwise", function ()
+	for _, case in ipairs (
+		{
+			{ class = "player_cstrike_ct_marksman", role = "sniper", snipes = true },
+			{ class = "player_cstrike_ct_rifleman", role = "soldier", snipes = false },
+			{ class = "player_blackmesa_scientist", role = nil, snipes = false }
+		}
+	) do
+		local w = World ()
+		local controller = Started (w, PayloadMode.Mode)
+		local bot = BotPlayer (1, BLUE, controller, {})
+		AmongBots (case.class, function ()
+			T.eq (controller:Sniper (bot), case.snipes, case.class .. " snipes")
+			controller:Enlist (bot, BLUE, false)
+			local member = bot.inputController.member
+			T.eq (member.role == AiWar.SNIPER, case.snipes, case.class .. "'s job in the war")
+			T.eq (member.snipe ~= nil,         case.snipes, case.class .. "'s mission")
+		end, { Role = case.role })
+	end
 end)
 
 -- Each soldier's tree is its own job of the calendar's "trees" system, not run inside the field's
