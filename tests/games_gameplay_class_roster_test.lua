@@ -108,4 +108,13 @@ T.test ("the class filling each role, among those a team offers: the first offer
 	T.eq (next (Roster.ByRole ({}, function () return {} end)), nil, "a team offering none fills none")
 end)
 
+T.test ("LeastPlayed is the first class offered that the fewest teammates play", function ()
+	local offered = { "rifleman", "rusher", "marksman" }
+	T.eq (Roster.LeastPlayed (offered, {}), "rifleman", "no one playing: the first offered")
+	T.eq (Roster.LeastPlayed (offered, { rifleman = 2, rusher = 1, marksman = 1 }), "rusher", "a tie goes to the earlier")
+	T.eq (Roster.LeastPlayed (offered, { rifleman = 2, rusher = 2, marksman = 1 }), "marksman", "the one fewest play")
+	T.eq (Roster.LeastPlayed (offered, { rifleman = 1, rusher = 1, medic = 0 }), "marksman", "never one not offered")
+	T.eq (Roster.LeastPlayed ({}, { rifleman = 1 }), nil, "a team offering none has none")
+end)
+
 T.finish ()

@@ -176,10 +176,11 @@ T.test ("no body is worn by two classes of one side, so a player's class shows",
 	end
 end)
 
--- The weapons each universe may carry: HL2's own (the stock set simple_weapon_loadout.lua gives,
--- HL2DM's stunstick and SLAM that sh_loadout.lua names, and GMod's medkit, the Medic's, which is
--- HL2's health kit), the cstrike_weapons addon's SWEPs, and the Workshop's Black Mesa pack as
--- simple_weapon_loadout.lua lists it (the gluon gun left out there as untuned).
+-- The weapons each universe may carry. HL2's are typed in here, read from no file: no one list in
+-- the tree is HL2's guns and nothing else (simple_weapon_loadout.lua's stock set has the gravity
+-- gun, sh_loadout.lua's the bugbait, and neither GMod's medkit, HL2's health kit in the hand). The
+-- others are read: the cstrike_weapons addon's SWEPs by their files, and the Workshop's Black Mesa
+-- pack as simple_weapon_loadout.lua lists it (the gluon gun left out there as untuned).
 local HL2_WEAPONS = world.sets.Of (
 	{
 		"weapon_crowbar", "weapon_pistol", "weapon_smg1", "weapon_frag", "weapon_crossbow", "weapon_shotgun", "weapon_357",
@@ -391,6 +392,233 @@ T.test ("the war reads a player's role of the nine through gameplay.class_roster
 		T.eq (source:find ("player_combatant_", 1, true), nil, path .. " names no mixed class")
 		T.eq (source:find ("RoleOf%s*%(") ~= nil or source:find ("ByRole%s*%(") ~= nil, true, path .. " asks the class's role")
 	end
+end)
+
+-- The game as bots and the class menu meet it: the real player_spectator.lua and sv_classes.lua
+-- over the classes above, each side offering offers [team]. A random draw, were one made, walks
+-- the choices in turn, so an answer left to chance shows as one that changes.
+local function Game (offers)
+	local classes = setmetatable ({}, { __index = registered })
+	local members, bots, rooms, timers, joins = { [TEAM_RED] = {}, [TEAM_BLUE] = {} }, {}, {}, {}, {}
+	local clock, draws = 0, 0
+	local NOOP = setmetatable ({}, { __index = function (t) return t end, __call = function (t) return t end })
+	local fakeMath =
+	{
+		Rand = function (low) return low end,
+		random = function (count)
+			draws = draws + 1
+			return (draws - 1) % count + 1
+		end
+	}
+	local env = setmetatable (
+		{
+			SERVER = true,
+			GM = GM,
+			WS =
+			{
+				TEAM_UNASSIGNED = 0,
+				TEAM_SPECTATOR = 1,
+				TeamPlay = function () return true end,
+				SpawnsOpen = function () return true end
+			},
+			OBS_MODE_FIXED = 3,
+			OBS_MODE_IN_EYE = 4,
+			OBS_MODE_CHASE = 5,
+			OBS_MODE_ROAMING = 6,
+			DEFINE_BASECLASS = function () end,
+			CurTime = function () return clock end,
+			math = setmetatable (fakeMath, { __index = math }),
+			baseclass = { Get = function (name) return classes [name] or {} end },
+			player_manager =
+			{
+				RegisterClass = function (name, class, base)
+					classes [name] = setmetatable (class, { __index = classes [base] })
+				end,
+				SetPlayerClass = function (ply, class) ply.playerClass = class end,
+				GetPlayerClass = function (ply) return ply.playerClass end
+			},
+			team =
+			{
+				GetClass = function (t)
+					if not offers [t] then return nil end
+					local all = { "player_spectator_team" }
+					for _, name in ipairs (offers [t]) do all [#all + 1] = name end
+					return all
+				end,
+				GetPlayers = function (t) return members [t] end
+			},
+			player = { GetBots = function () return bots end },
+			ents = { FindByClass = function () return rooms end },
+			gameplay_system = { Capture = { Started = function () return false end } },
+			timer = { Create = function (name, _, _, fn) timers [name] = fn end, Simple = function () end },
+			concommand = NOOP,
+			hook = NOOP
+		}, { __index = _G }
+	)
+	setfenv (assert (loadfile (T.ROOT .. "player_class/player_spectator.lua")), env) ()
+	setfenv (assert (loadfile (T.ROOT .. "sv_classes.lua")), env) ()
+	env.WS.JoinClass = function (ply, request) joins [#joins + 1] = request end
+	for _, t in ipairs ({ TEAM_RED, TEAM_BLUE }) do
+		rooms [#rooms + 1] =
+		{
+			active = true,
+			Team = function () return t end,
+			PointIsWithin = function () return true end
+		}
+	end
+
+	local game = { Spectator = env.WS.Spectator, BotClass = env.WS.BotClass, joins = joins }
+
+	-- A player joining team t, having picked nothing.
+	function game.Join (t, isBot)
+		local ply = { team = t, picks = {} }
+		function ply:Team () return self.team end
+		function ply:IsBot () return isBot == true end
+		function ply:Alive () return true end
+		function ply:WorldSpaceCenter () return "in its respawn room" end
+		function ply:SetNW2String (key, value) self.picks [key] = value end
+		function ply:GetNW2String (key, default)
+			if self.picks [key] == nil then return default end
+			return self.picks [key]
+		end
+		table.insert (members [t], ply)
+		if isBot then bots [#bots + 1] = ply end
+		return ply
+	end
+
+	-- A bot joining team t and spawning, as the class its team needs.
+	function game.Enlist (t)
+		local bot = game.Join (t, true)
+		game.Spectator.SelectSpawnClass (bot, true, false)
+		return bot
+	end
+
+	function game.Switch (ply, t)
+		for i, member in ipairs (members [ply.team]) do
+			if member == ply then table.remove (members [ply.team], i) end
+		end
+		ply.team = t
+		table.insert (members [t], ply)
+	end
+
+	-- The server's clock moved on, and the bots' class timer run at the new time.
+	function game.Advance (seconds)
+		clock = clock + seconds
+		timers.ws_bot_reevaluate_class ()
+	end
+
+	function game.Members (t) return members [t] end
+
+	-- How many of team t play each class it offers, in the order offered.
+	function game.Counts (t)
+		local counts = {}
+		for i, name in ipairs (offers [t]) do
+			counts [i] = 0
+			for _, member in ipairs (members [t]) do
+				if member.playerClass == name then counts [i] = counts [i] + 1 end
+			end
+		end
+		return counts
+	end
+
+	return game
+end
+
+local MIXED = {}
+for i, role in ipairs (NINE) do MIXED [i] = "player_combatant_" .. role end
+
+-- Each side bots can be on: fn (offers, team, what).
+local function EachSide (fn)
+	for _, universe in ipairs (UNIVERSES) do
+		for _, t in ipairs ({ TEAM_RED, TEAM_BLUE }) do fn (rosters [universe], t, universe .. " " .. TEAM_NAMES [t]) end
+	end
+	fn ({ [TEAM_RED] = MIXED, [TEAM_BLUE] = MIXED }, TEAM_RED, "mixed")
+end
+
+T.test ("mixed's first twelve bots are TF2's preset roster, place for place", function ()
+	local game = Game ({ [TEAM_RED] = MIXED, [TEAM_BLUE] = MIXED })
+	for place, role in ipairs (gameplay.class_roster.OFFENSE) do
+		T.eq (game.Enlist (TEAM_RED).playerClass, "player_combatant_" .. role, "bot " .. place)
+	end
+end)
+
+T.test ("a bot asked again, its team as it was, is given the class it plays: at any size of its side", function ()
+	EachSide (function (offers, t, what)
+		local game = Game (offers)
+		for size = 1, 16 do
+			game.Enlist (t)
+			for seat, bot in ipairs (game.Members (t)) do
+				local asked = what .. " of " .. size .. ", bot " .. seat .. " (" .. bot.playerClass .. ")"
+				T.eq (game.BotClass (bot), bot.playerClass, asked .. " asked again")
+				T.eq (game.BotClass (bot), bot.playerClass, asked .. " and again")
+			end
+		end
+	end)
+end)
+
+T.test ("ten bots of a universe's side spread over its roster, no class two more than another", function ()
+	EachSide (function (offers, t, what)
+		if offers [t] == MIXED then return end
+		local game = Game (offers)
+		for _ = 1, 10 do game.Enlist (t) end
+		local counts = game.Counts (t)
+		local spread = math.max (unpack (counts)) - math.min (unpack (counts))
+		T.eq (spread <= 1, true, what .. ": " .. table.concat (counts, " "))
+	end)
+end)
+
+-- sv_classes.lua's own timer, ws_bot_reevaluate_class: every bot alive in its respawn room asks
+-- again a second or two on, and joins another class only when the answer is no longer its own.
+T.test ("bots waiting in their respawn room keep their class while their team stays as it is", function ()
+	EachSide (function (offers, t, what)
+		for _, size in ipairs ({ 5, 10, 14 }) do
+			local game = Game (offers)
+			for _ = 1, size do game.Enlist (t) end
+			for _ = 1, 20 do game.Advance (2) end
+			T.eq (#game.joins, 0, what .. " of " .. size .. ": joined " .. table.concat (game.joins, " "))
+		end
+	end)
+end)
+
+T.test ("the timer still moves a bot whose team no longer needs its class", function ()
+	local game = Game (rosters.cstrike)
+	local first, second = game.Enlist (TEAM_RED), game.Enlist (TEAM_RED)
+	T.eq (first.playerClass ~= second.playerClass, true, "two bots, two classes")
+	game.Spectator.SetChosenClass (second, first.playerClass)
+	second.playerClass = first.playerClass
+	for _ = 1, 4 do game.Advance (2) end
+	T.eq (game.joins [1] ~= nil and game.joins [1] ~= first.playerClass, true, "one of two alike is asked to change")
+end)
+
+-- A pick is a pick only while the player's team offers it (WS.Spectator.ChosenClass): mixed's
+-- sides offer the same nine, a universe's sides nothing in common.
+T.test ("a pick the new side does not offer is no pick once the player switches sides", function ()
+	local game = Game (rosters.hl2)
+	local Spectator = game.Spectator
+	local human = game.Join (TEAM_RED, false)
+	Spectator.SetChosenClass (human, "player_hl2_rebel")
+	T.eq (Spectator.ChosenClass (human), "player_hl2_rebel", "picked on RED, which offers it")
+	game.Switch (human, TEAM_BLUE)
+	T.eq (Spectator.ChosenClass (human), "", "on BLU, which does not, the player has picked nothing")
+	Spectator.SelectSpawnClass (human, true, false)
+	T.eq (human.playerClass, rosters.hl2 [TEAM_BLUE] [1], "and plays BLU's first class")
+	T.eq (game.Enlist (TEAM_BLUE).playerClass, "player_hl2_combine_soldier",
+		"a bot of BLU does not count the rebel's role as filled: it is the side's first soldier")
+	game.Switch (human, TEAM_RED)
+	T.eq (Spectator.ChosenClass (human), "player_hl2_rebel", "back on RED the pick stands again")
+end)
+
+T.test ("on mixed's nine a pick survives a switch of sides, both offering it", function ()
+	local game = Game ({ [TEAM_RED] = MIXED, [TEAM_BLUE] = MIXED })
+	local Spectator = game.Spectator
+	local human = game.Join (TEAM_RED, false)
+	Spectator.SetChosenClass (human, "player_combatant_medic")
+	game.Switch (human, TEAM_BLUE)
+	T.eq (Spectator.ChosenClass (human), "player_combatant_medic", "still the player's pick")
+	Spectator.SelectSpawnClass (human, true, false)
+	T.eq (human.playerClass, "player_combatant_medic", "and what they spawn as")
+	T.eq (game.Enlist (TEAM_BLUE).playerClass, "player_combatant_engineer",
+		"which a bot of BLU counts: its medic is filled")
 end)
 
 T.finish ()
