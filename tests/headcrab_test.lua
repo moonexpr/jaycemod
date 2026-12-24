@@ -73,23 +73,29 @@ T.test ("behind is false where there is no direction to judge by", function ()
 	T.eq (Headcrab.IsBehind (VICTIM, P (0, 0, 1), P (-50, 0), Headcrab.BEHIND_DOT), false, "a victim looking straight up")
 end)
 
-T.test ("a leap is on the body from a third of the way up to the victim's eyes, that height included", function ()
-	local share = Headcrab.LATCH_HEIGHT_SHARE
-	local feet, eyes = P (0, 0, 100), P (0, 0, 172)
-	T.eq (share,                                                  1 / 3, "a third: below it are the legs")
-	T.eq (Headcrab.IsOnBody (P (-40, 0, 124), feet, eyes, share), true,  "exactly a third of the way up")
-	T.eq (Headcrab.IsOnBody (P (-40, 0, 123), feet, eyes, share), false, "a unit lower: the legs")
-	T.eq (Headcrab.IsOnBody (P (-40, 0, 114), feet, eyes, share), false, "a crab on the floor beside it")
-	T.eq (Headcrab.IsOnBody (P (-40, 0, 172), feet, eyes, share), true,  "at the head")
-	T.eq (Headcrab.IsOnBody (P (0, 0, 260), feet, eyes, share),   true,  "from above")
-	T.eq (Headcrab.IsOnBody (P (900, 0, 130), feet, eyes, share), true,  "how far across is the contact's to say")
+T.test ("a contact is judged from where the crab came from: back along its flight across the ground", function ()
+	local back = Headcrab.APPROACH_BACK
+	local from = Headcrab.ApproachPoint (P (10, 5, 90), P (3, 0, -4), back)
+	T.near (from.x, 10 - back, 1e-9, "back along the way it flies, across the ground alone")
+	T.near (from.y, 5,         1e-9, "not aside")
+	T.eq (from.z, 90, "its height kept")
+	local aslant = Headcrab.ApproachPoint (P (0, 0, 0), P (1, 1, 0), back)
+	T.near (aslant.x, -back / math.sqrt (2), 1e-9, "whichever way that is")
+	local dropped = Headcrab.ApproachPoint (P (10, 5, 90), P (0, 0, -1), back)
+	T.eq (dropped.x, 10, "falling straight down it came from where it is")
+	T.eq (dropped.y, 5,  "exactly")
+	-- on a victim's head past its middle, having come over its back: behind by where it came from
+	local victim, facing = P (0, 0, 0), P (1, 0, 0)
+	T.eq (Headcrab.IsBehind (victim, facing, P (20, 0, 90), Headcrab.BEHIND_DOT), false, "where it is: in front")
+	local came = Headcrab.ApproachPoint (P (20, 0, 90), P (1, 0, -1), back)
+	T.eq (Headcrab.IsBehind (victim, facing, came, Headcrab.BEHIND_DOT), true, "where it came from: behind")
+	T.eq (back >= 48, true, "further back than a crab can be past a victim's middle and touch it")
 end)
 
-T.test ("the same third is of a crouched victim's lower eyes", function ()
-	local share = Headcrab.LATCH_HEIGHT_SHARE
-	local feet, eyes = P (0, 0, 0), P (0, 0, 45)
-	T.eq (Headcrab.IsOnBody (P (0, 0, 15), feet, eyes, share), true,  "a third of 45")
-	T.eq (Headcrab.IsOnBody (P (0, 0, 14), feet, eyes, share), false, "under it")
+T.test ("no rule asks how high a leap's contact lands: the crab climbs to the head", function ()
+	T.eq (Headcrab.IsOnBody,           nil, "no height rule")
+	T.eq (Headcrab.LATCH_HEIGHT_SHARE, nil, "no share of the victim's height")
+	T.eq (Headcrab.REFUSALS.LOW,       nil, "no refusal for a low contact")
 end)
 
 T.test ("the leap is swept a little over one tick's flight ahead, so contact is contact", function ()
@@ -107,14 +113,13 @@ local function Facts (changed)
 		victimAlive = true,
 		victimIsPlayer = true,
 		victimIsCrab = false,
-		behind = true,
-		onBody = true
+		behind = true
 	}
 	for key, value in pairs (changed or {}) do facts [key] = value end
 	return facts
 end
 
-T.test ("a crab out of the ground, behind a living enemy player and on its body, may latch", function ()
+T.test ("a crab out of the ground, behind a living enemy player, may latch", function ()
 	local may, why = Headcrab.MayLatch (Facts ())
 	T.eq (may,                                                 true, "it may")
 	T.eq (why,                                                 nil,  "with no refusal")
@@ -130,8 +135,7 @@ T.test ("each thing against a latch refuses it by its own name", function ()
 		{ { victimAlive = false }, REFUSALS.DEAD },
 		{ { victimIsPlayer = false }, REFUSALS.NOT_A_PLAYER },
 		{ { victimIsCrab = true }, REFUSALS.CRAB },
-		{ { behind = false }, REFUSALS.FRONT },
-		{ { onBody = false }, REFUSALS.LOW }
+		{ { behind = false }, REFUSALS.FRONT }
 	}
 	local named = {}
 	for _, case in ipairs (cases) do
@@ -145,19 +149,18 @@ T.test ("each thing against a latch refuses it by its own name", function ()
 end)
 
 T.test ("refusals come in the order the plan names them, the first that holds", function ()
-	local _, why = Headcrab.MayLatch (Facts ({ allied = true, victimAlive = false, behind = false, onBody = false }))
+	local _, why = Headcrab.MayLatch (Facts ({ allied = true, victimAlive = false, behind = false }))
 	T.eq (why, REFUSALS.ALLY, "an ally before all else about the victim")
-	_, why = Headcrab.MayLatch (Facts ({ behind = false, onBody = false }))
-	T.eq (why, REFUSALS.FRONT, "the front before the height")
+	_, why = Headcrab.MayLatch (Facts ({ victimIsCrab = true, behind = false }))
+	T.eq (why, REFUSALS.CRAB, "what the victim is before where the crab came from")
 	_, why = Headcrab.MayLatch (Facts ({ state = STATE.BURROWING, allied = true }))
 	T.eq (why, REFUSALS.NOT_LOOSE, "the crab's own state first")
 end)
 
 T.test ("a leap's contact latches, bites or passes", function ()
 	local STRIKE = Headcrab.STRIKE
-	T.eq (Headcrab.StrikeOf (Facts ()),                            STRIKE.LATCH, "from behind, on the body: a latch")
+	T.eq (Headcrab.StrikeOf (Facts ()),                            STRIKE.LATCH, "from behind: a latch")
 	T.eq (Headcrab.StrikeOf (Facts ({ behind = false })),          STRIKE.BITE,  "from the front: a bite")
-	T.eq (Headcrab.StrikeOf (Facts ({ onBody = false })),          STRIKE.BITE,  "at the legs: a bite")
 	T.eq (Headcrab.StrikeOf (Facts ({ victimIsPlayer = false })),  STRIKE.BITE,  "an enemy that is no player: a bite")
 	T.eq (Headcrab.StrikeOf (Facts ({ victimIsCrab = true })),     STRIKE.BITE,  "an enemy crab: a bite")
 	T.eq (Headcrab.StrikeOf (Facts ({ allied = true })),           STRIKE.PASS,  "an ally: nothing")

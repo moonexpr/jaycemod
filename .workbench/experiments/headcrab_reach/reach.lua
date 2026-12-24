@@ -1,7 +1,8 @@
 -- Which strike a level leap from each distance dead astern gives, by the reach rule as built.
 -- Run from the repo root: luajit .workbench/experiments/headcrab_reach/reach.lua
 -- The crab's own hull swept LATCH_RANGE ahead each tick (66 ticks, 800 gravity) against a TF2
--- body's box; at first contact the height rule decides (Headcrab.IsOnBody).
+-- body's box; a first contact from behind (by where the crab came from, Headcrab.ApproachPoint)
+-- is a latch at any height, from elsewhere a bite. A leap is spent after LEAP_SECONDS.
 local T = dofile ("tests/harness.lua")
 local Headcrab = T.require ("includes.headcrab")
 local BODY = gameplay.movement.TF2
@@ -29,18 +30,19 @@ local function Leap (distance, offset, pitch, victim)
 	local aim = { x = math.cos (pitch), y = 0, z = math.sin (pitch) }
 	local v = Headcrab.LeapVelocity (aim)
 	v = { x = v.x, y = v.y, z = v.z }
-	for tick = 1, 400 do
+	for tick = 1, math.floor (Headcrab.LEAP_SECONDS / TICK) do
 		v.z = v.z - GRAVITY * TICK
 		pos = { x = pos.x + v.x * TICK, y = pos.y + v.y * TICK, z = pos.z + v.z * TICK }
-		if pos.z <= 0 then return "nothing" end
 		local way = math.geometry.Normalize (v)
 		if Meets (pos, way, Headcrab.LATCH_RANGE, Headcrab.BODY.hullMin, Headcrab.BODY.hullMax, victim) then
-			local eyes = { x = pos.x, y = pos.y, z = pos.z + Headcrab.BODY.view }
-			local feet = victim.pos
-			local victimEyes = { x = 0, y = 0, z = victim.view }
-			return Headcrab.IsOnBody (eyes, feet, victimEyes, Headcrab.LATCH_HEIGHT_SHARE) and "latch" or "bite", eyes.z
+			local from = Headcrab.ApproachPoint (pos, v, Headcrab.APPROACH_BACK)
+			local behind = Headcrab.IsBehind (victim.pos, { x = 1, y = 0, z = 0 }, from, Headcrab.BEHIND_DOT)
+			return behind and "latch" or "bite", pos.z, pos.x
 		end
+		-- landed: the weapon swept this tick before its leap ended
+		if pos.z <= 0 then return "nothing" end
 	end
+	return "nothing"
 end
 
 local function Victim (half, height, view)
@@ -58,7 +60,7 @@ local VICTIMS =
 for _, entry in ipairs (VICTIMS) do
 	local name, victim = entry [1], entry [2]
 	local line, run, from = {}
-	for distance = 40, 340, 2 do
+	for distance = 28, 340, 2 do
 		local outcome = Leap (distance, 0, 0, victim)
 		if outcome ~= run then
 			if run then line [#line + 1] = run .. " " .. from .. "-" .. (distance - 2) end
@@ -84,4 +86,19 @@ for _, entry in ipairs (VICTIMS) do
 	local touching = victim.half + Headcrab.UNVERIFIED.HULL_HALF_WIDTH
 	print ("   the probe's grid, touching..400 units, pitch -40..88: " .. Tally (-40, 88, touching, 400))
 	print ("   in range, 100..200 units, pitch -10..20:             " .. Tally (-10, 20, 100, 200))
+end
+
+-- Where a leap from dead astern still bites, if any does: the contact's place, for the standing
+-- TF2 body.
+do
+	local victim, shown = VICTIMS [1] [2], 0
+	for distance = 36, 400, 2 do
+		for degrees = -40, 88, 2 do
+			local outcome, z, x = Leap (distance, 0, math.rad (degrees), victim)
+			if outcome == "bite" and shown < 12 then
+				shown = shown + 1
+				print (string.format ("   bite from %d at pitch %d: crab at x %.1f, z %.1f", distance, degrees, x, z))
+			end
+		end
+	end
 end

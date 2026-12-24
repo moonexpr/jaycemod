@@ -528,8 +528,23 @@ IMPACT = Icon(
 )
 
 
+# The headcrab a player plays (player_hl2_headcrab), mid-leap toward the victim: its sack of a body,
+# front legs reaching, hind legs trailing, the mouth under it cut in.
+HEADCRAB = Icon(
+    "weapon_sand_headcrab",
+    solid(
+        ellipse(47, 14, 12, 7.5),
+        thick(((54, 17), (62, 13), (68, 20)), 2.6),
+        thick(((51, 19), (58, 21), (63, 27)), 2.4),
+        thick(((40, 18), (32, 15), (27, 22)), 2.6),
+        thick(((43, 20), (37, 23), (33, 28)), 2.4),
+    )
+    + cuts(thick(((42, 19.5), (47, 21), (52, 19.5)), 0.9), thick(((39, 10), (45, 8.2), (52, 9)), 0.7)),
+)
+
+
 HL2_ICONS = (PISTOL, MAGNUM, SMG, PULSE_RIFLE, SHOTGUN, CROSSBOW, CROWBAR, STUNSTICK, FRAG, RPG, GRAVITY_GUN, PROP,
-             BUGBAIT, SLAM, PUMPKIN_BOMB, HORSEMANN, MONOCULUS, IMPACT)
+             BUGBAIT, SLAM, PUMPKIN_BOMB, HORSEMANN, MONOCULUS, IMPACT, HEADCRAB)
 
 
 # CS:S's weapons (addons/cstrike_weapons), by class. Pistols' slides sit at y 8..15 as HL2's; long

@@ -374,7 +374,7 @@ do, `tests/capture_areas_takers_test.lua`).
 
 - The hull's numbers are `UNVERIFIED`'s, and the body is `Headcrab.BODY`, made by
   `gameplay.movement.CreateCreatureBody`; `movement.lua` holds no `HEADCRAB_BODY` literal.
-- Names follow the style rule: `IsBehind`, `IsOnBody`, `CreatePossession`, `IsBarred`.
+- Names follow the style rule: `IsBehind`, `ApproachPoint`, `CreatePossession`, `IsBarred`.
 - `MayLatch` passes a crab LOOSE or LEAPING (the latch happens mid-leap); `StrikeOf` says latch,
   bite or pass; `NextState`, `LeapVelocity`, `SequenceFor`, `CanMoveState`, `MoveState` were added.
 - The crab's voice is the class field `SandVoice`: Wetsands' combatants do not derive from
@@ -436,26 +436,37 @@ the time. As built now:
   its feet) from where it is, the way it flies, `LATCH_RANGE` = 12 units: a little over one tick's
   flight (450 a second over 66 ticks is 6.8), so contact is contact. The first fighter met ends
   the leap.
-- At that contact, from behind (`IsBehind`, across the ground, as before) is a latch where
-  `IsOnBody` holds: the crab's eyes are at least `LATCH_HEIGHT_SHARE` = 1/3 of the way up from the
-  victim's feet to the victim's eyes (24 units up a standing TF2 body, 15 up a crouched one), that
-  height included. Lower is the legs: a bite (refusal `LOW`). From the front or the side is a bite
-  whatever the height.
+- At that contact with an enemy player, from behind is a latch, at any height: at the heels or
+  on the head, the crab is on a back and climbs to the head. From the front or the side it is
+  the bite. (A second build asked that the crab's eyes be a third of the way up the victim at
+  contact, `IsOnBody`; a short hop from close behind does not rise that far, so the sneakiest
+  approach bit. That rule, `LATCH_HEIGHT_SHARE` and the refusal `LOW` are gone, and nothing else
+  read them.)
+- Behind is `IsBehind`, unchanged (across the ground, within 60 degrees of dead astern:
+  `BEHIND_DOT` 0.5), asked of where the crab came from, not of where it is: `ApproachPoint`, its
+  position taken `APPROACH_BACK` = 48 units back along its flight across the ground. A crab that
+  comes over a back and down on the head is past the victim's middle when it touches, and by its
+  own position was in front. 48 is further than a crab can be past a victim's middle and still
+  touch it (hull half-widths 24 and 12, and the sweep's 12).
 - So, by `tests/headcrab_weapon_test.lua` (the real weapon and `LeapVelocity`, flown a tick at a
   time at 66 ticks under 800 gravity against boxes of the TF2 body): a level leap from dead astern
-  of a standing victim latches from 68 to 258 units, bites from 260 to 284 (coming down, on the
-  legs) and nearer than 68 (the hulls all but touching: aim up to latch), and falls short from 286.
-  A crouched victim is latched from every distance up to 278.
+  latches at every distance from the hulls touching (36 units) to 292, standing and crouched
+  alike, and falls short from 294; nowhere does it bite. Aimed anywhere from level to 88 degrees
+  up, from 36 to 300 units, no leap from dead astern bites. At 30, 45 and 55 degrees off dead
+  astern it latches; at 65, from the side and from the front it bites, and lobbed from the front
+  it bites wherever it comes down.
 - `.workbench/experiments/headcrab_reach/reach.lua` runs the adversary's grid (level ground, dead
   astern, from the hulls touching to 400 units every 2, aimed from -40 to 88 degrees every 2):
-  46.5% latch against a standing TF2 body (5,537 of 11,895; it was 0.25%) and 48.5% against a
-  crouched one, the rest leaps that fall short, pass over or hit the legs. From 100 to 200 units
-  aimed between -10 and 20 degrees: 100% standing, 88.5% crouched (the rest pass over the lower
-  body).
+  47.7% latch against a standing TF2 body (5,679 of 11,895; the first build 0.25%) and 42.7%
+  against a crouched one, with no bite; the rest fall short, pass over, or are still in the air
+  when the leap is spent. From 100 to 200 units aimed between -10 and 20 degrees: 100% standing,
+  88.5% crouched (the rest pass over the lower body).
 
 Geometry, not play: the numbers are untuned and no server has run them. Bodies do not stop one
-another in the test, and a latch "from behind" is judged where the crab is at contact, so a leap
-from the side that curls behind counts by where it touches.
+another in the test. What a contact from behind still does not latch: one on what is no player
+or on another side's crab (a bite), and one by a crab falling straight down with no speed across
+the ground, which is judged where it is (`ApproachPoint` has no way to take it back along). A crab
+flying the way its victim faces that clips its side came from its rear quarter, and latches.
 
 **Where it comes up** (rebuilt). `PickSpawn`, cheapest first:
 
@@ -507,10 +518,9 @@ does not fit. A victim taken standing is not traced: it stood there.
    during a burrow: `return Entity (1):HasGodMode (), Entity (1):IsFlagSet (FL_NOTARGET)`: false.
 5. §2's hiding spots count; then respawn mid-round: is it at a spot, out of sight of the enemy?
 6. A leap: does it leave the ground, read 3 in the air and 2 on landing?
-7. Against a bot from the front: 10 less health. From behind, level, from 100 to 200 units: dead,
-   the kill the crab's with `weapon_sand_headcrab`, no ragdoll. If it bites instead, the sweep is
-   meeting the body lower or later than a box does: print the crab's and victim's `GetPos ().z` at
-   the strike.
+7. Against a bot from the front: 10 less health. From behind, level, from touching it to 200 units: dead,
+   the kill the crab's with `weapon_sand_headcrab`, no ragdoll. If it bites instead, print the crab's `GetPos ()` and `GetVelocity ()`
+   and the victim's `GetPos ()` and yaw at the strike: `IsBehind` of `ApproachPoint` said no.
 7a. Latch a bot crouched under a ceiling too low to stand: is the host ducked and free to move, and
    does it stand once in the open?
 8. After the latch: §phase 5's acceptance (model, team, place, the prop, its `LookupAttachment`).

@@ -201,10 +201,15 @@ local function Fly (SWEP, crab, world)
 	error ("the leap never ended")
 end
 
--- A crab leaps level from distance units dead astern of victim, who stands at the origin looking
--- along +x. What came of it: "latch", "bite" or "nothing".
-local function LeapAt (victim, distance, crabFields)
-	local SWEP, crab, world = Weapon (V (-distance, 0, 0), crabFields)
+-- A crab leaps from distance units from victim, who stands at the origin looking along +x:
+-- dead astern, or degrees round from there (90 its side, 180 its front), aimed at the victim.
+-- What came of it: "latch", "bite" or "nothing".
+local function LeapAt (victim, distance, crabFields, degrees)
+	local round = math.rad (degrees or 0)
+	local start = V (-distance * math.cos (round), -distance * math.sin (round), 0)
+	crabFields = crabFields or {}
+	crabFields.aim = crabFields.aim or V (math.cos (round), math.sin (round), 0)
+	local SWEP, crab, world = Weapon (start, crabFields)
 	world.bodies = { victim }
 	Fly (SWEP, crab, world)
 	local outcome = "nothing"
@@ -288,18 +293,59 @@ T.test ("a level leap from 100, 150 and 200 units dead astern of a standing vict
 	end
 end)
 
-T.test ("every level leap from 70 to 215 units dead astern of a standing victim latches", function ()
-	local missed = {}
-	for distance = 70, 215, 5 do
-		if LeapAt (Standing (), distance) ~= "latch" then missed [#missed + 1] = distance end
+-- The hulls touch with their centres this far apart.
+local TOUCHING = BODY.hullMax.x + NAMES.HULL_HALF_WIDTH
+
+-- Every level leap from dead astern of victims made by Make, from the hulls touching out past the
+-- leap's range, every 2 units: those that bit, and the last distance that reached at all. A leap
+-- reaches or it falls short; once one falls short, none further reaches.
+local function Astern (Make)
+	local bitten, last, short = {}, nil, nil
+	for distance = TOUCHING, 400, 2 do
+		local outcome = LeapAt (Make (), distance)
+		if outcome == "bite" then bitten [#bitten + 1] = distance end
+		if outcome == "nothing" then
+			short = short or distance
+		else
+			T.eq (short, nil, "a leap from " .. distance .. " reached though one from nearer fell short")
+			last = distance
+		end
 	end
-	T.eq (table.concat (missed, " "), "", "the distances that did not")
+	return table.concat (bitten, " "), last
+end
+
+T.test ("from dead astern of a standing victim every leap that reaches latches, hulls touching included", function ()
+	local bitten, last = Astern (function () return Standing () end)
+	T.eq (bitten, "",  "the distances that bit: none, near or far")
+	T.eq (last,   292, "out to the last distance a leap reaches at all")
 end)
 
-T.test ("a crouched victim is taken from behind as a standing one is", function ()
-	for _, distance in ipairs ({ 100, 150, 200 }) do
-		T.eq (LeapAt (Standing (0, Crouched ()), distance), "latch", "from " .. distance .. " units")
+T.test ("the same of a crouched victim", function ()
+	local bitten, last = Astern (function () return Standing (0, Crouched ()) end)
+	T.eq (bitten, "",  "the distances that bit: none")
+	T.eq (last,   292, "out to the last distance a leap reaches at all")
+end)
+
+T.test ("how high the contact lands does not matter: a short hop at the heels latches", function ()
+	local outcome, _, crab = LeapAt (Standing (), TOUCHING)
+	T.eq (outcome,         "latch", "the hulls touching, level")
+	T.eq (crab.pos.z < 10, true,    "struck barely off the floor: " .. crab.pos.z)
+end)
+
+T.test ("off dead astern it latches while still behind, and bites once it is not", function ()
+	for _, distance in ipairs ({ TOUCHING + 10, 100, 200 }) do
+		for _, side in ipairs ({ 1, -1 }) do
+			for _, degrees in ipairs ({ 30, 45, 55 }) do
+				local where = (side * degrees) .. " degrees off, from " .. distance
+				T.eq (LeapAt (Standing (), distance, nil, side * degrees), "latch", where)
+			end
+			for _, degrees in ipairs ({ 65, 90, 135, 180 }) do
+				local where = (side * degrees) .. " degrees off, from " .. distance
+				T.eq (LeapAt (Standing (), distance, nil, side * degrees), "bite", where)
+			end
+		end
 	end
+	T.eq (Headcrab.BEHIND_DOT, 0.5, "behind is within 60 degrees of dead astern")
 end)
 
 T.test ("the same leaps from the front, and from the side, are bites", function ()
@@ -326,21 +372,43 @@ T.test ("a leap that falls short strikes no one and ends on the ground", functio
 	end
 end)
 
-T.test ("a leap at the very end of its range comes down on the legs: a bite, though from behind", function ()
-	for distance = 262, 282, 4 do
-		T.eq (LeapAt (Standing (), distance), "bite", "from " .. distance .. " units")
+-- Every leap from distance units at degrees round from dead astern, aimed up from level to
+-- nearly straight up: how many came to each outcome, and (past) how many of those that struck
+-- did so with the crab already past the victim's middle, come down on it from above.
+local function Lobbed (degrees)
+	local outcomes = { past = 0 }
+	local round = math.rad (degrees)
+	for distance = TOUCHING, 300, 6 do
+		for pitch = 0, 88, 4 do
+			local up = math.rad (pitch)
+			local aim = V (math.cos (up) * math.cos (round), math.cos (up) * math.sin (round), math.sin (up))
+			local outcome, _, crab = LeapAt (Standing (), distance, { aim = aim }, degrees)
+			outcomes [outcome] = (outcomes [outcome] or 0) + 1
+			local along = crab.pos.x * math.cos (round) + crab.pos.y * math.sin (round)
+			if outcome ~= "nothing" and along > 0 then outcomes.past = outcomes.past + 1 end
+		end
 	end
+	return outcomes
+end
+
+T.test ("a leap lobbed from dead astern latches wherever it comes down, past the victim's middle too", function ()
+	local astern = Lobbed (0)
+	T.eq (astern.bite,               nil,  "from dead astern, at any aim and distance, no leap bites")
+	T.eq ((astern.latch or 0) > 100, true, "and most reach: " .. tostring (astern.latch))
+	T.eq (astern.past > 0,           true, "some of them on its head, past its middle: " .. astern.past)
 end)
 
-T.test ("a leap made with the hulls already touching is at the legs: a bite", function ()
-	local touching = BODY.hullMax.x + NAMES.HULL_HALF_WIDTH
-	T.eq (LeapAt (Standing (), touching), "bite", "point blank, level")
+T.test ("lobbed from the front it is a bite wherever it comes down", function ()
+	local front = Lobbed (180)
+	T.eq (front.latch,             nil,  "no latch from the front, at any aim and distance")
+	T.eq (front.past > 0,          true, "though some come down behind its middle: " .. front.past)
+	T.eq ((front.bite or 0) > 100, true, "bites: " .. tostring (front.bite))
 end)
 
-T.test ("aiming up from point blank gets on the body: a latch", function ()
-	local touching = BODY.hullMax.x + NAMES.HULL_HALF_WIDTH + Headcrab.LATCH_RANGE + 20
+T.test ("aiming up from point blank latches too", function ()
 	local up = math.rad (60)
-	T.eq (LeapAt (Standing (), touching, { aim = V (math.cos (up), 0, math.sin (up)) }), "latch", "a steep leap")
+	local aim = V (math.cos (up), 0, math.sin (up))
+	T.eq (LeapAt (Standing (), TOUCHING + Headcrab.LATCH_RANGE + 20, { aim = aim }), "latch", "a steep leap")
 end)
 
 -- What a strike does
