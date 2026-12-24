@@ -32,7 +32,7 @@ foundation is untouched.
    Halloween family go into Sandcastle as they are dissolved, never first into a Wetsands home:
    Sandcastle holds every game a map plays, not TF2's alone. Sandcastle's existing games (`game_payload`, `game_ctf`, `game_mvm`,
    `game_control_points`, `game_elimination`) take what duplicates them. For CS:S that is the modes
-   (defuse, hostage), the sides (`game_cstrike`, `team_class/cstrike.lua`, on `game_team_class`)
+   (defuse, hostage), the sides (`game_cstrike`, `universes/cstrike.lua`, on `game_universe`)
    and the map entities they need (`func_bomb_target`,
    `cs_defuse_logic`, `cs_gamerules`, `cs_logic_hostage`, `func_hostage_rescue`,
    `hostage_entity`); the `base_cstrike` weapons stay where they are for now.
@@ -173,6 +173,11 @@ The wheel is not a leaf: it calls haunting (`BeginHaunting`) and spawns Wetsands
 and `tf_projectile_jar`. It goes up with haunting, or across a seam (a hook) haunting answers.
 
 ### Wave 2b: the team-class games, up
+
+Since renamed (2026-12-24, `docs/universes-plan.md` phase 1): a team class is a universe
+(`universes/`, `game_universe`, `team_manager.RegisterUniverse`), and Wetsands' override reads its
+nine from the side's roster (`sh_universes.lua`) where it read `WS.COMBAT_CLASSES`. The names below
+are the wave's own.
 
 Done (2026-12-18): the seven files and Black Mesa's two spawn entities are Sandcastle's, sent from
 its `init.lua`; the sides name `player_sandcastle`; `GM:SetTeamClasses` is Sandcastle's (each team the
