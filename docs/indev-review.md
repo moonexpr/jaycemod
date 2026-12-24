@@ -107,6 +107,8 @@ should look at first.
   `game_manager.CreateBot` over `GM:CreateBotPlayer`. The surface and its gaps:
   `docs/sandcastle-game-utilities.md`. The editors moved up behind `sv_gameplay_tampering` and
   `sv_gameplay_tampering_notification` (its default, 3, was not the operator's choice).
+  (Since, 2026-12-24: `sv_gameplay_tampering` is removed and the editors ask CAMI privileges,
+  `sc_<domain>_<permission>`, through the `privileges` library.)
 - **Checked: no test suite.** By the operator's word for this work, none was run and the tests the
   moves left stale are listed in the plan, not fixed. Every changed file compiles (`luajit -bl`;
   `sandcastle/gamemode/cl_init.lua` fails as before, on GMod's `continue`).
