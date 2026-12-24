@@ -1,0 +1,39 @@
+$ git show origin/indev:docs/indev-review.md | sed -n 50,66p; echo ...; git show origin/indev:docs/indev-review.md | sed -n 111,124p; echo; git log --format="%h %ad %s" --date=short bc6914b..origin/indev; git diff --stat bc6914b origin/indev | tail -1
+exit 0
+--- stdout ---
+- The workbench: `PLAYER:AddCondition` bound the Entity extension's methods as it loaded, before
+  the gamemode made them (this day's own fix, wrong on a fresh boot); a restore gave a permanent
+  condition the string "permanent" for its seconds.
+- NavGen+: `Ladders.Reconnect` counted an end the engine listed on its other side, and saved the
+  mesh at every load.
+- `cl_friendly_lower` was missing from `sandcastle_defaults.cfg`.
+
+**Checked after the fixes**, a fresh boot on `pl_badwater` with a war of twelve: no Lua error, a
+condition given a bot player, `CartRules` answering the editors' speed, the snapshot library
+loaded from Sandcastle.
+
+**Found, not changed:**
+
+- Sandcastle alone draws no flag panel and no point icons on a CTF or control point map: only
+  Wetsands' `cl_objectives.lua` calls `FlagView.Draw` and `DrawPoints`.
+- Sandcastle alone never counts `mp_fraglimit` or `mp_creditlimit`: only Wetsands fires
+  `TeamFrag` and `EntityEarnMoney`.
+...
+  moves left stale are listed in the plan, not fixed. Every changed file compiles (`luajit -bl`;
+  `sandcastle/gamemode/cl_init.lua` fails as before, on GMod's `continue`).
+- **Checked in game**, a Linux dedicated server in Docker with the native modules built, no client:
+  no Lua error at boot once four faults were fixed (a library asked for before Wetsands derived
+  from Sandcastle; fourteen folder entities with no `init.lua`; the workbench's
+  `PLAYER:AddCondition` calling itself; `base_cstrike` calling the removed `WS.Inflict`, the last
+  two older than this work). `cp_dustbowl`, `pl_badwater`, `ctf_2fort` and `koth_viaduct` each in
+  their rounds mode with points, cart or flag found; a round restarted, won and begun again; each
+  new utility returning what it should; a war of twelve bot players enlisted, armed and fighting,
+  BLU scoring on dustbowl. One war of a few minutes, not measured: no recoveries, routes or tick
+  times were read, so it does not compare with the tables below.
+- **Not checked:** anything a client draws or hears (every `cl_` glue file, the HUDs,
+  `round_view`, the boss bar); Sandcastle alone and its switch between Sandbox and Gameplay; Mann
+  vs. Machine, bomb defusal, hostages and their inputs, the Halloween bosses and spells in play,
+
+fd8acfd 2026-12-24 Plan: universes, a roster, weapons and soldiers of its own for each game's side
+ 15 files changed, 568 insertions(+)
+--- stderr ---

@@ -133,7 +133,7 @@ return
 		tests =
 		{
 			"ws_*", "sand_universes", "cl_classes", "proxy", "proxy_registry", "radio_gesture", "match_control", "match_tab", "players_menu", "ui",
-			"admin_properties", "permissions_adapter", "editor_*", "gameplay_settings", "tf_hud", "tf_materials",
+			"admin_properties", "permissions_adapter", "privileges", "editor_*", "gameplay_settings", "tf_hud", "tf_materials",
 			"vote_hud", "votes_controller", "sound_paths", "voices_controller", "nav_generate",
 			"nav_progress_replay", "demo_autorecord"
 		},
@@ -149,7 +149,7 @@ return
 			G .. "includes/tf_materials.lua",
 			G .. "includes/voices.lua", G .. "includes/vote_hud.lua",
 			E .. "entities/info_ladder", SE .. "entities/base_gameplay_editor", SE .. "entities/gameplay_settings",
-			E .. "entities/ws_proxy", S .. "gameplay/editors.lua", S .. "gameplay/tampering.lua"
+			E .. "entities/ws_proxy", S .. "gameplay/editors.lua", S .. "gameplay/tampering.lua", "tests/fake_cami.lua"
 		}
 	},
 	{

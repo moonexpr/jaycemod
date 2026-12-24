@@ -1,0 +1,37 @@
+$ cd /tmp/claude-0/s/013360677536/scratchpad/indev/nextsoldier && for f in docs/*.md .workbench/artifacts/api-plan/*.md; do n=$(grep -cE 'nav_route|path_delegate|nextbot2\.senses|senses\.sight|player\.actors|nextbot_walker|ws_bot_soldier|engine\.Drive\b|Undrive|engine\.Adopt\b|world\.annotations|wetsands\.navsearch|usercmd|FoundationNavPricers|engine\.Panics|engine\.Observe\b' $f); k=$(grep -rlE "blob/indev/$f|$(basename $f)" docs/reference 2>/dev/null | wc -l); echo "$f | lines $(wc -l < $f) | lines naming removed/renamed API: $n | reference pages linking it: $k | $(sed -n '1,8p' $f | grep -m1 -iE 'status|design history|plan,|as of' | cut -c1-150)"; done; echo; echo 'Pages source:'; sed -n 1,12p .github/workflows/static.yml; grep -n 'blob/indev' CLAUDE.md | cut -c1-220; echo "reference pages linking blob/indev: $(grep -rl 'blob/indev' docs/reference | wc -l)"; echo "README links to blob/indev or tree/indev: $(grep -c '/indev' README.md)"
+exit 0
+--- stdout ---
+docs/ARCHITECTURE.md | lines 1347 | lines naming removed/renamed API: 0 | reference pages linking it: 2 | **Design history.** This document records how NextSoldier was designed and
+docs/PERFORMANCE.md | lines 328 | lines naming removed/renamed API: 0 | reference pages linking it: 2 | 
+docs/api-authoring-plan.md | lines 474 | lines naming removed/renamed API: 5 | reference pages linking it: 2 | Plan, 2026-12-17, written on `indev` at `b205916` and revised that day at `544e389`. The evidence is
+docs/batteries.md | lines 60 | lines naming removed/renamed API: 0 | reference pages linking it: 1 | 
+docs/example-live-checks.md | lines 48 | lines naming removed/renamed API: 0 | reference pages linking it: 0 | 
+docs/gmod-player-bot.md | lines 121 | lines naming removed/renamed API: 0 | reference pages linking it: 2 | 
+docs/layout-and-debugger-plan.md | lines 842 | lines naming removed/renamed API: 1 | reference pages linking it: 3 | Status: in progress, 2026-11-26. Phases 1 and 2 are done; Phases 3 to 6 are
+docs/lua-audit.md | lines 83 | lines naming removed/renamed API: 0 | reference pages linking it: 1 | As of `8f0ee6a` (nextsoldier) and `e406e88` (sandcastle). For each Lua module this
+docs/nav-annotations-plan.md | lines 195 | lines naming removed/renamed API: 0 | reference pages linking it: 2 | **Status: approved (2026-12-02); phases 1 and 2 done; phase 3 done as revised (2026-12-13, the superproject's `docs/aiwar-routes-plan.md`); the dev ma
+docs/nextbot2-split-plan.md | lines 411 | lines naming removed/renamed API: 3 | reference pages linking it: 1 | **Status: §4 approved (2026-12-02); phases 0–2 done (Lua: `lua/nextbot2/`, `nextbot2.*`, held by
+.workbench/artifacts/api-plan/actor-vision.md | lines 144 | lines naming removed/renamed API: 2 | reference pages linking it: 0 | 
+.workbench/artifacts/api-plan/docs-state.md | lines 442 | lines naming removed/renamed API: 2 | reference pages linking it: 0 | 
+.workbench/artifacts/api-plan/engine-names.md | lines 205 | lines naming removed/renamed API: 8 | reference pages linking it: 0 | 
+.workbench/artifacts/api-plan/tables.md | lines 212 | lines naming removed/renamed API: 3 | reference pages linking it: 0 | 
+.workbench/artifacts/api-plan/unbuilt-api.md | lines 387 | lines naming removed/renamed API: 9 | reference pages linking it: 0 | 
+
+Pages source:
+# Builds the Lua API reference (mkdocs.yml, docs/reference/) and deploys it to GitHub Pages,
+# whose source for this repository is GitHub Actions (Settings > Pages). The github-pages
+# environment lets main and indev deploy.
+name: reference
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, indev]
+    paths:
+      - ".github/workflows/static.yml"
+      - ".workbench/bin/reference_*.py"
+86:- **A guide that refers to a Markdown file links it (the PROMPTER, 2026-12-18: "if you reference md files, please link them in the guides").** The design notes in `docs/` are outside the reference site, so the link is
+90:          The design note [docs/nav-annotations-plan.md](https://github.com/moonexpr/nextsoldier/blob/indev/docs/nav-annotations-plan.md) records the intent; where it differs from the code below, the code is what I de
+reference pages linking blob/indev: 5
+README links to blob/indev or tree/indev: 0
+--- stderr ---

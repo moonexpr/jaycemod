@@ -596,6 +596,10 @@ Nothing here was run in the game or under a test: every file was held only to `l
   sv_gameplay_tampering_notification NOTIFY_FIELD. 0 is server console only, 0b001 adds HUD
   notifications (with sound), 0b010 adds chat notifications (no sound), 0b100 is client console
   replicated notifications."
+  Reversed 2026-12-24 (the operator: "Go with CAMI HasAccess"): who may act is CAMI's answer again,
+  through the `privileges` library, by privileges named `sandcastle_<domain><Permission>`;
+  `sv_gameplay_tampering` and `GM:MayTamper` are gone, `mp_tampering_enabled` is the switch, and
+  `sv_gameplay_tampering_notification` stays. The lines below that speak of `MayTamper` predate it.
 - Hostage: split, the CS:S mode up into Sandcastle, the war's pieces to Battle Brawlers.
 - "some of the includes files also still uses the controller machinery such as boss_timer/sv.lua.
   a better home for this is in a 'gameplay' subsystem, next to battle_brawlers".

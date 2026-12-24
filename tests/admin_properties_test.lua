@@ -1,11 +1,12 @@
 -- sh_admin_properties.lua: admins' C-click options on players. Each
--- shows only on what its filter accepts, to holders of its privilege, and
--- the server checks both again before running it. Run against fake
--- properties, events and players.
+-- shows only on what its filter accepts, to holders of the players privilege
+-- as the admin mod answers (CAMI), and the server checks both again before
+-- running it. Run against a fake admin mod, fake properties, events and players.
 local T = dofile ("tests/harness.lua")
+local FakeCami = dofile ("tests/fake_cami.lua")
 local Permissions = system.permissions
 
-local function Player (name, held)
+local function Player (name, held, rank)
 	local p =
 	{
 		name = name,
@@ -13,6 +14,8 @@ local function Player (name, held)
 		alive = true,
 		said = {}
 	}
+	function p:IsAdmin () return rank == "admin" or rank == "superadmin" end
+	function p:IsSuperAdmin () return rank == "superadmin" end
 	function p:Nick () return self.name end
 	function p:IsPlayer () return true end
 	function p:Alive () return self.alive end
@@ -30,6 +33,7 @@ local function Load ()
 		logged = {}
 	}
 	local gm = {}
+	FakeCami.LoadPrivileges (FakeCami.New ())
 	local env = setmetatable (
 		{
 			SERVER = true,
@@ -38,7 +42,6 @@ local function Load ()
 			WS =
 			{
 				require = T.require,
-				Can = function (ply, name) return ply.held [name] == true end,
 				AdminPlayerAction = function (ply, target, action, value)
 					s.actions [#s.actions + 1] = { ply = ply, target = target, action = action, value = value }
 				end,
@@ -86,6 +89,20 @@ T.test ("a player without the players privilege sees none of them", function ()
 	local s = Load ()
 	local alice, bob = Player ("Alice"), Player ("Bob")
 	for name, def in pairs (s.added) do T.eq (def:Filter (bob, alice), false, name) end
+end)
+
+T.test ("an admin the admin mod gave no players privilege sees none, and the server refuses each", function ()
+	local s = Load ()
+	local bob = Player ("Bob")
+	for _, rank in ipairs ({ "admin", "superadmin" }) do
+		local admin = Player ("Admin", { [Permissions.TAMPER] = true, [Permissions.MATCH] = true }, rank)
+		for name, def in pairs (s.added) do
+			T.eq (def:Filter (bob, admin), false, name .. " hidden from a " .. rank)
+			s.Use (name, admin, bob)
+		end
+	end
+	T.eq (#s.actions, 0, "nothing ran")
+	T.eq (#s.logged, 0)
 end)
 
 T.test ("the server runs an option only for a holder, on what its filter accepts", function ()

@@ -1,5 +1,9 @@
 # Keeping foundation/ foundational: plan
 
+**Superseded (noted 2026-12-24) by `docs/foundation-game-split-plan.md`:** `gamemode/foundation/` no
+longer exists; foundation is its own addon and the features it speaks of are retired. Kept as the
+record of what was weighed.
+
 Status: proposed. Written 2026-10-10 by the architect, reconciled with
 `docs/research/foundation-admission-rule.md` (the scholar's verdict).
 Phase 1 (§7) can be carried out as written. Every later phase has a gate.

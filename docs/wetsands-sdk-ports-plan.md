@@ -1,5 +1,9 @@
 # Wetsands on Sandcastle's SDK ports: plan
 
+**Superseded (noted 2026-12-24) by `docs/wetsands-features-retirement-plan.md`** ("The round goes up
+whole … in place of porting"): Wetsands' bindings this plan ports to are deleted. Kept as the
+record of slices 1 and 2 and of what was weighed.
+
 Status: slices 1 and 2 in part. Built: the interim stand-apart, the audit,
 Sandcastle's bonus round and setup, and the round substitution (Wetsands'
 own `round_manager` in place of Sandcastle's). Slice 3 is proposed below.

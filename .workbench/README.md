@@ -47,7 +47,7 @@
 | `bin/unmodule.py` | Turns a Lua module (...) file into a plain file returning a local table: unmodule.py FILE NAME. |
 | `bin/vendor_source_sdk.sh` | Copies the Source SDK 2013 files foundation's crate builds against from a local clone |
 
-## Experiments (21)
+## Experiments (27)
 
 Each folder holds its scripts, a README and its results (`results/`, ignored by git).
 
@@ -56,6 +56,7 @@ Each folder holds its scripts, a README and its results (`results/`, ignored by 
 | `experiments/aiwar-bench/` | what does a change cost or gain the AI war, measured on the same fight: native foundation against the Lua twins, NPC soldiers against bot players, before against after, and how much the soldiers actually fight. | open |
 | `experiments/blockers-out/` | Do the binary's traces stop at what the engine's do, what does GMod tell Lua of a door, a brush or a nav area's blocked flag changing, and do NextBot2's own closures agree with the npc feature's blockers they replace? | ? |
 | `experiments/bot-player-pathfollower/` | does the engine's `PathFollower::Update`, called on a CLuaNextBotPlayer's INextBot, drive the bot player along a computed `Path` through its `ILocomotion`'s `Approach` and `FaceTowards`, once those slots are answered natively? | **answered 2026-12-14: yes, with conditions; closed the same day by the product step** |
+| `experiments/cami-privileges/` | With the editors' and the admin actions' authority put back on CAMI (privileges named `sandcastle_<domain><Permission>`), do the groups the change touches (`ws`, `games`, `rounds`, `features`, `tooling`) pass as they did on indev before it? | answered, 2026-12-24 (sandcastle 94f70b4): ws 858 -> 904 passed, games 1302 -> 1298, rounds 2108 and features 1436 unchanged, 0 failed; tooling 566 passed and 2 failed before and after |
 | `experiments/clearance-native/` | Does NextBot2's binary find the same areas and links a hull fits as the Lua measurer it replaces, over a whole mesh, and what does it cost? | ** answered 2026-12-16: the same, every one, and ten times faster |
 | `experiments/dev-3house/` | do squads carry out room operations (muster, stage, assault, clear, evacuate) on a small known map, a stage at a time, and how do armed assaults on a held building go? | open |
 | `experiments/dev-nb2-lake/` | does NextBot2 walk what TF2's bots walk: sprint jumps, tight corners, ladders from non-standing states (crouched, jumping, swimming), swimming, and an obstacle its nav mesh does not know, crouch-jumped? | ? |
@@ -64,6 +65,11 @@ Each folder holds its scripts, a README and its results (`results/`, ignored by 
 | `experiments/follower-gaps/` | where is the engine's `PathFollower` on NextBot2's native `PlayerLocomotion` (`ns_bots_follow_engine 1`) slower than, stalled against or failing against Lua's `path_delegate` (0) for the AI war's bot players, on single routes and in an 8v8 war? | **answered 2026-12-15 |
 | `experiments/foundation-bench/` | are the foundation modules the hand-rolled-code epic (#12) built faster than the code they replaced, as Lua twins and as native twins? | open |
 | `experiments/hostage-survey/` | how does the AI war's hostage rescue play on each CS:S map, and where do the maps need hotfixes? | open |
+| `experiments/indev-attribution-rewrite/` | Can jaycemod's `indev` be rewritten without Claude attribution when a submodule's `indev` was rewritten too, so that no commit pins a submodule commit that no longer exists? | ** answered, 2026-12-24: yes |
+| `experiments/indev-foundation-wartactics-merge/` | Is every file foundation's indev deletes moved or gone, and does anything on the sibling indevs still read what it retires? | answered, 2026-12-24; the records are ` |
+| `experiments/indev-nextsoldier-unsafe-audit/` | How many `unsafe` sites in nextsoldier's native crates lack a `SAFETY` statement, on main and on indev? | answered for the indev->main merge review of 2026-12-24 (see the discourse record `indev-nextsoldier-*`) |
+| `experiments/indev-sandcastle-dangling/` | After Wetsands' features moved up into Sandcastle on indev, which names does the sandcastle addon's Lua still read that nothing on indev defines (WS.*, gameplay_system.*, the manager modules' functions, GAMEMODE:Include and WS.require targets)? | answered for the indev->main merge review of 2026-12-24 (` |
+| `experiments/indev-sandcastle-deletions/` | Of the lines sandcastle's indev deletes against main, which survive somewhere in the indev trees (sandcastle, foundation, nextsoldier, wartactics, jaycemod) and which are gone? | answered for the indev->main merge review of 2026-12-24 (` |
 | `experiments/ingame/` | do Sandcastle's features work in game, map by map? | open |
 | `experiments/long-ticks/` | what makes a server tick run past 100 ms during an 8v8 AI war of bot players, and what makes it worse with `ns_bots_follow_engine 1`? | **answered 2026-12-15, but for one thing |
 | `experiments/nav-seeds/` | does seeding the nav generator at a spawn's origin, rather than at the floor under it, leave the spikes and holes seen at TF2 spawns, and does dropping the seed to the floor (`sv_nav.lua`'s `SeedGround`) remove them? | answered |

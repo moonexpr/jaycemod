@@ -1,0 +1,27 @@
+$ git diff --name-status origin/main...origin/indev | grep -E "^D" | while read s f; do echo "$f <= $(git log --diff-filter=D --format="%h %s" origin/main..origin/indev -- $f | head -1 | cut -c1-120)"; done; echo; git diff --name-status -M origin/main...origin/indev | grep -E "^R"
+exit 0
+--- stdout ---
+tests/aiwar_drive_orders_test.lua <= 38a2c81 Tests and docs follow the engine's DispatchVInputs names
+tests/capture_controller_load_test.lua <= bc6914b The review before main: the tests follow the code, the workbench and NavGen+ fixed
+tests/features_nodegraph_test.lua <= b8fce58 The feature model closes; the retirement's plan; nodegraph deleted
+tests/features_npc_search_step_test.lua <= bc6914b The review before main: the tests follow the code, the workbench and NavGen+ fixed
+tests/fixtures/cp_5gorge_bridge.lua <= c7af450 Where a hull fits the mesh is the binary's to measure: no path search of a bot player calls Lua
+tests/games_system_features_test.lua <= 4144425 Wetsands' features are libraries: tests, workbench and docs follow
+tests/nextbot2_locomotion_nav_route_test.lua <= 8025314 Bot players need the binary; the Lua follower's tests and docs go with it (addons/sandcastle 7dbfc57, addons/nex
+tests/nextsoldier_corners_test.lua <= 7e43072 The steering no bot player reads any more goes from base_nextbot2's model, with its tests
+tests/nextsoldier_player_steer_test.lua <= 8025314 Bot players need the binary; the Lua follower's tests and docs go with it (addons/sandcastle 7dbfc57, addons/nex
+tests/nextsoldier_steer_test.lua <= 7e43072 The steering no bot player reads any more goes from base_nextbot2's model, with its tests
+tests/nextsoldier_step_off_test.lua <= 7e43072 The steering no bot player reads any more goes from base_nextbot2's model, with its tests
+tests/npc_controller_load_test.lua <= bc6914b The review before main: the tests follow the code, the workbench and NavGen+ fixed
+tests/round_manager_test.lua <= 886dd63 The round whole in Sandcastle: its view, one round_manager, one gamerules
+tests/rounds_controller_load_test.lua <= bc6914b The review before main: the tests follow the code, the workbench and NavGen+ fixed
+tests/rounds_sc_roundrules_test.lua <= 886dd63 The round whole in Sandcastle: its view, one round_manager, one gamerules
+tests/ws_round_manager_test.lua <= 886dd63 The round whole in Sandcastle: its view, one round_manager, one gamerules
+
+R077	tests/features_aiwar_nextsoldier_behaviors_test.lua	tests/aiwar_soldier_behaviors_test.lua
+R098	tests/wetsands_navsearch_test.lua	tests/graph_meshsearch_test.lua
+R069	tests/feature_parts_test.lua	tests/library_parts_test.lua
+R051	tests/nextbot2_world_annotations_test.lua	tests/nextbot2_nav_notes_test.lua
+R071	tests/nextsoldier_senses_sight_test.lua	tests/nextbot2_vision_test.lua
+R066	tests/nextsoldier_player_usercmd_test.lua	tests/nextsoldier_player_vinputcmd_test.lua
+--- stderr ---

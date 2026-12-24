@@ -5,6 +5,10 @@
 -- actions. The entity files run against a fake ENT and the editors
 -- feature's methods.
 local T = dofile ("tests/harness.lua")
+local FakeCami = dofile ("tests/fake_cami.lua")
+
+-- the editors name the privileges of their actions as they load
+FakeCami.LoadPrivileges (FakeCami.New ())
 
 local DIR = "addons/sandcastle/gamemodes/sandcastle/entities/entities/"
 local RED, BLUE = 2, 3

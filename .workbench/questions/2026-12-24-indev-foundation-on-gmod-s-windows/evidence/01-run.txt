@@ -1,0 +1,44 @@
+$ git -C /home/user/foundation show --format='%H%n%s%n%b' --stat f6d204e; git -C /home/user/foundation show f6d204e -- native/src/bind/calendar.rs | tail -30
+exit 0
+--- stdout ---
+f6d204ea7b9db2da373db499e27279d634fa85f7
+A calendar lets itself go before raising a job's error
+calendar:Run raised a failed job's error with the calendar still borrowed,
+trusting the unwind to drop the borrow. On GMod's Windows server it did not:
+every later Run was refused as 'in use by a call still running', and the AI
+war's bots, scheduled on it, stood still.
+
+
+ native/src/bind/calendar.rs | 6 +++++-
+ 1 file changed, 5 insertions(+), 1 deletion(-)
+    war's bots, scheduled on it, stood still.
+
+diff --git a/native/src/bind/calendar.rs b/native/src/bind/calendar.rs
+index 2181f43..9e2ca8c 100644
+--- a/native/src/bind/calendar.rs
++++ b/native/src/bind/calendar.rs
+@@ -358,8 +358,11 @@ unsafe extern "C-unwind" fn run(l: L) -> c_int {
+         let system = &mut calendar.systems[s];
+         system.standing += spent / system.weight;
+         system.counts.add(spent, late);
++        // A job's error is raised with the calendar let go: the unwind is not relied on to
++        // drop the borrow (GMod's Windows LuaJIT left it held, and every later Run refused).
+         let Some(job) = calendar.jobs.get_mut(&id) else {
+             if failed {
++                drop(calendar);
+                 l.error();
+             }
+             l.settop(answer - 1);
+@@ -374,9 +377,10 @@ unsafe extern "C-unwind" fn run(l: L) -> c_int {
+         let period = job.period;
+         if failed {
+             calendar.cancel(id);
++            drop(calendar);
+             set_fn(l, id, 0);
+             l.settop(answer);
+-            l.error();
++            return l.error();
+         }
+         drop(calendar);
+         let next = next_at(l, answer, period, at, now);
+--- stderr ---

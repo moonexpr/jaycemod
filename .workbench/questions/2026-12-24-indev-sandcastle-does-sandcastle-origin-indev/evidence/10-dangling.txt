@@ -1,0 +1,78 @@
+== WS.<name> read in sandcastle addon, defined nowhere ==
+  WS.ADMIN_BAN: 4 reads, e.g. ['wetsands/gamemode/cl_players_menu.lua:60', 'wetsands/gamemode/sh_players_menu.lua:39', 'wetsands/gamemode/sv_players_menu.lua:77']
+  WS.ADMIN_KICK: 4 reads, e.g. ['wetsands/gamemode/cl_players_menu.lua:57', 'wetsands/gamemode/sh_players_menu.lua:39', 'wetsands/gamemode/sv_players_menu.lua:72']
+  WS.CombatText: 1 reads, e.g. ['wetsands/gamemode/cl_hits.lua:38']
+  WS.KillFeed: 1 reads, e.g. ['wetsands/gamemode/cl_kill_feed.lua:34']
+  WS.SpawnReason: 1 reads, e.g. ['wetsands/gamemode/cl_spawn_manager.lua:19']
+  WS.Voice: 1 reads, e.g. ['wetsands/gamemode/cl_voice.lua:14']
+== gameplay_system.<name> read, not added or defined ==
+== round_manager: 14 names read, 14 not defined in its module file ==
+  round_manager.AddTeamScore: ['sandcastle/entities/entities/item_teamflag/init.lua:262']
+  round_manager.AddTime: ['sandcastle/gamemode/gameplay/editors.lua:175', 'sandcastle/gamemode/gameplay/editors.lua:191']
+  round_manager.AdjustTime: ['sandcastle/entities/entities/team_train_watcher/init.lua:459']
+  round_manager.Declare: ['sandcastle/gamemode/rounds.lua:46']
+  round_manager.EndMatch: ['sandcastle/gamemode/includes/modules/round_manager.lua:108', 'sandcastle/gamemode/includes/modules/round_manager.lua:112']
+  round_manager.EndRound: ['sandcastle/entities/entities/game_round_win.lua:50', 'sandcastle/gamemode/includes/game_timer.lua:157', 'sandcastle/gamemode/gamerules/game_ctf.lua:167']
+  round_manager.InPlay: ['sandcastle/entities/entities/sc_gamerules.lua:236']
+  round_manager.Preserve: ['sandcastle/entities/entities/logic_sc_teamrules.lua:56', 'sandcastle/entities/entities/tf_populator.lua:32']
+  round_manager.SetTimeLeft: ['sandcastle/gamemode/gameplay/editors.lua:153']
+  round_manager.SetWaiting: ['sandcastle/gamemode/includes/modules/round_manager.lua:117']
+  round_manager.StartBonusRound: ['sandcastle/gamemode/includes/modules/round_manager.lua:158']
+  round_manager.StartBonusRoundNow: ['sandcastle/gamemode/includes/modules/round_manager.lua:167', 'sandcastle/gamemode/includes/modules/round_manager.lua:170']
+  round_manager.TimeLeft: ['sandcastle/gamemode/gameplay/editors.lua:149']
+  round_manager.lua: ['sandcastle/gamemode/rounds.lua:11']
+== game_manager: 18 names read, 3 not defined in its module file ==
+  game_manager.bonus: ['sandcastle/gamemode/includes/modules/game_manager.lua:61']
+  game_manager.enabled: ['sandcastle/gamemode/includes/modules/game_manager.lua:60']
+  game_manager.lua: ['sandcastle/gamemode/init.lua:30', 'sandcastle/gamemode/shared.lua:104']
+== team_manager: 15 names read, 1 not defined in its module file ==
+  team_manager.lua: ['sandcastle/gamemode/init.lua:31', 'sandcastle/gamemode/shared.lua:105']
+== conditions: 24 names read, 8 not defined in its module file ==
+  conditions.BLEED_DAMAGE: ['sandcastle/gamemode/gameplay/conditions.lua:42']
+  conditions.BLEED_INTERVAL: ['sandcastle/gamemode/includes/extensions/entity/conditions.lua:133']
+  conditions.credits: ['sandcastle/gamemode/gameplay/rounds.lua:591', 'sandcastle/gamemode/gameplay/rounds.lua:593']
+  conditions.frags: ['sandcastle/gamemode/gameplay/rounds.lua:590', 'sandcastle/gamemode/gameplay/rounds.lua:593']
+  conditions.lua: ['sandcastle/gamemode/init.lua:33', 'sandcastle/gamemode/shared.lua:107', 'sandcastle/gamemode/includes/extensions/entity/init.lua:11']
+  conditions.name: ['sandcastle/gamemode/gameplay/rounds.lua:593']
+  conditions.rounds: ['sandcastle/gamemode/gameplay/rounds.lua:589', 'sandcastle/gamemode/gameplay/rounds.lua:593']
+  conditions.wins: ['sandcastle/gamemode/gameplay/rounds.lua:588', 'sandcastle/gamemode/gameplay/rounds.lua:593']
+== tf_hud: 1 names read, 1 not defined in its module file ==
+  tf_hud.lua: ['sandcastle/gamemode/cl_init.lua:13', 'sandcastle/gamemode/init.lua:69']
+== net2: 5 names read, 5 not defined in its module file ==
+  net2.Accept: ['sandcastle/gamemode/includes/hit_audit.lua:275', 'sandcastle/gamemode/includes/modules/game_events.lua:97']
+  net2.Receive: ['sandcastle/gamemode/includes/hit_audit.lua:276', 'sandcastle/gamemode/includes/hit_audit.lua:326', 'sandcastle/gamemode/includes/modules/game_events.lua:96']
+  net2.Send: ['sandcastle/gamemode/includes/hit_audit.lua:271', 'sandcastle/gamemode/includes/hit_audit.lua:316', 'sandcastle/gamemode/includes/modules/game_events.lua:95']
+  net2.lua: ['sandcastle/gamemode/init.lua:27', 'sandcastle/gamemode/shared.lua:100']
+  net2.realm: ['sandcastle/gamemode/includes/modules/game_events.lua:92']
+== game_events: 4 names read, 1 not defined in its module file ==
+  game_events.lua: ['sandcastle/gamemode/init.lua:28', 'sandcastle/gamemode/shared.lua:101']
+== gesture: 8 names read, 1 not defined in its module file ==
+  gesture.lua: ['sandcastle/gamemode/init.lua:79', 'sandcastle/gamemode/shared.lua:113']
+== battle_brawlers: 26 names read, 21 not defined in its module file ==
+  battle_brawlers.arms: ['wetsands/entities/nextbots/player_beachbot/init.lua:56', 'wetsands/entities/entities/npc_nextsoldier/body/sv_body.lua:7', 'wetsands/entities/entities/npc_nextsoldier/behavior/sv_intention.lua:7']
+  battle_brawlers.camps: ['wetsands/gamemode/battle_brawlers/sv_marks.lua:14']
+  battle_brawlers.health: ['wetsands/entities/soldier/retreat.lua:9']
+  battle_brawlers.hostage_groups: ['wetsands/gamemode/battle_brawlers/scenario/hostage.lua:40']
+  battle_brawlers.inspect: ['wetsands/gamemode/battle_brawlers/sv_report.lua:8']
+  battle_brawlers.kill_feed: ['wetsands/gamemode/cl_kill_feed.lua:17', 'wetsands/gamemode/sv_kill_credit.lua:18']
+  battle_brawlers.looks: ['wetsands/gamemode/battle_brawlers/sv_fighters.lua:7', 'wetsands/gamemode/battle_brawlers/sv.lua:172']
+  battle_brawlers.lua: ['wetsands/gamemode/init.lua:120']
+  battle_brawlers.marks: ['wetsands/gamemode/battle_brawlers/sv_marks.lua:13']
+  battle_brawlers.marksmanship: ['wetsands/entities/nextbots/player_beachbot/init.lua:61', 'wetsands/gamemode/sh_votes.lua:19', 'wetsands/gamemode/sh_nextsoldier_host.lua:5']
+  battle_brawlers.model: ['wetsands/entities/soldier/doctrine.lua:39', 'wetsands/entities/soldier/intention.lua:65', 'wetsands/gamemode/cl_kill_feed.lua:18']
+  battle_brawlers.nav_routes: ['wetsands/gamemode/battle_brawlers/sv_lanes.lua:11', 'wetsands/gamemode/battle_brawlers/sv_obstacles.lua:9']
+  battle_brawlers.overlay_layout: ['wetsands/gamemode/cl_war_overlay.lua:10']
+  battle_brawlers.overlay_parts: ['wetsands/gamemode/cl_war_overlay.lua:11', 'wetsands/gamemode/cl_ns_debug.lua:11']
+  battle_brawlers.profiles: ['wetsands/entities/entities/npc_nextsoldier/init.lua:16', 'wetsands/entities/entities/npc_nextsoldier/shared.lua:6', 'wetsands/gamemode/cl_kill_feed.lua:24']
+  battle_brawlers.scenario: ['wetsands/gamemode/battle_brawlers/sv_field.lua:7', 'wetsands/gamemode/battle_brawlers/sv_war.lua:4', 'wetsands/gamemode/battle_brawlers/scenario.lua:11']
+  battle_brawlers.sightlines: ['wetsands/gamemode/battle_brawlers/sv_bots.lua:20', 'wetsands/gamemode/battle_brawlers/sv_snipers.lua:22']
+  battle_brawlers.slots: ['wetsands/gamemode/cl_aiwar_slots.lua:16', 'wetsands/gamemode/sh_aiwar.lua:9', 'wetsands/gamemode/battle_brawlers/sv_commands.lua:6']
+  battle_brawlers.sniper: ['wetsands/entities/soldier/sniper.lua:21', 'wetsands/entities/nextbots/player_beachbot/init.lua:60', 'wetsands/gamemode/battle_brawlers/sv_snipers.lua:21']
+  battle_brawlers.spawns: ['wetsands/gamemode/battle_brawlers/sv_map.lua:4']
+  battle_brawlers.vinput_commands: ['wetsands/entities/nextbots/player_beachbot/init.lua:57']
+== keyvalues: 2 names read, 2 not defined in its module file ==
+  keyvalues.Tree: ['sandcastle/entities/entities/tf_populator.lua:148']
+  keyvalues.lua: ['sandcastle/gamemode/init.lua:32', 'sandcastle/gamemode/shared.lua:106']
+== GAMEMODE:Include ("name") with no includes/<name>.lua in either gamemode ==
+== WS.require ("module") literals that resolve to no file ==
+  ? wsprofile (unknown root): ['wetsands/gamemode/sv_analytics.lua:87']

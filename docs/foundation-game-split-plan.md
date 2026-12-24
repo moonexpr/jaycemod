@@ -1,5 +1,8 @@
 # foundation and game: plan
 
+**Carried out (noted 2026-12-24):** every stage is done, by the status below. Kept as the record of why
+foundation and the game are split as they are; the indexes and `CLAUDE.md` still cite it.
+
 Split `gamemode/foundation/` in two. `foundation/` keeps the generic code
 (data structures, algorithms, codecs, math, classes): the stable base the
 rest of the gamemode stands on, which may come to replace GMod's own

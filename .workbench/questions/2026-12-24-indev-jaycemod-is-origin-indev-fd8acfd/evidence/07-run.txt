@@ -1,0 +1,10 @@
+$ python3 -c 'import sys; sys.path.insert(0,"/home/user/claude-config2/plugins/gmod/bin"); from pathlib import Path; from project import Project
+for root in sys.argv[1:]:
+    try: p=Project.load(Path(root)); print(root, "OK", sorted(p.addons))
+    except Exception as e: print(root, "REFUSED", str(e)[:200])' /tmp/claude-0/s/013360677536/scratchpad/jm-composite /home/user/jaycemod; git -C /home/user/claude-config2 log --oneline -1
+exit 0
+--- stdout ---
+/tmp/claude-0/s/013360677536/scratchpad/jm-composite OK ['cstrike_weapons', 'foundation', 'model_viewer', 'navgenplus', 'nextsoldier', 'sandcastle', 'sandcastle_dev', 'ulx_luadev', 'vfs', 'wartactics']
+/home/user/jaycemod REFUSED /home/user/jaycemod/.workbench/gmod.toml: [downloads] is now part of [workshop]: write each entry there as name = "ID"
+3fc8878 added instructions ffor discourse
+--- stderr ---

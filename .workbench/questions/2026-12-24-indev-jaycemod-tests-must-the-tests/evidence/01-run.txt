@@ -1,0 +1,54 @@
+$ git show origin/indev:docs/indev-review.md | sed -n 12,22p; echo; echo '--- the gameplay unit (the review: look at this hardest) ---'; git show origin/indev:docs/indev-review.md | sed -n 84,88p; cd /tmp/claude-0/s/013360677536/scratchpad/jm-composite && echo 'tests loading gameplay/init.lua:' $(grep -l 'gameplay/init' tests/*.lua | wc -l); echo 'tests naming gameplay_system.Hook:' $(grep -l 'gameplay_system.Hook' tests/*_test.lua | wc -l); echo 'tests calling round_manager.TimeLeft/AddTime/SetTimeLeft/Announce:' $(grep -l -E 'round_manager\.(TimeLeft|AddTime|SetTimeLeft|Announce)' tests/*.lua | wc -l); echo 'the harness stands a fake in for the unit:'; sed -n 145,165p tests/harness.lua; echo; grep -n 'function gameplay_system\.' addons/sandcastle/gamemodes/sandcastle/gamemode/gameplay/init.lua
+exit 0
+--- stdout ---
+Rust, foundation, wartactics (their own entries below stand for them).
+
+**The suite.** Before: 9,469 passed, 508 failed, over 121 test files. After: 12,657 passed, 10
+failed, the ten all `tests/server_luadev_test.lua`, which wants the gmod plugin where this machine
+has none (53 pass with `GMOD_PLUGIN` set). Four controller-load tests were deleted with their
+subject (`capture_controller_load`, `rounds_controller_load`, `npc_controller_load`,
+`features_npc_search_step`) and the cases on the part runner taken out of three more; the rest
+were repointed at where the code went. Weaker than they were, and worth a second look:
+`features_hostage_hotfixes_test` (no reason strings, its map list written into the test),
+`features_hostage_models_test`, `features_npc_route_ladders_test` (one case of three: the others'
+function is a local now), `nbdebug_contract_test` (the deleted debug controller's cases gone),
+
+--- the gameplay unit (the review: look at this hardest) ---
+10,600 lines in and 11,900 out. The whole account, its doubts and the stale tests are
+`docs/wetsands-features-retirement-plan.md`, "The controllers retired"; this is what a reviewer
+should look at first.
+
+- **What went.** Every library root that chose `includes/<name>/{sv,cl,sh}.lua`, every
+tests loading gameplay/init.lua: 0
+tests naming gameplay_system.Hook: 0
+tests calling round_manager.TimeLeft/AddTime/SetTimeLeft/Announce: 0
+the harness stands a fake in for the unit:
+-- them: its rounds_* files included from beside it, its host Wetsands' round_host (run in env, so
+-- it reads env's WS), GAMEMODE:Include answering the round rules from the harness's libraries and
+-- every other library from inner, and gameplay_system env's own or one whose Hook registers
+-- nothing and whose parts are inert. Returns the part, which begins at the first read of what it holds.
+T.ROUNDS_PART = "sandcastle/gamemode/gameplay/rounds.lua"
+function T.LoadRoundsController (env, inner)
+	local host
+	local folder = T.File (T.ROUNDS_PART):match ("^(.*/)")
+	rawset (env, "include", function (path) return setfenv (assert (loadfile (folder .. path)), env) () end)
+	if rawget (env, "gameplay_system") == nil then
+		-- every other part inert: any field of it is the stub, any call of it returns it
+		local inert = setmetatable ({},
+			{
+				__index = function (stub) return stub end,
+				__call = function (stub) return stub end
+			}
+		)
+		local unit = setmetatable ({ Hook = function () end }, { __index = function () return inert end })
+		rawset (env, "gameplay_system", unit)
+	end
+	rawset (env, "GAMEMODE",
+
+23:function gameplay_system.TrackConditions (ent)
+28:function gameplay_system.TrackAttributes (ply)
+63:function gameplay_system.Run (event, ...)
+104:function gameplay_system.Hook (event, name, callback)
+162:function gameplay_system.Report (err)
+166:function gameplay_system.Tick (now)
+--- stderr ---

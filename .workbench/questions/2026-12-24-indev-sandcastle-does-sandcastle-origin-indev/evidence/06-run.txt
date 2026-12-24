@@ -1,0 +1,9 @@
+$ cd /tmp/claude-0/s/013360677536/scratchpad/indev/sandcastle/gamemodes/sandcastle/gamemode && for f in includes/round_rules.lua includes/match_start.lua includes/round_rules/timer.lua includes/wheel/model.lua includes/payload/model.lua; do luajit -e "GM = { Include = function () return setmetatable ({}, { __index = function () return {} end }) end } dofile (\"$f\")" 2>&1 | head -1 | cut -c1-200; done; echo "(plain LuaJIT, no foundation globals published: what a server without the foundation addon has when the library is first included)"
+exit 0
+--- stdout ---
+luajit: includes/round_rules.lua:21: attempt to index global 'team_manager' (a nil value)
+luajit: includes/match_start.lua:42: attempt to index global 'generator' (a nil value)
+luajit: includes/round_rules/timer.lua:15: attempt to index global 'generator' (a nil value)
+luajit: includes/wheel/model.lua:47: attempt to index global 'core' (a nil value)
+(plain LuaJIT, no foundation globals published: what a server without the foundation addon has when the library is first included)
+--- stderr ---

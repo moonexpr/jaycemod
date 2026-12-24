@@ -1,0 +1,55 @@
+$ cd /home/user/nextsoldier && echo 'new lua files on indev: files in jaycemod indev tests/ naming them (by basename, or folder for init/shared) | file'; git diff --diff-filter=A --name-only origin/main...origin/indev -- lua | while read f; do b=$(basename $f .lua); d=$(basename $(dirname $f)); key=$b; case $b in init|shared|cl_init) key=$d;; esac; n=$(git -C /tmp/claude-0/s/013360677536/scratchpad/indev/jaycemod grep -l -- "$key" HEAD -- tests | wc -l); echo "$n | $(git show origin/indev:$f | wc -l) lines | $f"; done | sort -n | head -24; echo; echo 'commits by day:'; git log --format='%ad' --date=short origin/main..origin/indev | sort | uniq -c | tr '\n' ' '; echo; echo 'non-doc commits after the pause (d837a41) touching lua/ or native/:'; git log --format='%h %s' d837a41..origin/indev -- lua native | cut -c1-110; echo; echo 'jaycemod tests for this addon, main..indev:'; git -C /tmp/claude-0/s/013360677536/scratchpad/indev/jaycemod diff --shortstat origin/main...HEAD -- 'tests/nextbot2_*' 'tests/nextsoldier_*'; echo 'deleted with their subjects:'; git -C /tmp/claude-0/s/013360677536/scratchpad/indev/jaycemod diff --diff-filter=D --name-only origin/main...HEAD -- 'tests/nextbot2_*' 'tests/nextsoldier_*'; echo; echo 'crate tests: main vs indev #[test] count'; git grep -c '#\[test\]' origin/main -- native | awk -F: '{s+=$NF} END {print "main", s}'; git grep -c '#\[test\]' origin/indev -- native | awk -F: '{s+=$NF} END {print "indev", s}'; echo; echo 'group run (review record evidence 7): TOTAL 2372 passed, 0 failed; WITNESSED 352 functions of the 1136 contracted'
+exit 0
+--- stdout ---
+new lua files on indev: files in jaycemod indev tests/ naming them (by basename, or folder for init/shared) | file
+1 | 62 lines | lua/entities/base_nextbot2/behavior/sv_travel.lua
+2 | 349 lines | lua/nextbot2/player/vinputcmd.lua
+2 | 48 lines | lua/nextsoldier/squad/sv_overlay.lua
+3 | 62 lines | lua/nextsoldier/squad/cl_overlay.lua
+5 | 261 lines | lua/nextbots/player_walker/init.lua
+6 | 210 lines | lua/nextbots/player_nextsoldier/init.lua
+6 | 49 lines | lua/nextbot2/locomotion/straight_walk.lua
+6 | 80 lines | lua/nextbots/player_nextsoldier/sv_threats.lua
+7 | 159 lines | lua/nextbots/player_nextsoldier/sv_legs.lua
+8 | 114 lines | lua/nextbots/player_nextsoldier/sv_walk.lua
+9 | 422 lines | lua/includes/modules/nav_notes.lua
+10 | 269 lines | lua/nextbots/player_nextsoldier/sv_port.lua
+11 | 257 lines | lua/nextbot2/player/components.lua
+13 | 122 lines | lua/nextbot2/world/travel.lua
+22 | 172 lines | lua/nextbot2/vision.lua
+22 | 52 lines | lua/nextsoldier/squad/overlay.lua
+22 | 82 lines | lua/nextbot2/locomotion/clearance.lua
+23 | 33 lines | lua/nextbot2/contract.lua
+103 | 77 lines | lua/nextbot2/npc.lua
+179 | 135 lines | lua/nextbot2/locomotion/move.lua
+
+commits by day:
+      3 2026-12-13       5 2026-12-14       2 2026-12-15      28 2026-12-16     118 2026-12-17     167 2026-12-18 
+non-doc commits after the pause (d837a41) touching lua/ or native/:
+b8b022b native: the LOOK_AT output's unsafe functions say what they need
+fd47bfa nb2_debug shows a bot player's legs as a tree of their own
+959947e nb_debug LOOK_AT for both actors' heads
+ae10694 An NPC's vision tells its own INextBot what it sees
+4f7c2d1 native: cargo fmt
+52bbd06 WetSands' bot player class is player_beachbot
+f42b803 Bot player classes take the player_ prefix: player_walker, player_nextsoldier
+5a42fed VInputCmd: a global library, callable, with methods on each command
+d496d9b Bot player hooks: SetVInputCmd, ComposeVInputCmd, OnVInputCmd
+5d1d282 VInputCmd: one CUserCmd-shaped command for both paths, with mouse counts
+f577fb3 Docs: actor, NPC and bot player instead of a generic "bot"
+
+jaycemod tests for this addon, main..indev:
+ 59 files changed, 5528 insertions(+), 1097 deletions(-)
+deleted with their subjects:
+tests/nextbot2_locomotion_nav_route_test.lua
+tests/nextsoldier_corners_test.lua
+tests/nextsoldier_player_steer_test.lua
+tests/nextsoldier_steer_test.lua
+tests/nextsoldier_step_off_test.lua
+
+crate tests: main vs indev #[test] count
+main 597
+indev 828
+
+group run (review record evidence 7): TOTAL 2372 passed, 0 failed; WITNESSED 352 functions of the 1136 contracted
+--- stderr ---

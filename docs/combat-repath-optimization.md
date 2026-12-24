@@ -1,5 +1,10 @@
 # Combat repath optimization handoff
 
+**Superseded (noted 2026-12-24) by `docs/aiwar-routes-plan.md`:** `RouteCost` and `ws_bot_navigator`,
+which this hand-off profiles, are deleted; a bot's routes are searched in the engine. Whether the
+one-second repath stall was measured gone is not recorded. Kept as the record of the symptom and
+what was tried.
+
 ## Symptom and current state
 
 Combat path repaths have been reported to stall for about one second. The

@@ -1,0 +1,39 @@
+Docs on origin/indev (fd8acfd) that later work supersedes: candidates for an archive folder.
+Method: each doc's own status line, plus a count of names the branch retired (gamemode/features/,
+WS.IncludeParts, war_director, wetsands.navsearch, the Lua follower's nav_route/path_delegate,
+npc_nextsoldier as the war's soldier). A heuristic reading of headers, not a line-by-line audit.
+
+A. Say themselves that they are superseded (archive without loss)
+  docs/game-events-v2.md, game-events-v2-plan.md, game-events-v2-research.md, game-events-v2-handoff.md
+      "Superseded (2026-11-10) by docs/net2.md" in each header. 4,276 lines together.
+  docs/nextsoldier-behaviours-plan.md
+      "Superseded 2026-12-08 by docs/aiwar-soldier-entities-plan.md §0".
+
+B. Plans this branch finished or overtook
+  docs/multi-file-controllers-plan.md (926 lines)   features' multi-file controllers; the feature model, its
+      controllers and part runners are gone (wetsands-features-retirement-plan.md, "The controllers retired").
+  docs/research/features-census/ (30 files)         a census "before the feature model is retired", read at
+      jaycemod 102b75d; the retirement it fed is done through wave 2b and the loader is gone.
+  docs/aiwar-routes-plan.md (665 lines)             22 mentions of the Lua follower (nav_route, path_delegate),
+      deleted in 8025314 ("Bot players need the binary"); the engine's PathFollower replaced it.
+  docs/nextlegs-war-bots-plan.md                    written against sv_bots.lua's ReadyBot and the Lua follower.
+  docs/aiwar-soldier-entities-plan.md (2,606 lines) slices 1 to 4 built and checked; 60 mentions of
+      npc_nextsoldier, which beachbot-components-plan.md §7 drops from the war. A record now, not a plan.
+  docs/aiwar-components-plan.md                     "Slices 1 and 2 done"; the components are nextbot2.player's now.
+  docs/nb2-debug-retire-handoff.md, nb2-debug-retire-ws-nb-plan.md   hand-off and plan for retiring ws_nb_*;
+      indev's tests hold the nb2_debug slots (R-02). NOT VERIFIED that every step of the plan is done.
+  docs/foundation-game-split-plan.md, docs/ns-split.md   the splits are the repo's layout today (foundation
+      and nextsoldier are submodules); ns-split.md still says "Nothing below is built".
+  docs/sandcastle-rounds-handoff.md                 a handoff for bonus rounds and setup times on the old
+      round_manager, which 886dd63 replaced with the round moved up whole.
+  docs/wartactics-engine-plan.md                    a handoff dated 2026-11-11; wartactics is its own addon since.
+  docs/pass2-contract.md, pass3-halloween.md, pass4-koth-cp.md   working contracts of finished passes; pass4
+      describes "lazily-loaded features with foundation models", the model this branch retired.
+
+C. Still live, but carrying retired names (fix the sentences, do not archive)
+  docs/entity-ownership-plan.md (proposed, 7 mentions of gamemode/features/), docs/spawn-menu-design.md,
+  docs/sandcastle-subsystems.md (war_director, renamed battle_brawlers), docs/beachbot-components-plan.md,
+  docs/vfs-plan.md, docs/foundation-core-survey.md.
+
+D. Outside docs/: CLAUDE.md on main (the copy in force today) still indexes gamemode/features/<feature>/,
+   wetsands.navsearch, nextbot2.senses, nav_route and path_delegate; indev's CLAUDE.md replaces it on merge.

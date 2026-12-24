@@ -1,0 +1,1 @@
+Asked "May Sandcastle require foundation from this merge on?", the PROMPTER chose: "Yes, it requires foundation (Recommended)".

@@ -1,0 +1,38 @@
+$ cd /home/user/nextsoldier && git log origin/main..origin/indev --grep='Co-Authored-By' --format='%h | author %an <%ae> | %s%n%b' | grep -E '^[0-9a-f]{7} |Co-Authored-By|Claude-Session' | cut -c1-140; echo; echo 'authors on indev:'; git log --format='%an <%ae>' origin/main..origin/indev | sort | uniq -c; echo 'on main already:'; git log origin/main --grep='Co-Authored-By' --format='%h %an %s' | cut -c1-100; grep -n 'Co-Authored-By' /root/.claude/CLAUDE.md /home/user/jaycemod/CLAUDE.md | cut -c1-200; grep -n 'force-push' /tmp/claude-0/s/013360677536/scratchpad/indev/nextsoldier/CLAUDE.md | cut -c1-300
+exit 0
+--- stdout ---
+5a42fed | author Claude <noreply@anthropic.com> | VInputCmd: a global library, callable, with methods on each command
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01EPC5jozBJDs3XiAmfWiSZG
+d496d9b | author Claude <noreply@anthropic.com> | Bot player hooks: SetVInputCmd, ComposeVInputCmd, OnVInputCmd
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01EPC5jozBJDs3XiAmfWiSZG
+5d1d282 | author Claude <noreply@anthropic.com> | VInputCmd: one CUserCmd-shaped command for both paths, with mouse counts
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01EPC5jozBJDs3XiAmfWiSZG
+24a72d3 | author Claude <noreply@anthropic.com> | Input controller guide: define a VInput before saying where it is
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01EPC5jozBJDs3XiAmfWiSZG
+f577fb3 | author Claude <noreply@anthropic.com> | Docs: actor, NPC and bot player instead of a generic "bot"
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01EPC5jozBJDs3XiAmfWiSZG
+d837a41 | author Claude <noreply@anthropic.com> | CLAUDE.md: merge straight into indev, and pause test creation
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01EPC5jozBJDs3XiAmfWiSZG
+bb4f1ed | author Claude <noreply@anthropic.com> | Developer tools page: pass the reference prose lint
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01EPC5jozBJDs3XiAmfWiSZG
+7d792c2 | author Claude <noreply@anthropic.com> | Docs: three collections of guides, and three new articles
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01EPC5jozBJDs3XiAmfWiSZG
+
+authors on indev:
+      8 Claude <noreply@anthropic.com>
+     12 John <john.chandara@icloud.com>
+    303 John Chandara <john.chandara@icloud.com>
+on main already:
+20ca584 Claude Confirm OnSound (68) and OnWeaponFired (70): by the binary, then live
+/root/.claude/CLAUDE.md:28:Never add "Co-Authored-By" lines to commits. Do not include Claude attribution 
+/home/user/jaycemod/CLAUDE.md:162:Claude attribution anywhere: no `Co-Authored-By: Claude`, no
+74:- **Merge straight into `indev`; open no pull request (the PROMPTER, 2026-12-18: "merge directly with indev no pr needed").** When work is done and its checks pass, merge it into `indev` and push `indev`. Do not create a PR and do not target `main`. Do not force-push `indev`; if the push is rejec
+--- stderr ---

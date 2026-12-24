@@ -1,0 +1,22 @@
+$ cd /tmp/claude-0/s/013360677536/scratchpad/indev/jaycemod && echo 'jaycemod indev pins:' && git ls-tree HEAD addons/ | grep -E 'foundation|wartactics|nextsoldier|sandcastle$' && echo 'jaycemod main pins:' && git -C /home/user/jaycemod ls-tree origin/main addons/ | grep -E 'foundation|wartactics|nextsoldier|sandcastle$' && for r in foundation wartactics nextsoldier sandcastle; do echo "$r: main $(git -C /home/user/$r rev-parse --short origin/main) indev $(git -C /tmp/claude-0/s/013360677536/scratchpad/indev/$r rev-parse --short HEAD) main-ahead-of-indev $(git -C /home/user/$r rev-list --count $(git -C /tmp/claude-0/s/013360677536/scratchpad/indev/$r rev-parse HEAD)..origin/main)"; done; git -C /home/user/foundation log --format='%h %p %s' -1 origin/main; git -C /home/user/wartactics log --format='%h %p %s' -1 origin/main; grep -n 'foundation' /tmp/claude-0/s/013360677536/scratchpad/indev/nextsoldier/native/Cargo.toml /tmp/claude-0/s/013360677536/scratchpad/indev/nextsoldier/native/nextsoldier/Cargo.toml
+exit 0
+--- stdout ---
+jaycemod indev pins:
+160000 commit f6d204ea7b9db2da373db499e27279d634fa85f7	addons/foundation
+160000 commit b8b022b51dfe7c8d74e5cd3d3b4046fa7449bf48	addons/nextsoldier
+160000 commit 6513b7e5875cd93e981c2b3624e5bb185fed6a48	addons/sandcastle
+160000 commit c475c1a67a46bf3a704f42d6c1e6a18cec5672ea	addons/wartactics
+jaycemod main pins:
+160000 commit e63a74764ae66617aba19b18279c1dc20a66f578	addons/foundation
+160000 commit a8ba0d83dd7775f59648e3db4af81741574e97f5	addons/nextsoldier
+160000 commit 0f45582fab15245355ebd0f662fea66e9795a529	addons/sandcastle
+160000 commit 176eeb45e026d4651d1b61f3a427f82ad34abf3f	addons/wartactics
+foundation: main acc4b5a indev f6d204e main-ahead-of-indev 0
+wartactics: main 2bc47f2 indev c475c1a main-ahead-of-indev 0
+nextsoldier: main d3eaf74 indev b8b022b main-ahead-of-indev 0
+sandcastle: main 9200a47 indev 6513b7e main-ahead-of-indev 0
+acc4b5a 83fb71a e63a747 Merge pull request #5 from moonexpr/walker-out
+2bc47f2 c524c47 176eeb4 Merge pull request #1 from moonexpr/walker-out
+/tmp/claude-0/s/013360677536/scratchpad/indev/nextsoldier/native/Cargo.toml:17:foundation = { path = "../../foundation/native", default-features = false }
+/tmp/claude-0/s/013360677536/scratchpad/indev/nextsoldier/native/nextsoldier/Cargo.toml:13:foundation = { path = "../../../foundation/native", default-features = false }
+--- stderr ---

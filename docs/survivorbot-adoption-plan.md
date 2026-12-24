@@ -1,5 +1,8 @@
 # What NextSoldier takes from L4D2's survivor bot
 
+**Carried out (noted 2026-12-24):** all eight rows of its table are done and the modules they name
+exist. Kept as the record of what was taken from the survivor bot and why.
+
 The survivor bot (`reference/terror/survivorbot`, Booth 2005-2008) is the
 NextBot that runs two trees, which NextSoldier already copies (NextLegs,
 `docs/nextsoldier-engine-behaviors.md`). This plan takes the rest of what it

@@ -1,0 +1,9 @@
+$ cd /tmp/claude-0/s/013360677536/scratchpad/compose && echo 'composed tree: jaycemod fd8acfd + foundation f6d204e + nextsoldier b8b022b + sandcastle 6513b7e + wartactics c475c1a (git archive of each indev head)' && .workbench/bin/check/check_lua.sh nextsoldier 2>&1 | tail -8
+exit 0
+--- stdout ---
+composed tree: jaycemod fd8acfd + foundation f6d204e + nextsoldier b8b022b + sandcastle 6513b7e + wartactics c475c1a (git archive of each indev head)
+groups: nextsoldier
+compiled 262 files
+TOTAL 2372 passed, 0 failed
+WITNESSED 352 functions of the 1136 contracted
+--- stderr ---

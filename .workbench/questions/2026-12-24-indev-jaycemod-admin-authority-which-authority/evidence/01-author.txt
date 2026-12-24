@@ -1,0 +1,1 @@
+Go with CAMI HasAccess. Prefix permissions strings with sc_(domain)_(permissionInCamelCase)

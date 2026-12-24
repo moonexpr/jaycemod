@@ -1,0 +1,17 @@
+$ cd /tmp/claude-0/s/013360677536/scratchpad/jm-composite && luajit tests/suites_test.lua 2>&1 | tail -3; ls tests/*_test.lua | wc -l; luajit .workbench/bin/check/suites.lua list
+exit 0
+--- stdout ---
+7 passed, 0 failed
+514
+foundation    63 tests  foundation's structures and formalisms, Lua and native twins
+games         55 tests  includes/: the gamemode core, gameplay models and Lua API extensions
+nextsoldier   98 tests  NextBot2, the NextBot base, and NextSoldier, the soldier on it (their addon): movement, senses, body, behaviours, the response rules it speaks by
+navgenplus    13 tests  NavGen+, the nav mesh's generation improved (its addon): seams, sprint jumps, stairs
+vfs            1 tests  vfs, named mounts over GMod's file system (its addon): virtual paths, the lookup caches
+war           66 tests  the AI war: the tactics engine (its addon), battle_brawlers and the soldier's folder
+rounds        62 tests  the round and its objectives, and the base gamemode's modules (net2): rounds, capture, koth, flag, payload, arena, mvm, the gamemode feature
+features      58 tests  the other libraries: haunting bosses, holiday, spells, hazards, hostage, defuse, npc, nbdebug, tag, wheel
+ws            53 tests  the gamemodes' root modules: always-loaded glue, the HUD, menus, editors and admin tools; Sandcastle's Sandbox
+addons         8 tests  the addons beside the gamemode: Team Tint, the CS:S weapons and the model viewer
+tooling       37 tests  the test harness, the loaders' rules, the dev workbench and the server tools
+--- stderr ---

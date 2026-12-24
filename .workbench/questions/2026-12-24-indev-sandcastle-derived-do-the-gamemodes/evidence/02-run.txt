@@ -1,0 +1,19 @@
+$ ls /home/user; echo "(no checkout of Club Random on this machine)"; cd /tmp/claude-0/s/013360677536/scratchpad/indev/jaycemod && grep -n "Club Random" docs/indev-review.md docs/wetsands-features-retirement-plan.md CLAUDE.md | cut -c1-330
+exit 0
+--- stdout ---
+claude-config2
+cstrike_weapons
+foundation
+jaycemod
+model_viewer
+nextsoldier
+sandcastle
+teamtint
+ulx_luadev
+wartactics
+(no checkout of Club Random on this machine)
+docs/indev-review.md:213:- **Club Random** gives its own host a Lua table as `PathClearance`. Once it takes this NextSoldier,
+docs/wetsands-features-retirement-plan.md:303:- **Sandcastle now needs the foundation addon.** A gamemode deriving from Sandcastle (Club Random)
+docs/wetsands-features-retirement-plan.md:683:   gone, so a derived gamemode overriding it (Club Random?) loses that point.
+CLAUDE.md:26:| `gamemodes/sandcastle/gamemode/` | Sandbox's own files, changed where the gameplay mode needs it, plus `rounds.lua` (rounds, match) and `includes/modules/game_manager.lua`. Traits an entity of either gamemode mixes in are `includes/trait_<name>.lua`, plain files returning their table (no `module`, no global), take
+--- stderr ---

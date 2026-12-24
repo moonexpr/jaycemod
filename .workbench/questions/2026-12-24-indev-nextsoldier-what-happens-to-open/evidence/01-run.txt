@@ -1,0 +1,42 @@
+$ cd /home/user/nextsoldier && for p in pr14 pr22; do echo "== $p $(git rev-parse --short refs/tmp/$p) into indev b8b022b"; git merge-tree --write-tree --name-only origin/indev refs/tmp/$p 2>&1 | grep -E 'CONFLICT|^[0-9a-f]{40}$'; git diff --stat origin/main...refs/tmp/$p | tail -1; done; echo '== PR14 commits and their indev counterparts'; git log --format='%h %s' origin/main..refs/tmp/pr14 | cut -c1-110; git log --format='%h %ad %s' --date=short origin/main..origin/indev | grep -E "props' parts gate|RemoveByName for Lua|Parts' rule|say what component returns" | cut -c1-120; git range-diff --no-color -s origin/main..refs/tmp/pr14 ce65abc^..e1f2e0f; echo '== PR22: names its script calls that indev renamed'; git show refs/tmp/pr22:.workbench/experiments/linux64-addon-live/ns_addon.lua | grep -nE 'engine\.Panics|actor_refused|ComputePathRefused|path_cost\.Direct'; git grep -c 'DrainPanicPool' origin/indev -- native | head -3; gh api 'repos/moonexpr/nextsoldier/pulls?state=open' --jq '.[] | "#\(.number) \(.base.ref) <- \(.head.ref) mergeable_state=? \(.title)"'
+exit 0
+--- stdout ---
+== pr14 2cbfbef into indev b8b022b
+4501366769be60a18901605905975b13c59993ee
+CONFLICT (content): Merge conflict in lua/entities/base_nextbot2/locomotion/sv_locomotion.lua
+CONFLICT (content): Merge conflict in lua/entities/base_nextbot2/locomotion/sv_model.lua
+CONFLICT (content): Merge conflict in lua/entities/info_annotator.lua
+CONFLICT (modify/delete): lua/nextbot2/world/annotations.lua deleted in origin/indev and modified in refs/tmp/pr14.  Version refs/tmp/pr14 of lua/nextbot2/world/annotations.lua left in tree.
+CONFLICT (content): Merge conflict in native/src/nb_locomotion/path_compute_bind.rs
+CONFLICT (content): Merge conflict in native/src/nb_locomotion/path_cost_bind.rs
+ 6 files changed, 527 insertions(+), 34 deletions(-)
+== pr22 9ba2092 into indev b8b022b
+3c0caf9551bc5a6ba59d161709cbb206c9c7bb50
+ 3 files changed, 198 insertions(+)
+== PR14 commits and their indev counterparts
+2cbfbef Merge commit '5bd30bab876a01b1aecdd69a6bd7c44a5987954b' into claude/navgenplus-silhouette-cutting-d4c7
+d173396 annotations: say what component returns, and that a told is not plain data
+4f6d813 Parts' rule: covered entries, ANY starts, trivial paths
+5a1e75b info_annotator: RemoveByName for Lua, beside SetParts
+268d412 NextBot2: the props' parts gate every move, and a finished route is checked
+e1f2e0f 2026-12-17 nav_notes: say what component returns, and that a told is not plain data
+0a4d890 2026-12-17 Parts' rule: covered entries, ANY starts, trivial paths
+e49a2bf 2026-12-17 info_annotator: RemoveByName for Lua, beside SetParts
+ce65abc 2026-12-17 NextBot2: the props' parts gate every move, and a finished route is checked
+1:  268d412 ! 1:  ce65abc NextBot2: the props' parts gate every move, and a finished route is checked
+2:  5a1e75b < -:  ------- info_annotator: RemoveByName for Lua, beside SetParts
+-:  ------- > 2:  e49a2bf info_annotator: RemoveByName for Lua, beside SetParts
+3:  4f6d813 ! 3:  0a4d890 Parts' rule: covered entries, ANY starts, trivial paths
+4:  d173396 < -:  ------- annotations: say what component returns, and that a told is not plain data
+-:  ------- > 4:  e1f2e0f nav_notes: say what component returns, and that a told is not plain data
+== PR22: names its script calls that indev renamed
+30:	say("parts", "ComputePath", engine.ComputePath ~= nil, tostring(engine.ComputePathRefused),
+31:		"path cost direct", tostring(nextbot2.locomotion.path_cost.Direct),
+32:		"actors refused", util.TableToJSON(engine.actor_refused or {}))
+111:		say("lua errors", errors, "panics", util.TableToJSON(engine.Panics and engine.Panics() or {}))
+origin/indev:native/api/src/engine/interface.rs:1
+origin/indev:native/api/src/engine/lift.rs:1
+origin/indev:native/src/engine/binding.rs:4
+#22 main <- claude/magical-allen-wpqmhw mergeable_state=? linux64-addon-live: the addons themselves on a live linux64 server
+#14 main <- claude/navgenplus-silhouette-cutting-d4c742 mergeable_state=? NextBot2: the props' parts gate every move, routes checked
+--- stderr ---
