@@ -1,5 +1,9 @@
 # Handoff: Sandcastle's round gains bonus rounds and setup times
 
+**Superseded (noted 2026-12-24) by `docs/wetsands-sdk-ports-plan.md` and
+`docs/wetsands-features-retirement-plan.md`:** its four tasks are recorded done there, and the
+coroutine round it describes has since been deleted. Kept as the record of that work.
+
 For a cloud agent working without the dev server. Read `CLAUDE.md` first: its
 layout, layers, Lua style and commit rules all apply.
 

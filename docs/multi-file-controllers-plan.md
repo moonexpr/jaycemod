@@ -1,5 +1,9 @@
 # Multi-file controllers: plan
 
+**Superseded (noted 2026-12-24) by `docs/wetsands-features-retirement-plan.md`:** the controllers this
+plan splits are retired; `WS.FeatureParts` and `gamemode/features/` no longer exist. Kept as the
+record of what was weighed.
+
 Status: approved with the operator's decisions of 2026-10-11 (§6). Written
 2026-10-11 by the architect.
 

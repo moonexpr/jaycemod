@@ -1,5 +1,8 @@
 # Hand-off: finish retiring ws_nb_* for nb2_debug
 
+**Carried out (noted 2026-12-24):** none of the names this hand-off was to remove (`ws_nb_*`,
+`includes/nbdebug`, `NPCMark`) is left in any source. Kept as the record of how it was done.
+
 For an agent picking this up in a fresh checkout, without the dev server. Read
 `docs/nb2-debug-retire-ws-nb-plan.md` first: it is the plan, and this page is how to carry it out.
 
