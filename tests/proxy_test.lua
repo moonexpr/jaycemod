@@ -4,6 +4,10 @@
 -- GetHovered falls back to MASK_ALL); bullets, players and NPCs pass
 -- through. Its target names what the right-click entries act on.
 local T = dofile ("tests/harness.lua")
+local FakeCami = dofile ("tests/fake_cami.lua")
+
+-- the right-click entries name their privileges as they load
+FakeCami.LoadPrivileges (FakeCami.New ())
 
 local MASK_ALL, MASK_SHOT, MASK_PLAYERSOLID = 0xFFFFFFFF, 0x4600400B, 0x0201400B
 

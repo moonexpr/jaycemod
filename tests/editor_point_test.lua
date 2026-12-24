@@ -3,6 +3,10 @@
 -- (ws_proxy, kind "point") and on the props of its base, which name it,
 -- and act on the point through the capture part.
 local T = dofile ("tests/harness.lua")
+local FakeCami = dofile ("tests/fake_cami.lua")
+
+-- the right-click entries name their privileges as they load
+FakeCami.LoadPrivileges (FakeCami.New ())
 
 local RED, BLUE, NOBODY = 2, 3, 0
 

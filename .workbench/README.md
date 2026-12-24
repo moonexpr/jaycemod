@@ -47,7 +47,7 @@
 | `bin/unmodule.py` | Turns a Lua module (...) file into a plain file returning a local table: unmodule.py FILE NAME. |
 | `bin/vendor_source_sdk.sh` | Copies the Source SDK 2013 files foundation's crate builds against from a local clone |
 
-## Experiments (26)
+## Experiments (27)
 
 Each folder holds its scripts, a README and its results (`results/`, ignored by git).
 
@@ -56,6 +56,7 @@ Each folder holds its scripts, a README and its results (`results/`, ignored by 
 | `experiments/aiwar-bench/` | what does a change cost or gain the AI war, measured on the same fight: native foundation against the Lua twins, NPC soldiers against bot players, before against after, and how much the soldiers actually fight. | open |
 | `experiments/blockers-out/` | Do the binary's traces stop at what the engine's do, what does GMod tell Lua of a door, a brush or a nav area's blocked flag changing, and do NextBot2's own closures agree with the npc feature's blockers they replace? | ? |
 | `experiments/bot-player-pathfollower/` | does the engine's `PathFollower::Update`, called on a CLuaNextBotPlayer's INextBot, drive the bot player along a computed `Path` through its `ILocomotion`'s `Approach` and `FaceTowards`, once those slots are answered natively? | **answered 2026-12-14: yes, with conditions; closed the same day by the product step** |
+| `experiments/cami-privileges/` | With the editors' and the admin actions' authority put back on CAMI (privileges named `sc_<domain>_<permission>`), do the groups the change touches (`ws`, `games`, `rounds`, `features`, `tooling`) pass as they did on indev before it? | answered, 2026-12-24 (sandcastle 94f70b4): ws 858 -> 904 passed, games 1302 -> 1298, rounds 2108 and features 1436 unchanged, 0 failed; tooling 566 passed and 2 failed before and after |
 | `experiments/clearance-native/` | Does NextBot2's binary find the same areas and links a hull fits as the Lua measurer it replaces, over a whole mesh, and what does it cost? | ** answered 2026-12-16: the same, every one, and ten times faster |
 | `experiments/dev-3house/` | do squads carry out room operations (muster, stage, assault, clear, evacuate) on a small known map, a stage at a time, and how do armed assaults on a held building go? | open |
 | `experiments/dev-nb2-lake/` | does NextBot2 walk what TF2's bots walk: sprint jumps, tight corners, ladders from non-standing states (crouched, jumping, swimming), swimming, and an obstacle its nav mesh does not know, crouch-jumped? | ? |

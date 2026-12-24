@@ -2,6 +2,7 @@
 -- Utilities menu on a dedicated server (ws_server_set), each held to
 -- the range its menu control offers.
 local T = dofile ("tests/harness.lua")
+local FakeCami = dofile ("tests/fake_cami.lua")
 local Settings = T.require ("includes.settings")
 local AiWar = T.require ("battle_brawlers.model")
 local Slots = T.require ("battle_brawlers.slots")
@@ -47,7 +48,9 @@ end)
 
 T.test ("every setting names the privilege that may change it", function ()
 	local Permissions = system.permissions
+	-- Sandcastle's own privileges, and Wetsands' beside them
 	local known = {}
+	for _, p in ipairs (FakeCami.LoadPrivileges (FakeCami.New ()).GetAll ()) do known [p.name] = true end
 	for _, p in ipairs (Permissions.PRIVILEGES) do known [p.name] = true end
 	for name, s in Settings.SETTINGS () do T.eq (known [s.guard], true, name) end
 	T.eq (Settings.SETTINGS.mp_aiwar_team_size.guard, Permissions.NEXTSOLDIER)

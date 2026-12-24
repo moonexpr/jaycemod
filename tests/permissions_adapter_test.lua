@@ -1,14 +1,18 @@
--- sh_permissions.lua: registers every privilege with CAMI at its default
--- rank, and answers WS.Can(ply, privilege) by asking CAMI synchronously and
--- applying games.system.permissions. Run against a fake CAMI and fake
--- replicated state.
+-- sh_permissions.lua: registers Wetsands' own privileges through Sandcastle's privileges library,
+-- beside the ones Sandcastle registered itself, and answers WS.Can(ply, privilege) with the admin
+-- mod's answer (CAMI's, asked at once) under games.system.permissions. Run against a fake admin
+-- mod and fake replicated state.
 local T = dofile ("tests/harness.lua")
+local FakeCami = dofile ("tests/fake_cami.lua")
 local Permissions = system.permissions
 local PlayMode = system.play_mode
 
+local NAME = "^sc_[a-z]+_[a-z][A-Za-z0-9]*$"
+
 local function Load (state)
-	local registered, asked = {}, {}
+	local cami = FakeCami.New ()
 	local convars = {}
+	local library = FakeCami.LoadPrivileges (cami, state, convars)
 	local env = setmetatable (
 		{
 			WS =
@@ -18,31 +22,15 @@ local function Load (state)
 				GameplayStopped = function () return state.gameplayStopped end,
 				Match = system.match.New (function () end)
 			},
-			CAMI =
-			{
-				RegisterPrivilege = function (p) registered [#registered + 1] = p end,
-				PlayerHasAccess = function (ply, name, callback)
-					asked [#asked + 1] = { ply = ply, name = name, callback = callback }
-					return ply.held [name] == true, "fake"
-				end
-			},
-			CreateConVar = function (name, default)
-				local c = { value = default }
-				function c:GetBool () return state [name] == nil and self.value ~= "0" or state [name] end
-				convars [name] = c
-				return c
-			end,
+			CreateConVar = FakeCami.ConVars (state, convars),
 			GetGlobal2Bool = function (name, default)
 				if name == "ws_round_arena" then return state.arena end
 				return default
 			end,
-			IsValid = function (v) return v ~= nil end,
-			FCVAR_REPLICATED = 1,
-			FCVAR_NOTIFY = 2,
-			FCVAR_ARCHIVE = 4
+			IsValid = function (v) return v ~= nil end
 		}, { __index = _G })
 	setfenv (assert (loadfile ("addons/sandcastle/gamemodes/wetsands/gamemode/sh_permissions.lua")), env) ()
-	return env.WS, registered, asked, convars
+	return env.WS, cami, convars, library
 end
 
 local function State (over)
@@ -58,42 +46,68 @@ local function State (over)
 end
 
 local function Ply (...)
-	local held = {}
-	for _, name in ipairs ({ ... }) do held [name] = true end
-	return { held = held }
+	return FakeCami.Player ({ ... })
 end
 
-T.test ("every privilege is registered with CAMI at its default rank", function ()
-	local _, registered = Load (State ())
-	T.eq (#registered, #Permissions.PRIVILEGES)
-	for i, p in ipairs (Permissions.PRIVILEGES) do
-		T.eq (registered [i].Name, p.name)
-		T.eq (registered [i].MinAccess,   p.rank,        p.name)
-		T.eq (registered [i].Description, p.description, p.name)
+T.test ("Wetsands' privileges reach CAMI at their default ranks, beside Sandcastle's own, each once", function ()
+	local _, cami, _, library = Load (State ())
+	for _, p in ipairs (Permissions.PRIVILEGES) do
+		T.eq (cami.registered [p.name] ~= nil,      true,          p.name)
+		T.eq (cami.registered [p.name].MinAccess,   p.rank,        p.name)
+		T.eq (cami.registered [p.name].Description, p.description, p.name)
+	end
+	T.eq (#cami.order, #library.GetAll (), "CAMI holds what the library lists")
+	local seen = {}
+	for _, name in ipairs (cami.order) do
+		T.eq (name:match (NAME) ~= nil, true, name .. " is named sc_<domain>_<permission>")
+		T.eq (seen [name],              nil,  "registered once: " .. name)
+		seen [name] = true
+	end
+	T.eq (#cami.order, 12, "the twelve of main, none lost")
+end)
+
+T.test ("what Wetsands calls Sandcastle's four privileges are the names Sandcastle registered", function ()
+	local _, cami, _, library = Load (State ())
+	T.eq (Permissions.TAMPER,  library.TAMPER)
+	T.eq (Permissions.ROUND,   library.ROUND)
+	T.eq (Permissions.MATCH,   library.MATCH)
+	T.eq (Permissions.PLAYERS, library.PLAYERS)
+	for _, name in ipairs ({ Permissions.TAMPER, Permissions.ROUND, Permissions.MATCH, Permissions.PLAYERS }) do
+		T.eq (cami.registered [name] ~= nil, true, name)
 	end
 end)
 
 T.test ("WS.Can asks CAMI synchronously, for the privilege named", function ()
-	local W, _, asked = Load (State ())
+	local W, cami = Load (State ())
 	T.eq (W.Can (Ply (Permissions.MATCH), Permissions.MATCH), true)
 	T.eq (W.Can (Ply (), Permissions.MATCH),                  false)
-	T.eq (asked [1].name,                                     Permissions.MATCH)
-	T.eq (asked [1].callback, nil, "no callback: CAMI answers at once")
+	T.eq (cami.asked [1].name,                                Permissions.MATCH)
+	T.eq (cami.asked [1].callback, nil, "no callback: CAMI answers at once")
+end)
+
+T.test ("WS.Can is the admin mod's answer for every privilege, never an admin's rank", function ()
+	local W, _, _, library = Load (State ())
+	for _, privilege in ipairs (library.GetAll ()) do
+		local name = privilege.name
+		T.eq (W.Can (FakeCami.Player ({}, "superadmin"), name), false, "a superadmin not given " .. name)
+		T.eq (W.Can (Ply (name), name),                         true,  "a plain player given " .. name)
+	end
 end)
 
 T.test ("the server console may do anything", function ()
-	local W, _, asked = Load (State ())
+	local W, cami = Load (State ())
 	T.eq (W.Can (nil, Permissions.ECONOMY), true)
-	T.eq (#asked, 0, "nothing to ask an admin mod about")
+	T.eq (#cami.asked, 0, "nothing to ask an admin mod about")
 end)
 
 T.test ("mp_tampering_enabled 0 refuses tampering to every player, superadmins too", function ()
 	local state = State ({ mp_tampering_enabled = false })
-	local W, _, _, convars = Load (state)
+	local W, _, convars = Load (state)
 	T.eq (convars.mp_tampering_enabled ~= nil,                                        true,  "the switch is a convar")
 	T.eq (W.Can (Ply (Permissions.TAMPER), Permissions.TAMPER),                       false, "an admin")
 	T.eq (W.Can (Ply (Permissions.TAMPER, Permissions.GAMEPLAY), Permissions.TAMPER), false, "a superadmin")
 	T.eq (W.Can (nil, Permissions.TAMPER),                                            true,  "the server console")
+	T.eq (W.Can (Ply (Permissions.ROUND), Permissions.ROUND),                         true,  "nothing but tampering")
 	state.mp_tampering_enabled = true
 	T.eq (W.Can (Ply (Permissions.TAMPER), Permissions.TAMPER), true)
 end)
