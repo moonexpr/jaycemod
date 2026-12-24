@@ -1,0 +1,2 @@
+{"type": "opened", "at": "2026-12-24T20:15:40Z", "question": "indev-jaycemod-authority: indev moved the admin actions from CAMI privileges to GM:MayTamper (IsAdmin by sv_gameplay_tampering); which authority goes to main?", "asked_by": "adversary", "would_answer": "the author's decision, and tests showing each admin action refused without its privilege", "depends_on": [], "seats": [], "session": "e08fb146-e739-56fe-8def-58d98e8ab14c"}
+{"type": "dropped", "at": "2026-12-24T20:15:51Z", "reason": "opened without seats; reopened as indev-jaycemod-admin-authority"}
