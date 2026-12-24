@@ -81,7 +81,7 @@ return
 			"rounds_*", "gamemode_ready", "gamemode_round_players_ready", "gamemode_tournament", "gameplay",
 			"games_gameplay_rounds_*", "games_gameplay_capture_*", "capture_*", "objective_snapshots", "koth", "flag", "game_timer", "net2", "game_events", "hit_audit", "gesture", "gestures_*",
 			"mvm", "popfile", "population", "populator", "tf_populator", "game_mvm", "sandcastle_keyvalues", "sandcastle_libraries", "payload_mode", "spawn_*", "teams_controller", "players_teams*", "team_manager",
-			"player_classes", "player_combatant_loadout", "player_combatant_roles", "player_combatant_death", "sandcastle_death_gibs", "player_spectator", "player_expressive_base",
+			"player_classes", "player_combatant_loadout", "player_combatant_roles", "sand_universe_rosters", "player_combatant_death", "sandcastle_death_gibs", "player_spectator", "player_expressive_base",
 			"features_rounds_*", "features_world_*", "features_capture_*", "features_arena_*", "features_payload_*"
 		},
 		sources =

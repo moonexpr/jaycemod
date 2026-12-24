@@ -3,7 +3,9 @@
 Status: proposed, 2026-12-24. The decisions in §0 are the operator's, taken in conversation that
 day; the design in §3 and the phases in §4 are a proposal for review. Phase 1 (§4) is built, 2026-12-24: universes carry rosters, `mixed` holds the nine and
 every universe offers it, and §3.5's rename is done for the files it touched; §1 describes the code
-before it. Nothing else below is built.
+before it. Provisional rosters for HL2, CS:S and Black Mesa exist too, 2026-12-24 (§5.1): the operator
+asked for them ahead of phase 6's order, to be reworked. Phase 2's module (§3.4) is started: see §4.
+Nothing else below is built.
 
 This is also the hand-off for the session that starts the work. It was written from a session
 with no checkout of this repository's `indev` to run: every path and line was read from
@@ -209,13 +211,72 @@ Each open item here and in §6 that work depends on is a parked `discourse` reco
 `.workbench/questions/` (`discourse list --all`): take one up with `discourse resume ID`.
 
 - **The rosters of HL2, CS:S and Black Mesa.** Which classes each has, their bodies, kits, pace
-  and health. Nothing here invents them. Until one is written its universe offers `mixed`.
+  and health. Provisional ones now exist (§5.1), invented by an agent at the operator's request on
+  2026-12-24 ("Please provide provisional rosters. We can always rework these ideas later"), which
+  overruled this item's earlier "Nothing here invents them". They are to be reworked: every name
+  and number in §5.1 is a placeholder the operator has not chosen. A map that names no universe (a
+  TF2 map) still offers `mixed`.
 - **May the two teams be different universes** (§0), and if so what decides each side's: the
   map's spawns as now, a vote, or the server.
 - **Which universe a TF2 map plays** once `tf` exists: `tf` on both sides is the natural
   default, and it is a change in what every TF2 map looks like.
 - **A client without TF2 mounted** (§3.3).
 - **Worlds or universes** (§0).
+
+### 5.1 The provisional rosters (2026-12-24)
+
+`W/sh_universes.lua` sets them (`team_manager.SetRoster`), a class a file,
+`W/player_class/player_<universe>_<class>.lua`, on `player_combatant`. The first of a side is the
+class its players play until they pick. Pace is the TF2 speed given to `GM.CombatantPace.Of` (the
+nine run from the Heavy's 230 to the Scout's 400); health from the Scout's 125 to the Heavy's 300.
+Role is the one of TF2's nine the class stands in for where the nine are still asked for (the
+bots' preset rosters, the war's medics and snipers: `gameplay.class_roster`), or none.
+`tests/sand_universe_rosters_test.lua` holds every row to its universe's own bodies and weapons.
+
+| Universe, side | Class (`player_...`) | Body | Kit | Pace | Health | Role | Why |
+|---|---|---|---|---|---|---|---|
+| HL2, RED | `hl2_rebel` "Rebel" | `group03/` (15) | `weapon_smg1`, `weapon_shotgun`, `weapon_pistol`, `weapon_frag`, `weapon_crowbar` | 300 | 150 | soldier | The resistance's rank and file: the side's default all-rounder |
+| HL2, RED | `hl2_rebel_medic` "Rebel Medic" | `group03m/` (15) | `weapon_medkit`, `weapon_smg1`, `weapon_pistol`, `weapon_crowbar` | 320 | 125 | medic | HL2 has rebel medics and bodies for them; the medkit is GMod's, HL2's health kit in the hand |
+| HL2, RED | `hl2_alyx` "Alyx" | `alyx` | `weapon_shotgun`, `weapon_pistol`, `weapon_357`, `weapon_crowbar` | 360 | 125 | scout | The one fast, frail rebel body; stock weapons only, her own gun being the Workshop's |
+| HL2, RED | `hl2_barney` "Barney" | `barney` | `weapon_ar2`, `weapon_rpg`, `weapon_pistol`, `weapon_crowbar` | 280 | 175 | heavy | The last rebel body the tree names carries the side's heavy weapons |
+| HL2, BLU | `hl2_combine_soldier` "Overwatch Soldier" | `combine_soldier` | `weapon_smg1`, `weapon_shotgun`, `weapon_pistol`, `weapon_frag`, `weapon_stunstick` | 280 | 175 | soldier | The Combine's rank and file: the side's default |
+| HL2, BLU | `hl2_combine_elite` "Overwatch Elite" | `combine_super_soldier` | `weapon_ar2`, `weapon_pistol`, `weapon_frag`, `weapon_stunstick` | 250 | 225 | heavy | HL2's Elite: the pulse rifle, the side's most health and least pace |
+| HL2, BLU | `hl2_combine_guard` "Prison Guard" | `combine_soldier_prisonguard` | `weapon_shotgun`, `weapon_pistol`, `weapon_slam`, `weapon_stunstick` | 280 | 175 | demoman | Nova Prospekt's guards carry shotguns; the SLAM gives the side laid explosives |
+| HL2, BLU | `hl2_metrocop` "Civil Protection" | `police`, `police_fem` | `weapon_smg1`, `weapon_pistol`, `weapon_stunstick` | 340 | 125 | scout | The Combine's light, fast body |
+| CS:S, RED | `cstrike_t_rifleman` "Rifleman" | `phoenix`, `arctic` | `weapon_ak47`, `weapon_glock`, `weapon_hegrenade`, `weapon_knife` | 300 | 150 | soldier | The Terrorists' rifle and pistol: the side's default |
+| CS:S, RED | `cstrike_t_rusher` "Rusher" | `leet` | `weapon_mac10`, `weapon_m3`, `weapon_elite`, `weapon_flashbang`, `weapon_knife` | 340 | 125 | scout | Close range on the Terrorists' own SMG and pistols |
+| CS:S, RED | `cstrike_t_marksman` "Marksman" | `guerilla` | `weapon_g3sg1`, `weapon_scout`, `weapon_deagle`, `weapon_knife` | 290 | 125 | sniper | The Terrorists' own auto-sniper |
+| CS:S, BLU | `cstrike_ct_rifleman` "Rifleman" | `urban` | `weapon_m4a1`, `weapon_usp`, `weapon_hegrenade`, `weapon_knife` | 300 | 150 | soldier | The Counter-Terrorists' rifle and pistol: the side's default |
+| CS:S, BLU | `cstrike_ct_pointman` "Pointman" | `swat` | `weapon_tmp`, `weapon_m3`, `weapon_fiveseven`, `weapon_flashbang`, `weapon_knife` | 340 | 125 | scout | The Rusher's mirror on the Counter-Terrorists' own SMG and pistol |
+| CS:S, BLU | `cstrike_ct_marksman` "Marksman" | `gasmask` | `weapon_sg550`, `weapon_scout`, `weapon_deagle`, `weapon_knife` | 290 | 125 | sniper | The Counter-Terrorists' own auto-sniper |
+| Black Mesa, RED | `blackmesa_worker` "Construction Worker" | `cwork`, `cwork_female`, `construction_worker` | `weapon_bmesa_mp5`, `weapon_bmesa_glock`, `weapon_bmesa_satchel`, `weapon_bmesa_crowbar` | 280 | 175 | demoman | The staff's sturdiest bodies: the side's default, with satchels |
+| Black Mesa, RED | `blackmesa_engineer` "Engineer" | `engineer`, `engineer_female` | `weapon_bmesa_shotgun`, `weapon_bmesa_glock`, `weapon_bmesa_tripmine`, `weapon_bmesa_crowbar` | 300 | 150 | engineer | Holds ground with tripmines, until anything can be built |
+| Black Mesa, RED | `blackmesa_scientist` "Scientist" | `scientist_cleansuit` | `weapon_bmesa_tau`, `weapon_bmesa_357`, `weapon_bmesa_crowbar` | 300 | 125 | none | The lab's own weapon on the lab's own body; none of TF2's nine is it |
+| Black Mesa, BLU | `blackmesa_marine` "Marine" | `marine`, `marine_old` | `weapon_bmesa_mp5`, `weapon_bmesa_glock`, `weapon_bmesa_frag`, `weapon_bmesa_crowbar` | 280 | 175 | soldier | The HECU's rank and file: the side's default |
+| Black Mesa, BLU | `blackmesa_grenadier` "Grenadier" | `yukon/hecu/hecu_01_player`, `hecu_02_player` | `weapon_bmesa_rpg`, `weapon_bmesa_shotgun`, `weapon_bmesa_frag`, `weapon_bmesa_crowbar` | 250 | 200 | heavy | The HECU's heavy weapons on the second addon's bodies |
+| Black Mesa, BLU | `blackmesa_sharpshooter` "Sharpshooter" | `marine_romka` | `weapon_bmesa_crossbow`, `weapon_bmesa_357`, `weapon_bmesa_glock`, `weapon_bmesa_crowbar` | 300 | 125 | sniper | The pack has no sniper rifle, so its crossbow |
+
+Bodies are `models/player/<name>.mdl` for HL2 and CS:S (GMod's own) and `models/humans/pm/<name>.mdl`
+or the path given for Black Mesa (the Workshop's, `W/sh_blackmesa_models.lua`).
+
+What shaped them, and what to rework first:
+
+- **Only what the tree already named.** A body or weapon was used only where a file here already
+  names it. That is why CS:S has three classes a side (the tree names three Counter-Terrorist
+  bodies; GMod's fourth, the GIGN's, is named nowhere here) and why HL2 has neither a sniper nor a
+  Combine medic (no body left for one: no body is worn by two classes of a side).
+- **Black Mesa is the weakest.** Its bodies and its weapons are both the Workshop's: named here
+  from `sh_blackmesa_models.lua` and `player_class/simple_weapon_loadout.lua`, with no file of
+  either in the tree to check a path or a class name against. Which HECU body is which class was
+  chosen blind. The pack has no knife and no sniper rifle, so the HECU's melee is a crowbar and its
+  sharpshooter carries a crossbow. The gluon gun is left out, as the loadout helper leaves it.
+- **The sides are not balanced against each other,** nor against `mixed`. Nothing was played.
+- **CS:S's side-exclusive guns** follow CS:S's buy menu as remembered, not a file in this tree.
+- **NextSoldier's NPC soldiers do not follow a roster yet** (§0's "they follow" is phase 5 for TF2
+  and unplanned for these): they still read `WS.PlayerModels` and the war's kits. Bot players do
+  follow: they play their side's roster as players do.
+- **The server precaches every roster's bodies on every map** (`sv_classes.lua`, as it did the
+  nine's): one more model than before, the Combine's prison guard.
 
 ## 6. Not verified
 
@@ -230,6 +291,11 @@ Each open item here and in §6 that work depends on is a parked `discourse` reco
   and gives a map of no universe nothing. So a roster is a second call, `team_manager.SetRoster
   (universe, team, classes)`, kept apart from the registered table; `W/sh_universes.lua` sets
   `mixed`'s, and `GM:GetTeamRoster (team)` is the team's side's or else `mixed`'s.
+- The provisional rosters (§5.1) in game: no server and no client ran them. That each body and
+  weapon exists as named, that a kit's ammo fills, how a client's class menu looks with three or
+  four classes, and that a client's team classes follow the universe in time (it asks each Think,
+  `GM:FollowUniverse`, once `game_manager.Enable`'s globals arrive: a class menu already open as
+  they arrive keeps the old row until it is opened again).
 - Pull request 18's own list of what it has not verified still stands.
 - The local checkout these notes began from was 42 commits behind in Sandcastle; everything
   above was re-read from `origin/indev`, but line numbers move.

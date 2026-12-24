@@ -355,8 +355,10 @@ end)
 
 local MODULE = "addons/sandcastle/gamemodes/sandcastle/gamemode/includes/modules/team_manager.lua"
 
--- The manager with no universe registered: its file run again, as a map's load runs it.
+-- The manager with no universe registered, as a map's load makes it: the module let go first, since
+-- its file run again in place keeps what was registered.
 local function EmptyManager ()
+	package.loaded.team_manager, team_manager = nil, nil
 	dofile (MODULE)
 	return team_manager
 end
@@ -542,6 +544,26 @@ T.test ("a universe registered again keeps its rosters", function ()
 	WhilePlaying ("aperture", function ()
 		T.eq (Manager.RosterOf (RED) [1], "player_subject", "and offered")
 	end)
+end)
+
+-- A live reload (luadev, the workbench) runs the file again over the module that is there: the other
+-- files' universes and rosters are not registered again, so they must still be there.
+T.test ("the manager's file run again in place keeps its universes and their rosters", function ()
+	local Manager = EmptyManager ()
+	local universe = Manager.RegisterUniverse ("aperture", Aperture ())
+	Manager.SetRoster ("aperture", RED, { "player_subject", "player_chell" })
+	dofile (MODULE)
+	T.eq (team_manager,                            Manager,               "the same module")
+	T.eq (Manager.GetUniverse ("aperture"),        universe,              "its universe kept")
+	T.eq (#Manager.GetRoster ("aperture", RED),    2,                     "its roster kept")
+	T.eq (Manager.GetRoster ("aperture", RED) [1], "player_subject",      "in order")
+	T.eq (Manager.RosterClasses () [2],            "player_chell",        "and among every roster's classes")
+	T.eq (Manager.SpawnClasses (RED) [1],          "info_player_subject", "its spawns still every team's")
+	WhilePlaying ("aperture", function ()
+		T.eq (Manager.RosterOf (RED) [1], "player_subject", "and offered while it is played")
+	end)
+	Manager.SetRoster ("aperture", BLU, { "player_core" })
+	T.eq (Manager.GetRoster ("aperture", BLU) [1], "player_core", "a roster set after the rerun is kept beside them")
 end)
 
 T.test ("a roster is the manager's own: neither the list given nor a list read changes it", function ()

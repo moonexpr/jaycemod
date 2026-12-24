@@ -75,4 +75,46 @@ T.test ("a point locked, out of the round, hidden, or barred to a team counts fo
 	T.eq (Roster.For ({ safe }, RED, BLUE), Roster.OFFENSE, "a point the enemy may not take needs no defense")
 end)
 
+-- The rosters are written in TF2's nine roles; a team's classes need not be. A class says which
+-- role it fills: mixed's nine by their names, a universe's class by its Role, or none.
+T.test ("a class's role is the Role it names, else the one in a mixed class's name, else none", function ()
+	T.eq (Roster.RoleOf ("player_combatant_medic", {}),                  "medic",  "mixed's Medic, by its name")
+	T.eq (Roster.RoleOf ("player_hl2_rebel_medic", { Role = "medic" }),  "medic",  "a universe's class, by its Role")
+	T.eq (Roster.RoleOf ("player_combatant_medic", { Role = "sniper" }), "sniper", "a Role named outweighs the name")
+	T.eq (Roster.RoleOf ("player_blackmesa_scientist", {}),              nil,      "a class naming none has none")
+	T.eq (Roster.RoleOf ("player_combatant", {}),                        nil,      "the combatants' base is no role")
+	T.eq (Roster.RoleOf ("player_combatant_hl2_medic", {}),              nil,      "nor a longer name a mixed role")
+	T.eq (Roster.RoleOf ("", {}),                                        nil,      "no class picked, no role")
+end)
+
+T.test ("the class filling each role, among those a team offers: the first offered of a role", function ()
+	local classes =
+	{
+		player_hl2_rebel = { Role = "soldier" },
+		player_hl2_rebel_medic = { Role = "medic" },
+		player_hl2_alyx = {},
+		player_hl2_barney = { Role = "soldier" },
+		player_combatant_spy = {}
+	}
+	local offered = { "player_hl2_rebel", "player_hl2_rebel_medic", "player_hl2_alyx", "player_hl2_barney", "player_combatant_spy" }
+	local byRole = Roster.ByRole (offered, function (name) return classes [name] end)
+	T.eq (byRole.soldier, "player_hl2_rebel",       "the first of two soldiers")
+	T.eq (byRole.medic,   "player_hl2_rebel_medic", "the medic")
+	T.eq (byRole.spy,     "player_combatant_spy",   "a mixed class by its name")
+	T.eq (byRole.scout,   nil,                      "a role no class fills")
+	local count = 0
+	for _ in pairs (byRole) do count = count + 1 end
+	T.eq (count,                                                3,   "and nothing for a class of no role")
+	T.eq (next (Roster.ByRole ({}, function () return {} end)), nil, "a team offering none fills none")
+end)
+
+T.test ("LeastPlayed is the first class offered that the fewest teammates play", function ()
+	local offered = { "rifleman", "rusher", "marksman" }
+	T.eq (Roster.LeastPlayed (offered, {}), "rifleman", "no one playing: the first offered")
+	T.eq (Roster.LeastPlayed (offered, { rifleman = 2, rusher = 1, marksman = 1 }), "rusher", "a tie goes to the earlier")
+	T.eq (Roster.LeastPlayed (offered, { rifleman = 2, rusher = 2, marksman = 1 }), "marksman", "the one fewest play")
+	T.eq (Roster.LeastPlayed (offered, { rifleman = 1, rusher = 1, medic = 0 }), "marksman", "never one not offered")
+	T.eq (Roster.LeastPlayed ({}, { rifleman = 1 }), nil, "a team offering none has none")
+end)
+
 T.finish ()
