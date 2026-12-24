@@ -273,17 +273,16 @@ T.test ("resetting the round is the round privilege's, every other editor action
 	end
 end)
 
-T.test ("mp_tampering_enabled 0 hides and refuses every tampering action, to those who hold everything too", function ()
+T.test ("mp_tampering_enabled 0 hides and refuses every editor action, to those who hold everything too", function ()
 	for _, name in ipairs (EDITOR_ACTIONS) do
 		local s = Load ()
 		local P = s.P
 		local thing = s.ThingOf (name)
 		local holder = FakeCami.Player ({ P.TAMPER, P.ROUND, P.MATCH, P.PLAYERS }, "superadmin")
 		s.state.mp_tampering_enabled = false
-		local tampering = name ~= "sand_reset_round"
-		T.eq (s.added [name]:Filter (thing, holder), not tampering, name)
+		T.eq (s.added [name]:Filter (thing, holder), false, name)
 		s.Receive (name, holder, thing)
-		T.eq (#s.calls, tampering and 0 or 1, name .. " on the server")
+		T.eq (#s.calls, 0, name .. " on the server")
 	end
 end)
 
@@ -333,11 +332,17 @@ T.test ("an admin action asks the privilege it names, and the server checks its 
 	T.eq (ran, 1, "an unknown action")
 end)
 
-T.test ("switching tampering off leaves the players' options to their holders", function ()
-	local s = Load ({ state = { mp_tampering_enabled = false } })
-	local target, holder = Target (s), Actor (s, { s.P.PLAYERS })
-	s.Use ("sand_admin_slay", holder, target)
-	T.eq (s.effects [1], "killed")
+T.test ("switching tampering off takes the players' options from their holders too", function ()
+	for _, name in ipairs (PLAYER_ACTIONS) do
+		local s = Load ({ state = { mp_tampering_enabled = false } })
+		local target, holder = Target (s), Actor (s, { s.P.TAMPER, s.P.ROUND, s.P.MATCH, s.P.PLAYERS }, "superadmin")
+		T.eq (s.added [name]:Filter (target, holder), false, name .. " hidden")
+		s.Use (name, holder, target)
+		T.eq (#s.effects, 0, name .. " refused on the server")
+		s.state.mp_tampering_enabled = true
+		s.Use (name, holder, target)
+		T.eq (#s.effects > 0, true, name .. " runs again once switched back on")
+	end
 end)
 
 -- A console command and the right-click entry that does the same thing.
@@ -373,7 +378,7 @@ T.test ("a console command asks the admin mod for the same privilege as its righ
 	end
 end)
 
-T.test ("mp_tampering_enabled 0 refuses a tampering command and its right-click entry alike", function ()
+T.test ("mp_tampering_enabled 0 refuses a command and its right-click entry alike", function ()
 	for _, same in ipairs (SAME) do
 		local s = Load ({ wetsands = true })
 		local P = s.P
@@ -383,9 +388,8 @@ T.test ("mp_tampering_enabled 0 refuses a tampering command and its right-click 
 		s.Command (same.command, holder, unpack (same.args or {}))
 		local afterCommand = #s.calls
 		s.Receive (same.action, holder, thing)
-		local tampering = same.action ~= "sand_reset_round"
-		T.eq (afterCommand > 0,        not tampering, same.command)
-		T.eq (#s.calls > afterCommand, not tampering, same.action)
+		T.eq (afterCommand,            0,     same.command)
+		T.eq (#s.calls > afterCommand, false, same.action)
 	end
 end)
 

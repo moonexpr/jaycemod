@@ -1,5 +1,5 @@
 -- games.system.permissions: Wetsands' admin controls as named privileges, each with a default
--- rank and named sc_<domain>_<permissionInCamelCase>, beside the four Sandcastle registers itself
+-- rank and named sandcastle_<domain><PermissionInPascalCase>, beside the four Sandcastle registers itself
 -- (its privileges library), which Wetsands knows by name. Who holds a privilege is Sandcastle's
 -- answer from the admin mod (the holds port: true, or false and why); the model adds only the
 -- rule a rank cannot express: everyone spawns in Sandbox mode.
@@ -7,7 +7,7 @@ local T = dofile ("tests/harness.lua")
 local Permissions = system.permissions
 local PlayMode = system.play_mode
 
-local NAME = "^sc_[a-z]+_[a-z][A-Za-z0-9]*$"
+local NAME = "^sandcastle_[a-z]+[A-Z][A-Za-z0-9]*$"
 local REFUSED = "refused by the fake"
 local OWN =
 {
@@ -52,7 +52,7 @@ T.test ("each of Wetsands' own privileges is listed once, with a known default r
 	for _, name in ipairs (SANDCASTLES) do T.eq (seen [name], nil, "Sandcastle's own to register: " .. tostring (name)) end
 end)
 
-T.test ("every privilege is named sc_<domain>_<permissionInCamelCase>, no two alike", function ()
+T.test ("every privilege is named sandcastle_<domain><PermissionInPascalCase>, no two alike", function ()
 	local seen = {}
 	for _, list in ipairs ({ OWN, SANDCASTLES }) do
 		for _, name in ipairs (list) do
@@ -97,7 +97,7 @@ T.test ("building is held-only in every mode", function ()
 end)
 
 T.test ("asking about an unknown privilege is our bug, not a refusal", function ()
-	T.eq (pcall (Permissions.Allows, "sc_test_nonsense", Holding (), Facts ()), false)
+	T.eq (pcall (Permissions.Allows, "sandcastle_testNonsense", Holding (), Facts ()), false)
 end)
 
 T.finish ()

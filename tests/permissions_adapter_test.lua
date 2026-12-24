@@ -7,7 +7,7 @@ local FakeCami = dofile ("tests/fake_cami.lua")
 local Permissions = system.permissions
 local PlayMode = system.play_mode
 
-local NAME = "^sc_[a-z]+_[a-z][A-Za-z0-9]*$"
+local NAME = "^sandcastle_[a-z]+[A-Z][A-Za-z0-9]*$"
 
 local function Load (state)
 	local cami = FakeCami.New ()
@@ -59,7 +59,7 @@ T.test ("Wetsands' privileges reach CAMI at their default ranks, beside Sandcast
 	T.eq (#cami.order, #library.GetAll (), "CAMI holds what the library lists")
 	local seen = {}
 	for _, name in ipairs (cami.order) do
-		T.eq (name:match (NAME) ~= nil, true, name .. " is named sc_<domain>_<permission>")
+		T.eq (name:match (NAME) ~= nil, true, name .. " is named sandcastle_<domain><Permission>")
 		T.eq (seen [name],              nil,  "registered once: " .. name)
 		seen [name] = true
 	end
@@ -103,11 +103,13 @@ end)
 T.test ("mp_tampering_enabled 0 refuses tampering to every player, superadmins too", function ()
 	local state = State ({ mp_tampering_enabled = false })
 	local W, _, convars = Load (state)
-	T.eq (convars.mp_tampering_enabled ~= nil,                                        true,  "the switch is a convar")
-	T.eq (W.Can (Ply (Permissions.TAMPER), Permissions.TAMPER),                       false, "an admin")
+	T.eq (convars.mp_tampering_enabled ~= nil, true, "the switch is a convar")
+	T.eq (W.Can (Ply (Permissions.TAMPER), Permissions.TAMPER), false, "an admin")
 	T.eq (W.Can (Ply (Permissions.TAMPER, Permissions.GAMEPLAY), Permissions.TAMPER), false, "a superadmin")
-	T.eq (W.Can (nil, Permissions.TAMPER),                                            true,  "the server console")
-	T.eq (W.Can (Ply (Permissions.ROUND), Permissions.ROUND),                         true,  "nothing but tampering")
+	T.eq (W.Can (nil, Permissions.TAMPER), true, "the server console")
+	T.eq (W.Can (Ply (Permissions.ROUND), Permissions.ROUND), false, "the round's controls with it")
+	T.eq (W.Can (Ply (Permissions.PLAYERS), Permissions.PLAYERS), false, "the players' with it")
+	T.eq (W.Can (Ply (Permissions.MATCH), Permissions.MATCH), true, "the match's are not the switch's")
 	state.mp_tampering_enabled = true
 	T.eq (W.Can (Ply (Permissions.TAMPER), Permissions.TAMPER), true)
 end)
