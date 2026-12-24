@@ -1,0 +1,1 @@
+Asked what should happen to the Claude-attributed commits before the merge, the PROMPTER chose: "Rewrite indev first".
