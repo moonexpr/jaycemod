@@ -47,7 +47,7 @@
 | `bin/unmodule.py` | Turns a Lua module (...) file into a plain file returning a local table: unmodule.py FILE NAME. |
 | `bin/vendor_source_sdk.sh` | Copies the Source SDK 2013 files foundation's crate builds against from a local clone |
 
-## Experiments (25)
+## Experiments (26)
 
 Each folder holds its scripts, a README and its results (`results/`, ignored by git).
 
@@ -64,6 +64,7 @@ Each folder holds its scripts, a README and its results (`results/`, ignored by 
 | `experiments/follower-gaps/` | where is the engine's `PathFollower` on NextBot2's native `PlayerLocomotion` (`ns_bots_follow_engine 1`) slower than, stalled against or failing against Lua's `path_delegate` (0) for the AI war's bot players, on single routes and in an 8v8 war? | **answered 2026-12-15 |
 | `experiments/foundation-bench/` | are the foundation modules the hand-rolled-code epic (#12) built faster than the code they replaced, as Lua twins and as native twins? | open |
 | `experiments/hostage-survey/` | how does the AI war's hostage rescue play on each CS:S map, and where do the maps need hotfixes? | open |
+| `experiments/indev-attribution-rewrite/` | Can jaycemod's `indev` be rewritten without Claude attribution when a submodule's `indev` was rewritten too, so that no commit pins a submodule commit that no longer exists? | ** answered, 2026-12-24: yes |
 | `experiments/indev-foundation-wartactics-merge/` | Is every file foundation's indev deletes moved or gone, and does anything on the sibling indevs still read what it retires? | answered, 2026-12-24; the records are ` |
 | `experiments/indev-nextsoldier-unsafe-audit/` | How many `unsafe` sites in nextsoldier's native crates lack a `SAFETY` statement, on main and on indev? | answered for the indev->main merge review of 2026-12-24 (see the discourse record `indev-nextsoldier-*`) |
 | `experiments/indev-sandcastle-dangling/` | After Wetsands' features moved up into Sandcastle on indev, which names does the sandcastle addon's Lua still read that nothing on indev defines (WS.*, gameplay_system.*, the manager modules' functions, GAMEMODE:Include and WS.require targets)? | answered for the indev->main merge review of 2026-12-24 (` |
