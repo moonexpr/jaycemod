@@ -375,7 +375,12 @@ local function EntityClass (trace, world, file)
 				Add = function () end,
 				Run = function (name, ...) if not world.noAnswers then return hooks [name] (...) end end
 			},
-			util = { TraceLine = function () return trace or { Hit = false } end },
+			util =
+			{
+				TraceLine = function () return trace or { Hit = false } end,
+				-- Sandcastle's own (includes/extensions/util_gameplay.lua): a player's class may take no objectives
+				CanTakeObjectives = function (ent) return not world.takesNone or not world.takesNone [ent] end
+			},
 			SetGlobal2Int = Set,
 			SetGlobal2Bool = Set,
 			SetGlobal2Vector = Set,
@@ -703,6 +708,18 @@ local function Player (team, alive, at)
 			LookupBone = function () return nil end
 		}, { __tostring = function () return "player" end })
 end
+
+T.test ("a flag is not taken by one who takes no objectives, and is by the next who does", function ()
+	local creature, soldier = Player (BLUE, true, Point (0, 0, 0)), Player (BLUE, true, Point (0, 0, 0))
+	local world = { noAnswers = true, players = { creature, soldier }, takesNone = { [creature] = true } }
+	local model = FlagState.New ({ team = RED })
+	local ent = FlagEntity (EntityClass (nil, world), model)
+	ent:Touch (creature)
+	T.eq (model:Carrier (), nil,       "left where it is")
+	T.eq (model:State (),   Flag.HOME, "still home")
+	ent:Touch (soldier)
+	T.eq (model:Carrier (), soldier, "taken by a soldier of the same team")
+end)
 
 T.test ("with no gamemode's answer a flag goes by players: team, life and who touches it", function ()
 	local inside, dead = Player (BLUE, true, Point (0, 0, 0)), Player (BLUE, false, Point (0, 0, 0))

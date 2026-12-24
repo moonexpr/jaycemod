@@ -3,7 +3,13 @@
 -- all its universe's (docs/universes-plan.md §0: no class is dressed from one game and armed from
 -- another), on the same scale of pace and health as mixed's nine. The class files and
 -- sh_universes.lua are the real ones; the engine and team_manager's registry are faked.
+--
+-- A class naming Creature = true is no soldier and is held to rules of its own, each beside the
+-- rule it stands in for: its body one of HL2's creatures', its kit its one natural weapon, frailer
+-- than the Scout and no faster. The headcrab is the only one (docs/headcrab-class-plan.md §3); a
+-- class not naming it is held to every rule as before.
 local T = dofile ("tests/harness.lua")
+local Headcrab = T.require ("includes.headcrab")
 
 local TEAM_RED, TEAM_BLUE = team_manager.RED, team_manager.BLUE
 local TEAM_NAMES = { [TEAM_RED] = "RED", [TEAM_BLUE] = "BLU" }
@@ -44,7 +50,14 @@ local function Load ()
 	local GM = { SimpleWeaponLoadout = { GiveKit = function (ply, kit) for _, name in ipairs (kit) do ply:Give (name) end end } }
 	local env = setmetatable (
 		{
-			WS = { TEAM_UNASSIGNED = 0, TEAM_SPECTATOR = 1, TEAM_RED = TEAM_RED, TEAM_BLUE = TEAM_BLUE },
+			WS =
+			{
+				TEAM_UNASSIGNED = 0,
+				TEAM_SPECTATOR = 1,
+				TEAM_RED = TEAM_RED,
+				TEAM_BLUE = TEAM_BLUE,
+				require = T.require
+			},
 			DEFINE_BASECLASS = function () end,
 			GM = GM,
 			player_manager =
@@ -150,11 +163,51 @@ local function IsOfUniverse (universe, model, blackMesa)
 	return HL2_BODIES [name] == true or model:match ("^models/player/group03m?/") ~= nil
 end
 
+-- The creatures of HL2 a class may be: the headcrab, its model the one its table of engine names
+-- gives (includes/headcrab.lua's UNVERIFIED), which no other file names.
+local HL2_CREATURES = world.sets.Of ({ Headcrab.UNVERIFIED.MODEL })
+local CREATURES = { "player_hl2_headcrab" }
+local CREATURE_KIT = { "weapon_sand_headcrab" }
+
+T.test ("the headcrab is the only creature, on HL2's BLU, its last class", function ()
+	local creatures = {}
+	EachClass (function (class, name, universe, t)
+		if class.Creature ~= nil then
+			T.eq (class.Creature, true,      name .. " says it outright")
+			T.eq (universe,       "hl2",     name .. " is HL2's")
+			T.eq (t,              TEAM_BLUE, name .. " is the Combine's side's")
+			creatures [#creatures + 1] = name
+		end
+	end)
+	T.eq (table.concat (creatures, " "), table.concat (CREATURES, " "), "the creatures")
+	local combine = rosters.hl2 [TEAM_BLUE]
+	T.eq (combine [#combine], CREATURES [1], "last, so never the side's default class")
+end)
+
+T.test ("the body a headcrab takes is a class on no roster, mixed's included: no one picks it", function ()
+	local sides = 0
+	for universe, byTeam in pairs (rosters) do
+		for t, roster in pairs (byTeam) do
+			sides = sides + 1
+			for _, name in ipairs (roster) do
+				T.eq (name ~= Headcrab.HOST_CLASS, true, universe .. " " .. tostring (t) .. " does not offer it")
+			end
+		end
+	end
+	T.eq (sides >= 8, true, "every universe's two sides were looked at, mixed's too: " .. sides)
+end)
+
 T.test ("each class wears, on its side, bodies of its own universe that the tree already names", function ()
 	local known, blackMesa = Known ()
 	EachClass (function (class, _, universe, t, what)
 		local models = class.TeamModels and class.TeamModels [t] or {}
 		T.eq (#models > 0, true, what .. " has a body on its team")
+		if class.Creature then
+			for _, model in ipairs (models) do
+				T.eq (HL2_CREATURES [model], true, what .. ": " .. model .. " is a creature of HL2's")
+			end
+			return
+		end
 		for _, model in ipairs (models) do
 			T.eq (known [model], true, what .. ": " .. model .. " is named elsewhere in the tree")
 			T.eq (IsOfUniverse (universe, model, blackMesa), true, what .. ": " .. model .. " is its universe's")
@@ -210,6 +263,10 @@ T.test ("each class carries three to six weapons, each once, all its own univers
 	T.eq (blackMesa.weapon_bmesa_gluon, nil,  "less the gluon gun it leaves out")
 	EachClass (function (class, _, universe, _, what)
 		local kit = class.Kit or {}
+		if class.Creature then
+			T.eq (table.concat (kit, " "), table.concat (CREATURE_KIT, " "), what .. ": a creature's one natural weapon")
+			return
+		end
 		T.eq (#kit >= 3 and #kit <= 6, true, what .. ": " .. #kit .. " weapons")
 		local seen = {}
 		for _, weapon in ipairs (kit) do
@@ -261,10 +318,15 @@ T.test ("each class moves and lasts on the nine's scale: none faster than the Sc
 		T.eq (type (class.WalkSpeed),             "number",             what .. " has a pace")
 		T.eq (class.RunSpeed / class.WalkSpeed,   Pace.RUN / Pace.WALK, what .. " runs as Sandbox does, for its walk")
 		T.eq (class.WalkSpeed <= scout.WalkSpeed, true,                 what .. " is no faster than the Scout")
-		T.eq (class.WalkSpeed >= heavy.WalkSpeed, true,                 what .. " is no slower than the Heavy")
-		T.eq (class.MaxHealth <= heavy.MaxHealth, true,                 what .. " has no more health than the Heavy")
-		T.eq (class.MaxHealth >= scout.MaxHealth, true,                 what .. " has no less than the Scout")
 		T.eq (class.StartHealth,                  class.MaxHealth,      what .. " spawns whole")
+		if class.Creature then
+			T.eq (class.MaxHealth > 0,               true, what .. " has health")
+			T.eq (class.MaxHealth < scout.MaxHealth, true, what .. ", a creature, is frailer than the Scout")
+			return
+		end
+		T.eq (class.WalkSpeed >= heavy.WalkSpeed, true, what .. " is no slower than the Heavy")
+		T.eq (class.MaxHealth <= heavy.MaxHealth, true, what .. " has no more health than the Heavy")
+		T.eq (class.MaxHealth >= scout.MaxHealth, true, what .. " has no less than the Scout")
 	end)
 end)
 
@@ -380,6 +442,51 @@ T.test ("a bot's class is always one its side's roster offers, however many of i
 			end
 		end
 	end
+end)
+
+-- A class may say bots are never handed it (BotPlayable = false: the headcrab, which a bot's input
+-- controller cannot play). Only that word keeps a class from a bot: a creature is not kept by being one.
+local function IsBotPlayable (name)
+	return (registered [name] or {}).BotPlayable ~= false
+end
+
+T.test ("only the headcrab is kept from bots, and every side still has classes they may play", function ()
+	local kept = {}
+	EachClass (function (_, name)
+		if not IsBotPlayable (name) then kept [#kept + 1] = name end
+	end)
+	T.eq (table.concat (kept, " "), table.concat (CREATURES, " "), "kept from bots")
+	for _, universe in ipairs (UNIVERSES) do
+		for _, t in ipairs ({ TEAM_RED, TEAM_BLUE }) do
+			local playable = 0
+			for _, name in ipairs (rosters [universe] [t]) do playable = playable + (IsBotPlayable (name) and 1 or 0) end
+			T.eq (playable >= 3, true, universe .. " " .. TEAM_NAMES [t] .. ": " .. playable .. " classes a bot may play")
+		end
+	end
+end)
+
+T.test ("a bot is never handed a class kept from bots, however many of its side there are", function ()
+	local Pick = BotPicker ()
+	for _, universe in ipairs (UNIVERSES) do
+		for _, t in ipairs ({ TEAM_RED, TEAM_BLUE }) do
+			local playing = {}
+			for count = 0, 31 do
+				local class = Pick (t, rosters [universe] [t], playing)
+				local what = universe .. " " .. TEAM_NAMES [t] .. " with " .. count
+				T.eq (IsBotPlayable (class), true, what .. ": " .. tostring (class))
+				playing [#playing + 1] = class
+			end
+		end
+	end
+end)
+
+T.test ("a bot is handed no class kept from bots though its teammates play nothing else", function ()
+	local Pick = BotPicker ()
+	local combine = rosters.hl2 [TEAM_BLUE]
+	local crabs = {}
+	for i = 1, 8 do crabs [i] = CREATURES [1] end
+	T.eq (Pick (TEAM_BLUE, combine, crabs),        "player_hl2_combine_soldier", "eight humans as crabs: its soldier")
+	T.eq (Pick (TEAM_BLUE, { CREATURES [1] }, {}), nil, "a side offering nothing a bot may play hands it none")
 end)
 
 T.test ("the war reads a player's role of the nine through gameplay.class_roster, not the class's name", function ()
@@ -561,7 +668,15 @@ T.test ("ten bots of a universe's side spread over its roster, no class two more
 		if offers [t] == MIXED then return end
 		local game = Game (offers)
 		for _ = 1, 10 do game.Enlist (t) end
-		local counts = game.Counts (t)
+		-- of the classes bots may play: one kept from them (BotPlayable = false) is played by none
+		local counts = {}
+		for i, count in ipairs (game.Counts (t)) do
+			if IsBotPlayable (offers [t] [i]) then
+				counts [#counts + 1] = count
+			else
+				T.eq (count, 0, what .. ": no bot plays " .. offers [t] [i])
+			end
+		end
 		local spread = math.max (unpack (counts)) - math.min (unpack (counts))
 		T.eq (spread <= 1, true, what .. ": " .. table.concat (counts, " "))
 	end)

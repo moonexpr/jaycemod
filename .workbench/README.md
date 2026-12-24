@@ -47,7 +47,7 @@
 | `bin/unmodule.py` | Turns a Lua module (...) file into a plain file returning a local table: unmodule.py FILE NAME. |
 | `bin/vendor_source_sdk.sh` | Copies the Source SDK 2013 files foundation's crate builds against from a local clone |
 
-## Experiments (27)
+## Experiments (28)
 
 Each folder holds its scripts, a README and its results (`results/`, ignored by git).
 
@@ -64,6 +64,7 @@ Each folder holds its scripts, a README and its results (`results/`, ignored by 
 | `experiments/dustbowl-stage2/` | on cp_dustbowl's second stage, does BLU take its second point on its own? | open; likely answered, so close it when you agree |
 | `experiments/follower-gaps/` | where is the engine's `PathFollower` on NextBot2's native `PlayerLocomotion` (`ns_bots_follow_engine 1`) slower than, stalled against or failing against Lua's `path_delegate` (0) for the AI war's bot players, on single routes and in an 8v8 war? | **answered 2026-12-15 |
 | `experiments/foundation-bench/` | are the foundation modules the hand-rolled-code epic (#12) built faster than the code they replaced, as Lua twins and as native twins? | open |
+| `experiments/headcrab_reach/` | by the headcrab's reach rule as built (its own hull swept `LATCH_RANGE` ahead a tick, a latch where its eyes are at least `LATCH_HEIGHT_SHARE` of the way up to the victim's), which leaps from dead astern latch, bite or miss, against TF2's and GMod's standing and crouched bodies? | ** answered 2026-12-24 (docs/headcrab-class-plan |
 | `experiments/hostage-survey/` | how does the AI war's hostage rescue play on each CS:S map, and where do the maps need hotfixes? | open |
 | `experiments/indev-attribution-rewrite/` | Can jaycemod's `indev` be rewritten without Claude attribution when a submodule's `indev` was rewritten too, so that no commit pins a submodule commit that no longer exists? | ** answered, 2026-12-24: yes |
 | `experiments/indev-foundation-wartactics-merge/` | Is every file foundation's indev deletes moved or gone, and does anything on the sibling indevs still read what it retires? | answered, 2026-12-24; the records are ` |

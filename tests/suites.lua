@@ -81,7 +81,7 @@ return
 			"rounds_*", "gamemode_ready", "gamemode_round_players_ready", "gamemode_tournament", "gameplay",
 			"games_gameplay_rounds_*", "games_gameplay_capture_*", "capture_*", "objective_snapshots", "koth", "flag", "game_timer", "net2", "game_events", "hit_audit", "gesture", "gestures_*",
 			"mvm", "popfile", "population", "populator", "tf_populator", "game_mvm", "sandcastle_keyvalues", "sandcastle_libraries", "payload_mode", "spawn_*", "teams_controller", "players_teams*", "team_manager",
-			"player_classes", "player_combatant_loadout", "player_combatant_roles", "sand_universe_rosters", "player_combatant_death", "sandcastle_death_gibs", "player_spectator", "player_expressive_base",
+			"player_classes", "player_combatant_loadout", "player_combatant_roles", "sand_universe_rosters", "sand_headcrab_classes", "player_combatant_death", "sandcastle_death_gibs", "player_spectator", "player_expressive_base",
 			"features_rounds_*", "features_world_*", "features_capture_*", "features_arena_*", "features_payload_*"
 		},
 		sources =
@@ -113,7 +113,7 @@ return
 		tests =
 		{
 			"features_*", "boss_*", "croc", "eyeball_boss", "ghost", "halloween_boss", "headless_hatman", "merasmus",
-			"zombie", "fortune", "holiday_on_holiday", "spells_cast", "tag", "wheel", "trigger_ignite", "npc_*",
+			"zombie", "headcrab", "headcrab_weapon", "fortune", "holiday_on_holiday", "spells_cast", "tag", "wheel", "trigger_ignite", "npc_*",
 			"ns_debug_panel", "nbdebug_contract", "fgd_sandcastle"
 		},
 		sources =
@@ -123,7 +123,7 @@ return
 			S .. "gameplay/holiday.lua", S .. "sh_holiday.lua", S .. "includes/hostage", S .. "gameplay/hostage.lua", S .. "cl_hostage.lua",
 			S .. "includes/tag", S .. "gameplay/tag.lua", S .. "includes/wheel", S .. "sh_wheel.lua", S .. "cl_wheel.lua",
 			G .. "includes/boss_events.lua", G .. "includes/bot_steering.lua", G .. "includes/path_profile.lua",
-			G .. "includes/zombie_spawner.lua",
+			G .. "includes/zombie_spawner.lua", G .. "includes/headcrab.lua",
 			G .. "vendor/", E, SE, "tests/fake_actor.lua", "tests/fake_builder.lua", "tests/fake_combatant.lua", "tests/fake_caster.lua"
 		}
 	},
@@ -132,7 +132,7 @@ return
 		about = "the gamemodes' root modules: always-loaded glue, the HUD, menus, editors and admin tools; Sandcastle's Sandbox",
 		tests =
 		{
-			"ws_*", "sand_universes", "cl_classes", "proxy", "proxy_registry", "radio_gesture", "match_control", "match_tab", "players_menu", "ui",
+			"ws_*", "sand_universes", "sand_headcrab_glue", "cl_classes", "proxy", "proxy_registry", "radio_gesture", "match_control", "match_tab", "players_menu", "ui",
 			"admin_properties", "permissions_adapter", "privileges", "editor_*", "gameplay_settings", "tf_hud", "tf_materials",
 			"vote_hud", "votes_controller", "sound_paths", "voices_controller", "nav_generate",
 			"nav_progress_replay", "demo_autorecord"

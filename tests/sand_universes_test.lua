@@ -47,7 +47,9 @@ local ROSTERS =
 		[RED] = { "player_hl2_rebel", "player_hl2_rebel_medic", "player_hl2_alyx", "player_hl2_barney" },
 		[BLU] =
 		{
-			"player_hl2_combine_soldier", "player_hl2_combine_elite", "player_hl2_combine_guard", "player_hl2_metrocop"
+			"player_hl2_combine_soldier", "player_hl2_combine_elite", "player_hl2_combine_guard", "player_hl2_metrocop",
+			-- the headcrab, a creature (docs/headcrab-class-plan.md): last, so never the side's default
+			"player_hl2_headcrab"
 		}
 	},
 	cstrike =

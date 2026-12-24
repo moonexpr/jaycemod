@@ -68,4 +68,47 @@ T.test ("the preview holds a class's primary weapon in the idle for its hold typ
 	T.eq (MENU.PreviewWeapon ({}, Lookup), nil, "a class with no kit holds nothing")
 end)
 
+-- A class may name the sequence its preview plays (PreviewSequence: a body that is no player
+-- model's has none of the hold types' idles), in place of its weapon's idle and the standing one.
+T.test ("the preview of a class naming a sequence plays it, and any other class its weapon's idle", function ()
+	local crouching = { PreviewSequence = "crouch_idle" }
+	T.eq (MENU.PreviewSequence (crouching, "pistol_idle"), "crouch_idle", "its own, over a weapon's")
+	T.eq (MENU.PreviewSequence ({ PreviewSequence = "crouch_idle" }, nil), "crouch_idle", "and with no weapon")
+	T.eq (MENU.PreviewSequence ({}, "pistol_idle"), "pistol_idle", "a class naming none: its weapon's")
+	T.eq (MENU.PreviewSequence ({}, nil), "idle_all_01", "with neither, a player's standing idle")
+end)
+
+-- The menu's Show, the real one, over a preview panel that records what its model is told.
+local function Shown (class, sequences)
+	local played
+	local entity =
+	{
+		LookupSequence = function (_, name) return sequences [name] or -1 end,
+		ResetSequence = function (_, sequence) played = sequence end
+	}
+	local preview =
+	{
+		Entity = entity,
+		weapon = { Remove = function () end },
+		SetVisible = function () end,
+		SetModel = function () end
+	}
+	local env = getfenv (MENU.Show)
+	rawset (env, "baseclass", { Get = function () return class end })
+	local ok, err = pcall (MENU.Show, { preview = preview }, "player_probe")
+	rawset (env, "baseclass", nil)
+	assert (ok, err)
+	return played
+end
+
+T.test ("the menu shows a class in the sequence it names, where its model has it", function ()
+	local sequences = { idle_all_01 = 1, crouch_idle = 7 }
+	local probe = { TeamModels = {}, ModelOn = function () return "models/probe.mdl" end, PreviewSequence = "crouch_idle" }
+	T.eq (Shown (probe, sequences), 7, "the class's own sequence")
+	probe.PreviewSequence = "one_the_model_lacks"
+	T.eq (Shown (probe, sequences), 1, "one its model lacks: the standing idle, as before")
+	probe.PreviewSequence = nil
+	T.eq (Shown (probe, sequences), 1, "a class naming none: the standing idle")
+end)
+
 T.finish ()

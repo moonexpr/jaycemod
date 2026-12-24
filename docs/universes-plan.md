@@ -249,6 +249,7 @@ bots' preset rosters, the war's medics and snipers: `gameplay.class_roster`), or
 | HL2, BLU | `hl2_combine_elite` "Overwatch Elite" | `combine_super_soldier` | `weapon_ar2`, `weapon_pistol`, `weapon_frag`, `weapon_stunstick` | 250 | 225 | heavy | HL2's Elite: the pulse rifle, the side's most health and least pace |
 | HL2, BLU | `hl2_combine_guard` "Prison Guard" | `combine_soldier_prisonguard` | `weapon_shotgun`, `weapon_pistol`, `weapon_slam`, `weapon_stunstick` | 280 | 175 | demoman | Nova Prospekt's guards carry shotguns; the SLAM gives the side laid explosives |
 | HL2, BLU | `hl2_metrocop` "Civil Protection" | `police`, `police_fem` | `weapon_smg1`, `weapon_pistol`, `weapon_stunstick` | 340 | 125 | scout | The Combine's light, fast body |
+| HL2, BLU | `hl2_headcrab` "Headcrab" | `headcrabclassic` (`models/`, not `models/player/`; unverified) | `weapon_sand_headcrab` (its own leap; no gun) | 380 | 40 | none | A creature, not a soldier (`Creature`): burrows out at a hiding spot, takes an enemy's body by a leap onto its head from behind. Last on the roster, never a bot's (`BotPlayable = false`). `docs/headcrab-class-plan.md` |
 | CS:S, RED | `cstrike_t_rifleman` "Rifleman" | `phoenix`, `arctic` | `weapon_ak47`, `weapon_glock`, `weapon_hegrenade`, `weapon_knife` | 300 | 150 | soldier | The Terrorists' rifle and pistol: the side's default |
 | CS:S, RED | `cstrike_t_rusher` "Rusher" | `leet` | `weapon_mac10`, `weapon_m3`, `weapon_elite`, `weapon_flashbang`, `weapon_knife` | 340 | 125 | scout | Close range on the Terrorists' own SMG and pistols |
 | CS:S, RED | `cstrike_t_marksman` "Marksman" | `guerilla` | `weapon_g3sg1`, `weapon_scout`, `weapon_deagle`, `weapon_knife` | 290 | 125 | sniper | The Terrorists' own auto-sniper |
@@ -270,6 +271,12 @@ over its roster. Known limits: beyond the preset places the spread is even, not 
 CS:S side settles at a third marksmen, each of whom the war enlists as a sniper, where mixed gave one in
 twelve; a human with no pick is counted as no class, though they play the side's first; and bots waiting
 in their spawn room change class to rebalance when a teammate's pick changes.
+
+**The headcrab's host.** The body a headcrab takes is a second class, `player_headcrab_host`, on no
+roster: no one picks it or spawns as it, and it wears its victim's model and carries its victim's weapons
+on the headcrab's own team, so on an HL2 map a BLU player can wear a RED body (the headcrab prop on its
+head is the tell). The roster test holds the headcrab apart from the soldiers by its `Creature` field
+(one weapon, a body outside `models/player/`, health under the Scout's) and loosens nothing for the rest.
 
 Bodies are `models/player/<name>.mdl` for HL2 and CS:S (GMod's own) and `models/humans/pm/<name>.mdl`
 or the path given for Black Mesa (the Workshop's, `W/sh_blackmesa_models.lua`).

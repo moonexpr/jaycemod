@@ -409,4 +409,65 @@ T.test ("an attacker that is gone is the world", function ()
 	T.eq (enemy.taken [1].inflictor, WORLD, "the world inflicts it")
 end)
 
+-- Who takes objectives: a player's class may say its players take none (its TakesObjectives
+-- false: a creature too small to be found on a point), which the capture areas and the flag ask.
+local function Gameplay (players, classes)
+	local env = setmetatable (
+		{
+			SERVER = false,
+			Vector = V,
+			OBS_MODE_NONE = 0,
+			util = {},
+			GetConVar = function () return { GetBool = function () return true end } end,
+			IsValid = function (ent) return ent ~= nil end,
+			player = { GetAll = function () return players end },
+			player_manager = { GetPlayerClass = function (ply) return ply.class end },
+			baseclass = { Get = function (name) return classes [name] or {} end }
+		}, { __index = _G })
+	setfenv (assert (loadfile (FILE)), env) ()
+	return env.util
+end
+
+local function Occupant (class, fields)
+	local ply = { class = class, player = true, alive = true }
+	for k, v in pairs (fields or {}) do ply [k] = v end
+	function ply:IsPlayer () return self.player end
+	function ply:Alive () return self.alive end
+	function ply:GetObserverMode () return 0 end
+	function ply:WorldSpaceCenter () return V (0, 0, 0) end
+	return ply
+end
+
+local CLASSES = { soldier = {}, creature = { TakesObjectives = false }, eager = { TakesObjectives = true } }
+
+T.test ("a player takes objectives unless their class says its players take none", function ()
+	local util = Gameplay ({}, CLASSES)
+	T.eq (util.CanTakeObjectives (Occupant ("soldier")),  true,  "a class that says nothing")
+	T.eq (util.CanTakeObjectives (Occupant ("eager")),    true,  "a class that says so")
+	T.eq (util.CanTakeObjectives (Occupant ("creature")), false, "a class that says not")
+	T.eq (util.CanTakeObjectives (Occupant (nil)),        true,  "a player of no class")
+	T.eq (util.CanTakeObjectives (Occupant ("unknown")),  true,  "a class nothing registered")
+end)
+
+T.test ("what is no player takes objectives as before: the question is a player class's", function ()
+	local util = Gameplay ({}, CLASSES)
+	T.eq (util.CanTakeObjectives (Occupant ("creature", { player = false })), true, "a soldier NPC")
+end)
+
+T.test ("the players inside a volume for an objective are those inside who take objectives", function ()
+	local soldier, creature, dead = Occupant ("soldier"), Occupant ("creature"), Occupant ("soldier", { alive = false })
+	local util = Gameplay ({ soldier, creature, dead }, CLASSES)
+	local volume =
+	{
+		OBBMins = function () return V (-10, -10, -10) end,
+		OBBMaxs = function () return V (10, 10, 10) end,
+		WorldToLocal = function (_, point) return { WithinAABox = function () return point ~= nil end } end
+	}
+	local everyone = util.PlayersInside (volume)
+	T.eq (#everyone, 2, "the living inside, for anything else that asks (a zapper, a dispenser)")
+	local takers = util.ObjectivePlayersInside (volume)
+	T.eq (#takers,    1,       "one takes objectives")
+	T.eq (takers [1], soldier, "the soldier, not the creature")
+end)
+
 T.finish ()
