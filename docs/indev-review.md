@@ -4,6 +4,34 @@
 pins each at its `indev` commit. Each entry says what landed, where, and what was checked. Newest
 first. Checked live means dev instance 1, ctf_2fort, 8v8 (16 soldiers), never more.
 
+## 2026-12-25: Sandcastle alone, booted on Linux
+
+Sandcastle `f1dc791`. The operator's word before the merge: boot Sandcastle alone first,
+on Linux. A dedicated server in Docker (`srcds.py start --gamemode sandcastle`), no client, the
+native modules linked.
+
+- **It boots.** `GAMEMODE.FolderName` "sandcastle", no `WS`, the fourteen parts on
+  `gameplay_system`, in Sandbox mode (`sandcastle_gameplay` 0), no Lua error.
+- **It commutes.** `sandcastle_gameplay 1` on `cp_dustbowl` with a bot a side: the map reset, the
+  round in setup and then play, six points found. A win by `round_manager.EndRound`, the next
+  round begun. `sandcastle_gameplay 0`: the rounds halted (state 10), the clock back at its
+  start. `1` again: a round again. No error through any of it.
+- **Each scenario's map** loaded in Gameplay mode: `pl_badwater` (payload, four points, its
+  cart), `ctf_2fort` (ctf, the flag part started), `koth_viaduct` (koth, one point).
+- **The utilities** on Sandcastle's own host: `AddTime`, `AddTeamScore`, `Announce`,
+  `game_manager.CreateBot`, the editors' clock, `CartRules`.
+- **One defect, fixed.** On a payload map every round's cleanup raised "no control point ... in
+  the set", once: `Payload:Watchers` listed the watchers the cleanup had removed that frame, still
+  controllers until it ended, whose points the capture set no longer held. It skips them. Seen
+  gone over a map load, three restarts and a win. Each part's `Tick` being called apart (the
+  review's fix) is what kept this one error from stopping the parts after it.
+- **Not checked, still:** a client. Mann vs. Machine, bomb defusal, hostages. A game built in
+  Sandbox and played. `mp_fraglimit` and the missing flag and point panels (below) stand.
+- **The server's start** would not run as the plugin has it: Steam refused TF2's dedicated server
+  an update (`App '232250' state is 0x6`), which the start asks for each time on a machine with
+  no TF2 of its own. It was started on the TF2 content already installed, by giving the plugin
+  the folder it looks for on the host. The plugin is not changed.
+
 ## 2026-12-22: the review before main: what it found, fixed and left
 
 The gamemode Lua of `indev` over `main` (the sandcastle addon, 576 files, and the superproject's own:
