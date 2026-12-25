@@ -25,6 +25,11 @@ native modules linked.
   controllers until it ended, whose points the capture set no longer held. It skips them. Seen
   gone over a map load, three restarts and a win. Each part's `Tick` being called apart (the
   review's fix) is what kept this one error from stopping the parts after it.
+- **Booted again on the merged tree** (Sandcastle `c8a9722`, with the universes, the privileges
+  and the headcrab that reached `indev` meanwhile): the same run on `pl_badwater`, no Lua error.
+- **Not a defect, though it looked like one:** a payload map showing the mode "deathmatch" after
+  two forced wins. A win forced without a map reset scores nothing (TF2's rule), so
+  `mp_maxrounds` 2 ended the match tied and the tie went to its deathmatch round, as written.
 - **Not checked, still:** a client. Mann vs. Machine, bomb defusal, hostages. A game built in
   Sandbox and played. `mp_fraglimit` and the missing flag and point panels (below) stand.
 - **The server's start** would not run as the plugin has it: Steam refused TF2's dedicated server
