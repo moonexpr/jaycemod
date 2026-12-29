@@ -192,8 +192,8 @@ T.test ("the respawn reasons' panel hangs under the label, as wide and as far of
 end)
 
 T.test ("the most reasons a respawn can have, and its limited total, fit above the screen's bottom", function ()
-	local M = gameplay.respawn_modifiers
-	local every = M.For ({ kills = M.MOST_KILLS, captures = 1, defenses = 1, finishedOff = true, suicide = true })
+	local M = T.GAMEMODE:Include ("spawn_manager")
+	local every = M.ListModifiers ({ kills = M.MOST_KILLS, captures = 1, defenses = 1, finishedOff = true, suicide = true })
 	local lines = #every + 1 -- the total, when a limit cut it
 	for _, s in ipairs (SCREENS) do
 		local panel = Hud.RespawnReasons (s [1], s [2], lines).panel

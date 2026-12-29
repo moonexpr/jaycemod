@@ -120,7 +120,6 @@ local GAMES =
 
 	["gameplay/players"] = "gameplay",
 	["gameplay/player_analytics"] = "gameplay",
-	["gameplay/respawn_modifiers"] = "gameplay",
 	["gameplay/spawn"] = "gameplay",
 	["gameplay/economy"] = "gameplay",
 	["gameplay/arrivals"] = "gameplay",
