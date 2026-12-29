@@ -89,7 +89,7 @@ hostage_civilian_voice = { pack = "584658549", app = "1840" }
 # linux32, a 32-bit Linux server's: foundation alone (NextBot2's engine binds no 32-bit server)
 "gmsv_foundation_linux.dll"    = "addons/foundation/native/target/i686-unknown-linux-gnu/release/libfoundation.so"
 
-[tf_scripts]  # TF2's sound scripts GMod's own hide on a server; ws/sh_soundscripts.lua reads them
+[tf_scripts]  # TF2's sound scripts GMod's own hide on a server; Sandcastle's sh_soundscripts.lua reads them
 dir   = "sandcastle/tf_scripts"
 files = [
     "scripts/game_sounds_manifest.txt",

@@ -1,8 +1,8 @@
--- ws.sound_paths: TF2 turned its voice lines from .wav into .mp3,
+-- sound_paths (Sandcastle's): TF2 turned its voice lines from .wav into .mp3,
 -- so a map's ambient_generic naming vo/<line>.wav plays nothing in GMod
 -- (pl_bloodwater: 18 of them); it plays the .mp3 that replaced it.
 local T = dofile("tests/harness.lua")
-local SoundPaths = T.require("includes.sound_paths")
+local SoundPaths = dofile("addons/sandcastle/gamemodes/sandcastle/gamemode/includes/sound_paths.lua")
 
 local function Files(list)
 	local set = {}

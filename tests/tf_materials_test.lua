@@ -1,9 +1,13 @@
--- ws.tf_materials: which of a TF2 material's textures to set, and from
+-- tf_materials (Sandcastle's): which of a TF2 material's textures to set, and from
 -- where, when HL2's files of the same names hide TF2's (GMod searches HL2's
 -- content first).
 local T = dofile ("tests/harness.lua")
-local Materials = T.require ("includes.tf_materials")
-local SoundPaths = T.require ("includes.sound_paths")
+local INCLUDES = "addons/sandcastle/gamemodes/sandcastle/gamemode/includes/"
+local SoundPaths = dofile (INCLUDES .. "sound_paths.lua")
+
+-- As the gamemode loads it: its include of sound_paths by path.
+local Materials = setfenv (assert (loadfile (INCLUDES .. "tf_materials.lua")),
+	setmetatable ({ include = function (path) return dofile (T.File (path)) end }, { __index = _G })) ()
 
 local function Set (list)
 	local set = {}

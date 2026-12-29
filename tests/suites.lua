@@ -145,8 +145,7 @@ return
 			G .. "includes/nav_progress.lua",
 			G .. "includes/ragdoll.lua", G .. "includes/replicated.lua",
 			G .. "includes/scoreboard.lua", G .. "includes/settings.lua",
-			G .. "includes/sound_paths.lua", G .. "includes/soundscapes.lua",
-			G .. "includes/tf_materials.lua",
+			G .. "includes/soundscapes.lua",
 			G .. "includes/voices.lua", G .. "includes/vote_hud.lua",
 			E .. "entities/info_ladder", SE .. "entities/base_gameplay_editor", SE .. "entities/gameplay_settings",
 			E .. "entities/ws_proxy", S .. "gameplay/editors.lua", S .. "gameplay/tampering.lua", "tests/fake_cami.lua"

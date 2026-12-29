@@ -78,7 +78,7 @@ local ships = Set (shipped)
 T.test ("the files clients need are sent", function ()
 	for _, path in ipairs (
 		{
-			"includes/sound_paths.lua",
+			"includes/localization.lua",
 			"includes/gameplay/teams.lua",
 			"includes/extensions/list/drawlist.lua"
 		}
