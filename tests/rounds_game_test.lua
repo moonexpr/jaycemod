@@ -759,6 +759,29 @@ T.test ("a tied match at a round limit goes to its deathmatch on a map with time
 	T.eq (round:InDeathmatch (), true)
 end)
 
+-- The round limit that tied the match is still reached while its deathmatch
+-- is fought: the limit's once-a-second check starts no deathmatch again.
+T.test ("a deathmatch for a tie at the round limit is fought through, not begun again each second", function ()
+	local round = Running ({ maxrounds = 1, deathmatchEnable = true, timelimit = TIMELIMIT_MINUTES })
+	round:SetWinningTeam (T0 + 20, NOBODY, W.STALEMATE, true, false, false, FakeObjective.Objective ())
+	local at = T0 + 20 + Settings ().bonusRoundTime + 1
+	local started = 0
+	local function Think (now)
+		for _, e in ipairs (round:Think (now, World ())) do
+			if e.kind == "deathmatch" then started = started + 1 end
+		end
+	end
+	for _, now in ipairs ({ at, at + Rounds.PREROUND_SECONDS, at + Rounds.PREROUND_SECONDS + 0.1 }) do Think (now) end
+	T.eq (started, 1, "the deathmatch begins")
+	local fought = at + Rounds.PREROUND_SECONDS + Rounds.BONUS_FREEZE_SECONDS + 1
+	for second = 0, 5 do Think (fought + second) end
+	T.eq (started,        1,                 "once")
+	T.eq (round:State (), State.RND_RUNNING, "and is fought")
+	local won = round:LimitReached (fought + 10, { team = RED, reason = W.FRAGLIMIT }, FakeObjective.Objective ())
+	local intermission = Effect (won, "intermission")
+	T.eq (intermission ~= nil and intermission.winner, RED, "its winner wins the match")
+end)
+
 -- The bonus rounds, deathmatch and sudden death, open with a freeze of
 -- BONUS_FREEZE_SECONDS in place of setup, so everyone reads the rules:
 -- deathmatch's pre-round lasts it and its map's setup ends at once.
