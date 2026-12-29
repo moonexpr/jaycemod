@@ -135,7 +135,7 @@ T.test ("lifted, the rows move up by the lift in units, their size unchanged", f
 	T.eq (lifted.size, at.size, "the same size")
 end)
 
--- The span the stack (ws.tf_hud's ObjectiveLifts) knows the icons by: their
+-- The span the stack (tf_hud's ObjectiveLifts) knows the icons by: their
 -- foot and top above the screen's foot, in units.
 T.test ("the icons' span runs from the offset above the edge to the top of their rows", function ()
 	local span = Hud.Span (2)

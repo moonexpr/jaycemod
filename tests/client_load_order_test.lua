@@ -1,5 +1,5 @@
 -- The client's load order (cl_init.lua, shared.lua): every root module
--- that builds on WS.UI or WS.TFHud loads after the module defining it, an
+-- that builds on WS.UI loads after the module defining it, an
 -- sh_ module (loaded with shared.lua, before any cl_) included; the
 -- player's feedback (hit sounds, damage numbers) loads before the HUD and
 -- reads nothing of it; and a module that fails to load takes no other
@@ -80,14 +80,10 @@ T.test ("every module using WS.UI loads after cl_ui defines it", function ()
 	loadsAfter ("cl_ui.lua", "WS%.UI%.")
 end)
 
-T.test ("every module using WS.TFHud loads after cl_tf_hud defines it", function ()
-	loadsAfter ("cl_tf_hud.lua", "WS%.TFHud")
-end)
-
 -- What the player hears and sees of their own hits is the last thing to
 -- fail: it loads before any HUD module and draws on none of the HUD's.
 local FEEDBACK = { "cl_hits.lua" }
-local HUD_PARTS = { "WS%.HUD[:%.]", "WS%.TFHud", "WS%.UI%." }
+local HUD_PARTS = { "WS%.HUD[:%.]", "TFHud%.", "WS%.UI%." }
 
 T.test ("the player's feedback loads before every module of the HUD", function ()
 	local order = clientOrder ()
