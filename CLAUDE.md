@@ -114,10 +114,9 @@ holds to the workbench's code.
 
 To keep the server on one map while you work (the map rotation moves it
 on when a round's win conditions or the time limit are met), turn them off
-over RCON: `mp_timelimit 0; mp_winlimit 0; mp_maxrounds 0`, or for good,
-across map changes, `exec gameplay_no_change` (the dev server's own
-`garrysmod/cfg/`; `exec gameplay_extended_rounds` holds a match three times
-as long instead; each cfg says how to undo it). Without the cfg each map sets
+over RCON: `mp_timelimit 0; mp_winlimit 0; mp_maxrounds 0`, or
+`exec gameplay_no_change` (the dev server's own `garrysmod/cfg/`;
+`exec gameplay_extended_rounds` sets longer limits instead). Each map sets
 them again as it loads (`sandcastle_defaults.cfg`, the rounds feature), so
 set them again after any `changelevel`, and a `changelevel` puts the
 rotation back: the MCP's `change_map` with `after="mp_timelimit 0;
