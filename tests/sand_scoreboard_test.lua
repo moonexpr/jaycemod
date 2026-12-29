@@ -208,7 +208,7 @@ T.test ("a round takes new limits mid-match, its clock still from the map's star
 			mapResetTime = 100
 		}
 	)
-	round:SetLimits (
+	round:Configure (
 		{
 			winlimit = 2,
 			maxrounds = 4,

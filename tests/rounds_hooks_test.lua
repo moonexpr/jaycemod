@@ -93,6 +93,7 @@ local function Load ()
 			-- the gamerules' fact watch is a transaction on the slow lane
 			SlowTransactions = list.schedule.New ({ Now = function () return 0 end })
 		}, { __index = function () return Inert end })
+	local convars = {} -- by name, as the engine keeps them
 	env = setmetatable (
 		{
 			WS = ws,
@@ -100,8 +101,11 @@ local function Load ()
 			concommand = wiring.concommand,
 			cvars = wiring.cvars,
 			timer = { Create = function () end, Simple = function () end, Remove = function () end },
-			GetConVar = function () return nil end,
-			CreateConVar = function (_, default) return ConVar (default) end,
+			GetConVar = function (name) return convars [name] end,
+			CreateConVar = function (name, default)
+				convars [name] = ConVar (default)
+				return convars [name]
+			end,
 			CurTime = function () return 0 end,
 			print = function (...)
 				local values = {}

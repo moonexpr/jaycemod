@@ -150,12 +150,20 @@ do
 end
 
 -- The round rules' programming (Sandcastle's sv_teamplay_round_rules.lua) over the library
--- round_rules: New (settings) -> a Round. Loaded once, with T.GAMEMODE as its GAMEMODE.
+-- round_rules: New (settings) -> a Round. Loaded once, with T.GAMEMODE as its GAMEMODE. Its
+-- convars are all unset (0, off), so a test's round is given each setting it plays by.
 local teamplayRules
+local UNSET_CONVAR =
+{
+	GetInt = function () return 0 end,
+	GetFloat = function () return 0 end,
+	GetBool = function () return false end
+}
 function T.TeamplayRoundRules ()
 	if teamplayRules == nil then
 		local chunk = assert (loadfile (T.File ("sandcastle/gamemode/sv_teamplay_round_rules.lua")))
-		teamplayRules = setfenv (chunk, setmetatable ({ GAMEMODE = T.GAMEMODE }, { __index = _G })) ()
+		local env = { GAMEMODE = T.GAMEMODE, GetConVar = function () return UNSET_CONVAR end }
+		teamplayRules = setfenv (chunk, setmetatable (env, { __index = _G })) ()
 	end
 	return teamplayRules
 end

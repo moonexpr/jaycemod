@@ -1353,7 +1353,7 @@ T.test ("a changed time limit resets the time limit timer to the time left, or r
 	local round = Running ({ timelimit = 10, matchEndAtTimelimit = true }, world)
 	local now = T0 + 60
 	local function Limit (minutes)
-		round:SetLimits ({ winlimit = 0, maxrounds = 0, timelimit = minutes })
+		round:Configure ({ winlimit = 0, maxrounds = 0, timelimit = minutes })
 	end
 	Limit (TIMELIMIT_MINUTES)
 	local effects = round:TimeLimitTimer (now, world)
@@ -1366,7 +1366,7 @@ T.test ("a changed time limit resets the time limit timer to the time left, or r
 	T.eq (Describe (round:TimeLimitTimer (now, World ({ mapHasActiveTimer = true }))), "remove_time_limit_timer",
 		"the map's own timer shows instead")
 	local kept = Running ({ timelimit = 10 }, world)
-	kept:SetLimits ({ winlimit = 0, maxrounds = 0, timelimit = TIMELIMIT_MINUTES })
+	kept:Configure ({ winlimit = 0, maxrounds = 0, timelimit = TIMELIMIT_MINUTES })
 	T.eq (Describe (kept:TimeLimitTimer (now, world)), "remove_time_limit_timer", "a limit that ends no round makes none")
 end)
 
