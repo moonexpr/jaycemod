@@ -1,7 +1,9 @@
--- ws.scoreboard: who goes in which team's column and in what order,
--- and the match's win conditions as TF2's scoreboard words them.
+-- Sandcastle's scoreboard library (includes/scoreboard.lua): who goes in which team's column and
+-- in what order, and the match's win conditions as TF2's scoreboard words them, as phrases read
+-- here as Phrases.Describe writes them.
 local T = dofile ("tests/harness.lua")
-local Board = T.require ("includes.scoreboard")
+local Board = T.GAMEMODE:Include ("scoreboard")
+local Said = T.GAMEMODE:Include ("phrases").Describe
 local Teams = gameplay.teams
 local Rounds = gameplay.rounds
 local RED, BLUE, SPECTATOR, UNASSIGNED = Teams.RED, Teams.BLUE, Teams.SPECTATOR, Teams.UNASSIGNED
@@ -115,14 +117,14 @@ end
 
 T.test ("no limits: only that the map has no time limit", function ()
 	local lines = Board.WinConditions (Limits ({}))
-	T.eq (#lines,    1)
-	T.eq (lines [1], "No time limit")
+	T.eq (#lines,           1)
+	T.eq (Said (lines [1]), "sandcastle.scoreboard.no_time_limit")
 end)
 
 T.test ("a win limit says how many round wins take the match", function ()
 	local lines = Board.WinConditions (Limits ({ winlimit = 3 }))
-	T.eq (lines [1], "Win limit: 3 rounds")
-	T.eq (Board.WinConditions (Limits ({ winlimit = 1 })) [1], "Win limit: 1 round", "singular")
+	T.eq (Said (lines [1]), "sandcastle.scoreboard.win_limit(3)")
+	T.eq (Said (Board.WinConditions (Limits ({ winlimit = 1 })) [1]), "sandcastle.scoreboard.win_limit_one", "singular")
 end)
 
 T.test ("a round limit counts the rounds played", function ()
@@ -132,17 +134,17 @@ T.test ("a round limit counts the rounds played", function ()
 			roundsPlayed = 2
 		}
 	))
-	T.eq (lines [1], "Rounds played: 2 of 5")
+	T.eq (Said (lines [1]), "sandcastle.scoreboard.rounds_played(2, 5)")
 end)
 
 T.test ("a time limit counts down, then the map changes at the round's end", function ()
-	T.eq (Board.WinConditions (Limits (
+	T.eq (Said (Board.WinConditions (Limits (
 		{
 			timelimit = 30,
 			timeLeft = 125
 		}
-	)) [1], "Time left on map: 2:05")
-	T.eq (Board.WinConditions (Limits ({ timelimit = 30 })) [1], "Map will change at end of round")
+	)) [1]), "sandcastle.scoreboard.time_left(2:05)")
+	T.eq (Said (Board.WinConditions (Limits ({ timelimit = 30 })) [1]), "sandcastle.scoreboard.change_at_round_end")
 end)
 
 T.test ("every limit at once, in TF2's order", function ()
@@ -155,7 +157,9 @@ T.test ("every limit at once, in TF2's order", function ()
 			timeLeft = 60
 		}
 	))
-	T.eq (table.concat (lines, "|"), "Win limit: 2 rounds|Rounds played: 1 of 4|Time left on map: 1:00")
+	for i, line in ipairs (lines) do lines [i] = Said (line) end
+	T.eq (table.concat (lines, "|"),
+		"sandcastle.scoreboard.win_limit(2)|sandcastle.scoreboard.rounds_played(1, 4)|sandcastle.scoreboard.time_left(1:00)")
 end)
 
 T.test ("a round reports the limits the scoreboard shows", function ()

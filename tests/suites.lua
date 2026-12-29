@@ -132,7 +132,7 @@ return
 		about = "the gamemodes' root modules: always-loaded glue, the HUD, menus, editors and admin tools; Sandcastle's Sandbox",
 		tests =
 		{
-			"ws_*", "sand_universes", "sand_headcrab_glue", "cl_classes", "proxy", "proxy_registry", "radio_gesture", "match_control", "match_tab", "players_menu", "ui",
+			"ws_*", "sand_universes", "sand_scoreboard", "sand_headcrab_glue", "cl_classes", "proxy", "proxy_registry", "radio_gesture", "match_control", "match_tab", "players_menu", "ui",
 			"admin_properties", "permissions_adapter", "privileges", "editor_*", "gameplay_settings", "tf_hud", "tf_materials",
 			"vote_hud", "votes_controller", "vote_controller", "reports", "sound_paths", "voices_controller", "nav_generate",
 			"nav_progress_replay", "demo_autorecord"
@@ -144,7 +144,7 @@ return
 			G .. "includes/kill_icons_sheet.lua", G .. "includes/localization.lua",
 			G .. "includes/nav_progress.lua",
 			G .. "includes/ragdoll.lua", G .. "includes/replicated.lua",
-			G .. "includes/scoreboard.lua", G .. "includes/settings.lua",
+			G .. "includes/settings.lua",
 			G .. "includes/soundscapes.lua",
 			G .. "includes/voices.lua",
 			E .. "entities/info_ladder", SE .. "entities/base_gameplay_editor", SE .. "entities/gameplay_settings",

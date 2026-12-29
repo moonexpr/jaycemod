@@ -407,7 +407,7 @@ T.test ("the difficulty offer names each level, the one set not to be chosen", f
 	T.eq (table.concat (enabled, " "), "easy=true normal=false hard=true expert=true")
 end)
 
--- Every phrase the vote and players menu Lua names has its line: Sandcastle's in sandcastle.properties, Wetsands' in
+-- Every phrase the vote, players menu and scoreboard Lua names has its line: Sandcastle's in sandcastle.properties, Wetsands' in
 -- wetsands.properties, GMod's own in GMod's (garrysmod/resource/localization/en/, not in the repo).
 local LOCALIZATION = "addons/sandcastle/resource/localization/en/"
 local PHRASE_FILES = { LOCALIZATION .. "sandcastle.properties", LOCALIZATION .. "wetsands.properties" }
@@ -425,9 +425,12 @@ local PHRASE_USERS =
 	SANDCASTLE_GAMEMODE .. "gamemode/includes/reports.lua",
 	SANDCASTLE_GAMEMODE .. "gamemode/sv_players_menu.lua",
 	SANDCASTLE_GAMEMODE .. "gamemode/cl_players_menu.lua",
+	SANDCASTLE_GAMEMODE .. "gamemode/cl_scoreboard.lua",
+	SANDCASTLE_GAMEMODE .. "gamemode/includes/scoreboard.lua",
 	"addons/sandcastle/gamemodes/wetsands/gamemode/sv_vote_issues.lua",
 	"addons/sandcastle/gamemodes/wetsands/gamemode/sv_players_menu.lua",
-	"addons/sandcastle/gamemodes/wetsands/gamemode/cl_players_menu.lua"
+	"addons/sandcastle/gamemodes/wetsands/gamemode/cl_players_menu.lua",
+	"addons/sandcastle/gamemodes/wetsands/gamemode/cl_scoreboard.lua"
 }
 
 local function ReadAll (path)
@@ -437,7 +440,7 @@ local function ReadAll (path)
 	return text
 end
 
-T.test ("every phrase the vote and players menu Lua names has a line in a .properties file", function ()
+T.test ("every phrase the vote, players menu and scoreboard Lua names has a line in a .properties file", function ()
 	local known = {}
 	for _, path in ipairs (PHRASE_FILES) do
 		local text = ReadAll (path)
