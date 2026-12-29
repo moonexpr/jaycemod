@@ -244,7 +244,9 @@ local function Covered (grid, zAt, a, b, from, to)
 	return false
 end
 
-function SprintCandidates (areas, zAt, linked, limits, reach)
+-- pause, if given, is called between pairs: a map's thousands of areas try hundreds of thousands
+-- of pairs, which a caller in a coroutine spreads over ticks by yielding there (Links).
+function SprintCandidates (areas, zAt, linked, limits, reach, pause)
 	local grid = Grid.New (CELL)
 	for _, area in ipairs (areas) do
 		grid:PutBox ({ x = area.lo.x - SPRINT_GAP_MAX, y = area.lo.y - SPRINT_GAP_MAX },
@@ -271,6 +273,7 @@ function SprintCandidates (areas, zAt, linked, limits, reach)
 			for j = i + 1, #list do
 				Try (list [i], list [j])
 				Try (list [j], list [i])
+				if pause then pause () end
 			end
 		end
 	end

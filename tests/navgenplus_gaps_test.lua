@@ -291,4 +291,24 @@ T.test ("a pit's floor below the ledges is no floor at their level: the jump ove
 	T.eq (Jump (Gaps.SprintCandidates (areas, Flat (areas), Never, fast), 1, 3) ~= nil, true, "over the pit")
 end)
 
+-- koth_brazil's 2346 areas try 884,010 pairs, 15 s in one tick when the mesh is bridged again at
+-- a round's restart: the search pauses between pairs, so its caller can spread it over ticks.
+T.test ("the sprint search pauses between pairs and, resumed, finds what it finds in one go", function ()
+	local fast = { run = 400, height = 56, gravity = 600, drop = 200 }
+	local areas = { Area (1, 0, 0, 100, 100, 128), Area (2, 100, 0, 250, 100, 0), Area (3, 250, 0, 400, 100, 128), Area (4, 0, 300, 100, 400, 128) }
+	local whole = Gaps.SprintCandidates (areas, Flat (areas), Never, fast)
+	local search = coroutine.create (function ()
+		return Gaps.SprintCandidates (areas, Flat (areas), Never, fast, nil, coroutine.yield)
+	end)
+	local resumes, ok, found = 0, nil, nil
+	repeat
+		ok, found = coroutine.resume (search)
+		T.eq (ok, true, tostring (found))
+		resumes = resumes + 1
+	until coroutine.status (search) == "dead"
+	T.eq (resumes > 1, true, "it paused")
+	T.eq (#found, #whole)
+	for _, c in ipairs (whole) do T.eq (Jump (found, c.a, c.b) ~= nil, true, c.a .. " to " .. c.b) end
+end)
+
 T.finish ()

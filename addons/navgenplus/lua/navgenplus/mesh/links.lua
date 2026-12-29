@@ -124,21 +124,35 @@ local function Snapshot ()
 	return byId, areas
 end
 
-local function BridgeSprintJumps ()
-	local byId, areas = Snapshot ()
-	local gravity = GetConVar ("sv_gravity"):GetFloat ()
-	local limits = { run = Convars.SPRINT_RUN:GetFloat (), height = Walker.Body ().jump, gravity = gravity, drop = Convars.SPRINT_DROP:GetFloat () }
-	local candidates = NavGaps.SprintCandidates (areas,
-		function (id, x, y) return byId [id]:GetZ (Vector (x, y, 0)) end,
-		function (from, to) return byId [from]:IsConnected (byId [to]) end, limits,
-		function (p, dir) return Walker.FloorReach (p, dir, Walker.Masks ().brushes) end)
+-- How long the sprint jumps' search runs in a tick before it pauses for the next: a map's
+-- thousands of areas try hundreds of thousands of pairs (koth_brazil's 884,010, 15 s at once).
+local SEARCH_SECONDS_PER_TICK = 0.004
+
+-- The links the sprint jumps made, { from, to } areas: undone as the jumps are cleared, or the
+-- next search, which skips linked pairs, finds none of them again, and their links stay plain.
+local sprintLinks = {}
+
+local function UnlinkSprintJumps ()
+	for _, link in ipairs (sprintLinks) do
+		local a, b = link [1], link [2]
+		-- an area a repair removed since has taken its links with it
+		if IsValid (a) and IsValid (b) then a:Disconnect (b) end
+	end
+	sprintLinks = {}
+end
+
+-- The arcs of the candidates found, mp_nav_batch a tick, each clear one linked and laid.
+local function LaySprintJumps (byId, candidates, gravity)
 	local mask, batch, next, laid = Walker.Masks ().brushes, Convars.BATCH:GetInt (), 1, 0
 	timer.Create (Links.SPRINT_TIMER, 0, 0, function ()
 		for i = next, min (next + batch - 1, #candidates) do
 			local c = candidates [i]
 			local a, b = byId [c.a], byId [c.b]
 			if IsValid (a) and IsValid (b) and Walker.ArcClear (c, gravity, mask) then
-				if not a:IsConnected (b) then a:ConnectTo (b) end
+				if not a:IsConnected (b) then
+					a:ConnectTo (b)
+					sprintLinks [#sprintLinks + 1] = { a, b }
+				end
 				navmesh.LaySprintJump (c)
 				laid = laid + 1
 			end
@@ -152,9 +166,38 @@ local function BridgeSprintJumps ()
 	end)
 end
 
+-- The candidates are searched for SEARCH_SECONDS_PER_TICK a tick, the search pausing between
+-- pairs, then their arcs swept (LaySprintJumps, on the same timer).
+local function BridgeSprintJumps ()
+	local byId, areas = Snapshot ()
+	local gravity = GetConVar ("sv_gravity"):GetFloat ()
+	local limits = { run = Convars.SPRINT_RUN:GetFloat (), height = Walker.Body ().jump, gravity = gravity, drop = Convars.SPRINT_DROP:GetFloat () }
+	local deadline = 0
+	local function pause ()
+		if SysTime () >= deadline then coroutine.yield () end
+	end
+	local search = coroutine.create (function ()
+		return NavGaps.SprintCandidates (areas,
+			function (id, x, y) return byId [id]:GetZ (Vector (x, y, 0)) end,
+			function (from, to) return byId [from]:IsConnected (byId [to]) end, limits,
+			function (p, dir) return Walker.FloorReach (p, dir, Walker.Masks ().brushes) end,
+			pause)
+	end)
+	timer.Create (Links.SPRINT_TIMER, 0, 0, function ()
+		deadline = SysTime () + SEARCH_SECONDS_PER_TICK
+		local ok, candidates = coroutine.resume (search)
+		if not ok then
+			timer.Remove (Links.SPRINT_TIMER)
+			error (debug.traceback (search, candidates), 0)
+		end
+		if coroutine.status (search) == "dead" then LaySprintJumps (byId, candidates, gravity) end
+	end)
+end
+
 function Links.Bridge ()
 	timer.Remove (Links.GAP_TIMER)
 	timer.Remove (Links.SPRINT_TIMER)
+	UnlinkSprintJumps ()
 	navmesh.ClearSprintJumps ()
 	crossable:Clear ()
 	crossableByHull = {}
