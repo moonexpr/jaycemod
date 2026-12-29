@@ -190,7 +190,7 @@ T.test ("the library's file run again keeps the director it was given", function
 	library.RegisterDirector (director)
 	local stale = library.FindDirector
 	dofile (LIBRARY)
-	T.eq (battle_brawlers,                  library,  "the same table")
+	T.eq (battle_brawlers,               library,  "the same table")
 	T.eq (library.FindDirector ~= stale, true,     "its functions made again")
 	T.eq (library.FindDirector (),       director, "the director kept")
 	library.RegisterDirector (director)
@@ -303,9 +303,9 @@ T.test ("the director is loaded by running the unit's root once, by the library 
 	local ok, loaded = pcall (library.LoadDirector)
 	local again = ok and library.LoadDirector ()
 	WS, CompileFile = before, compile
-	T.eq (ok,                           true,                                    tostring (loaded))
-	T.eq (loaded,                       director,                                "what the root registered")
-	T.eq (again,                        director,                                "asked again, the same")
+	T.eq (ok,                           true,                                       tostring (loaded))
+	T.eq (loaded,                       director,                                   "what the root registered")
+	T.eq (again,                        director,                                   "asked again, the same")
 	T.eq (table.concat (compiled, " "), "wetsands/gamemode/battle_brawlers/sv.lua", "the root compiled once")
 end)
 
@@ -323,14 +323,14 @@ T.test ("a root that fails is not run again on this map", function ()
 	local first = ErrorOf (library.LoadDirector)
 	local second = ErrorOf (library.LoadDirector)
 	WS, CompileFile = before, compile
-	T.eq (first,                                     "broken part", "the root's error")
-	T.eq (second ~= nil and second:find ("broken part", 1, true) ~= nil, true, "told again, from memory")
-	T.eq (runs,                                      1,             "run once")
+	T.eq (first,                                                         "broken part", "the root's error")
+	T.eq (second ~= nil and second:find ("broken part", 1, true) ~= nil, true,          "told again, from memory")
+	T.eq (runs,                                                          1,             "run once")
 end)
 
 T.test ("no file but the library and the war's own names the war's root", function ()
-	local files = LuaFiles ({ WETSANDS, WORKBENCH, ".workbench/bin", ".workbench/server_lua" })
-	local own = { AIWAR, LIBRARY, ".workbench/server_lua/hotswap.lua", WORKBENCH .. "lua/sandcastle_dev/sv_reload.lua" }
+	local files = LuaFiles ({ WETSANDS, WORKBENCH, ".workbench/bin" })
+	local own = { AIWAR, LIBRARY, "addons/sandcastle_dev/lua/sandcastle_dev/hotswap.lua", WORKBENCH .. "lua/sandcastle_dev/sv_reload.lua" }
 	local patterns = { '("battle_brawlers/sv%.lua")', '(Include%s*%(%s*"battle_brawlers"%s*%))' }
 	T.eq (table.concat (Readers (files, patterns, own), "\n"), "", "reached past the library")
 end)

@@ -17,13 +17,19 @@ and drives the server `.workbench/gmod.toml` describes.
 foundation or `WS`, so the workbench, foundation's globals and NextSoldier load
 only under Wetsands; `GMOD_GAMEMODE_DIR` is not needed for either), the repo's
 addons (foundation, NextSoldier, wartactics, the CS:S weapons, Model Viewer,
-the dev workbench, ULX luadev), the workbench's scenarios as `data/sandcastle_dev/scenarios`,
-this repo's server Lua (`.workbench/server_lua/`: `hotswap.lua`, and
-`sandcastle_dev.lua`, which sets `DEBUG` and loads the workbench), the Workshop
+the dev workbench, ULX luadev: `legacy_addons`), the workbench's scenarios as
+`data/sandcastle_dev/scenarios` (`[persist]`), the Workshop
 addons and the map pool, the hostages' voice pack, the native modules once
 built, and TF2's sound scripts. A map that stays after `dt gmod/add-map` moves
-to its `[maps]`. Club Random runs on the same instances with its own config:
+to its `[workshop]`, as `name = { map = "ITEM" }`. Club Random runs on the same instances with its own config:
 a start from one project takes away what the other linked.
+
+`[server]` is the dev launcher, what `dt gmod/srcds start` runs where its flags say nothing: the
+hostname, map, player slots, address and port, an `exec` cfg if one is named (run before the first
+map, so no line of it sets a convar Lua makes) and `[server.convars]`, each `+name value` on the
+command line, which a convar Lua makes takes as it is made: `sandcastle_dev 1` is what has
+`addons/sandcastle_dev`'s autorun set `DEBUG` and load the hot swap and the workbench. The operator's
+`server.cfg` still runs on every map and sets its own hostname over the launcher's.
 
 ## Useful after a map loads
 
@@ -64,7 +70,7 @@ errands on a server leased from the plugin's `InstanceManager`.
 Before `dt gmod/srcds start --runtime docker`, build the repo's modules for
 Linux (once, and after a change to a crate): `python3 .workbench/bin/native_linux.py`
 (each crate's `target/x86_64-unknown-linux-gnu/release/`, which `gmod.toml`'s
-`[native.linux64]` links). The builder is x86-64 whatever the host: an arm64 Mac
+`[native]` links, its `_linux64.dll` modules). The builder is x86-64 whatever the host: an arm64 Mac
 builds under emulation (the image takes about 20 minutes the first time). Bot players run
 there as on win64 (checked live 2026-12-16). Without the binaries none is made, and
 `nextbot2.player.Refused ()` says why.

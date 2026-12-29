@@ -76,5 +76,5 @@ local hotswapEnv = setmetatable (
 		concommand = { Add = function (name, fn) commands [name] = fn end },
 		IsValid = function (v) return v ~= nil end
 	}, { __index = _G })
-setfenv (assert (loadfile (".workbench/server_lua/hotswap.lua")), hotswapEnv) ()
+setfenv (assert (loadfile ("addons/sandcastle_dev/lua/sandcastle_dev/hotswap.lua")), hotswapEnv) ()
 commands.sand_hotswap_library (nil, nil, { library })

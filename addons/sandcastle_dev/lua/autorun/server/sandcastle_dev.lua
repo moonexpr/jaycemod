@@ -1,12 +1,19 @@
--- The dev server's mark (server_root.py): DEBUG, which every dev-only piece
--- requires, and the dev workbench (addons/sandcastle_dev), which has no
--- autorun of its own. A release server has neither this file nor DEBUG.
+-- The dev server's mark: DEBUG, which every dev-only piece requires, the
+-- hot swap (sandcastle_dev/hotswap.lua) and the dev workbench (sandcastle_dev/sv.lua),
+-- only where the server was started with sandcastle_dev 1 (the dev launcher's
+-- [server.convars] in .workbench/gmod.toml). A convar given on the command line
+-- has its value as Lua makes it, so this reads it at once. A release server
+-- carries no sandcastle_dev addon, and a server without the convar runs none of it.
 --
 -- dev.load(path, ...) runs a file of the workbench's lua/ folder;
 -- dev.require(name) loads its lua/includes/modules/<name>.lua once, as
--- GMod's require would. Both read the mounted addon, or, when the addon was
+-- GMod's require would. Both read the mounted addon, or, when a file was
 -- linked after the server started (addons mount only at start), the link
 -- in the server's own root.
+local ENABLED = CreateConVar ("sandcastle_dev", "0", FCVAR_NONE,
+	"1 loads DEBUG, the hot swap and the dev workbench as the server starts (a launch parameter: +sandcastle_dev 1)")
+if not ENABLED:GetBool () then return end
+
 DEBUG = true
 
 local LINKED = "garrysmod/addons/sandcastle_dev/lua/"
@@ -31,5 +38,6 @@ function dev.require (name)
 	return package.loaded [name]
 end
 
+dev.load ("sandcastle_dev/hotswap.lua")
 dev.load ("sandcastle_dev/sv.lua")
 print ("dev workbench loaded from the " .. dev.loadedFrom .. " addon")

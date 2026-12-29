@@ -8,8 +8,8 @@ local T = dofile ("tests/harness.lua")
 
 local INDEX = ".claude/skills/dev-workbench/SKILL.md"
 local WORKBENCH = "addons/sandcastle_dev/lua/sandcastle_dev/"
--- dev.load and dev.require: the dev server's mount defines them
-local MOUNT = ".workbench/server_lua/sandcastle_dev.lua"
+-- dev.load and dev.require: the addon's autorun defines them
+local MOUNT = "addons/sandcastle_dev/lua/autorun/server/sandcastle_dev.lua"
 
 -- dev.harness's, dev.scenario's and dev.vprof's functions are defined on these locals
 local TABLES = { H = "dev.harness", S = "dev.scenario", V = "dev.vprof" }

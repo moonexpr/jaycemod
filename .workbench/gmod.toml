@@ -4,81 +4,83 @@
 
 gamemode = "wetsands"  # on Sandcastle, its base; both come from addons/sandcastle
 
-addons = [  # the repo's addons, linked into the server's addons/, each under its folder's name
-    "addons/sandcastle",  # the gamemodes: Sandcastle and Wetsands on it, from its gamemodes/
-    "addons/foundation",  # the structures and algorithms every other addon stands on
+legacy_addons = [  # the repo's addons, linked into the server's addons/, each under its folder's name
+    "addons/sandcastle",       # the gamemodes: Sandcastle and Wetsands on it, from its gamemodes/
+    "addons/foundation",       # the structures and algorithms every other addon stands on
     "addons/cstrike_weapons",  # CS:S weapons and grenade effects
-    "addons/nextsoldier",  # NextSoldier: the soldier's modules, base entities, response rules
-    "addons/wartactics",  # the tactics engine: squads, scenarios, monitors
-    "addons/navgenplus",  # NavGen+: GMod's nav generation improved (Wetsands' loader includes it)
-    "addons/vfs",  # vfs: named mounts over GMod's file system (A/sv_lanes.lua), for any addon
-    "addons/model_viewer",  # a client's window on a model's acts and animations
-    "addons/sandcastle_dev",  # the dev workbench, run by sandcastle_dev.lua; never released
-    "addons/ulx_luadev",  # ULX's luadev commands (!l, !lm...): its own repo, checked out here
+    "addons/nextsoldier",      # NextSoldier: the soldier's modules, base entities, response rules
+    "addons/wartactics",       # the tactics engine: squads, scenarios, monitors
+    "addons/navgenplus",       # NavGen+: GMod's nav generation improved (Wetsands' loader includes it)
+    "addons/vfs",              # vfs: named mounts over GMod's file system (A/sv_lanes.lua), for any addon
+    "addons/model_viewer",     # a client's window on a model's acts and animations
+    "addons/sandcastle_dev",   # the dev workbench and hot swap, where sandcastle_dev is 1; never released
+    "addons/ulx_luadev",       # ULX's luadev commands (!l, !lm...): its own repo, checked out here
 ]
 
-[data]  # data the server writes that the repo keeps
+[server]  # the dev launcher: what `dt gmod/srcds start` runs where its flags say nothing
+hostname   = "Sandcastle Development World"  # the operator's server.cfg sets its own again on every map
+map        = "gm_construct"
+maxplayers = 32
+ip         = "0.0.0.0"  # every interface, the tailnet's among them
+port       = 27025      # the main instance's; each further instance's is 10 above
+p2p        = true       # -p2p: anyone joins through Steam's relays (connect p2p:<steamid64>)
+# exec     = ".workbench/server.cfg"  # a cfg run before the first map (engine convars: Lua has made none yet)
+
+[server.convars]  # each +name value on the command line: a convar Lua makes takes it as it is made
+sandcastle_dev = 1  # DEBUG, the hot swap and the dev workbench (addons/sandcastle_dev's autorun)
+
+[persist]  # data the server writes that the repo keeps
 "sandcastle_dev/scenarios" = ".workbench/scenarios"  # the dev workbench's saved scenarios
 
-[server_lua]  # the repo's own server Lua, beside the plugin's
-"autorun/server/hotswap.lua" = ".workbench/server_lua/hotswap.lua"                # ws_hotswap_module, sand_hotswap_library
-"autorun/server/sandcastle_dev.lua" = ".workbench/server_lua/sandcastle_dev.lua"  # DEBUG, and the dev workbench
+[workshop]  # everything from the Workshop, one list; an entry says what it is:
+#   name = "ID"                               an addon, mounted as its .gma (the operator's subscription, else steamcmd's)
+#   name = { addon = "ID", extract = true }   an addon, unpacked into the server's addons/<name>/
+#   map  = { map = "ID" }                     a map, under the name the game knows it by
+#   name = { pack = "ID", app = "APP" }       a zip of sounds from another app's Workshop
 
-[workshop]  # Workshop addons the server mounts
-ulib = "557962238"
-ulx = "557962280"
-tf2_weapon_pack = "949733637"
-bmesa_weapons = "3490724227"
-bmesa_npc_weapons = "3497164530"
-custom_loadout = "2675972006"
-sound_browser = "2718685926"
+# addons
+ulib                         = "557962238"
+ulx                          = "557962280"
+bmesa_weapons                = "3490724227"
+bmesa_npc_weapons            = "3497164530"
+custom_loadout               = "2675972006"
+sound_browser                = "2718685926"
+
 # the blackmesa team class's player models (team_class/blackmesa.lua); HL2's and CS:S's are GMod's own
-bmce_playermodels = "2949422677"  # BMCE: Playermodels [Enhanced and Expanded]: Black Mesa's staff and its HECU marines
-bmce_shared = "2949416975"        # BMCE Shared Content, which the playermodels require
-hecu_remastered = "1855801445"    # HECU - Remastered (P.M. and NPCs); its NPCs carry HL2's weapons, so not its required 253749547
+bmce_playermodels            = "2949422677"  # BMCE: Playermodels [Enhanced and Expanded]: Black Mesa's staff and its HECU marines
+bmce_shared                  = "2949416975"  # BMCE Shared Content, which the playermodels require
+hecu_remastered              = "1855801445"  # HECU - Remastered (P.M. and NPCs); its NPCs carry HL2's weapons, so not its required 253749547
 
-# needed whether or not the operator subscribes (was [downloads])
-hostage_civilian = "3172805326"  # TF2 Classified Civilian/VIP, its npc_civilian models
-easy_navmesh_editor = "527885257"
-# every item in the Simple Weapons collection; no combatant's loadout uses them now (player_class/: HL2's stock set,
-# cstrike_weapons, the Black Mesa pack), only simple_weapon_loadout's HL2 Extended helpers name them
-simple_weapons = "2821862386"
-simple_weapons_css = "2821865508"
-simple_weapons_hl2e = "2832566843"
-simple_weapons_glowsticks = "2843530927"
-simple_weapons_entropy_zero = "2853242748"
-simple_weapons_xm25 = "2857030603"
-simple_weapons_toybox = "3272572694"
-simple_weapons_kill_icons = "3461175264"
+# addons needed whether or not the operator subscribes (was [downloads])
+hostage_civilian             = "3172805326"  # TF2 Classified Civilian/VIP, its npc_civilian models
 
-# the map pool's Workshop maps (sandcastle.txt's "maps"; was [maps])
-gm_blackmesa_sigma = { map = "104483047" }
-gm_excess_construct_13_day = { map = "3544366730" }
-gm_genesis = { map = "266666023" }
-gm_shopstruct = { map = "3654206412" }
+# maps: the map pool's Workshop maps (sandcastle.txt's "maps")
+gm_blackmesa_sigma           = { map = "104483047" }
+gm_excess_construct_13_day   = { map = "3544366730" }
+gm_genesis                   = { map = "266666023" }
+gm_shopstruct                = { map = "3654206412" }
 gm_construct_build_conquer13 = { map = "2716888672" }
-gm_bigmaze = { map = "119710404" }  # the path follower's bench (ns_bench_run.py), not in the rotation
+gm_bigmaze                   = { map = "119710404" }  # the path follower's bench (ns_bench_run.py), not in the rotation
 
-# the hostages' voice (includes/hostage/voice.lua): TF2 Classic's Civilian, by Benjamoose (was [packs])
-hostage_civilian_voice = { pack = "584658549", app = "1840" }
+# packs: the hostages' voice (features/hostage/voice.lua): TF2 Classic's Civilian, by Benjamoose
+hostage_civilian_voice       = { pack = "584658549", app = "1840" }
 
-[native.win64]  # cargo xwin build --release --workspace --target x86_64-pc-windows-msvc
-"gmsv_wsprofile_win64.dll" = "native/ws_profile/target/x86_64-pc-windows-msvc/release/wsprofile.dll"
-"gmsv_foundation_win64.dll" = "addons/foundation/native/target/x86_64-pc-windows-msvc/release/foundation.dll"
-"gmsv_nextbot2_win64.dll" = "addons/nextsoldier/native/target/x86_64-pc-windows-msvc/release/nextbot2.dll"
-"gmsv_nextsoldier_win64.dll" = "addons/nextsoldier/native/target/x86_64-pc-windows-msvc/release/nextsoldier.dll"
-
-[native.linux64]  # native_linux.py builds them
-"gmsv_wsprofile_linux64.dll" = "native/ws_profile/target/x86_64-unknown-linux-gnu/release/libwsprofile.so"
-"gmsv_foundation_linux64.dll" = "addons/foundation/native/target/x86_64-unknown-linux-gnu/release/libfoundation.so"
-"gmsv_nextbot2_linux64.dll" = "addons/nextsoldier/native/target/x86_64-unknown-linux-gnu/release/libnextbot2.so"
+[native]  # module name in the server's lua/bin -> the project's build; its suffix says its platform
+# win64: cargo xwin build --release --workspace --target x86_64-pc-windows-msvc
+"gmsv_wsprofile_win64.dll"     = "native/ws_profile/target/x86_64-pc-windows-msvc/release/wsprofile.dll"
+"gmsv_foundation_win64.dll"    = "addons/foundation/native/target/x86_64-pc-windows-msvc/release/foundation.dll"
+"gmsv_nextbot2_win64.dll"      = "addons/nextsoldier/native/target/x86_64-pc-windows-msvc/release/nextbot2.dll"
+"gmsv_nextsoldier_win64.dll"   = "addons/nextsoldier/native/target/x86_64-pc-windows-msvc/release/nextsoldier.dll"
+# linux64: native_linux.py builds them
+"gmsv_wsprofile_linux64.dll"   = "native/ws_profile/target/x86_64-unknown-linux-gnu/release/libwsprofile.so"
+"gmsv_foundation_linux64.dll"  = "addons/foundation/native/target/x86_64-unknown-linux-gnu/release/libfoundation.so"
+"gmsv_nextbot2_linux64.dll"    = "addons/nextsoldier/native/target/x86_64-unknown-linux-gnu/release/libnextbot2.so"
 "gmsv_nextsoldier_linux64.dll" = "addons/nextsoldier/native/target/x86_64-unknown-linux-gnu/release/libnextsoldier.so"
-
-[native.linux32]  # a 32-bit Linux server's: foundation alone (NextBot2's engine binds no 32-bit server)
-"gmsv_foundation_linux.dll" = "addons/foundation/native/target/i686-unknown-linux-gnu/release/libfoundation.so"
+# linux32, a 32-bit Linux server's: foundation alone (NextBot2's engine binds no 32-bit server)
+"gmsv_foundation_linux.dll"    = "addons/foundation/native/target/i686-unknown-linux-gnu/release/libfoundation.so"
 
 [tf_scripts]  # TF2's sound scripts GMod's own hide on a server; ws/sh_soundscripts.lua reads them
-dir = "sandcastle/tf_scripts"
+dir   = "sandcastle/tf_scripts"
 files = [
     "scripts/game_sounds_manifest.txt",
     "scripts/game_sounds.txt",

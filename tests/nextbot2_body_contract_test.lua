@@ -728,7 +728,7 @@ end)
 -- move answers the move, a table, which nothing compares. Every Lua file the game loads (the
 -- addons, the server's own) is read, so a caller in a tree no one thought of is found too.
 T.test ("no caller anywhere still compares a body's move intent's answer as a step", function ()
-	local list = assert (io.popen ("find -L addons .workbench/server_lua -name '*.lua' 2>/dev/null | sort"))
+	local list = assert (io.popen ("find -L addons -name '*.lua' 2>/dev/null | sort"))
 	local found = {}
 	for path in list:lines () do
 		local file = io.open (path, "r")

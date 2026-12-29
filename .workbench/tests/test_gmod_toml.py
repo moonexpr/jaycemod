@@ -16,6 +16,6 @@ def test_the_dev_server_runs_wetsands():
 
 def test_an_addon_the_server_mounts_carries_wetsands_and_its_base():
     # GMod loads a gamemode from an addon's gamemodes/, so no GMOD_GAMEMODE_DIR is needed for either
-    carried = {gamemode.name for path in PROJECT.addons.values() for gamemode in (REPO / path / "gamemodes").glob("*")
+    carried = {gamemode.name for path in PROJECT.legacy_addons.values() for gamemode in (REPO / path / "gamemodes").glob("*")
                if (gamemode / f"{gamemode.name}.txt").is_file()}
     assert {"wetsands", "sandcastle"} <= carried

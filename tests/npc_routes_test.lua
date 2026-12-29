@@ -231,7 +231,6 @@ end)
 T.test ("no source names the Lua route graph, nor the engine cost the war's soldiers left", function ()
 	local RETIRED = { "NavGraph", "FillStep", "EngineKnown", "EngineCost", "ObserveRoute", "PublishRoute" }
 	local roots = "addons/sandcastle/gamemodes addons/sandcastle_dev/lua addons/wartactics/lua addons/nextsoldier/lua"
-		.. " .workbench/server_lua"
 	local files = io.popen ("find " .. roots .. " -name '*.lua'")
 	local read = 0
 	for path in files:lines () do

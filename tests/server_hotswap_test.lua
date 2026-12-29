@@ -1,4 +1,4 @@
--- The dedicated server's hotswap.lua (.workbench/server_lua/): code
+-- The dev workbench's hotswap.lua (addons/sandcastle_dev): code
 -- edited while the server runs, loaded without a restart. A module
 -- (WS.require) runs again and keeps its table, so its functions update
 -- where every holder has them; a feature's root runs again, with its parts,
@@ -65,7 +65,7 @@ local function Load (files, features)
 			IsValid = function (v) return v ~= nil end,
 			print = function (text) fake.printed [#fake.printed + 1] = text end
 		}, { __index = _G })
-	setfenv (assert (loadfile (".workbench/server_lua/hotswap.lua")), env) ()
+	setfenv (assert (loadfile ("addons/sandcastle_dev/lua/sandcastle_dev/hotswap.lua")), env) ()
 	return commands, CHUNK_ENV, function () return hooksAdded end, fake
 end
 

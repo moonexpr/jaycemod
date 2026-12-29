@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Build the repo's binary modules for GMod's Linux server (srcds.py --runtime docker).
 
-  native_linux.py        build every crate a Linux server links a build of (gmod.toml's [native.linux64],
-                         and [native.linux32], a 32-bit server's gmsv_<name>_linux.dll)
+  native_linux.py        build every crate a Linux server links a build of (gmod.toml's [native]: its _linux64.dll
+                         modules, and _linux.dll, a 32-bit server's)
 
 Each crate is built in a container (DOCKERFILE_DIR, made the first time it is
 missing) on Ubuntu 22.04, the server image's: a module linked against a newer
@@ -10,7 +10,7 @@ glibc than the server's may not load there. The repo is mounted at its own
 path (NextSoldier's crate reads foundation's by a relative path), the build
 runs as the operator, and cargo keeps its downloads in .workbench/artifacts.
 The output lands in each crate's target/<its platform's target>/release/,
-where the server's root links it from (.workbench/gmod.toml's [native.linux64]).
+where the server's root links it from (.workbench/gmod.toml's [native], its _linux64.dll modules).
 No root links a linux32 build yet: the plugin runs the x86-64 server alone.
 """
 from __future__ import annotations
@@ -26,7 +26,7 @@ from project import Project
 from srcds_docker import Egress
 
 REPO = Path(__file__).resolve().parents[2]
-# each Linux platform of gmod.toml's [native] and the Rust target that builds for it
+# each Linux platform of gmod.toml's [native] (its modules' suffixes) and the Rust target that builds for it
 TARGETS = {"linux64": "x86_64-unknown-linux-gnu", "linux32": "i686-unknown-linux-gnu"}
 LINUX_TARGET = TARGETS["linux64"]
 NATIVE = Project.load(REPO).native

@@ -5,9 +5,10 @@ description: Sandcastle's dev workbench on the dedicated server — reload chang
 
 # Dev workbench
 
-`addons/sandcastle_dev`, loaded only on the dev server (the mount
-`.workbench/server_lua/sandcastle_dev.lua` sets `DEBUG` and loads it on
-every map). Every command is a `dev.*` Lua function that returns a table;
+`addons/sandcastle_dev`, loaded only on the dev server (its autorun,
+`lua/autorun/server/sandcastle_dev.lua`, sets `DEBUG` and loads it on every
+map where the server was started with `sandcastle_dev 1`: `gmod.toml`'s
+`[server.convars]`). Every command is a `dev.*` Lua function that returns a table;
 the console commands print the same table as JSON. Drive it through the
 gmod MCP (`lua_run` for the functions, `rcon` for the commands). Errors
 say what to do; nothing is skipped without being reported.
@@ -194,7 +195,7 @@ the `ULXLuaDevDescribe` hook the workbench answers.
 ## Scenario format
 
 `.workbench/scenarios/<map>/<name>.json` (the server writes it through
-`data/sandcastle_dev/scenarios`, linked by `gmod.toml`'s `[data]`; `quick_*` files
+`data/sandcastle_dev/scenarios`, linked by `gmod.toml`'s `[persist]`; `quick_*` files
 are gitignored). Fields: `format`, `name` (a-z, 0-9, `_`, `-`),
 `description`, `map`, `schema`, `saved_at`, `state`. `state.sections`:
 `convars`, `rounds`, `capture`, `flag`, `payload`, `toggles`, `players`,
