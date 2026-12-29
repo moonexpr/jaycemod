@@ -57,7 +57,7 @@ local environment = setmetatable (
 		CurTime = function () return 1 end,
 		GetConVarNumber = function () return 800 end,
 		WS = { require = T.require },
-		GAMEMODE = T.FakeGamemode (function () return { BlockerGeneration = function () return 0 end } end),
+		gameplay_system = { Npcs = { BlockerGeneration = function () return 0 end } },
 		ents = { FindByClass = function () return pipes end },
 		navmesh =
 		{

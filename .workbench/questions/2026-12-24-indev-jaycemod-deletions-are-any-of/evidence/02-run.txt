@@ -1,0 +1,26 @@
+$ P=gamemodes/sandcastle/gamemode/includes/modules/round_manager.lua; echo "round_manager.lua lines: sandcastle main $(git -C /home/user/sandcastle show origin/main:$P | wc -l), indev $(git -C /home/user/sandcastle show origin/indev:$P | wc -l)"; git show --stat --format='%h %s' 886dd63 | tail -12; cd /tmp/claude-0/s/013360677536/scratchpad/jm-composite && echo 'tests still naming round_manager:'; grep -l round_manager tests/*_test.lua; echo 'tests calling its new utilities (TimeLeft/AddTime/SetTimeLeft/Announce):'; grep -l -E 'round_manager\.(TimeLeft|AddTime|SetTimeLeft|Announce)' tests/*.lua | wc -l
+exit 0
+--- stdout ---
+round_manager.lua lines: sandcastle main 511, indev 200
+
+ CLAUDE.md                                 |   2 +-
+ addons/sandcastle                         |   2 +-
+ docs/wetsands-features-retirement-plan.md |  28 +-
+ tests/features_payload_hand_test.lua      |   2 +-
+ tests/round_manager_test.lua              | 462 ------------------------------
+ tests/rounds_controller_load_test.lua     |  12 +-
+ tests/rounds_modes_test.lua               |  16 +-
+ tests/rounds_sc_roundrules_test.lua       |  74 -----
+ tests/suites.lua                          |   6 +-
+ tests/ws_round_manager_test.lua           |  56 ----
+ 10 files changed, 41 insertions(+), 619 deletions(-)
+tests still naming round_manager:
+tests/features_payload_hand_test.lua
+tests/flag_test.lua
+tests/game_mvm_test.lua
+tests/game_timer_test.lua
+tests/rounds_sc_teamrules_test.lua
+tests/tf_populator_test.lua
+tests calling its new utilities (TimeLeft/AddTime/SetTimeLeft/Announce):
+0
+--- stderr ---

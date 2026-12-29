@@ -1,0 +1,49 @@
+$ cd /tmp/claude-0/s/013360677536/scratchpad/indev/nextsoldier && echo 'the crates tests that read the real server binary, and what they do without it:'; grep -rn 'NEXTSOLDIER_SERVER' native --include=*.rs | cut -c1-170 | head -12; echo; echo "set in this session: NEXTSOLDIER_SERVER_DLL='${NEXTSOLDIER_SERVER_DLL:-}' NEXTSOLDIER_SERVER_SO='${NEXTSOLDIER_SERVER_SO:-}'"; echo; echo 'so these passed here without reading a binary:'; grep -E 'binary' /tmp/claude-0/s/013360677536/scratchpad/test.log | cut -c1-150; echo; echo 'the plan own list of live checks owed (docs/api-authoring-plan.md:448, :319, :469):'; sed -n '448p;319p;469p' docs/api-authoring-plan.md | cut -c1-900; sed -n 1,5p docs/example-live-checks.md
+exit 0
+--- stdout ---
+the crates tests that read the real server binary, and what they do without it:
+native/src/memory/image.rs:455:/// `NEXTSOLDIER_SERVER_DLL` names (a steamcmd download of app 4020), else the dev server's
+native/src/memory/image.rs:462:    if let Ok(path) = std::env::var("NEXTSOLDIER_SERVER_DLL") {
+native/src/memory/image.rs:464:            std::fs::read(&path).unwrap_or_else(|e| panic!("NEXTSOLDIER_SERVER_DLL {path}: {e}")),
+native/src/memory/elf.rs:273:/// `NEXTSOLDIER_SERVER_SO` names (a steamcmd download of app 4020's x86-64 branch,
+native/src/memory/elf.rs:280:    let path = std::env::var("NEXTSOLDIER_SERVER_SO").ok()?;
+native/src/memory/elf.rs:281:    Some(std::fs::read(&path).unwrap_or_else(|e| panic!("NEXTSOLDIER_SERVER_SO {path}: {e}")))
+native/src/memory/elf.rs:302:    let server = std::env::var("NEXTSOLDIER_SERVER_SO").ok()?;
+
+set in this session: NEXTSOLDIER_SERVER_DLL='' NEXTSOLDIER_SERVER_SO=''
+
+so these passed here without reading a binary:
+test engine::world::tests::test_class_table_the_engines_binary_has_the_interfaces_as_the_sdk_declares_them ... ok
+test memory::action_layout_binary::test_slot_each_event_is_the_one_its_responder_calls_in_the_binary ... ok
+test memory::action_layout_binary::test_slot_each_query_is_the_one_behaviors_walk_asks_with_its_arguments_in_the_binary ... ok
+test memory::actor_layout::tests::test_read_the_servers_binary_has_the_components_as_read ... ok
+test memory::area_layout::tests::test_read_from_holds_the_servers_binary ... ok
+test memory::area_layout::tests::test_read_mesh_from_holds_the_servers_binary ... ok
+test memory::elf::tests::test_the_servers_binary_has_the_classes_the_engine_binding_needs ... ok
+test memory::image::tests::the_servers_binary_has_the_classes_the_engine_binding_needs ... ok
+test memory::last_area::tests::test_read_from_holds_the_linux64_binary ... ok
+test memory::layout::tests::an_action_is_laid_out_as_the_binary_constructs_it ... ok
+test nb_body::reach::tests::gcc::test_read_from_the_servers_binary_has_what_a_head_reaches ... ok
+test nb_intention::root::tests::test_check_holds_against_the_servers_binary ... ok
+test nb_locomotion::path_compute::tests::test_read_from_holds_the_servers_binary ... ok
+test nb_locomotion::path_follow::tests::test_layout_held_from_holds_the_servers_binary ... ok
+test nb_locomotion::path_follow::tests::test_read_from_holds_the_servers_binary ... ok
+test nb_locomotion::path_pricers::tests::test_the_binarys_registry_releases_by_handle_by_destructor_and_whole ... ok
+test nb_player::component_slots::tests::test_kind_none_waits_for_the_binary ... ok
+test nb_player::component_slots::tests::test_kind_npc_classes_hold_against_the_servers_binary ... ok
+test nb_player::component_slots::tests::test_kind_slots_hold_against_the_servers_binary ... ok
+test nb_player::component_slots::tests::test_slots_body_and_vision_are_the_binarys ... ok
+test nb_player::component_slots::tests::test_slots_locomotion_is_the_binarys ... ok
+test nb_player::input::tests::test_read_holds_the_running_binary ... ok
+test nb_player::kind::tests::test_is_next_bot_player_tells_the_classes_apart_in_the_servers_binary ... ok
+
+the plan own list of live checks owed (docs/api-authoring-plan.md:448, :319, :469):
+linux64 items. A win64 live server with clients stays out of reach, so PR #14's win64 checks and
+| C5, live checks owed | a live server; A-01, A-08 and A-13 add to this list and say so on their pages. A-01 (PR #14's parts): a NextBot2 bot end to end under parts, and a ladder or drop pair under parts (`base-nextbot2.md`, `nav-notes.md`). A-08: `ShouldAttack` and `ShouldPickUp` seen to fire on win64, as `query_smoke.lua` saw them on linux64 (`engine.md`). A-13: an 8v8 match of WetSands' `player_beachbot` on `player_nextsoldier`, and a plain `player_nextsoldier` walking on the kept move under a mode that steers it, looks and tells it its sight each look (`player-nextsoldier.md`) |
+- **Part A and the servers.** A win64 live server with clients is out of reach, so the win64
+# Live checks the example addons still need
+
+The two examples' rules are tested under LuaJIT and their files compile. Neither has been run in
+Garry's Mod. This is the list to go through when one is; strike a line once it has been seen to
+hold. It is kept here and not on the reference site.
+--- stderr ---

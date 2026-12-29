@@ -1,0 +1,14 @@
+$ cd /home/user/sandcastle && for t in 50 15; do echo "rename detection $t%: $(git -c diff.renameLimit=20000 diff -M$t% --diff-filter=D --numstat origin/main...origin/indev | awk "{d+=\$2;n++} END{print n\" files deleted outright, \"d\" lines\"}"); renamed+modified: $(git -c diff.renameLimit=20000 diff -M$t% --diff-filter=MR --numstat origin/main...origin/indev | awk "{d+=\$2;n++} END{print n\" files, \"d\" lines removed\"}")"; done; echo "== the nodegraph feature"; git log --format="%h %ad %s" --date=short --diff-filter=D origin/main..origin/indev -- gamemodes/wetsands/gamemode/features/nodegraph/sv.lua gamemodes/wetsands/gamemode/sh_nodegraph.lua; grep -n -A1 "nodegraph\*\*: deleted" /tmp/claude-0/s/013360677536/scratchpad/indev/jaycemod/docs/wetsands-features-retirement-plan.md; echo "== what still reads or writes a .ain on the five indev trees"; cd /tmp/claude-0/s/013360677536/scratchpad/indev && grep -rnE "\.ain\"" --include=*.lua sandcastle nextsoldier/lua wartactics jaycemod/addons foundation/lua | cut -c1-170; echo "== tf_gamerules inputs (ws_gamerules.lua Input* methods gone) are a table on indev"; grep -c "= WaveSetter\|= WaveAdder\|= GoalSetter\|= RoleSetter\|= ScoreAdder\|= VoiceTo\|= ClockActivator\|= Ignore" sandcastle/gamemodes/sandcastle/gamemode/gameplay/rounds_gamerules.lua
+exit 0
+--- stdout ---
+rename detection 50%: 85 files deleted outright, 16165 lines; renamed+modified: 390 files, 10707 lines removed
+rename detection 15%: 63 files deleted outright, 10163 lines; renamed+modified: 412 files, 14059 lines removed
+== the nodegraph feature
+79472bb 2026-12-18 The feature model closes: the loader loads only the features that remain
+100:- **nodegraph**: deleted with `sh_nodegraph.lua`, its settings line, its test and its `OFF` entry.
+101-  foundation's `nodegraph` stays (NextBot2's flyer reads `.ain` files with it).
+== what still reads or writes a .ain on the five indev trees
+nextsoldier/lua/nextbot2/locomotion/flight.lua:44:		local data = file.Read ("maps/graphs/" .. map .. ".ain", "GAME")
+== tf_gamerules inputs (ws_gamerules.lua Input* methods gone) are a table on indev
+19
+--- stderr ---

@@ -4,6 +4,174 @@
 pins each at its `indev` commit. Each entry says what landed, where, and what was checked. Newest
 first. Checked live means dev instance 1, ctf_2fort, 8v8 (16 soldiers), never more.
 
+## 2026-12-25: Sandcastle alone, booted on Linux
+
+Sandcastle `f1dc791`. The operator's word before the merge: boot Sandcastle alone first,
+on Linux. A dedicated server in Docker (`srcds.py start --gamemode sandcastle`), no client, the
+native modules linked.
+
+- **It boots.** `GAMEMODE.FolderName` "sandcastle", no `WS`, the fourteen parts on
+  `gameplay_system`, in Sandbox mode (`sandcastle_gameplay` 0), no Lua error.
+- **It commutes.** `sandcastle_gameplay 1` on `cp_dustbowl` with a bot a side: the map reset, the
+  round in setup and then play, six points found. A win by `round_manager.EndRound`, the next
+  round begun. `sandcastle_gameplay 0`: the rounds halted (state 10), the clock back at its
+  start. `1` again: a round again. No error through any of it.
+- **Each scenario's map** loaded in Gameplay mode: `pl_badwater` (payload, four points, its
+  cart), `ctf_2fort` (ctf, the flag part started), `koth_viaduct` (koth, one point).
+- **The utilities** on Sandcastle's own host: `AddTime`, `AddTeamScore`, `Announce`,
+  `game_manager.CreateBot`, the editors' clock, `CartRules`.
+- **One defect, fixed.** On a payload map every round's cleanup raised "no control point ... in
+  the set", once: `Payload:Watchers` listed the watchers the cleanup had removed that frame, still
+  controllers until it ended, whose points the capture set no longer held. It skips them. Seen
+  gone over a map load, three restarts and a win. Each part's `Tick` being called apart (the
+  review's fix) is what kept this one error from stopping the parts after it.
+- **Booted again on the merged tree** (Sandcastle `c8a9722`, with the universes, the privileges
+  and the headcrab that reached `indev` meanwhile): the same run on `pl_badwater`, no Lua error.
+- **Not a defect, though it looked like one:** a payload map showing the mode "deathmatch" after
+  two forced wins. A win forced without a map reset scores nothing (TF2's rule), so
+  `mp_maxrounds` 2 ended the match tied and the tie went to its deathmatch round, as written.
+- **Not checked, still:** a client. Mann vs. Machine, bomb defusal, hostages. A game built in
+  Sandbox and played. `mp_fraglimit` and the missing flag and point panels (below) stand.
+- **The server's start** would not run as the plugin has it: Steam refused TF2's dedicated server
+  an update (`App '232250' state is 0x6`), which the start asks for each time on a machine with
+  no TF2 of its own. It was started on the TF2 content already installed, by giving the plugin
+  the folder it looks for on the host. The plugin is not changed.
+
+## 2026-12-22: the review before main: what it found, fixed and left
+
+The gamemode Lua of `indev` over `main` (the sandcastle addon, 576 files, and the superproject's own:
+the workbench, NavGen+), read by five reviewers, each finding checked against the code before it
+was acted on; the whole suite run and its stale tests repaired. Not read: nextsoldier's Lua and
+Rust, foundation, wartactics (their own entries below stand for them).
+
+**The suite.** Before: 9,469 passed, 508 failed, over 121 test files. After: 12,657 passed, 10
+failed, the ten all `tests/server_luadev_test.lua`, which wants the gmod plugin where this machine
+has none (53 pass with `GMOD_PLUGIN` set). Four controller-load tests were deleted with their
+subject (`capture_controller_load`, `rounds_controller_load`, `npc_controller_load`,
+`features_npc_search_step`) and the cases on the part runner taken out of three more; the rest
+were repointed at where the code went. Weaker than they were, and worth a second look:
+`features_hostage_hotfixes_test` (no reason strings, its map list written into the test),
+`features_hostage_models_test`, `features_npc_route_ladders_test` (one case of three: the others'
+function is a local now), `nbdebug_contract_test` (the deleted debug controller's cases gone),
+`features_nbdebug_war_slot_test` (rewritten). The `features_nbdebug_*` and `nbdebug_contract`
+names no longer say what they test.
+
+**Defects fixed**, each a real failure, none of which the server-only run in game could show:
+
+- Sandcastle read Wetsands' `world.snapshot` in seven libraries: alone, its rounds, capture and
+  flag loaded on neither realm. The library is Sandcastle's now (`includes/snapshot.lua`),
+  Wetsands' old name a line returning it.
+- Clients: `includes/attributes.lua` was never sent (the Wheel of Fate's view errored each frame);
+  Sandcastle's `Hud:Add` called a condition two callers do not give (an error a frame on every
+  map, Sandcastle alone); KOTH's clock read a convar the rounds view may not have made yet;
+  Merasmus' client `Think` called `gameplay_system`, the server's (every client, each frame he
+  lives).
+- `gameplay_system.Hook`: the payload part's `CartRules` was never reached, `sc_gamerules`
+  answering first by `hook.Add`, so the editors' cart speed did nothing; the entity asks the part
+  now. Callbacks could run twice where a derived gamemode's function calls its base's: only an
+  event's newest patch runs them. A part's `Tick` that errored stopped every part after it and
+  the rest of `Think`: each is called apart.
+- `logic_sc_teamrules` kept an auto scramble beside the rounds' own: two notices, two scrambles,
+  the scores cleared under the rounds' counts. The entity's is gone.
+- Match start: a wait for players that ended opened no clock, so the game never began (the plan's
+  doubt 6, older than the retirement). It opens it and runs `GameStarting`; that it runs the event
+  there is this review's choice, not seen in game.
+- `OnMatchRestarted` never fired: nothing ran `MatchRestarted` since the round went up. The
+  scores' reset runs it.
+- `hostage_entity`'s `AcceptInput` answered true to any input; it has its four `Input*` methods
+  and refuses the rest.
+- The workbench: `PLAYER:AddCondition` bound the Entity extension's methods as it loaded, before
+  the gamemode made them (this day's own fix, wrong on a fresh boot); a restore gave a permanent
+  condition the string "permanent" for its seconds.
+- NavGen+: `Ladders.Reconnect` counted an end the engine listed on its other side, and saved the
+  mesh at every load.
+- `cl_friendly_lower` was missing from `sandcastle_defaults.cfg`.
+
+**Checked after the fixes**, a fresh boot on `pl_badwater` with a war of twelve: no Lua error, a
+condition given a bot player, `CartRules` answering the editors' speed, the snapshot library
+loaded from Sandcastle.
+
+**Found, not changed:**
+
+- Sandcastle alone draws no flag panel and no point icons on a CTF or control point map: only
+  Wetsands' `cl_objectives.lua` calls `FlagView.Draw` and `DrawPoints`.
+- Sandcastle alone never counts `mp_fraglimit` or `mp_creditlimit`: only Wetsands fires
+  `TeamFrag` and `EntityEarnMoney`.
+- The Rounds part begins as entity files load (`round_manager.Preserve` at the top of
+  `logic_sc_teamrules.lua` and `tf_populator.lua`), on every map: it is not lazy.
+- `.workbench/experiments/clearance-native/compare.lua` calls `navgenplus.clearance.New`, deleted.
+- `.workbench/bin/sand_migrate.py` still matches `WS.IncludeParts`.
+
+**Still not checked by anyone:** a client. Every finding above on the client realm came from
+reading; none of the `cl_` files has drawn a frame since the move. Sandcastle alone has not been
+booted. Mann vs. Machine, bomb defusal, hostages, the bosses and spells have not been played.
+
+**To merge:** sandcastle, nextsoldier, wartactics and foundation each have a `main` that is an
+ancestor of its `indev` and fast-forwards; move those first, or the superproject's `main` names
+commits only their `indev` has. cstrike_weapons has no `indev`; its fix is on its `main`.
+
+## 2026-12-22: the controllers retired; the gameplay unit; first run in game
+
+Sandcastle `88ecb33`, `436ee4e`, `7585e61`; cstrike_weapons `5c81684` (on its `main`: it has no
+`indev`); the superproject `1c980669` to `b6d2f36b`. 367 files of the sandcastle addon, about
+10,600 lines in and 11,900 out. The whole account, its doubts and the stale tests are
+`docs/wetsands-features-retirement-plan.md`, "The controllers retired"; this is what a reviewer
+should look at first.
+
+- **What went.** Every library root that chose `includes/<name>/{sv,cl,sh}.lua`, every
+  `Controller` handed out by `GAMEMODE:Include`, the part runners (`WS.IncludeParts`,
+  `system.realms.Parts`, `Libraries.Parts`) and the messages that told a client to load a half
+  (`system_library_load`, `sand_library_load`, `sand_library_ready`), in both gamemodes.
+  `GAMEMODE:Include` is left for plain libraries.
+- **What stands in their place.** The gameplay unit (`gamemode/gameplay/init.lua` in each
+  gamemode), one global, `gameplay_system`, its parts each a file added by a line: Sandcastle's
+  fourteen and Wetsands' five. A part's clock is `Tick (now)` from `GM:Think`. Client sides are
+  root glue loaded on every map.
+- **Hooks.** A part hears a gamemode hook by `gameplay_system.Hook`, which patches the gamemode's
+  function; no part calls `hook.Add`. **Look at this hardest**: it patches per owner (`GM` at load,
+  `GAMEMODE` after), unwraps nested patches, and patches again at the unit's first tick. A callback
+  now runs after every `hook.Add` listener, where a hook ran among them; a function written onto
+  the gamemode after the first tick is not patched.
+- **Entities told by input.** The hostage part tells `hostage_entity` by `ent:Input`
+  (`HostagesTaken`, `HostageThink`, `HostageKilled`, `HostagesObserved`), answered in
+  `AcceptInput` by `Armed:HandleAcceptInput`; four `hook.Run` events and their listeners are gone.
+  Seventeen entity files still call `hook.Add`.
+- **The utilities.** `round_manager.TimeLeft`, `AddTime`, `SetTimeLeft`, `Announce`;
+  `game_manager.CreateBot` over `GM:CreateBotPlayer`. The surface and its gaps:
+  `docs/sandcastle-game-utilities.md`. The editors moved up behind `sv_gameplay_tampering` and
+  `sv_gameplay_tampering_notification` (its default, 3, was not the operator's choice).
+  (Since, 2026-12-24: `sv_gameplay_tampering` is removed and the editors ask CAMI privileges,
+  `sandcastle_<domain><Permission>`, through the `privileges` library.)
+- **Checked: no test suite.** By the operator's word for this work, none was run and the tests the
+  moves left stale are listed in the plan, not fixed. Every changed file compiles (`luajit -bl`;
+  `sandcastle/gamemode/cl_init.lua` fails as before, on GMod's `continue`).
+- **Checked in game**, a Linux dedicated server in Docker with the native modules built, no client:
+  no Lua error at boot once four faults were fixed (a library asked for before Wetsands derived
+  from Sandcastle; fourteen folder entities with no `init.lua`; the workbench's
+  `PLAYER:AddCondition` calling itself; `base_cstrike` calling the removed `WS.Inflict`, the last
+  two older than this work). `cp_dustbowl`, `pl_badwater`, `ctf_2fort` and `koth_viaduct` each in
+  their rounds mode with points, cart or flag found; a round restarted, won and begun again; each
+  new utility returning what it should; a war of twelve bot players enlisted, armed and fighting,
+  BLU scoring on dustbowl. One war of a few minutes, not measured: no recoveries, routes or tick
+  times were read, so it does not compare with the tables below.
+- **Not checked:** anything a client draws or hears (every `cl_` glue file, the HUDs,
+  `round_view`, the boss bar); Sandcastle alone and its switch between Sandbox and Gameplay; Mann
+  vs. Machine, bomb defusal, hostages and their inputs, the Halloween bosses and spells in play,
+  the editors' entities; win64; humans on the server. The workbench's reload and hot swap adopt
+  only Battle Brawlers' root now: a gameplay part is not reloaded in place.
+- **Suspected, not changed:** match start reads `START_TRANSITION` where `START_LOAD_COUNTDOWN`
+  looks meant; Rounds and Capture start on first read (`__index`) and the other parts by
+  `Start ()`, two rules for one thing.
+
+## 2026-12-18 to 12-19: Wetsands' gameplay moves up into Sandcastle (no entry was written)
+
+Sandcastle `f2901b5` to `2e315c6`, thirty-odd commits; the superproject `78b1ac8c` to `e0858a04`.
+Written on 2026-12-22 from the commits' own titles, by no one who checked them: conditions,
+attributes, hazards, the blast, the round rules, limits, modes and view, the TF2 HUD, arena, KOTH,
+the wheel, holiday, tag, the graveyard, capture, flag, mvm, payload, defuse, the editors and the
+builder each went up; `war_director` became `battle_brawlers`; grey became a fifth team. Several
+say "(unchecked)" in their titles. What was run of them in game is only what the entry above ran.
+
 ## 2026-12-16: a bot's sight, a flyer's way and a path's fit stop at doors and brushes
 
 Nextsoldier. The question the clearance work left open (its "Found, not changed").

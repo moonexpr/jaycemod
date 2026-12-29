@@ -1,0 +1,23 @@
+$ cd /tmp/claude-0/s/013360677536/scratchpad/indev/foundation/native && sed -n 374,380p src/bind/list.rs && sed -n 241,244p src/bind/calendar.rs && sed -n 98,105p src/bind/list.rs
+exit 0
+--- stdout ---
+unsafe extern "C-unwind" fn slots_free(l: L) -> c_int {
+    let mut pool = userdata::check::<Slots>(l, 1);
+    let slot = whole_at(l, 2).filter(|&s| pool.used.get(s as usize).copied().unwrap_or(false));
+    let Some(slot) = slot else {
+        let given = tostring(l, 2);
+        raise_where(l, format!("slot {given} is not in use"));
+    };
+    let mut calendar = userdata::check::<Calendar>(l, 1);
+    if calendar.system_named(&name).is_some() {
+        raise_where(l, format!("a system is already named {}", tostring(l, 2)));
+    }
+unsafe extern "C-unwind" fn queue_pop_front(l: L) -> c_int {
+    let mut q = userdata::check::<Queue>(l, 1);
+    let q = &mut *q;
+    respond(l, || {
+        let slot = q.slots.pop_front();
+        Ok(q.given_back(slot))
+    })
+}
+--- stderr ---

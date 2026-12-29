@@ -1,0 +1,49 @@
+$ cd /tmp/claude-0/s/013360677536/scratchpad/indev/nextsoldier && echo 'what the tree itself says is unchecked live:'; grep -rnE 'not yet checked live|Neither has been run|a live check next|owed|not run live|unchecked live' docs/*.md .workbench/README.md 2>/dev/null | cut -c1-230 | head -20; echo; echo 'smoke scripts (need srcds):'; ls .workbench/bin/srcds_smoke .workbench/bin/run_*smoke*.sh; echo; echo 'this session: '; which srcds srcds_run wine docker 2>&1 | head -4; echo 'installed rust targets:'; rustup target list --installed; echo 'CI on indev head (docs only, no cargo, no game):'; grep -nE 'cargo|srcds' .github/workflows/static.yml | head -3; echo '(none above = CI builds no native code)'
+exit 0
+--- stdout ---
+what the tree itself says is unchecked live:
+docs/ARCHITECTURE.md:117:| A path the engine follows | `engine.DispatchVInputs`' `commands.path` has the engine's `PathFollower::Update` run on a bot player each tick before its keys are made, the path kept in Lua's registry while
+docs/ARCHITECTURE.md:198:| [sv_locomotion.lua](../lua/entities/base_nextbot2/locomotion/sv_locomotion.lua) | `loco` | The path followed and priced, three ways to move, climbs, ladders |
+docs/ARCHITECTURE.md:346:  approaches straight on or the path its intention followed within
+docs/ARCHITECTURE.md:985:([engine.rs L44-L87](../native/src/engine/binding.rs#L44-L87)), borrowed between calls
+docs/ARCHITECTURE.md:1102:| Exposed, not used | `JumpAcrossGap` (needs `ACT_JUMP` on the model: [Wiki](https://wiki.facepunch.com/gmod/CLuaLocomotion:JumpAcrossGap)); `IsUsingLadder`; `IsClimbingOrJumping`; `Set`/`GetClimbAllowed`
+docs/ARCHITECTURE.md:1271:  `IsPositionAllowed` and `SelectMoreDangerousThreat` are not wired.
+docs/PERFORMANCE.md:109:followed while the wait holds. Ages are not yet jittered (§2.2 #10), so
+docs/PERFORMANCE.md:224:follows what it showed.
+docs/PERFORMANCE.md:285:| A path's ladders, climbs and sprint jumps found once a path (`Loco:Traits`); a path followed once a tick | 20.6% | 17.3 ms | 33.6 ms | 383 µs | 19.2 ms/s |
+docs/PERFORMANCE.md:301:   segments are read once, when first followed.
+docs/PERFORMANCE.md:313:1. **Far walkers followed less often** (L4D2's, §2.1): what is left of a horde's cost is the
+docs/PERFORMANCE.md:316:   is near can be followed every few ticks.
+docs/api-authoring-plan.md:19:| D4 | Finished: every function has a description, parameters and returns; a constant or field is one row; an example is owed per module section; object, handle and port methods are rows. The check en
+docs/api-authoring-plan.md:100:| Action | `---@class` and a description at its `Extend` line; its responders in the description | one row an action; its hooks are the protocol of `action.md` and are owed no row |
+docs/api-authoring-plan.md:151:4. An example is owed per contracted module section: at least one `lua` block or `quote`.
+docs/api-authoring-plan.md:320:C1 remain owed.
+docs/api-authoring-plan.md:350:| A-01 | A9: rebase PR #14 onto `indev` | programmer | its own tests, carried over | `LUA`, `RUST`, `REF` pass; its two live checks listed as owed | P-01 | M |
+docs/api-authoring-plan.md:357:| A-08 | B7: `ShouldAttack` and `ShouldPickUp` in the query vtable. `ShouldAttack` takes a `CKnownEntity`, whose layout no check holds, so a layout check on both engines comes first | programmer | th
+docs/api-authoring-plan.md:362:| A-13 | B5: `player_nextsoldier` in `lua/nextbots/`, lifted from `player_beachbot`; Wetsands' class derives from it. Of its dependencies, `WS.Feature`, `features.aiwar.*` and `npc.nextbot` stay Wets
+docs/api-authoring-plan.md:448:| C5, live checks owed | a live server; A-01, A-08 and A-13 add to this list and say so on their pages. A-01 (PR #14's parts): a NextBot2 bot end to end under parts, and a ladder or drop pair under p
+
+smoke scripts (need srcds):
+.workbench/bin/run_cscanner_smoke.sh
+.workbench/bin/run_srcds_smoke.sh
+.workbench/bin/run_srcds_smoke_linux.sh
+
+.workbench/bin/srcds_smoke:
+components_smoke.lua
+cscanner_smoke.lua
+ns_smoke.lua
+player_components_smoke.lua
+precise_stand_smoke.lua
+query_smoke.lua
+scripted_moves_smoke.lua
+slots_smoke.lua
+
+this session: 
+/usr/bin/docker
+installed rust targets:
+i686-pc-windows-msvc
+x86_64-pc-windows-msvc
+x86_64-unknown-linux-gnu
+CI on indev head (docs only, no cargo, no game):
+(none above = CI builds no native code)
+--- stderr ---

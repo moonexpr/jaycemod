@@ -10,7 +10,7 @@ local T = dofile("tests/harness.lua")
 -- addons listen on; a new one is added here once checked on the GMod wiki.
 local FIRED_ELSEWHERE = {}
 for _, name in ipairs({
-	"AcceptInput", "CalcView", "CreateClientsideRagdoll", "CreateEntityRagdoll", "EntityFireBullets",
+	"AcceptInput", "CalcView", "CalcViewModelView", "CreateClientsideRagdoll", "CreateEntityRagdoll", "EntityFireBullets",
 	"EntityKeyValue", "EntityNetworkedVarChanged", "EntityRemoved", "EntityTakeDamage", "GetFallDamage",
 	"HUDDrawTargetID", "HUDPaint", "Initialize", "InitPostEntity", "KeyPress", "OnLuaError", "OnContextMenuOpen", "OnEntityCreated", "OnScreenSizeChanged",
 	"PlayerBindPress", "PlayerCanPickupWeapon", "PlayerDeath", "PlayerDeathSound", "PlayerDeathThink", "PlayerDisconnected",
@@ -26,6 +26,7 @@ for _, name in ipairs({
 	"PlayerSpawnedSENT", "PreRegisterSWEP", "SetupSkyboxFog", "SetupWorldFog", "ShouldDrawLocalPlayer", "WeaponEquip",
 	"OnLuaError", -- GM:OnLuaError, the server's own Lua errors (the NextSoldier smoke run watches them)
 	"UCLAuthed", -- ULib
+	"TTTBeginRound", -- Trouble in Terrorist Town's own, which NextBot2's example bot for it hears
 	"ULXLuaDevDescribe", -- luadev_overlay runs it through its HOOK constant
 	"player_disconnect", -- a game event (gameevent.Listen)
 }) do

@@ -95,6 +95,20 @@ local function LoadsAtTopLevel (text)
 	return nil
 end
 
+-- Whether GMod loads path as it registers the entity, on every map: its single file, a folder's
+-- init.lua, cl_init.lua or shared.lua, or a file one of the folder's includes by name. A model
+-- beside its entity (model.lua, read by WS.require on first use) is not.
+local REGISTERED = { ["init.lua"] = true, ["cl_init.lua"] = true, ["shared.lua"] = true }
+local function LoadsWithEntity (path, files)
+	local name = path:match ("/([%w_]+%.lua)$")
+	if REGISTERED [name] or not Exists (path:match ("^(.*)/") .. "/init.lua") then return true end
+	for _, other in ipairs (files) do
+		local includes = "include%s*%(%s*\"" .. name:gsub ("%.", "%%.") .. "\""
+		if other ~= path and ReadFile (other):find (includes) then return true end
+	end
+	return false
+end
+
 -- { what, text, feature (nil: the top-level check), found }
 local CHECKED =
 {
@@ -146,7 +160,9 @@ T.test ("the lazy bindings load nothing at top level", function ()
 	for _, entity in ipairs (LAZY) do
 		local files = Files (entity [1], entity [2])
 		T.eq (#files > 0, true, entity [2] .. ": its file or folder")
-		for _, path in ipairs (files) do T.eq (LoadsAtTopLevel (ReadFile (path)), nil, path) end
+		for _, path in ipairs (files) do
+			if LoadsWithEntity (path, files) then T.eq (LoadsAtTopLevel (ReadFile (path)), nil, path) end
+		end
 	end
 end)
 

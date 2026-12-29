@@ -27,7 +27,7 @@ T.test ("the map's info_rooms stand over the classes the war finds, a point's ow
 	T.eq (hints:find ('ents.FindByClass ("info_room")', 1, true) ~= nil, true, "each info_room")
 	T.eq (hints:find ("Hints.Place (", 1, true) ~= nil, true, "placed in the war's rooms")
 	T.eq (hints:find ("Hints.Override (found.classed, self:RoomHints ()", 1, true) ~= nil, true, "over the classes found")
-	T.eq (hints:find ('if not GAMEMODE:IsIncluded ("capture") then return nil end', 1, true) ~= nil, true,
+	T.eq (hints:find ("if not gameplay_system.Capture:Started () then return nil end", 1, true) ~= nil, true,
 		"a point's owner where the map has points")
 	local root = io.open (T.ROOT .. "battle_brawlers/sv.lua", "r"):read ("*a")
 	T.eq (root:find ('Part %("sv_room_hints",%s*Controller%)') ~= nil,    true, "a part of the war")

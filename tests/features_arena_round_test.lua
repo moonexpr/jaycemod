@@ -7,11 +7,11 @@
 local T = dofile ("tests/harness.lua")
 local FakeObjective = dofile ("tests/fake_objective.lua")
 local Rounds = gameplay.rounds
-local Arena = T.require ("includes.arena.round")
-local ControlPoints = T.require ("includes.rounds.control_points")
-local Koth = T.require ("includes.koth.model")
+local Arena = T.GAMEMODE:Include ("round_rules/arena")
+local ControlPoints = T.GAMEMODE:Include ("round_rules/control_points")
+local Koth = T.GAMEMODE:Include ("round_rules/koth")
 local State = T.require ("games.gameplay.rounds.state")
-local Text = T.require ("includes.rounds.text")
+local Text = T.GAMEMODE:Include ("round_rules/text")
 local Scenario = T.require ("battle_brawlers.scenario")
 local Teams = gameplay.teams
 local Spawns = system.spawn_manager

@@ -1,0 +1,53 @@
+$ cd /home/user/sandcastle && for rev in origin/main origin/indev; do echo "== $rev: foundation globals read in gamemodes/sandcastle (comments left out)"; git grep -nE "(generator\.state_|core\.class|list\.select|math\.(geometry|scalar)|world\.snapshot|encoding\.keyvalues)" $rev -- gamemodes/sandcastle | grep -v ":\s*--" | cut -c1-170; done; echo "== indev: the rounds begin on every map at InitPostEntity and include round_rules"; git show origin/indev:gamemodes/sandcastle/gamemode/gameplay/rounds.lua | sed -n "56,73p;615,618p"; echo "== indev: what the tree still says of itself"; git grep -n "stands on no foundation" origin/indev -- gamemodes; git show origin/indev:addon.json
+exit 0
+--- stdout ---
+== origin/main: foundation globals read in gamemodes/sandcastle (comments left out)
+origin/main:gamemodes/sandcastle/gamemode/includes/modules/keyvalues.lua:20:if encoding and encoding.keyvalues then
+origin/main:gamemodes/sandcastle/gamemode/includes/modules/keyvalues.lua:21:	keyvalues = encoding.keyvalues
+== origin/indev: foundation globals read in gamemodes/sandcastle (comments left out)
+origin/indev:gamemodes/sandcastle/gamemode/includes/capture/master.lua:18:local Select = list.select
+origin/indev:gamemodes/sandcastle/gamemode/includes/capture/model.lua:35:local Select = list.select
+origin/indev:gamemodes/sandcastle/gamemode/includes/hostage/hud.lua:8:local Scalar = math.scalar
+origin/indev:gamemodes/sandcastle/gamemode/includes/hostage/hud.lua:9:local Geometry = math.geometry
+origin/indev:gamemodes/sandcastle/gamemode/includes/match_start.lua:42:local StateMachine = generator.state_machine
+origin/indev:gamemodes/sandcastle/gamemode/includes/modules/keyvalues.lua:20:if encoding and encoding.keyvalues then
+origin/indev:gamemodes/sandcastle/gamemode/includes/modules/keyvalues.lua:21:	keyvalues = encoding.keyvalues
+origin/indev:gamemodes/sandcastle/gamemode/includes/mvm/model.lua:17:local Geometry = math.geometry
+origin/indev:gamemodes/sandcastle/gamemode/includes/payload/model.lua:4:local Scalar = math.scalar
+origin/indev:gamemodes/sandcastle/gamemode/includes/round_rules.lua:22:local StateMachine = generator.state_machine
+origin/indev:gamemodes/sandcastle/gamemode/includes/round_rules.lua:24:local Class = core.class
+origin/indev:gamemodes/sandcastle/gamemode/includes/round_rules.lua:456:	local n = math.scalar.Clamp (teamSize, 1, OPTIMAL_TEAM_SIZE)
+origin/indev:gamemodes/sandcastle/gamemode/includes/round_rules/timer.lua:15:local StateMachine = generator.state_machine
+origin/indev:gamemodes/sandcastle/gamemode/includes/wheel/model.lua:47:local Class = core.class
+== indev: the rounds begin on every map at InitPostEntity and include round_rules
+
+-- The rounds begin at the first read of anything they hold but Started and Tick.
+setmetatable (Controller,
+	{
+		__index = function (self, key)
+			if begun then return nil end
+			Begin ()
+			return rawget (self, key)
+		end
+	}
+)
+
+function Begin ()
+	begun = true
+	local Rounds = GAMEMODE:Include ("round_rules")
+	local ControlPoints = GAMEMODE:Include ("round_rules/control_points")
+	local Limits = GAMEMODE:Include ("round_rules/limits")
+	local Host = GAMEMODE:Include ("round_host")
+gameplay_system.Hook ("InitPostEntity", "sand_rounds", function ()
+	Controller:SetUpMap ()
+	timer.Simple (0, ApplyWinConditions)
+end)
+== indev: what the tree still says of itself
+origin/indev:gamemodes/sandcastle/gamemode/includes/modules/keyvalues.lua:4:-- of that reader: Sandcastle stands on no foundation.
+{
+	"title": "Sandcastle",
+	"type": "gamemode",
+	"tags": [ "fun", "roleplay" ],
+	"ignore": []
+}
+--- stderr ---

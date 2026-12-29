@@ -1,0 +1,41 @@
+$ THINK_IN_CODE_DISABLE=1 /home/user/jaycemod/.workbench/experiments/indev-foundation-wartactics-merge/account.sh
+exit 0
+--- stdout ---
+## deleted files (lines, path => where)
+6 lua/foundation/wetsands/sh_index.lua => GONE
+32 native/build.rs => nextsoldier:native/nextsoldier/build.rs [same name, content differs]
+306 native/build/headers.rs => nextsoldier:native/nextsoldier/build/headers.rs [same name, content differs]
+1 native/vendor/source-sdk-2013/COMMIT => nextsoldier:native/nextsoldier/vendor/source-sdk-2013/COMMIT [identical blob]
+22 native/vendor/source-sdk-2013/LICENSE => nextsoldier:native/nextsoldier/vendor/source-sdk-2013/LICENSE [identical blob]
+17 native/vendor/source-sdk-2013/README.md => nextsoldier:native/nextsoldier/vendor/source-sdk-2013/README.md [identical blob]
+869 native/vendor/source-sdk-2013/src/game/server/NextBot/Path/NextBotPath.h => nextsoldier:native/nextsoldier/vendor/source-sdk-2013/src/game/server/NextBot/Path/NextBotPath.h [identical blob]
+498 native/vendor/source-sdk-2013/src/game/server/nav.h => nextsoldier:native/nextsoldier/vendor/source-sdk-2013/src/game/server/nav.h [identical blob]
+1061 native/vendor/source-sdk-2013/src/game/server/nav_area.h => nextsoldier:native/nextsoldier/vendor/source-sdk-2013/src/game/server/nav_area.h [identical blob]
+986 native/vendor/source-sdk-2013/src/game/server/nav_pathfind.h => nextsoldier:native/nextsoldier/vendor/source-sdk-2013/src/game/server/nav_pathfind.h [identical blob]
+362 native/vendor/source-sdk-2013/src/game/server/tf/nav_mesh/tf_nav_area.h => nextsoldier:native/nextsoldier/vendor/source-sdk-2013/src/game/server/tf/nav_mesh/tf_nav_area.h [identical blob]
+912 native/vendor/source-sdk-2013/thirdpartylegalnotices.txt => nextsoldier:native/nextsoldier/vendor/source-sdk-2013/thirdpartylegalnotices.txt [identical blob]
+## renames
+R100	lua/foundation/wetsands/navsearch.lua	lua/foundation/graph/meshsearch.lua
+R096	native/src/wetsands/bind.rs	native/src/meshsearch/bind.rs
+R097	native/src/wetsands/calculator.rs	native/src/meshsearch/calculator.rs
+R060	native/src/wetsands/mod.rs	native/src/meshsearch/mod.rs
+R100	native/src/wetsands/navmesh.rs	native/src/meshsearch/navmesh.rs
+R098	native/src/wetsands/parts.rs	native/src/meshsearch/parts.rs
+R099	native/src/wetsands/pricer.rs	native/src/meshsearch/pricer.rs
+R098	native/src/wetsands/search.rs	native/src/meshsearch/search.rs
+R097	native/src/wetsands/walks.rs	native/src/meshsearch/walks.rs
+## readers of retired names in code, sibling INDEV heads (docs excluded)
+foundation f6d204e: 
+wartactics c475c1a: 
+nextsoldier b8b022b: 
+sandcastle 6513b7e: 
+jaycemod fd8acfd: .workbench/bin/vendor_source_sdk.sh:3:# (default ~/Repositories/source-sdk-2013) into addons/foundation/native/vendor/source-sdk-2013,;.workbench/bin/vendor_source_sdk.sh:10:DEST=$ROOT/addons/foundation/native/vendor/source-sdk-2013;
+## files reading retired names, sibling MAIN heads (what foundation indev breaks if it lands alone)
+wartactics origin/main 2bc47f2: 1 files
+nextsoldier origin/main d3eaf74: 11 files
+sandcastle origin/main 9200a47: 8 files
+jaycemod origin/main 9ddb489: 19 files
+## wartactics HOST.DetourName: provided by
+sandcastle indev: gamemodes/wetsands/entities/soldier/intention.lua:220:		DetourName = function (purpose) return DETOUR_NAMES [purpose] en;
+sandcastle main:  0 hits
+--- stderr ---

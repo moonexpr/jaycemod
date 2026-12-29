@@ -1,0 +1,153 @@
+$ sed -n 7,78p /tmp/claude-0/s/013360677536/scratchpad/indev/jaycemod/docs/indev-review.md; echo ...; sed -n 110,138p /tmp/claude-0/s/013360677536/scratchpad/indev/jaycemod/docs/indev-review.md; echo "... (jaycemod indev fd8acfd, docs/wetsands-features-retirement-plan.md, Doubts)"; sed -n 669,714p /tmp/claude-0/s/013360677536/scratchpad/indev/jaycemod/docs/wetsands-features-retirement-plan.md
+exit 0
+--- stdout ---
+## 2026-12-22: the review before main: what it found, fixed and left
+
+The gamemode Lua of `indev` over `main` (the sandcastle addon, 576 files, and the superproject's own:
+the workbench, NavGen+), read by five reviewers, each finding checked against the code before it
+was acted on; the whole suite run and its stale tests repaired. Not read: nextsoldier's Lua and
+Rust, foundation, wartactics (their own entries below stand for them).
+
+**The suite.** Before: 9,469 passed, 508 failed, over 121 test files. After: 12,657 passed, 10
+failed, the ten all `tests/server_luadev_test.lua`, which wants the gmod plugin where this machine
+has none (53 pass with `GMOD_PLUGIN` set). Four controller-load tests were deleted with their
+subject (`capture_controller_load`, `rounds_controller_load`, `npc_controller_load`,
+`features_npc_search_step`) and the cases on the part runner taken out of three more; the rest
+were repointed at where the code went. Weaker than they were, and worth a second look:
+`features_hostage_hotfixes_test` (no reason strings, its map list written into the test),
+`features_hostage_models_test`, `features_npc_route_ladders_test` (one case of three: the others'
+function is a local now), `nbdebug_contract_test` (the deleted debug controller's cases gone),
+`features_nbdebug_war_slot_test` (rewritten). The `features_nbdebug_*` and `nbdebug_contract`
+names no longer say what they test.
+
+**Defects fixed**, each a real failure, none of which the server-only run in game could show:
+
+- Sandcastle read Wetsands' `world.snapshot` in seven libraries: alone, its rounds, capture and
+  flag loaded on neither realm. The library is Sandcastle's now (`includes/snapshot.lua`),
+  Wetsands' old name a line returning it.
+- Clients: `includes/attributes.lua` was never sent (the Wheel of Fate's view errored each frame);
+  Sandcastle's `Hud:Add` called a condition two callers do not give (an error a frame on every
+  map, Sandcastle alone); KOTH's clock read a convar the rounds view may not have made yet;
+  Merasmus' client `Think` called `gameplay_system`, the server's (every client, each frame he
+  lives).
+- `gameplay_system.Hook`: the payload part's `CartRules` was never reached, `sc_gamerules`
+  answering first by `hook.Add`, so the editors' cart speed did nothing; the entity asks the part
+  now. Callbacks could run twice where a derived gamemode's function calls its base's: only an
+  event's newest patch runs them. A part's `Tick` that errored stopped every part after it and
+  the rest of `Think`: each is called apart.
+- `logic_sc_teamrules` kept an auto scramble beside the rounds' own: two notices, two scrambles,
+  the scores cleared under the rounds' counts. The entity's is gone.
+- Match start: a wait for players that ended opened no clock, so the game never began (the plan's
+  doubt 6, older than the retirement). It opens it and runs `GameStarting`; that it runs the event
+  there is this review's choice, not seen in game.
+- `OnMatchRestarted` never fired: nothing ran `MatchRestarted` since the round went up. The
+  scores' reset runs it.
+- `hostage_entity`'s `AcceptInput` answered true to any input; it has its four `Input*` methods
+  and refuses the rest.
+- The workbench: `PLAYER:AddCondition` bound the Entity extension's methods as it loaded, before
+  the gamemode made them (this day's own fix, wrong on a fresh boot); a restore gave a permanent
+  condition the string "permanent" for its seconds.
+- NavGen+: `Ladders.Reconnect` counted an end the engine listed on its other side, and saved the
+  mesh at every load.
+- `cl_friendly_lower` was missing from `sandcastle_defaults.cfg`.
+
+**Checked after the fixes**, a fresh boot on `pl_badwater` with a war of twelve: no Lua error, a
+condition given a bot player, `CartRules` answering the editors' speed, the snapshot library
+loaded from Sandcastle.
+
+**Found, not changed:**
+
+- Sandcastle alone draws no flag panel and no point icons on a CTF or control point map: only
+  Wetsands' `cl_objectives.lua` calls `FlagView.Draw` and `DrawPoints`.
+- Sandcastle alone never counts `mp_fraglimit` or `mp_creditlimit`: only Wetsands fires
+  `TeamFrag` and `EntityEarnMoney`.
+- The Rounds part begins as entity files load (`round_manager.Preserve` at the top of
+  `logic_sc_teamrules.lua` and `tf_populator.lua`), on every map: it is not lazy.
+- `.workbench/experiments/clearance-native/compare.lua` calls `navgenplus.clearance.New`, deleted.
+- `.workbench/bin/sand_migrate.py` still matches `WS.IncludeParts`.
+
+**Still not checked by anyone:** a client. Every finding above on the client realm came from
+reading; none of the `cl_` files has drawn a frame since the move. Sandcastle alone has not been
+booted. Mann vs. Machine, bomb defusal, hostages, the bosses and spells have not been played.
+
+**To merge:** sandcastle, nextsoldier, wartactics and foundation each have a `main` that is an
+ancestor of its `indev` and fast-forwards; move those first, or the superproject's `main` names
+commits only their `indev` has. cstrike_weapons has no `indev`; its fix is on its `main`.
+...
+- **Checked: no test suite.** By the operator's word for this work, none was run and the tests the
+  moves left stale are listed in the plan, not fixed. Every changed file compiles (`luajit -bl`;
+  `sandcastle/gamemode/cl_init.lua` fails as before, on GMod's `continue`).
+- **Checked in game**, a Linux dedicated server in Docker with the native modules built, no client:
+  no Lua error at boot once four faults were fixed (a library asked for before Wetsands derived
+  from Sandcastle; fourteen folder entities with no `init.lua`; the workbench's
+  `PLAYER:AddCondition` calling itself; `base_cstrike` calling the removed `WS.Inflict`, the last
+  two older than this work). `cp_dustbowl`, `pl_badwater`, `ctf_2fort` and `koth_viaduct` each in
+  their rounds mode with points, cart or flag found; a round restarted, won and begun again; each
+  new utility returning what it should; a war of twelve bot players enlisted, armed and fighting,
+  BLU scoring on dustbowl. One war of a few minutes, not measured: no recoveries, routes or tick
+  times were read, so it does not compare with the tables below.
+- **Not checked:** anything a client draws or hears (every `cl_` glue file, the HUDs,
+  `round_view`, the boss bar); Sandcastle alone and its switch between Sandbox and Gameplay; Mann
+  vs. Machine, bomb defusal, hostages and their inputs, the Halloween bosses and spells in play,
+  the editors' entities; win64; humans on the server. The workbench's reload and hot swap adopt
+  only Battle Brawlers' root now: a gameplay part is not reloaded in place.
+- **Suspected, not changed:** match start reads `START_TRANSITION` where `START_LOAD_COUNTDOWN`
+  looks meant; Rounds and Capture start on first read (`__index`) and the other parts by
+  `Start ()`, two rules for one thing.
+
+## 2026-12-18 to 12-19: Wetsands' gameplay moves up into Sandcastle (no entry was written)
+
+Sandcastle `f2901b5` to `2e315c6`, thirty-odd commits; the superproject `78b1ac8c` to `e0858a04`.
+Written on 2026-12-22 from the commits' own titles, by no one who checked them: conditions,
+attributes, hazards, the blast, the round rules, limits, modes and view, the TF2 HUD, arena, KOTH,
+the wheel, holiday, tag, the graveyard, capture, flag, mvm, payload, defuse, the editors and the
+builder each went up; `war_director` became `battle_brawlers`; grey became a fifth team. Several
+say "(unchecked)" in their titles. What was run of them in game is only what the entry above ran.
+... (jaycemod indev fd8acfd, docs/wetsands-features-retirement-plan.md, Doubts)
+### Doubts, each to settle in the game
+
+1. Callback order. A part's callback runs as the gamemode function: after every `hook.Add`
+   listener, where before it ran among them in no order. An addon hook answering
+   `EntityTakeDamage` ends it before spells' invulnerability; `sc_gamerules`' `CartRules` hook
+   always answers, so Payload's never wins; `game_mvm`'s `FlagRules` always wins over Flag's.
+2. A gamemode function written after a unit loads takes the patch's place until the first tick
+   patches it again; a callback wanted before the first tick (`InitPostEntity`) on such an event
+   is lost. Sandcastle's unit loads at `init.lua:100`, before `GM:PlayerSpawn` and
+   `GM:EntityTakeDamage` there.
+3. Lazy starts differ by part. Rounds and Capture begin on the first read of a missing key
+   (`__index`); the others by `Start ()` or a local `Begin ()`. One rule should be chosen. Every
+   map still begins rounds at `InitPostEntity`.
+4. The rounds think after `game_manager.RunActive ("Think")` now, not before; `GM:RoundThink` is
+   gone, so a derived gamemode overriding it (Club Random?) loses that point.
+5. Sandcastle alone: `sandcastle_gameplay 0` halts the rounds on a map that has them, `1` goes
+   through the countdown; how this sits with `round_manager.StartMatch` is unverified. Wetsands
+   still fakes `sandcastle_gameplay` off.
+6. A suspected defect kept as found: the match start's wait tick checks `START_TRANSITION` while
+   the model's `Players` answers `START_LOAD_COUNTDOWN`, so a wait that ends may never open the
+   countdown.
+7. `sv_gameplay_tampering_notification` defaults to 3 (HUD and chat): the default was not the
+   operator's. Reset Round lost its own privilege (now `MayTamper`); `mp_gameplay_begin` is under
+   `MayTamper` too. `system.permissions.NPC_DEBUG` is unused; nb2's commands are superadmin's.
+8. Entities converted to folders (the bosses, the spell projectiles, the spellbook SWEP) load
+   from `shared.lua` alone: whether GMod loads each and clients get what they read is unchecked.
+   `ENT.Variant` strings changed, and `npcs:Shared (variant)` keys with them.
+9. Always-loaded glue: particle files, soundscapes, fonts and HUD spans now load on every map and
+   both realms; `+use_action_slot_item` exists on every map. Glue that adds HUD elements does so
+   in `Initialize`, relying on `WS.HUD` existing by then.
+10. Hostage: `cs_logic_hostage` no longer defaults the body class (Wetsands' `hostage_entity`
+    does); the civilian models are listed and precached at the first `npc_civilian`; the nav
+    hotfixes apply at `InitPostEntity` or the first `HostageThink`, no longer before the war's
+    snapshot; `hostage_entity` now accepts every input; the lying pistol is a `prop_physics` of
+    the pistol's model, so no pickup hook. Sandcastle has no `hostage_entity` of its own: alone,
+    a hostage map plays as a plain map.
+11. Wetsands' boss-scenario scan and the builder's war-start callback are guarded by "already
+    started", to keep the old load moment; unguarded may be what was meant.
+12. Cart and point editor entries match Wetsands' `ws_proxy` class by name, so are inert on
+    Sandcastle alone; Switch Team's Spectator uses `TF_TEAM_SPECTATOR`.
+13. Globals this pass added, against the mission: `round_view`, `PayloadView`, `FlagView`,
+    `DefuseView`, `WS.BossView`, `WS.EnsureHostageNavHotfixes`.
+14. Seventeen entity files still call `hook.Add` (`sc_gamerules.lua` ten of them); none was
+    added, none converted.
+
+### The workbench
+--- stderr ---

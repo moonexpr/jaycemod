@@ -1,0 +1,44 @@
+$ cd /tmp/claude-0/s/013360677536/scratchpad/indev/jaycemod && git rev-parse --short HEAD && sed -n 1,11p .workbench/bin/vendor_source_sdk.sh && grep -n vendor_source_sdk .workbench/README.md && sed -n 281,296p tests/foundation_index_test.lua && ls /tmp/claude-0/s/013360677536/scratchpad/indev/nextsoldier/native/nextsoldier/vendor && git -C /tmp/claude-0/s/013360677536/scratchpad/indev/foundation ls-files native | grep -c vendor; sed -n 9,19p /tmp/claude-0/s/013360677536/scratchpad/indev/nextsoldier/native/nextsoldier/vendor/source-sdk-2013/README.md
+exit 0
+--- stdout ---
+fd8acfd
+#!/bin/sh
+# Copies the Source SDK 2013 files foundation's crate builds against from a local clone
+# (default ~/Repositories/source-sdk-2013) into addons/foundation/native/vendor/source-sdk-2013,
+# with the SDK's LICENSE and third-party notices its licence requires, and
+# records the clone's commit in the folder's COMMIT file.
+#   .workbench/bin/vendor_source_sdk.sh [path to the clone]
+set -eu
+SDK=${1:-$HOME/Repositories/source-sdk-2013}
+ROOT=$(cd "$(dirname "$0")/../.." && pwd)
+DEST=$ROOT/addons/foundation/native/vendor/source-sdk-2013
+FILES="
+48:| `bin/vendor_source_sdk.sh` | Copies the Source SDK 2013 files foundation's crate builds against from a local clone |
+-- read by the addon that walks Source's mesh (NextSoldier's native crate), not here.
+local SDK_NAMES = { "source::", "source%-sdk", "OUT_DIR", "NAV_MESH_", "TF_NAV_" }
+
+T.test ("foundation's native crate reads no Source SDK constant", function ()
+	local found = {}
+	local files = "find addons/foundation/native -type f \\( -name '*.rs' -o -name '*.toml' \\) -not -path '*/target/*'"
+	for _, path in ipairs (Lines (files)) do
+		local code = Read (path)
+		for _, name in ipairs (SDK_NAMES) do
+			if code:find (name) then found [#found + 1] = path .. ": " .. name end
+		end
+	end
+	T.eq (table.concat (found, "\n"), "", "Source SDK names in foundation's crate")
+	T.eq (#Lines ("find addons/foundation/native -maxdepth 2 -name 'source-sdk-2013'"), 0, "no vendored SDK")
+end)
+
+source-sdk-2013
+0
+`native/wetsands/build.rs` reads the values these headers name (every enum's
+members, the constants outside `#if`s) into `wetsands::source::<header>`
+under their Source names, so native code uses Source's own interface:
+`source::nav::NAV_MESH_CROUCH`, `source::nav_pathfind::FASTEST_ROUTE`,
+`source::tf_nav_area::TF_NAV_SPAWN_ROOM_RED`. The other headers
+(`nav_area.h`, `NextBotPath.h`) are kept as the reference the ports follow
+(`CNavArea`, `IPathCost`).
+
+Refresh from a local clone with `.devtools/bin/vendor_source_sdk.sh`.
+--- stderr ---

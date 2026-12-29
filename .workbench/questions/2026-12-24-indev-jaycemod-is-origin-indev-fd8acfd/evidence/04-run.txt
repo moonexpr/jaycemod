@@ -1,0 +1,52 @@
+$ git show origin/indev:docs/indev-review.md | sed -n 7,22p; git show origin/indev:docs/indev-review.md | sed -n 50,66p; git show -s --format=%B bc6914b
+exit 0
+--- stdout ---
+## 2026-12-22: the review before main: what it found, fixed and left
+
+The gamemode Lua of `indev` over `main` (the sandcastle addon, 576 files, and the superproject's own:
+the workbench, NavGen+), read by five reviewers, each finding checked against the code before it
+was acted on; the whole suite run and its stale tests repaired. Not read: nextsoldier's Lua and
+Rust, foundation, wartactics (their own entries below stand for them).
+
+**The suite.** Before: 9,469 passed, 508 failed, over 121 test files. After: 12,657 passed, 10
+failed, the ten all `tests/server_luadev_test.lua`, which wants the gmod plugin where this machine
+has none (53 pass with `GMOD_PLUGIN` set). Four controller-load tests were deleted with their
+subject (`capture_controller_load`, `rounds_controller_load`, `npc_controller_load`,
+`features_npc_search_step`) and the cases on the part runner taken out of three more; the rest
+were repointed at where the code went. Weaker than they were, and worth a second look:
+`features_hostage_hotfixes_test` (no reason strings, its map list written into the test),
+`features_hostage_models_test`, `features_npc_route_ladders_test` (one case of three: the others'
+function is a local now), `nbdebug_contract_test` (the deleted debug controller's cases gone),
+- The workbench: `PLAYER:AddCondition` bound the Entity extension's methods as it loaded, before
+  the gamemode made them (this day's own fix, wrong on a fresh boot); a restore gave a permanent
+  condition the string "permanent" for its seconds.
+- NavGen+: `Ladders.Reconnect` counted an end the engine listed on its other side, and saved the
+  mesh at every load.
+- `cl_friendly_lower` was missing from `sandcastle_defaults.cfg`.
+
+**Checked after the fixes**, a fresh boot on `pl_badwater` with a war of twelve: no Lua error, a
+condition given a bot player, `CartRules` answering the editors' speed, the snapshot library
+loaded from Sandcastle.
+
+**Found, not changed:**
+
+- Sandcastle alone draws no flag panel and no point icons on a CTF or control point map: only
+  Wetsands' `cl_objectives.lua` calls `FlagView.Draw` and `DrawPoints`.
+- Sandcastle alone never counts `mp_fraglimit` or `mp_creditlimit`: only Wetsands fires
+  `TeamFrag` and `EntityEarnMoney`.
+The review before main: the tests follow the code, the workbench and NavGen+ fixed
+
+The suite ran whole: 508 failures over 121 files, nearly all tests still
+reading the controllers' paths. They are repointed at where the code
+went (four controller-load tests deleted with their subject), and
+tests/suites.lua claims the new homes: 12,657 pass, the ten left being
+server_luadev_test without the gmod plugin on this machine.
+
+The workbench's PLAYER:AddCondition read the Entity extension's methods
+as it loaded, before the gamemode made them; its restore gave a
+permanent condition a string for its seconds. NavGen+'s ladder reconnect
+counted an end that did not join and saved the mesh at every load.
+
+docs/indev-review.md has what the review found, fixed and left.
+
+--- stderr ---

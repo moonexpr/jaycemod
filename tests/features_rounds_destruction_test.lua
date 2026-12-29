@@ -6,10 +6,10 @@
 -- round limits decide its rounds (an objective-less mode).
 local T = dofile ("tests/harness.lua")
 local Rounds = gameplay.rounds
-local Destruction = T.require ("includes.rounds.destruction")
-local Payload = T.require ("includes.payload.round")
-local Koth = T.require ("includes.koth.model")
-local Arena = T.require ("includes.arena.round")
+local Destruction = T.GAMEMODE:Include ("round_rules/destruction")
+local Payload = T.GAMEMODE:Include ("payload/round")
+local Koth = T.GAMEMODE:Include ("round_rules/koth")
+local Arena = T.GAMEMODE:Include ("round_rules/arena")
 local Limits = T.require ("games.gameplay.rounds.limits")
 
 local function Settings ()

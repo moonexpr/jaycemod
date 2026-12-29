@@ -1,0 +1,9 @@
+$ cd /tmp/claude-0/s/013360677536/scratchpad/indev/nextsoldier/native && git -C /tmp/claude-0/s/013360677536/scratchpad/indev/nextsoldier rev-parse HEAD && git -C /tmp/claude-0/s/013360677536/scratchpad/indev/foundation rev-parse HEAD && rustc --version && CARGO_TARGET_DIR=/tmp/claude-0/s/013360677536/scratchpad/target-ns cargo check --workspace --all-targets --locked 2>&1 | tail -3 && CARGO_TARGET_DIR=/tmp/claude-0/s/013360677536/scratchpad/target-ns cargo check --workspace --locked --target x86_64-pc-windows-msvc 2>&1 | tail -2
+exit 0
+--- stdout ---
+b8b022b51dfe7c8d74e5cd3d3b4046fa7449bf48
+f6d204ea7b9db2da373db499e27279d634fa85f7
+rustc 1.97.0 (2d8144b78 2026-07-07)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.05s
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.04s
+--- stderr ---

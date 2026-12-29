@@ -1,0 +1,25 @@
+$ cd /home/user/nextsoldier && git diff origin/main...origin/indev -- native/api/src/engine/interface.rs native/api/src/nb_locomotion native/api/src/utils/types.rs native/api/src/memory/action.rs | grep -E '^[+-]'; echo '--- foundation key:'; git -C /tmp/claude-0/s/013360677536/scratchpad/indev/foundation diff origin/main...HEAD -M -- native/src/meshsearch/pricer.rs native/src/wetsands/pricer.rs | grep -E '^[+-]'
+exit 0
+--- stdout ---
+--- a/native/api/src/engine/interface.rs
++++ b/native/api/src/engine/interface.rs
+-    /// Keeps a panic a hook caught (its line, UTF-8), for `engine.Panics()`.
++    /// Keeps a panic a hook caught (its line, UTF-8), for `engine.DrainPanicPool()`.
+--- a/native/api/src/memory/action.rs
++++ b/native/api/src/memory/action.rs
+-    /// first contained action), which engine.Observe's observer is told as it starts.
++    /// first contained action), which engine.SetActionObserver's observer is told as it starts.
+--- a/native/api/src/utils/types.rs
++++ b/native/api/src/utils/types.rs
+-/// A point or direction in the world.
++/// A point or direction in the world, laid out as its three floats (a component's fixed vector,
++/// `engine::components::SlotReply::fixed`, is read as one).
++#[repr(transparent)]
+--- foundation key:
+--- a/native/src/wetsands/pricer.rs
++++ b/native/src/meshsearch/pricer.rs
+-pub const KEY: &CStr = c"FoundationNavPricers001";
++pub const KEY: &CStr = c"FoundationMeshPricers001";
+-        assert!(why.contains("FoundationNavPricers001"), "{why}");
++        assert!(why.contains("FoundationMeshPricers001"), "{why}");
+--- stderr ---

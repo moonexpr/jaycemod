@@ -1,0 +1,187 @@
+== deleted files (rename detection at 15%) ==
+  321 sig= 188 gone= 151 kept={'sandcastle': 35, 'jaycemod': 1, 'nextsoldier': 1} gamemodes/sandcastle/entities/entities/logic_sc_control_point.lua
+        names with no occurrence anywhere on indev: ENT.Of, ENT:GetCPGroup, ENT:GetOwningTeam, ENT:GetPreviousPointForTeam, ENT:InputHideModel, ENT:InputShowModel, ENT:IsLocked, ENT:SetOwningTeam, ENT:SetPointIndex, ENT:StopLoopingSounds, ENT:UpdateVisuals, TeamOutput
+  220 sig= 113 gone=  97 kept={'sandcastle': 16} gamemodes/sandcastle/entities/entities/logic_sc_roundrules.lua
+        names with no occurrence anywhere on indev: ENT:CheckWaiting, ENT:RecordCount, ENT:ScheduleRestart, ENT:UpdateLimits, mp_waitingforplayers_cancel, mp_waitingforplayers_restart
+   45 sig=  22 gone=  11 kept={'sandcastle': 11} gamemodes/sandcastle/entities/entities/logic_sc_timer_proxy.lua
+        names with no occurrence anywhere on indev: ENT:TimeAdjusted
+   83 sig=  50 gone=   1 kept={'sandcastle': 49} gamemodes/wetsands/entities/entities/team_control_point_master.lua
+  124 sig=  76 gone=  16 kept={'sandcastle': 60} gamemodes/wetsands/entities/entities/team_round_timer.lua
+    7 sig=   3 gone=   1 kept={'sandcastle': 2} gamemodes/wetsands/entities/entities/tf_gamerules.lua
+   26 sig=  13 gone=   3 kept={'sandcastle': 10} gamemodes/wetsands/entities/entities/tf_logic_mann_vs_machine/init.lua
+  116 sig=  68 gone=   1 kept={'sandcastle': 67} gamemodes/wetsands/entities/entities/trigger_capture_area.lua
+  153 sig=  99 gone=  52 kept={'sandcastle': 47} gamemodes/wetsands/entities/entities/ws_gamerules.lua
+        names with no occurrence anywhere on indev: ENT:InputAddBlueTeamRespawnWaveTime, ENT:InputAddBlueTeamScore, ENT:InputAddRedTeamRespawnWaveTime, ENT:InputAddRedTeamScore, ENT:InputHandleMapEvent, ENT:InputPlayVO, ENT:InputPlayVOBlue, ENT:InputPlayVORed, ENT:InputSetBlueKothClockActive, ENT:InputSetBlueTeamGoalString, ENT:InputSetBlueTeamRespawnWaveTime, ENT:InputSetBlueTeamRole, ENT:InputSetCTFCaptureBonusTime, ENT:InputSetCustomUpgradesFile, ENT:InputSetMapForcedTruceDuringBossFight, ENT:InputSetRedKothClockActive, ENT:InputSetRedTeamGoalString, ENT:InputSetRedTeamRespawnWaveTime, ENT:InputSetRedTeamRole, ENT:InputSetRoundRespawnFreezeEnabled, ENT:InputSetStalemateOnTimelimit
+  154 sig=  75 gone=  40 kept={'sandcastle': 13, 'nextsoldier': 22} gamemodes/wetsands/gamemode/cl_nb_menu.lua
+        names with no occurrence anywhere on indev: OverlayMenu
+   74 sig=  32 gone=   6 kept={'sandcastle': 2, 'nextsoldier': 24} gamemodes/wetsands/gamemode/features/aiwar/nextsoldier/threats.lua
+        names with no occurrence anywhere on indev: At
+   94 sig=  49 gone=  19 kept={'sandcastle': 19, 'jaycemod': 1, 'nextsoldier': 10} gamemodes/wetsands/gamemode/features/aiwar/sv_bot_walk.lua
+        names with no occurrence anywhere on indev: BotSoldier:Hop
+   45 sig=  24 gone=   4 kept={'sandcastle': 20} gamemodes/wetsands/gamemode/features/arena/cl.lua
+   10 sig=   2 gone=   2 kept={} gamemodes/wetsands/gamemode/features/arena/resources.lua
+    4 sig=   0 gone=   0 kept={} gamemodes/wetsands/gamemode/features/arena/sv.lua
+   94 sig=  47 gone=  38 kept={'sandcastle': 9} gamemodes/wetsands/gamemode/features/attributes/sv.lua
+        names with no occurrence anywhere on indev: Controller:Of
+  478 sig= 266 gone=  19 kept={'jaycemod': 1, 'sandcastle': 246} gamemodes/wetsands/gamemode/features/capture/cl.lua
+        names with no occurrence anywhere on indev: Key, Mat
+   10 sig=   2 gone=   2 kept={} gamemodes/wetsands/gamemode/features/capture/resources.lua
+   31 sig=  13 gone=   0 kept={'sandcastle': 13} gamemodes/wetsands/gamemode/features/capture/sh.lua
+  323 sig= 178 gone=  25 kept={'jaycemod': 1, 'sandcastle': 152} gamemodes/wetsands/gamemode/features/capture/sv_areas.lua
+        names with no occurrence anywhere on indev: Add
+  141 sig=  82 gone=   7 kept={'jaycemod': 1, 'sandcastle': 74} gamemodes/wetsands/gamemode/features/capture/sv_hud.lua
+        names with no occurrence anywhere on indev: Key
+  215 sig= 115 gone=  24 kept={'sandcastle': 91} gamemodes/wetsands/gamemode/features/capture/sv_master.lua
+  467 sig= 242 gone=  49 kept={'jaycemod': 2, 'sandcastle': 191} gamemodes/wetsands/gamemode/features/capture/sv_points.lua
+        names with no occurrence anywhere on indev: Controller:Set
+   75 sig=  42 gone=   2 kept={'sandcastle': 40} gamemodes/wetsands/gamemode/features/capture/sv_snapshot.lua
+   20 sig=   7 gone=   4 kept={'sandcastle': 3} gamemodes/wetsands/gamemode/features/hazards/sh.lua
+    5 sig=   0 gone=   0 kept={} gamemodes/wetsands/gamemode/features/hazards/sv.lua
+    9 sig=   1 gone=   1 kept={} gamemodes/wetsands/gamemode/features/holiday/resources.lua
+   22 sig=   7 gone=   3 kept={'sandcastle': 4} gamemodes/wetsands/gamemode/features/hostage/models.lua
+        names with no occurrence anywhere on indev: All
+    8 sig=   2 gone=   2 kept={} gamemodes/wetsands/gamemode/features/hostage/resources.lua
+    4 sig=   0 gone=   0 kept={} gamemodes/wetsands/gamemode/features/koth/sv.lua
+   70 sig=  33 gone=  10 kept={'nextsoldier': 23} gamemodes/wetsands/gamemode/features/nbdebug/cl_marks.lua
+  102 sig=  58 gone=   9 kept={'sandcastle': 48, 'nextsoldier': 1} gamemodes/wetsands/gamemode/features/nbdebug/cl_rooms.lua
+  897 sig= 422 gone=  31 kept={'nextsoldier': 364, 'sandcastle': 16, 'foundation': 4, 'jaycemod': 7} gamemodes/wetsands/gamemode/features/nbdebug/model.lua
+        names with no occurrence anywhere on indev: Obn
+  513 sig= 285 gone= 116 kept={'nextsoldier': 145, 'sandcastle': 18, 'jaycemod': 6} gamemodes/wetsands/gamemode/features/nbdebug/sv.lua
+        names with no occurrence anywhere on indev: Clock:Now, NextSoldierNpc, NoAttributes:Of, PathComputed
+  561 sig= 294 gone= 268 kept={'jaycemod': 3, 'sandcastle': 20, 'foundation': 3} gamemodes/wetsands/gamemode/features/nodegraph/sv.lua
+        names with no occurrence anywhere on indev: AirLinks, AirNodes, AirSpot, Box, Controller:DataPath, Controller:InstalledPath, FloorBelow, FloorPath, FlyMoves, FlyingHulls, NotDoor, Sweeps, Try
+   17 sig=   9 gone=   0 kept={'sandcastle': 9} gamemodes/wetsands/gamemode/features/npc/resources.lua
+   41 sig=  17 gone=   3 kept={'sandcastle': 14} gamemodes/wetsands/gamemode/features/npc/route_ladders.lua
+   13 sig=   1 gone=   1 kept={} gamemodes/wetsands/gamemode/features/npc/search_step.lua
+  464 sig= 243 gone=  26 kept={'sandcastle': 217} gamemodes/wetsands/gamemode/features/npc/sv_blockers.lua
+  185 sig=  97 gone=  35 kept={'sandcastle': 47, 'jaycemod': 3, 'nextsoldier': 12} gamemodes/wetsands/gamemode/features/npc/sv_profile.lua
+        names with no occurrence anywhere on indev: RecordProfile
+   10 sig=   2 gone=   2 kept={} gamemodes/wetsands/gamemode/features/payload/resources.lua
+  546 sig= 282 gone=  48 kept={'sandcastle': 231, 'jaycemod': 3} gamemodes/wetsands/gamemode/features/rounds/cl.lua
+  114 sig=  68 gone=   7 kept={'sandcastle': 61} gamemodes/wetsands/gamemode/features/rounds/cl_limits.lua
+   18 sig=   6 gone=   0 kept={'sandcastle': 6} gamemodes/wetsands/gamemode/features/rounds/sh.lua
+  573 sig= 301 gone=  24 kept={'sandcastle': 276, 'jaycemod': 1} gamemodes/wetsands/gamemode/features/rounds/sv.lua
+   52 sig=  28 gone=   4 kept={'sandcastle': 23, 'jaycemod': 1} gamemodes/wetsands/gamemode/features/rounds/sv_commands.lua
+  488 sig= 269 gone=  38 kept={'sandcastle': 230, 'jaycemod': 1} gamemodes/wetsands/gamemode/features/rounds/sv_effects.lua
+  315 sig= 157 gone=  23 kept={'sandcastle': 133, 'jaycemod': 1} gamemodes/wetsands/gamemode/features/rounds/sv_gamerules.lua
+  107 sig=  52 gone=  10 kept={'sandcastle': 42} gamemodes/wetsands/gamemode/features/rounds/sv_players.lua
+  474 sig= 257 gone=  23 kept={'sandcastle': 233, 'jaycemod': 1} gamemodes/wetsands/gamemode/features/rounds/sv_timers.lua
+   17 sig=  10 gone=   2 kept={'sandcastle': 8} gamemodes/wetsands/gamemode/features/system/sv.lua
+    9 sig=   1 gone=   1 kept={} gamemodes/wetsands/gamemode/features/wheel/resources.lua
+    4 sig=   0 gone=   0 kept={} gamemodes/wetsands/gamemode/features/wheel/sv.lua
+   18 sig=   3 gone=   1 kept={'sandcastle': 2} gamemodes/wetsands/gamemode/gamerules/game_control_points.lua
+   66 sig=  26 gone=   5 kept={'sandcastle': 21} gamemodes/wetsands/gamemode/includes/gameplay/combat.lua
+        names with no occurrence anywhere on indev: Explosion.New
+  273 sig= 121 gone=  94 kept={'sandcastle': 21, 'nextsoldier': 2, 'jaycemod': 4} gamemodes/wetsands/gamemode/includes/system/features.lua
+        names with no occurrence anywhere on indev: CheckKind, HandOut, New, ReadResources, ResourcesPath
+  385 sig= 171 gone=   0 kept={'sandcastle': 171} gamemodes/wetsands/gamemode/includes/tf_hud.lua
+        names with no occurrence anywhere on indev: At, Box
+   43 sig=  19 gone=   8 kept={'sandcastle': 11} gamemodes/wetsands/gamemode/sh_editors_cart.lua
+        names with no occurrence anywhere on indev: IsCartProxy
+   65 sig=  29 gone=  16 kept={'sandcastle': 13} gamemodes/wetsands/gamemode/sh_editors_point.lua
+        names with no occurrence anywhere on indev: IsPointProxy
+  116 sig=  65 gone=  56 kept={'sandcastle': 9} gamemodes/wetsands/gamemode/sh_nodegraph.lua
+        names with no occurrence anywhere on indev: ZoneColor
+   15 sig=   6 gone=   3 kept={'sandcastle': 3} gamemodes/wetsands/gamemode/sv_builder.lua
+   48 sig=  24 gone=  22 kept={'jaycemod': 1, 'sandcastle': 1} gamemodes/wetsands/gamemode/sv_nbdebug.lua
+  166 sig=  68 gone=   7 kept={'sandcastle': 60, 'jaycemod': 1} gamemodes/wetsands/gamemode/sv_round_manager.lua
+TOTAL {'lines': 10163, 'sig': 5242, 'gone': 1473}
+== removed lines in modified and renamed files ==
+  330 sig= 224 gone= 210 kept={'sandcastle': 14} gamemodes/sandcastle/gamemode/includes/modules/round_manager.lua
+        names gone: BonusRoundTime, EndBonus, Match.AwaitPlayers, Match.New, SetPhase, Tied
+  307 sig= 213 gone= 188 kept={'sandcastle': 25} gamemodes/sandcastle/entities/entities/team_round_timer.lua
+        names gone: ENT:FireMarks, ENT:GetHudMaxLength, Int, RoundTimerTimeAdded, TeamAndSeconds
+  328 sig= 226 gone= 185 kept={'sandcastle': 40, 'foundation': 1} gamemodes/sandcastle/entities/entities/trigger_capture_area.lua
+        names gone: ENT:AdvanceCapture, ENT:FindPoint, ENT:GetCapPercentage, ENT:GetCappingTeam, ENT:GetOwningTeam, ENT:TotalTimeToCap, ENT:TryStartCapture, Scales, TeamOutput
+ 1183 sig= 791 gone= 155 kept={'sandcastle': 636} gamemodes/wetsands/gamemode/features/aiwar/nextsoldier/behaviors.lua
+        names gone: Travel:End
+  179 sig= 141 gone= 124 kept={'jaycemod': 1, 'sandcastle': 16} gamemodes/wetsands/gamemode/features/gamemode/sv.lua
+  172 sig= 121 gone=  97 kept={'sandcastle': 24} gamemodes/sandcastle/entities/entities/sc_gamerules.lua
+        names gone: ENT:InputAddBlueTeamRespawnWaveTime, ENT:InputAddBlueTeamScore, ENT:InputAddRedTeamRespawnWaveTime, ENT:InputAddRedTeamScore, ENT:InputSetBlueTeamRespawnWaveTime, ENT:InputSetBlueTeamRole, ENT:InputSetRedTeamRespawnWaveTime, ENT:InputSetRedTeamRole
+  215 sig= 156 gone=  91 kept={'sandcastle': 63, 'jaycemod': 2} gamemodes/wetsands/gamemode/features/hostage/sv.lua
+        names gone: Controller:EnsureHotfixes
+  190 sig= 131 gone=  89 kept={'sandcastle': 13, 'jaycemod': 2, 'nextsoldier': 27} gamemodes/wetsands/gamemode/features/aiwar/sv_bot_soldier.lua
+        names gone: BotSoldier.New, BotSoldier:Sit, Unmoving
+  120 sig= 101 gone=  83 kept={'nextsoldier': 9, 'jaycemod': 1, 'sandcastle': 8} gamemodes/wetsands/entities/nextbots/ws_bot_soldier/init.lua
+        names gone: BOT:RootAction, War
+  104 sig=  85 gone=  76 kept={'jaycemod': 1, 'sandcastle': 6, 'nextsoldier': 2} gamemodes/wetsands/gamemode/sv_next_soldiers.lua
+        names gone: soldier.debug:WatchLook
+  116 sig=  86 gone=  68 kept={'sandcastle': 17, 'jaycemod': 1} gamemodes/sandcastle/entities/entities/team_control_point_master.lua
+        names gone: ENT:GetLastOwnershipChangeTime, ENT:GetPartialCapturePointRate, ENT:SetLastOwnershipChangeTime, ENT:ShouldScorePerCapture
+  140 sig=  98 gone=  66 kept={'sandcastle': 31, 'jaycemod': 1} gamemodes/wetsands/gamemode/sv_teams_conditions.lua
+        names gone: SyncNetworked
+  267 sig= 179 gone=  62 kept={'nextsoldier': 107, 'sandcastle': 10} gamemodes/wetsands/gamemode/features/nbdebug/cl.lua
+   75 sig=  66 gone=  62 kept={'sandcastle': 4} gamemodes/wetsands/gamemode/features/spells/sv.lua
+        names gone: Controller:Arm
+   72 sig=  65 gone=  51 kept={'sandcastle': 14} gamemodes/wetsands/gamemode/features/editors/sv.lua
+   55 sig=  51 gone=  51 kept={} gamemodes/wetsands/gamemode/includes/trait_soldier.lua
+   60 sig=  57 gone=  50 kept={'sandcastle': 6, 'jaycemod': 1} gamemodes/wetsands/gamemode/features/payload/sv.lua
+   92 sig=  65 gone=  48 kept={'sandcastle': 17} gamemodes/wetsands/gamemode/features/graveyard/sv.lua
+   79 sig=  47 gone=  45 kept={'sandcastle': 2} gamemodes/wetsands/gamemode/sh_core.lua
+        names gone: FeatureFiles:Run
+   60 sig=  47 gone=  43 kept={'sandcastle': 4} gamemodes/wetsands/gamemode/features/builder/sv.lua
+        names gone: Controller:Act, Controller:Do
+   77 sig=  43 gone=  41 kept={'sandcastle': 2} gamemodes/wetsands/gamemode/features/nbdebug/sh.lua
+   67 sig=  49 gone=  38 kept={'nextsoldier': 5, 'sandcastle': 6} gamemodes/wetsands/gamemode/features/aiwar/sv_bots.lua
+   50 sig=  43 gone=  38 kept={'sandcastle': 5} gamemodes/wetsands/gamemode/features/flag/sv.lua
+   53 sig=  49 gone=  37 kept={'sandcastle': 11, 'jaycemod': 1} gamemodes/wetsands/gamemode/features/defuse/sv.lua
+        names gone: Controller:Win
+   50 sig=  41 gone=  37 kept={'sandcastle': 3, 'jaycemod': 1} gamemodes/wetsands/gamemode/features/npc/sv.lua
+        names gone: Controller:All
+   37 sig=  37 gone=  36 kept={'jaycemod': 1} gamemodes/wetsands/entities/entities/npc_nextsoldier/sv_port.lua
+        names gone: Port.New
+   68 sig=  43 gone=  35 kept={'sandcastle': 7, 'jaycemod': 1} gamemodes/wetsands/gamemode/features/holiday/sv.lua
+  166 sig=  92 gone=  34 kept={'sandcastle': 58} gamemodes/wetsands/gamemode/sh_admin_properties.lua
+        names gone: WS.AdminProperty
+  162 sig= 106 gone=  34 kept={'sandcastle': 72} gamemodes/wetsands/gamemode/features/npc/sv_routes.lua
+  127 sig=  74 gone=  31 kept={'jaycemod': 4, 'sandcastle': 2, 'nextsoldier': 37} gamemodes/wetsands/gamemode/features/aiwar/nextsoldier/legs.lua
+   47 sig=  31 gone=  29 kept={'sandcastle': 1, 'jaycemod': 1} gamemodes/wetsands/gamemode/features/aiwar/sv_enlist.lua
+   45 sig=  38 gone=  29 kept={'sandcastle': 8, 'jaycemod': 1} gamemodes/wetsands/gamemode/features/mvm/sv.lua
+   36 sig=  32 gone=  29 kept={'sandcastle': 2, 'nextsoldier': 1} gamemodes/wetsands/gamemode/features/boss_timer/sv.lua
+        names gone: Controller:Run
+   39 sig=  33 gone=  28 kept={'sandcastle': 5} gamemodes/wetsands/gamemode/includes/gameplay/hazards/pumpkin_bomb.lua
+   30 sig=  28 gone=  26 kept={'sandcastle': 2} gamemodes/wetsands/gamemode/includes/gameplay/players/attributes.lua
+        names gone: Add
+   25 sig=  24 gone=  24 kept={} gamemodes/wetsands/gamemode/features/aiwar/scenario/control_points.lua
+   39 sig=  23 gone=  23 kept={} gamemodes/sandcastle/gamemode/cl_init.lua
+   25 sig=  24 gone=  23 kept={'jaycemod': 1} gamemodes/wetsands/gamemode/features/gamemode/cl.lua
+   31 sig=  27 gone=  22 kept={'sandcastle': 5} gamemodes/wetsands/gamemode/features/capture/sv.lua
+   85 sig=  49 gone=  20 kept={'jaycemod': 1, 'sandcastle': 28} gamemodes/wetsands/gamemode/sh_gameplay.lua
+   38 sig=  28 gone=  19 kept={'sandcastle': 9} gamemodes/wetsands/gamemode/init.lua
+   21 sig=  20 gone=  18 kept={'sandcastle': 2} gamemodes/wetsands/gamemode/includes/gameplay/hazards/generic_bomb.lua
+   29 sig=  23 gone=  16 kept={'sandcastle': 7} gamemodes/wetsands/gamemode/features/tag/sv.lua
+        names gone: Controller:Get, Controller:Set
+   16 sig=  16 gone=  16 kept={} gamemodes/wetsands/gamemode/features/aiwar/scenario/hostage.lua
+   21 sig=  19 gone=  15 kept={'sandcastle': 4} gamemodes/wetsands/gamemode/includes/gameplay/hazards/zapper.lua
+   15 sig=  15 gone=  15 kept={} gamemodes/wetsands/gamemode/features/haunting/merasmus.lua
+  109 sig=  75 gone=  14 kept={'sandcastle': 60, 'jaycemod': 1} gamemodes/wetsands/gamemode/features/koth/cl.lua
+        names gone: Key
+   20 sig=  15 gone=  14 kept={'sandcastle': 1} gamemodes/wetsands/gamemode/includes/gameplay/hazards.lua
+        names gone: New, Zap
+   16 sig=  15 gone=  14 kept={'sandcastle': 1} gamemodes/wetsands/gamemode/cl_ns_debug.lua
+   15 sig=  14 gone=  14 kept={} gamemodes/wetsands/gamemode/features/aiwar/sv_report.lua
+   14 sig=  14 gone=  14 kept={} gamemodes/wetsands/gamemode/features/aiwar/scenario/mvm.lua
+   20 sig=  18 gone=  13 kept={'sandcastle': 5} gamemodes/wetsands/gamemode/includes/gameplay/hazards/croc.lua
+   20 sig=  15 gone=  13 kept={'sandcastle': 2} gamemodes/wetsands/gamemode/features/flag/cl.lua
+   18 sig=  13 gone=  13 kept={} gamemodes/sandcastle/gamemode/rounds.lua
+   14 sig=  14 gone=  12 kept={'sandcastle': 2} gamemodes/wetsands/gamemode/features/world/sv.lua
+   12 sig=  12 gone=  12 kept={} gamemodes/wetsands/gamemode/features/aiwar/scenario/ctf.lua
+   70 sig=  51 gone=  11 kept={'sandcastle': 40} gamemodes/wetsands/gamemode/features/aiwar/sv_map.lua
+   11 sig=  11 gone=  11 kept={} gamemodes/wetsands/entities/entities/npc_nextsoldier/body/sv_body.lua
+        names gone: ENT:OnUpdateAnimation
+   34 sig=  23 gone=  10 kept={'sandcastle': 12, 'nextsoldier': 1} gamemodes/wetsands/gamemode/features/combat/sv.lua
+   19 sig=  13 gone=  10 kept={'sandcastle': 3} gamemodes/wetsands/gamemode/features/defuse/cl.lua
+   15 sig=  12 gone=  10 kept={'sandcastle': 2} gamemodes/wetsands/gamemode/features/haunting/sv.lua
+   14 sig=  11 gone=  10 kept={'sandcastle': 1} gamemodes/wetsands/gamemode/includes/gameplay/hazards/ignite.lua
+        names gone: New
+   14 sig=  10 gone=  10 kept={} gamemodes/wetsands/entities/entities/npc_nextsoldier/locomotion/sv_locomotion.lua
+        names gone: ENT:NativePathSpec
+   13 sig=  11 gone=  10 kept={'jaycemod': 1} gamemodes/sandcastle/gamemode/gamerules/game_mvm.lua
+   13 sig=  10 gone=  10 kept={} gamemodes/sandcastle/gamemode/shared.lua
+        names gone: GM:GetRoundEnd
+   11 sig=  11 gone=  10 kept={'sandcastle': 1} gamemodes/wetsands/gamemode/features/aiwar/sv_obstacles.lua
+   11 sig=  10 gone=  10 kept={} gamemodes/wetsands/gamemode/features/flag/soldier.lua
+   10 sig=  10 gone=  10 kept={} gamemodes/wetsands/gamemode/features/aiwar/sv_field.lua
+   10 sig=  10 gone=  10 kept={} gamemodes/wetsands/gamemode/features/aiwar/scenario.lua
+   11 sig=  10 gone=   9 kept={'sandcastle': 1} gamemodes/wetsands/entities/entities/tf_logic_arena/init.lua
+TOTAL {'lines': 11238, 'sig': 7596, 'gone': 3475} files 318

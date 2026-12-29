@@ -81,8 +81,8 @@ T.test ("the trait is WetSands', and the war's parts that held its half are gone
 	T.eq (table.concat (loaded.globals, ", "), "",         "it sets no global")
 end)
 
-T.test ("loaded, it requires no feature; the first door mark reads its model, a punt none", function ()
-	local loaded = LoadTrait ({ ["includes.nbdebug.model"] = { MARK_DOOR = "door" } })
+T.test ("loaded, it requires no feature; a door mark reads NextBot2's debug model, no feature's, a punt none", function ()
+	local loaded = LoadTrait ()
 	for _, name in ipairs (loaded.required) do
 		T.eq (name:match ("^battle_brawlers%.") or name:match ("^includes%.[%w_]+%."), nil, name .. " required as it loads")
 	end
@@ -96,15 +96,15 @@ T.test ("loaded, it requires no feature; the first door mark reads its model, a 
 	loaded.env.hook = { Run = function () end }
 	loaded.env.CurTime = function () return 0 end
 	port:HeldByDoor (door)
-	T.eq (loaded.required [count + 1], "includes.nbdebug.model", "the first mark reads the debug model")
+	T.eq (#loaded.required, count, "the mark reads nextbot2.debug.model, a global")
 	-- a punt with no one in reach
 	port.ent = { EyePos = function () return Vector () end }
 	port.kit = { gadgets = { "punt" } }
 	loaded.env.ents = { FindInSphere = function () return {} end }
 	loaded.env.WS.TeamNumber = function () return 2 end
 	loaded.env.WS.TeamRules = { EnemyOf = function () return 3 end }
-	T.eq (port:UseGadget (Vector ()), nil,       "no one to punt")
-	T.eq (#loaded.required,           count + 1, "the punt reads no model")
+	T.eq (port:UseGadget (Vector ()), nil,   "no one to punt")
+	T.eq (#loaded.required,           count, "the punt reads no model")
 end)
 
 T.test ("CreatePort gives a class exactly the shared half; a method the class defines after is its own", function ()

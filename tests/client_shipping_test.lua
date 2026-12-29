@@ -1,6 +1,7 @@
 -- What the server sends clients: system.realms' ClientFiles over the real tree sends every file
 -- under foundation/, includes/, wartactics/, battle_brawlers/ and vendor/ except server ones
--- (sv.lua, sv_*), and every module a shipped file requires is itself shipped.
+-- (sv.lua, sv_*), an entity's or a weapon's files are those its own AddCSLuaFile lines send, and
+-- every module a file a client runs requires is itself sent.
 local T = dofile ("tests/harness.lua")
 local Realms = system.realms
 
@@ -77,9 +78,7 @@ local ships = Set (shipped)
 T.test ("the files clients need are sent", function ()
 	for _, path in ipairs (
 		{
-			"includes/boss_timer/model.lua",
 			"includes/sound_paths.lua",
-			"includes/capture/cl.lua",
 			"includes/gameplay/teams.lua",
 			"includes/extensions/list/drawlist.lua"
 		}
@@ -98,8 +97,7 @@ end)
 
 -- The rule: every file under foundation/, includes/ (the games namespaces and the libraries),
 -- wartactics/, battle_brawlers/ and vendor/ but the server's, and the root's modules but the
--- server's and the bootstrap. A library's server half (includes/<name>/sv.lua, sv_*) and the war's
--- stay on the server.
+-- server's and the bootstrap. The war's root stays on the server.
 T.test ("the sent set is every file of the client folders and the root but the server's", function ()
 	local expected = {}
 	local function Add (path)
@@ -113,23 +111,54 @@ T.test ("the sent set is every file of the client folders and the root but the s
 	for _, name in ipairs (Names (T.ROOT, "f")) do
 		if not bootstrap [name] and name:match ("%.lua$") then Add (name) end
 	end
-	T.eq (expected ["includes/capture/sv.lua"], nil,                                    "a library's server half stays")
-	T.eq (expected ["battle_brawlers/sv.lua"],  nil,                                    "the war's root stays")
-	T.eq (expected ["includes/capture/cl.lua"], true,                                   "a library's client half goes")
-	T.eq (table.concat (shipped, "\n"),         table.concat (Sorted (expected), "\n"), "sent set")
+	T.eq (expected ["battle_brawlers/sv.lua"], nil,                                    "the war's root stays")
+	T.eq (table.concat (shipped, "\n"),        table.concat (Sorted (expected), "\n"), "sent set")
 end)
 
+-- An entity's or a weapon's files clients are sent, of those under root (the paths relative to
+-- it): a file calling AddCSLuaFile () itself, and each file beside it that it names
+-- (AddCSLuaFile ("model.lua")). A model beside its entity is sent by such a line or stays the
+-- server's.
+local function SentEntityFiles (root)
+	local sent = {}
+	for _, path in ipairs (LuaFilesUnder (root, root)) do
+		local code = Read (root .. path):gsub ("%-%-[^\n]*", "")
+		if code:find ("AddCSLuaFile%s*%(%s*%)") then sent [path] = true end
+		local folder = path:match ("^(.*/)") or ""
+		for name in code:gmatch ("AddCSLuaFile%s*%(%s*\"([%w_/.]+)\"%s*%)") do sent [folder .. name] = true end
+	end
+	return sent
+end
+
+-- What a client runs of a file's text: all of it, or what comes before a top-level block that
+-- sends clients away (`if CLIENT then return end`, or one ending in `return`).
+local function ClientPart (text)
+	local from, to = ("\n" .. text):find ("\nif CLIENT then return end")
+	if not from then
+		from = ("\n" .. text):find ("\nif CLIENT then\n")
+		if from then
+			to = select (2, ("\n" .. text):find ("\n\treturn\nend", from, true))
+			local closed = ("\n" .. text):find ("\nend", from, true)
+			-- the block's own end is the one after its return
+			if not to or closed ~= to - 3 then return text end
+		end
+	end
+	if not to then return text end
+	return text:sub (1, to - 1)
+end
+
 -- Every module a file a client may run uses (any shipped file, and every
--- entity and weapon file), by a literal require or by its global, is
--- shipped, so neither a server part nor a missing file is loaded on a client.
+-- entity and weapon file clients are sent, up to where it sends them away), by a literal require
+-- or by its global, is shipped, so neither a server part nor a missing file is loaded on a client.
 T.test ("every module a shipped file or an entity uses is shipped", function ()
 	local sources = {}
-	for _, path in ipairs (shipped) do sources [#sources + 1] = { path, T.File (path) } end
-	for _, path in ipairs (LuaFilesUnder (ENTITIES, ENTITIES)) do
-		sources [#sources + 1] = { "../entities/" .. path, ENTITIES .. path }
+	for _, path in ipairs (shipped) do sources [#sources + 1] = { path, T.File (path), Read (T.File (path)) } end
+	for path in pairs (SentEntityFiles (ENTITIES)) do
+		ships ["entities/" .. path] = true
+		sources [#sources + 1] = { "../entities/" .. path, ENTITIES .. path, ClientPart (Read (ENTITIES .. path)) }
 	end
-	for _, path in ipairs (LuaFilesUnder (ADDON_ENTITIES, ADDON_ENTITIES)) do
-		sources [#sources + 1] = { "entities/" .. path, ADDON_ENTITIES .. path }
+	for path in pairs (SentEntityFiles (ADDON_ENTITIES)) do
+		sources [#sources + 1] = { "entities/" .. path, ADDON_ENTITIES .. path, ClientPart (Read (ADDON_ENTITIES .. path)) }
 	end
 	-- NextBot2 and NextSoldier send their own, a Load line a file (nextbot2/sh_init.lua,
 	-- nextsoldier/sh_init.lua)
@@ -161,7 +190,7 @@ T.test ("every module a shipped file or an entity uses is shipped", function ()
 	end
 	local unshipped = {}
 	for _, source in ipairs (sources) do
-		for _, name in ipairs (T.Uses (Read (source [2]))) do
+		for _, name in ipairs (T.Uses (source [3])) do
 			if BINARIES [name] then goto continue end
 			local target
 			if name:match ("^games%.") or name:match ("^includes%.") then

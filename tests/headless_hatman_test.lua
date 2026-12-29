@@ -1,9 +1,9 @@
 local T = dofile ("tests/harness.lua")
 local FakeCombatant = dofile ("tests/fake_combatant.lua")
 local NpcSystem = npc.nextbot
-local HHH = T.require ("includes.haunting.headless_hatman")
-local BossEvents = T.require ("includes.npc_manager.boss_events")
-local HalloweenBoss = T.require ("includes.haunting.halloween_boss")
+local HHH = T.require ("entities.entities.headless_hatman.model")
+local BossEvents = T.require ("includes.boss_events")
+local HalloweenBoss = T.require ("entities.entities.halloween_base_boss.model")
 local Tag = T.GAMEMODE:Include ("tag/model")
 local Holiday = T.GAMEMODE:Include ("holiday/model")
 local Halloween = T.GAMEMODE:Include ("holiday/halloween")
@@ -816,7 +816,7 @@ end)
 
 -- The binding (read as text) defines the port as function ENT:<Name>(.
 T.test ("the headless_hatman binding defines the Horsemann's port", function ()
-	local f = assert (io.open ("addons/sandcastle/gamemodes/wetsands/entities/entities/headless_hatman.lua", "r"))
+	local f = assert (io.open ("addons/sandcastle/gamemodes/wetsands/entities/entities/headless_hatman/shared.lua", "r"))
 	local text = f:read ("*a")
 	f:close ()
 	for _, name in ipairs (HHH.METHODS) do

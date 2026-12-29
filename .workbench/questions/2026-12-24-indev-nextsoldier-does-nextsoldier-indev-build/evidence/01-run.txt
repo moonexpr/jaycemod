@@ -1,0 +1,32 @@
+$ cd /home/user/nextsoldier && echo 'main names:'; git grep -n 'use foundation::' origin/main -- native/nextsoldier | cut -c1-140; echo 'indev names:'; git grep -n 'use foundation::\(wetsands\|meshsearch\)' origin/indev -- native | cut -c1-140; echo 'foundation main tree:'; git -C /tmp/claude-0/s/013360677536/scratchpad/indev/foundation ls-tree -d --name-only origin/main native/src/ | grep -E 'wetsands|meshsearch'; echo 'foundation indev tree:'; git -C /tmp/claude-0/s/013360677536/scratchpad/indev/foundation ls-tree -d --name-only HEAD native/src/ | grep -E 'wetsands|meshsearch'; echo 'registry key:'; git -C /tmp/claude-0/s/013360677536/scratchpad/indev/foundation grep -n 'pub const KEY' origin/main -- native/src/wetsands/pricer.rs; git -C /tmp/claude-0/s/013360677536/scratchpad/indev/foundation grep -n 'pub const KEY' HEAD -- native/src/meshsearch/pricer.rs; echo 'lua:'; git grep -c 'wetsands.navsearch' origin/main -- lua | wc -l; git grep -c 'graph.meshsearch' origin/indev -- lua | wc -l; echo 'pins in jaycemod indev:'; git -C /tmp/claude-0/s/013360677536/scratchpad/indev/jaycemod ls-tree HEAD addons/foundation addons/nextsoldier addons/wartactics addons/sandcastle; echo 'SDK headers:'; git -C /tmp/claude-0/s/013360677536/scratchpad/indev/foundation ls-tree -r --name-only HEAD | grep -c source-sdk-2013; git ls-tree -r --name-only origin/indev | grep -c 'native/nextsoldier/vendor/source-sdk-2013'
+exit 0
+--- stdout ---
+main names:
+origin/main:native/nextsoldier/src/engine/act_bind.rs:14:use foundation::lua::{api, string_at, L, TFUNCTION, TNUMBER, TTABLE};
+origin/main:native/nextsoldier/src/engine/open.rs:16:use foundation::lua::{api, push_str, L};
+origin/main:native/nextsoldier/src/engine/path_walker_bind.rs:13:use foundation::lua::{each, field_truthy, raise_where, set_function, L, TNI
+origin/main:native/nextsoldier/src/engine/path_walker_bind.rs:14:use foundation::wetsands::pricer;
+origin/main:native/nextsoldier/src/nb_locomotion/path_walker.rs:9:use foundation::wetsands::pricer;
+origin/main:native/nextsoldier/src/nb_locomotion/walker.rs:8:use foundation::wetsands::source::nav::{NAV_MESH_CROUCH, NAV_MESH_JUMP};
+indev names:
+origin/indev:native/nextsoldier/src/engine/path_walker_bind.rs:14:use foundation::meshsearch::pricer;
+origin/indev:native/nextsoldier/src/nb_locomotion/path_walker.rs:9:use foundation::meshsearch::pricer;
+foundation main tree:
+native/src/wetsands
+foundation indev tree:
+native/src/meshsearch
+registry key:
+origin/main:native/src/wetsands/pricer.rs:27:pub const KEY: &CStr = c"FoundationNavPricers001";
+HEAD:native/src/meshsearch/pricer.rs:27:pub const KEY: &CStr = c"FoundationMeshPricers001";
+lua:
+6
+7
+pins in jaycemod indev:
+160000 commit f6d204ea7b9db2da373db499e27279d634fa85f7	addons/foundation
+160000 commit b8b022b51dfe7c8d74e5cd3d3b4046fa7449bf48	addons/nextsoldier
+160000 commit 6513b7e5875cd93e981c2b3624e5bb185fed6a48	addons/sandcastle
+160000 commit c475c1a67a46bf3a704f42d6c1e6a18cec5672ea	addons/wartactics
+SDK headers:
+0
+9
+--- stderr ---

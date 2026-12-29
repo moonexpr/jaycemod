@@ -1,5 +1,9 @@
 # base_nextsoldier: NextSoldier's own NextBot base (issue #8 L1, L2)
 
+**Superseded (noted 2026-12-24) by `addons/nextsoldier/docs/nextbot2-split-plan.md`:** `nextsoldier.base`
+and `ns_base_contract` do not exist; the base is `base_nextbot2`, with `base_nextsoldier` on it. Kept
+as the record of what was weighed.
+
 **Status: implementation in progress.** `nextsoldier.base` and
 `base_nextsoldier` are implemented. The remaining component and migration
 work below is still planned.

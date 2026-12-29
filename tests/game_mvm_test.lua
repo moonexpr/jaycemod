@@ -56,17 +56,15 @@ local function Load (w)
 			team = { GetPlayers = OnTeam },
 			ents = { FindByClass = function () return { not w.noPopulator and populator or nil } end },
 			hook = { Add = function (event, _, fn) w.hooks [event] = fn end, Run = function () end },
-			player =
-			{
-				CreateNextBot = function (name)
-					if w.full then return nil end
-					local bot = Player (name, 0, true)
-					w.players [#w.players + 1] = bot
-					return bot
-				end
-			},
 			game_manager =
 			{
+				-- a bot player on its team, or none on a full server
+				CreateBot = function (bot)
+					if w.full then return nil end
+					local ply = Player (bot.name, bot.team or 0, true)
+					w.players [#w.players + 1] = ply
+					return ply
+				end,
 				RegisterClass = function (_, tab) game = tab end,
 				RunClass = function (_, method, ...) return game [method] (game, ...) end
 			},
@@ -122,10 +120,10 @@ T.test ("each upkeep adds one bot while the invaders are short, on their team an
 	local w = { maxPlayers = 8, settings = { tf_mvm_defenders_team_size = 6 }, players = { Player ("human", BLU) } }
 	local game = Load (w)
 	game:Upkeep ()
-	T.eq (#w.players,                   2,     "one bot made")
-	T.eq (w.players [2].team,           BLU,   "an invader")
-	T.eq (w.players [2].alive,          false, "dead until the populator spawns it")
-	T.eq (game.IsRobot (w.players [2]), true,  "known as the game's own")
+	T.eq (#w.players,                   2,         "one bot made")
+	T.eq (w.players [2].team,           TEAM_GREY, "a robot: grey, on the invaders' side")
+	T.eq (w.players [2].alive,          false,     "dead until the populator spawns it")
+	T.eq (game.IsRobot (w.players [2]), true,      "known as the game's own")
 	game:Upkeep ()
 	T.eq (#w.players, 2, "the cap of 2 is met by a human and a bot")
 end)

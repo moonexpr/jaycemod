@@ -1,0 +1,62 @@
+$ cd /home/user/sandcastle && H=e98c7916e51515eda381edbf4a6e631ff1a83def && gh api repos/moonexpr/sandcastle/pulls/14 --jq "{title,state,base:.base.ref,base_sha:.base.sha,head_sha:.head.sha,mergeable,mergeable_state,commits,changed_files,updated_at}" && gh api "repos/moonexpr/sandcastle/pulls/14/files?per_page=100" --jq ".[] | \"\(.status) +\(.additions) -\(.deletions) \(.filename)\"" && echo "merge-base with indev: $(git merge-base $H origin/indev)" && echo "--- merge-tree PR head into main" && git merge-tree --write-tree --name-only origin/main $H | tail -n +2; echo "--- merge-tree PR head into indev"; git merge-tree --write-tree --name-only origin/indev $H | tail -n +2; for rev in origin/main origin/indev $H; do echo "== $rev: files naming"; for pat in tank_boss InvaderClass placeable RespawnTeams "GAMEMODE:Include" DestroyIfAtCapturePoint; do echo "  $pat: $(git grep -lF "$pat" $rev -- gamemodes sandcastle.fgd | wc -l)"; done; done
+exit 0
+--- stdout ---
+{"base":"main","base_sha":"dc428611bc917d7276263cbd87bacc10cc01c3e3","changed_files":11,"commits":4,"head_sha":"e98c7916e51515eda381edbf4a6e631ff1a83def","mergeable":false,"mergeable_state":"dirty","state":"open","title":"MvM: spawn room, robot classes, the Tank","updated_at":"2026-12-15T17:48:07Z"}
+added +364 -0 gamemodes/sandcastle/entities/entities/tank_boss.lua
+modified +150 -146 gamemodes/sandcastle/entities/entities/tf_populator.lua
+modified +577 -23 gamemodes/sandcastle/gamemode/gamerules/game_mvm.lua
+removed +0 -27 gamemodes/sandcastle/gamemode/includes/libraries.lua
+renamed +5 -5 gamemodes/sandcastle/gamemode/includes/modules/popfile.lua
+modified +5 -2 gamemodes/sandcastle/gamemode/includes/modules/round_manager.lua
+removed +0 -381 gamemodes/sandcastle/gamemode/includes/population.lua
+removed +0 -105 gamemodes/sandcastle/gamemode/includes/populator.lua
+modified +1 -1 gamemodes/sandcastle/gamemode/init.lua
+modified +1 -8 gamemodes/sandcastle/gamemode/shared.lua
+modified +7 -0 sandcastle.fgd
+merge-base with indev: 7548ded77601880c6893eb6af08774fb7896b75f
+--- merge-tree PR head into main
+gamemodes/sandcastle/gamemode/gamerules/game_mvm.lua
+
+Auto-merging gamemodes/sandcastle/gamemode/gamerules/game_mvm.lua
+CONFLICT (content): Merge conflict in gamemodes/sandcastle/gamemode/gamerules/game_mvm.lua
+--- merge-tree PR head into indev
+gamemodes/sandcastle/entities/entities/tf_populator.lua
+gamemodes/sandcastle/gamemode/gamerules/game_mvm.lua
+gamemodes/sandcastle/gamemode/includes/libraries.lua
+gamemodes/sandcastle/gamemode/includes/modules/round_manager.lua
+gamemodes/sandcastle/gamemode/init.lua
+gamemodes/sandcastle/gamemode/shared.lua
+
+Auto-merging gamemodes/sandcastle/entities/entities/tf_populator.lua
+CONFLICT (content): Merge conflict in gamemodes/sandcastle/entities/entities/tf_populator.lua
+Auto-merging gamemodes/sandcastle/gamemode/gamerules/game_mvm.lua
+CONFLICT (content): Merge conflict in gamemodes/sandcastle/gamemode/gamerules/game_mvm.lua
+CONFLICT (modify/delete): gamemodes/sandcastle/gamemode/includes/libraries.lua deleted in e98c7916e51515eda381edbf4a6e631ff1a83def and modified in origin/indev.  Version origin/indev of gamemodes/sandcastle/gamemode/includes/libraries.lua left in tree.
+Auto-merging gamemodes/sandcastle/gamemode/includes/modules/round_manager.lua
+CONFLICT (content): Merge conflict in gamemodes/sandcastle/gamemode/includes/modules/round_manager.lua
+Auto-merging gamemodes/sandcastle/gamemode/init.lua
+CONFLICT (content): Merge conflict in gamemodes/sandcastle/gamemode/init.lua
+Auto-merging gamemodes/sandcastle/gamemode/shared.lua
+CONFLICT (content): Merge conflict in gamemodes/sandcastle/gamemode/shared.lua
+== origin/main: files naming
+  tank_boss: 0
+  InvaderClass: 0
+  placeable: 2
+  RespawnTeams: 2
+  GAMEMODE:Include: 3
+  DestroyIfAtCapturePoint: 0
+== origin/indev: files naming
+  tank_boss: 0
+  InvaderClass: 0
+  placeable: 2
+  RespawnTeams: 2
+  GAMEMODE:Include: 94
+  DestroyIfAtCapturePoint: 0
+== e98c7916e51515eda381edbf4a6e631ff1a83def: files naming
+  tank_boss: 3
+  InvaderClass: 1
+  placeable: 0
+  RespawnTeams: 3
+  GAMEMODE:Include: 0
+  DestroyIfAtCapturePoint: 2
+--- stderr ---

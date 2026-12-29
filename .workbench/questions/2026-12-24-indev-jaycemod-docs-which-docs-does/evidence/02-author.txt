@@ -1,0 +1,1 @@
+Asked how superseded docs should be archived, the PROMPTER chose: "Header in place (Recommended)": add a Superseded header and leave the file where it is.

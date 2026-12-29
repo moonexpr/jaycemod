@@ -1,0 +1,28 @@
+Sandcastle's own tree (gamemodes/sandcastle), origin/main 9200a47 against origin/indev 6513b7e: names by literal pattern
+## GM methods defined: main 116, indev 119
+   removed: EnsureGamerules, GetRoundEnd, PaintRound, RoundThink, RoundWinAnnounce
+   added: CreateBotPlayer, IncludedLibraries, IsAlwaysGameplay, IsIncluded, MayTamper, ReloadLibrary, RoundInPlay, SetTeamClasses
+## hook.Run/Call events fired: main 75, indev 101
+   removed: ControlPointCaptureEnd, ControlPointCaptureInterrupted, ControlPointOwnerChanged, ControlPointSetOwner, MatchEnd, OnRoundStateChanged, RoundTimerTimeAdded, RoundWinAnnounce
+   added: BombDefused, BombExploded, BombPlanted, ControlPointBlocker, ControlPointCappers, ControlPointCaptureInterrupt, ControlPointCaptured, FlagCaptured, GameBegin, GameStarting, GameStopped, GameplayBotsReady, HaveCombatants, Internal_MapChange, LibraryIncluded, MatchEnded, MatchStart, MatchStartCash, MatchTimerHurried, MatchWin, RoundActivate, RoundFreeze, RoundMiniStart, RoundOvertime, RoundPlayersReady, RoundRestartSeconds, RoundSpawn, RoundStart, RoundStateChanged, RoundSuddenDeath, RoundSuddenDeathEnd, TeamCombatants, TeamScoresReset, TeamsScrambled
+## console commands: main 20, indev 23
+   removed: -
+   added: mp_forcewin, mp_gameplay_begin, player_ready_toggle
+## convars created (CreateConVar literal): main 39, indev 47
+   removed: mp_bonusroundtime, mp_maxrounds, mp_waitingforplayers_cancel, mp_waitingforplayers_restart, mp_waitingforplayers_time, mp_winlimit
+   added: mp_arena_override_cap_enable_time, mp_arena_preround_time, mp_arena_round_time, mp_autoteambalance, mp_hostage_roundtime, mp_maplist_enabled, mp_waitingforplayers, sv_gameplay_tampering, sv_gameplay_tampering_notification, tf_ctf_bonus_time, tf_forced_holiday, tf_spells_enabled, tf_weapon_criticals, ws_mvm_setup_time
+## round_manager functions: removed ['Think'] added ['AddTime', 'Announce', 'InPlay', 'SetTimeLeft', 'TimeLeft']
+## entity classes removed: ['logic_sc_control_point', 'logic_sc_roundrules', 'logic_sc_timer_proxy']
+## entity classes added: ['base_gameplay_editor', 'base_gameplay_piece', 'base_hazard_bomb', 'cs_defuse_logic', 'cs_gamerules', 'cs_logic_hostage', 'edit_gamerules', 'edit_roundtimer', 'ent_gameplay_cart', 'ent_gameplay_flag', 'ent_gameplay_locker', 'ent_gameplay_node', 'ent_gameplay_point', 'ent_gameplay_room', 'ent_gameplay_sign', 'ent_gameplay_spawn', 'ent_gameplay_zone', 'func_bomb_target', 'func_croc', 'func_hostage_rescue', 'gameplay_settings', 'halloween_zapper', 'info_player_marine', 'info_player_scientist', 'logic_script', 'team_control_point_round', 'tf_generic_bomb', 'tf_logic_arena', 'tf_logic_koth', 'tf_pumpkin_bomb', 'trigger_add_or_remove_tf_player_attributes', 'trigger_ignite']
+refs on indev (gamemodes, cfg) of mp_maxrounds: 16
+refs on indev (gamemodes, cfg) of mp_winlimit: 17
+refs on indev (gamemodes, cfg) of mp_bonusroundtime: 5
+refs on indev (gamemodes, cfg) of mp_waitingforplayers_time: 0
+refs on indev (gamemodes, cfg) of mp_waitingforplayers_cancel: 0
+refs on indev (gamemodes, cfg) of mp_waitingforplayers_restart: 0
+refs on indev (gamemodes, cfg) of RoundThink: 3
+refs on indev (gamemodes, cfg) of GetRoundEnd: 0
+refs on indev (gamemodes, cfg) of EnsureGamerules: 0
+refs on indev (gamemodes, cfg) of PaintRound: 0
+refs on indev (gamemodes, cfg) of OnRoundStateChanged: 0
+refs on indev (gamemodes, cfg) of MatchEnd: 13

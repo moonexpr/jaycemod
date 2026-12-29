@@ -1,5 +1,8 @@
 # NextSoldier's vision: Lua configures and responds, Rust decides
 
+**Carried out (noted 2026-12-24):** all six steps are done in every column of the status table, and
+`LuaOpinion` and `NativeOpinion` no longer exist. Kept as the record of how the work was divided.
+
 This file is the shared plan and status board for the two sessions on this work. The
 **Status** table is the source of truth: update your own column when you land something,
 commit the doc alone, then message the other session with the commit. A message should point

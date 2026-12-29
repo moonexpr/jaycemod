@@ -427,13 +427,17 @@ end
 -- director, registered by its unit's root, or what GAMEMODE:Include handed out.
 local function LiveController (name)
 	if name == "battle_brawlers" then return battle_brawlers.FindDirector (), "battle_brawlers/sv.lua" end
-	local gm = gmod.GetGamemode ()
-	return gm:IsIncluded (name) and gm:Include (name) or nil, "includes/" .. name .. "/sv.lua"
+	-- No other library keeps a server root: what ran the game from includes/<name>/sv.lua is a
+	-- part of the gameplay unit (gameplay_system.<Part>), which this reload does not adopt yet
+	-- (docs/wetsands-features-retirement-plan.md).
+	return nil
 end
 
 local function ReloadController (name)
 	local controller, root = LiveController (name)
-	if controller == nil then return { skipped = "the " .. name .. " library is not included on this map" } end
+	if controller == nil then
+		return { skipped = name .. " has no server root to reload: only battle_brawlers keeps one, while it runs" }
+	end
 	local path = WS.LoaderFile (root)
 	local source, count = string.gsub (file.Read (path, "LUA"), ADOPT_FROM, ADOPT_TO, 1)
 	if count ~= 1 then dev.Fail (path .. " has no `local Controller = {` for the reload to adopt") end

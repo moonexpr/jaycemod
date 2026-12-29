@@ -3,7 +3,7 @@
 local T = dofile ("tests/harness.lua")
 local FakeObjective = dofile ("tests/fake_objective.lua")
 local Rounds = gameplay.rounds
-local CPMode = T.require ("includes.rounds.control_points").Mode
+local CPMode = T.GAMEMODE:Include ("round_rules/control_points").Mode
 local State = T.require ("games.gameplay.rounds.state")
 local Teams = gameplay.teams
 

@@ -45,7 +45,7 @@ end
 local RUNNING = { [7] = true, [4] = true } -- STALEMATE (arena, hostage), RND_RUNNING
 
 timer.Create ("stuck_census", SAMPLE, 0, function ()
-	local running = RUNNING [GAMEMODE:Include ("rounds"):State ()] == true
+	local running = RUNNING [gameplay_system.Rounds:State ()] == true
 	local war = battle_brawlers.FindDirector ()
 	for ent in pairs (war and war.soldiers or {}) do
 		if IsValid (ent) and ent:IsPlayer () and ent:Alive () then
@@ -56,12 +56,12 @@ timer.Create ("stuck_census", SAMPLE, 0, function ()
 			Track (ent, "bot", ent:Nick (), busy)
 		end
 	end
-	for _, observer in pairs (GAMEMODE:Include ("hostage").bound) do
+	for _, observer in pairs (gameplay_system.Hostage:Observers ()) do
 		local h = IsValid (observer) and observer:Body ()
 		if h then
 			local leader = h.leader
 			local busy = running and not h.rescued and IsValid (leader) and h:GetPos ():Distance (leader:GetPos ()) > FOLLOW_FAR
-			Track (h, "hostage", "hostage " .. observer.wsHostageId, busy)
+			Track (h, "hostage", "hostage " .. observer.hostageId, busy)
 		end
 	end
 end)
@@ -72,7 +72,7 @@ hook.Add ("RoundActivate", "stuck_census", function () census.rounds = census.ro
 census.rescued = 0
 local lastRescued = 0
 timer.Create ("stuck_census_rescued", 1, 0, function ()
-	local round = GAMEMODE:Include ("hostage").round
+	local round = gameplay_system.Hostage.round
 	local now = round and round:Rescued () or 0
 	if now > lastRescued then census.rescued = census.rescued + (now - lastRescued) end
 	lastRescued = now
@@ -82,7 +82,9 @@ end)
 census.pistols = {}
 local lastPistol
 timer.Create ("stuck_census_pistol", 0.5, 0, function ()
-	local pistol = GAMEMODE:Include ("hostage").pistol
+	-- the round's armed hostage is the hostage_entity class's (Wetsands')
+	local armed = scripted_ents.GetStored ("hostage_entity")
+	local pistol = armed and armed.t.Armed and armed.t.Armed.pistol
 	local now = pistol and (pistol:Holder () and ("held by " .. pistol:Holder ()) or "lying") or "none"
 	if now ~= lastPistol then
 		lastPistol = now

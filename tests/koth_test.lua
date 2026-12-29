@@ -5,8 +5,8 @@
 -- scoring per round).
 local T = dofile ("tests/harness.lua")
 local Rounds = gameplay.rounds
-local ControlPoints = T.require ("includes.rounds.control_points")
-local Koth = T.require ("includes.koth.model")
+local ControlPoints = T.GAMEMODE:Include ("round_rules/control_points")
+local Koth = T.GAMEMODE:Include ("round_rules/koth")
 local Timer = T.require ("games.gameplay.rounds.timer")
 local Capture = gameplay.capture
 local Master = T.require ("games.gameplay.capture.master")
@@ -630,7 +630,7 @@ local function Source (path)
 end
 
 T.test ("tf_logic_koth loads its feature on first use, never at file load", function ()
-	local text = Source ("addons/sandcastle/gamemodes/wetsands/entities/entities/tf_logic_koth/init.lua")
+	local text = Source ("addons/sandcastle/gamemodes/sandcastle/entities/entities/tf_logic_koth/init.lua")
 	for line in text:gmatch ("[^\n]+") do
 		if not line:match ("^%s") and not line:match ("^%-%-") then
 			T.eq (line:find ("Feature") == nil and line:find ("require") == nil, true, "top level: " .. line)
@@ -640,7 +640,7 @@ T.test ("tf_logic_koth loads its feature on first use, never at file load", func
 end)
 
 T.test ("the koth view reads only networked state", function ()
-	local cl = T.LibraryTree ("addons/sandcastle/gamemodes/sandcastle/gamemode/").RealmSource ("koth", "cl")
+	local cl = Source ("addons/sandcastle/gamemodes/sandcastle/gamemode/cl_koth.lua")
 	T.eq (cl:find ("ents.Find", 1, true) == nil, true, "no ents.Find in the view")
 end)
 

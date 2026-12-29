@@ -2,7 +2,7 @@
 -- (CHudControlPointIcons::PerformLayout with cooler-hud's hudlayout.res
 -- HudControlPointIcons and ControlPointIcon.res), at real screen sizes.
 local T = dofile ("tests/harness.lua")
-local Hud = T.require ("includes.capture.hud")
+local Hud = T.GAMEMODE:Include ("capture/hud")
 local Rounds = gameplay.rounds
 
 -- TF2's own proportional screen, where a HUD unit is a pixel.

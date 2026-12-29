@@ -4,7 +4,7 @@
 -- against tf_flag_caplimit, the CTF mode and what TF2's flag panel shows
 -- (CTFFlagStatus, tf_hud_flagstatus.cpp).
 local T = dofile ("tests/harness.lua")
-local Flag = T.require ("includes.flag.model")
+local Flag = T.GAMEMODE:Include ("flag/model")
 local FlagState = dofile ("addons/sandcastle/gamemodes/sandcastle/entities/entities/item_teamflag/state.lua")
 local Rounds = gameplay.rounds
 local State = T.require ("games.gameplay.rounds.state")
@@ -214,8 +214,8 @@ T.test ("the CTF mode: flags decide the rounds, above control points and under p
 	T.eq (Flag.Mode.OBJECTIVE, true, "no round limits")
 	T.eq (Flag.Mode.FLAG_CAPS_SCORE, true, "caps score")
 	T.eq (Flag.Mode.FLAG_OWNERS_CARRY, false, "enemies carry")
-	T.eq (Flag.Mode.PRIORITY > T.require ("includes.rounds.control_points").Mode.PRIORITY, true, "over CP")
-	T.eq (Flag.Mode.PRIORITY < T.require ("includes.payload.round").Mode.PRIORITY, true, "under payload")
+	T.eq (Flag.Mode.PRIORITY > T.GAMEMODE:Include ("round_rules/control_points").Mode.PRIORITY, true, "over CP")
+	T.eq (Flag.Mode.PRIORITY < T.GAMEMODE:Include ("payload/round").Mode.PRIORITY, true, "under payload")
 	T.eq (Rounds.Mode.FLAG_CAPS_SCORE, false, "other modes' caps do not score")
 	T.eq (Rounds.Mode.FLAG_OWNERS_CARRY, false, "nor do owners carry")
 end)
@@ -375,7 +375,12 @@ local function EntityClass (trace, world, file)
 				Add = function () end,
 				Run = function (name, ...) if not world.noAnswers then return hooks [name] (...) end end
 			},
-			util = { TraceLine = function () return trace or { Hit = false } end },
+			util =
+			{
+				TraceLine = function () return trace or { Hit = false } end,
+				-- Sandcastle's own (includes/extensions/util_gameplay.lua): a player's class may take no objectives
+				CanTakeObjectives = function (ent) return not world.takesNone or not world.takesNone [ent] end
+			},
 			SetGlobal2Int = Set,
 			SetGlobal2Bool = Set,
 			SetGlobal2Vector = Set,
@@ -621,8 +626,14 @@ T.test ("the flag's entities name no game and no module of a game's", function (
 end)
 
 T.test ("Wetsands asks the flag and the zones themselves who may carry and capture", function ()
-	local root = "addons/sandcastle/gamemodes/wetsands/gamemode/"
-	for _, file in ipairs ({ "includes/flag/soldier.lua", "includes/flag/sv.lua", "battle_brawlers/sv_field.lua" }) do
+	local root = "addons/sandcastle/gamemodes/"
+	local files =
+	{
+		"wetsands/gamemode/includes/trait_flag_carrier.lua",
+		"sandcastle/gamemode/gameplay/flag.lua",
+		"wetsands/gamemode/battle_brawlers/sv_field.lua"
+	}
+	for _, file in ipairs (files) do
 		local source = assert (io.open (root .. file, "r")):read ("*a")
 		for _, name in ipairs ({ "MayCapture", "MayCarry", "DropsIn", "New" }) do
 			T.eq (source:find ("Flag%a*%." .. name .. "%s*%("), nil, file .. " calls " .. name .. " of the model")
@@ -698,6 +709,18 @@ local function Player (team, alive, at)
 		}, { __tostring = function () return "player" end })
 end
 
+T.test ("a flag is not taken by one who takes no objectives, and is by the next who does", function ()
+	local creature, soldier = Player (BLUE, true, Point (0, 0, 0)), Player (BLUE, true, Point (0, 0, 0))
+	local world = { noAnswers = true, players = { creature, soldier }, takesNone = { [creature] = true } }
+	local model = FlagState.New ({ team = RED })
+	local ent = FlagEntity (EntityClass (nil, world), model)
+	ent:Touch (creature)
+	T.eq (model:Carrier (), nil,       "left where it is")
+	T.eq (model:State (),   Flag.HOME, "still home")
+	ent:Touch (soldier)
+	T.eq (model:Carrier (), soldier, "taken by a soldier of the same team")
+end)
+
 T.test ("with no gamemode's answer a flag goes by players: team, life and who touches it", function ()
 	local inside, dead = Player (BLUE, true, Point (0, 0, 0)), Player (BLUE, false, Point (0, 0, 0))
 	local world = { noAnswers = true, players = { dead, inside } }
@@ -738,8 +761,10 @@ end)
 
 T.test ("the flag feature calls nothing the game gave to the entities", function ()
 	local gone = { "Give", "Score", "Playing", "ForgetCarry", "Carry", "GoHome", "PublishFlag", "PublishTally", "PublishZones" }
-	for _, part in ipairs ({ "sv.lua", "soldier.lua" }) do
-		local source = assert (io.open ("addons/sandcastle/gamemodes/wetsands/gamemode/includes/flag/" .. part, "r")):read ("*a")
+	local root = "addons/sandcastle/gamemodes/"
+	local parts = { "sandcastle/gamemode/gameplay/flag.lua", "wetsands/gamemode/includes/trait_flag_carrier.lua" }
+	for _, part in ipairs (parts) do
+		local source = assert (io.open (root .. part, "r")):read ("*a")
 		for _, name in ipairs (gone) do
 			T.eq (source:find ("Game." .. name .. "%s*%("), nil, part .. " calls Game." .. name)
 		end

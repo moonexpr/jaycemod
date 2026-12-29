@@ -58,22 +58,20 @@ local function Readers (files, patterns, leftOut)
 	return found
 end
 
--- Where .npc is another thing's word: the Npc the npc_manager library binds to an entity of its own
--- (includes/npc_manager's self.npcs:Bind, kept as the entity's self.npc), which the halloween bosses and
--- their tests read. A soldier's entry has no such field.
+-- Where .npc is another thing's word: the Npc the gameplay unit's Npcs part binds to an entity of its own
+-- (gameplay/npcs.lua's self.npcs:Bind, kept as the entity's self.npc), which the halloween bosses and
+-- their tests read. A soldier's entry has no such field. A path here is a prefix.
 local NPC_FEATURE_FILES =
 {
-	WETSANDS .. "gamemode/includes/npc_manager/",
-	WETSANDS .. "gamemode/includes/haunting/",
+	WETSANDS .. "gamemode/gameplay/npcs",
+	WETSANDS .. "gamemode/gameplay/haunting.lua",
 	WETSANDS .. "entities/entities/base_nextsoldier_npc.lua",
-	WETSANDS .. "entities/entities/merasmus.lua",
+	WETSANDS .. "entities/entities/merasmus/",
 	"tests/eyeball_boss_test.lua",
 	"tests/halloween_boss_test.lua",
 	"tests/headless_hatman_test.lua",
 	"tests/merasmus_test.lua"
 }
--- Where .controller is another thing's field: a fixture's own name for the rounds controller.
-local OTHER_CONTROLLER_FILES = { "tests/rounds_controller_load_test.lua" }
 
 T.test ("the retired words are gone: an entry's npc, warOrders, a port's controller", function ()
 	local files = LuaFiles ({ WETSANDS, WORKBENCH, "tests" })
@@ -83,7 +81,7 @@ T.test ("the retired words are gone: an entry's npc, warOrders, a port's control
 	T.eq (table.concat (told, "\n"), "", "a directed intention is told and asked as .intention")
 	T.eq (table.concat (Readers (files, { "(warOrders)" }), "\n"), "", "the NPC's bridge is ENT.directedIntention")
 	local fields = { "(self%.controller)%f[%W]", "(soldier%.controller)%f[%W]", "(port%.controller)%f[%W]" }
-	local ports = Readers (files, fields, OTHER_CONTROLLER_FILES)
+	local ports = Readers (files, fields)
 	T.eq (table.concat (ports, "\n"), "", "a port holds the director as its director field")
 end)
 

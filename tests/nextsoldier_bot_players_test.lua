@@ -95,22 +95,22 @@ local environment = setmetatable (
 			TEAM_RED = 2,
 			TEAM_BLUE = 3,
 			SetPlayerTeam = function () end,
-			require = function (name)
-				if name == "includes.flag.soldier" then return { Apply = function () end } end
-				return T.require (name)
-			end,
+			require = function (name) return T.require (name) end,
 			ClipMasks = function () return { brushes = 1 } end,
 			NavHullClearance = function () return clearance end
 		},
-		GAMEMODE = T.FakeGamemode (function ()
-			return
+		-- the flag carrier's trait, which the file includes as it loads
+		include = function () return { Apply = function () end } end,
+		gameplay_system =
+		{
+			Npcs =
 			{
 				NavMeshReady = function () return ready end,
 				RefreshBlockers = function () refreshed = refreshed + 1 end,
 				SpawnRooms = function () return rooms end,
 				navUncrossable = uncrossable
 			}
-		end),
+		},
 		nav_notes = setmetatable (
 			{
 				Annotator = function ()
@@ -272,7 +272,7 @@ end)
 T.test ("the debug layer shows a bot player's engine stack", function ()
 	local soldier = New ()
 	local found = {}
-	hooks.NBDebugNpcs (found)
+	hooks.NextBot2DebugBots (found)
 	local name, frames = found [soldier.ent]:Stack ()
 	T.eq (name,            "player",          "its class")
 	T.eq (frames [1].name, "TacticalMonitor", "what the engine runs")
@@ -499,18 +499,6 @@ T.test ("a soldier's head is given its config as it is added", function ()
 	T.eq (given.sources [1].kind, "BodyFacing", "what makes it look")
 	environment.nextbot2.engine.SetupLook = nil
 	environment.GetConVar = convar
-end)
-
-T.test ("the debug layer reads its head's lines, only when it has one", function ()
-	local soldier = New ()
-	local found = {}
-	hooks.NBDebugNpcs (found)
-	T.eq (found [soldier.ent].LookLines, nil, "no head, no lines")
-	soldier.head, soldier.debug = true, nil
-	environment.nextbot2.engine.LookLines = function (_, name, now) return { name .. " " .. now } end
-	function soldier.ent:Nick () return "bot" end
-	hooks.NBDebugNpcs (found)
-	T.eq (found [soldier.ent]:LookLines (7) [1], "bot 7", "its name and the game's time")
 end)
 
 T.test ("its route is planned again on a timer, whether or not its goal has moved", function ()

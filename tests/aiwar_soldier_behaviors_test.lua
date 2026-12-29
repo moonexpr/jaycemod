@@ -3,7 +3,7 @@
 local T = dofile ("tests/harness.lua")
 local FS = dofile ("tests/fake_soldier.lua")
 local N = npc.nextbot
-local Debug = T.require ("includes.nbdebug.model")
+local Debug = nextbot2.debug.model
 local AiWar = T.require ("battle_brawlers.model")
 local Doctrine = T.require ("entities.soldier.doctrine")
 local TravelModule = T.require ("entities.soldier.travel")

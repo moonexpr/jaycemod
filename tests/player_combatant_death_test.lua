@@ -46,6 +46,30 @@ local function Combatant (leaves)
 	return class, asked
 end
 
+-- A body taken whole (the headcrab's latch, which marks its victim for the tick of the blow) leaves
+-- nothing behind: the crab stands up in it. tick is the tick the death is asked in.
+local function Taken (markedAt, tick, leaves)
+	local class, asked = Combatant (leaves)
+	local saved = engine
+	engine = { TickCount = function () return tick end }
+	class.Player = { sandBodyTaken = markedAt }
+	local answer = class:DoDeath ("attacker", "the latch")
+	engine = saved
+	return answer, #asked
+end
+
+T.test ("a body taken whole this tick leaves no ragdoll, and no death is played for it", function ()
+	local answer, played = Taken (40, 40, false)
+	T.eq (answer, true, "no ragdoll")
+	T.eq (played, 0,    "no gibs and no canned death either")
+end)
+
+T.test ("a mark from an earlier tick is a blow survived: the death is any other", function ()
+	local answer, played = Taken (39, 40, false)
+	T.eq (answer, false, "the ragdoll is kept")
+	T.eq (played, 1,     "and its death is played as any is")
+end)
+
 T.test ("a death that bursts or cans the body leaves no ragdoll of the engine's", function ()
 	local class, asked = Combatant (true)
 	T.eq (class:DoDeath ("attacker", "a crit"), true,         "the gamemode drops the ragdoll")

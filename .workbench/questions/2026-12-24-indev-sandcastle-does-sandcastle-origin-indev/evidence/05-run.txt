@@ -1,0 +1,20 @@
+$ cd /tmp/claude-0/s/013360677536/scratchpad/sc-review/out && for g in games rounds features ws war; do echo "$g: $(grep -c "^== " $g.txt) test files, $(grep -hE "[0-9]+ passed, [0-9]+ failed" $g.txt | awk "{p+=\$1;f+=\$3} END{print p\" passed, \"f\" failed\"}"), exits nonzero: $(grep -c "^EXIT [1-9]" $g.txt)"; done; grep -A2 -hE "^== tests/(ws_sandcastle_stands_alone|ws_root_modules|fgd_sandcastle)_test.lua" ws.txt features.txt; echo "composite: jaycemod indev fd8acfd archive with addons/{sandcastle,foundation,nextsoldier,wartactics} at their indev heads; Lua pass only (no WS_NATIVE)"
+exit 0
+--- stdout ---
+games: 55 test files, 651 passed, 0 failed, exits nonzero: 0
+rounds: 62 test files, 1044 passed, 0 failed, exits nonzero: 0
+features: 58 test files, 718 passed, 0 failed, exits nonzero: 0
+ws: 53 test files, 423 passed, 0 failed, exits nonzero: 0
+war: 66 test files, 1062 passed, 0 failed, exits nonzero: 0
+== tests/ws_root_modules_test.lua
+5 passed, 0 failed
+EXIT 0
+== tests/ws_sandcastle_stands_alone_test.lua
+3 passed, 0 failed
+EXIT 0
+--
+== tests/fgd_sandcastle_test.lua
+2 passed, 0 failed
+EXIT 0
+composite: jaycemod indev fd8acfd archive with addons/{sandcastle,foundation,nextsoldier,wartactics} at their indev heads; Lua pass only (no WS_NATIVE)
+--- stderr ---

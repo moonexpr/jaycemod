@@ -10,7 +10,7 @@
 -- soldier never follows:
 --   old  Path:Compute with the Lua twin of the cost over a graph.meshsearch Calculator (HL2 at
 --        the soldier's limits, the team's closed areas and the doors noted shut to it, the spawn
---        rooms, the uncrossable links: made here, as the npc controller made it): what an
+--        rooms, the uncrossable links: made here, as the gameplay unit's Npcs made it): what an
 --        enlisted soldier's GetPathGenerator made before its spec was a walker's
 --   new  nextbot2.engine.ComputePath with the soldier's GetNativePathSpec (its strategy's walker,
 --        registered by nextsoldier.engine.CreatePathWalker, as the spec's pricer)
@@ -79,7 +79,7 @@ end
 -- blockers close to it and the doors noted shut, the spawn rooms, the uncrossable links); nil
 -- while the mesh snapshot is built.
 local function OldGenerator (war, ent, team)
-	local npcs = GAMEMODE:Include ("npc_manager")
+	local npcs = gameplay_system.Npcs
 	if not npcs:NavMeshReady () then return nil end
 	local closed = {}
 	for id in pairs (npcs:ClosedFor (team)) do closed [id] = true end

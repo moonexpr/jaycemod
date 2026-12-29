@@ -1,6 +1,6 @@
 -- includes.payload.race: payload race (plr_) comparisons.
 local T = dofile ("tests/harness.lua")
-local R = T.require ("includes.payload.race")
+local R = T.GAMEMODE:Include ("payload/race")
 
 local Teams = gameplay.teams
 

@@ -1,5 +1,9 @@
 # Retiring Wetsands' ws_nb_* for NextBot2's nb2_debug
 
+**Carried out (noted 2026-12-24):** `ws_nb_*` is retired. The war's overlay landed as `cl_war_overlay.lua`
+and `sh_war_overlay.lua`, not as the `features/war_overlay` planned here. Kept as the record of what
+was weighed.
+
 Wetsands' debug layer (`includes/nbdebug`, `sv_nbdebug.lua`, `cl_nb_menu.lua`: `ws_nb_select`,
 `ws_nb_debug`, `ws_nb_debug_filter`, `ws_nb_dump`, `ws_nb_behavior_print`) is a copy of NextBot2's
 (`addons/nextsoldier/lua/nextbot2/debug`: `nb2_debug_select`, `nb2_debug`, `nb2_debug_filter`,

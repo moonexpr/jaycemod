@@ -4,7 +4,7 @@
 -- were rescued, and otherwise the round runs on to the other side's win by
 -- time or elimination.
 local T = dofile ("tests/harness.lua")
-local Hostage = T.require ("includes.hostage.model")
+local Hostage = T.GAMEMODE:Include ("hostage/model")
 
 local function Refused (fn, ...)
 	local ok, err = pcall (fn, ...)

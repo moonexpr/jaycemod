@@ -36,6 +36,7 @@ local function clientOrder (failing)
 			CLIENT = true, SERVER = false,
 			DeriveGamemode = function () end,
 			DEFINE_BASECLASS = function () end,
+			BaseClass = {}, -- what DEFINE_BASECLASS binds: Sandcastle, whose library methods shared.lua takes
 			ErrorNoHaltWithStack = function (err) reported [#reported + 1] = err end,
 			file = { Find = function (pattern) return listing (pattern:match ("gamemode/(%w+_)%*")) end },
 			include = function (path)

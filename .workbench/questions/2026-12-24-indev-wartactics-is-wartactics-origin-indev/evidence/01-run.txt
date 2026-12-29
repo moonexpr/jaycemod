@@ -1,0 +1,6 @@
+$ /tmp/claude-0/s/013360677536/scratchpad/fw-arch-run-group.sh war
+exit 0
+--- stdout ---
+group war: run_lua_tests.sh exit 0; test files run (Lua + native passes): 132
+passed 2134 failed 0
+--- stderr ---

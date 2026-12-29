@@ -4,9 +4,9 @@
 -- state in the gamemode's own words, each team's name and players, and TF2's
 -- win conditions from the match's limits. Sandbox mode shows no panel.
 local T = dofile ("tests/harness.lua")
-local Tournament = T.require ("includes.gamemode.tournament")
+local Tournament = T.GAMEMODE:Include ("match_start/tournament")
 local Teams = gameplay.teams
-local Text = T.require ("includes.rounds.text")
+local Text = T.GAMEMODE:Include ("round_rules/text")
 
 local RED, BLUE = Teams.RED, Teams.BLUE
 local NOW = 100

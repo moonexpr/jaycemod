@@ -1,0 +1,20 @@
+$ git show origin/indev:docs/indev-review.md | grep -n -A6 "^- \*\*Hooks\.\*\*"; git show origin/indev:docs/indev-review.md | grep -n -B2 -A6 "Weaker than they were"
+exit 0
+--- stdout ---
+97:- **Hooks.** A part hears a gamemode hook by `gameplay_system.Hook`, which patches the gamemode's
+98-  function; no part calls `hook.Add`. **Look at this hardest**: it patches per owner (`GM` at load,
+99-  `GAMEMODE` after), unwraps nested patches, and patches again at the unit's first tick. A callback
+100-  now runs after every `hook.Add` listener, where a hook ran among them; a function written onto
+101-  the gamemode after the first tick is not patched.
+102-- **Entities told by input.** The hostage part tells `hostage_entity` by `ent:Input`
+103-  (`HostagesTaken`, `HostageThink`, `HostageKilled`, `HostagesObserved`), answered in
+17-subject (`capture_controller_load`, `rounds_controller_load`, `npc_controller_load`,
+18-`features_npc_search_step`) and the cases on the part runner taken out of three more; the rest
+19:were repointed at where the code went. Weaker than they were, and worth a second look:
+20-`features_hostage_hotfixes_test` (no reason strings, its map list written into the test),
+21-`features_hostage_models_test`, `features_npc_route_ladders_test` (one case of three: the others'
+22-function is a local now), `nbdebug_contract_test` (the deleted debug controller's cases gone),
+23-`features_nbdebug_war_slot_test` (rewritten). The `features_nbdebug_*` and `nbdebug_contract`
+24-names no longer say what they test.
+25-
+--- stderr ---

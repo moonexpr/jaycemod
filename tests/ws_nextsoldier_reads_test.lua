@@ -9,6 +9,9 @@ local T = dofile ("tests/harness.lua")
 local WETSANDS = "addons/sandcastle/gamemodes/wetsands/"
 local ROOTS = WETSANDS .. "gamemode " .. WETSANDS .. "entities/soldier " .. WETSANDS .. "entities/nextbots"
 local BINARY = { engine = true }
+-- what only a client's file publishes, which the harness (a server) never runs: held to the
+-- file's own line
+local CLIENT_ONLY = { ["nextbot2.debug.menu"] = "addons/nextsoldier/lua/nextbot2/debug/cl_menu.lua" }
 
 -- name -> the first file reading it, of every collection's member named in Wetsands' code
 local function Reads ()
@@ -34,7 +37,11 @@ T.test ("every member of the libraries' collections Wetsands reads is published"
 	for key, path in pairs (Reads ()) do
 		local library, collection, name = key:match ("([%w_]+)%.([%w_]+)%.([%w_]+)")
 		local published = _G [library] [collection]
-		if type (published) ~= "table" or published [name] == nil then
+		if CLIENT_ONLY [key] then
+			local source = assert (io.open (CLIENT_ONLY [key])):read ("*a")
+			local publishes = source:find (key .. " =", 1, true)
+			if not publishes then missing [#missing + 1] = key .. " (" .. path .. ")" end
+		elseif type (published) ~= "table" or published [name] == nil then
 			missing [#missing + 1] = key .. " (" .. path .. ")"
 		end
 	end

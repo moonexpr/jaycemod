@@ -89,6 +89,7 @@ local function Load (w)
 			},
 			game = { GetMap = function () return w.map or "mvm_test" end, GetWorld = function () return world end },
 			file = { Read = function (path, where) return where == "GAME" and w.files [path] or nil end },
+			player = { Iterator = function () return ipairs (w.players) end },
 			team =
 			{
 				GetPlayers = function (t)

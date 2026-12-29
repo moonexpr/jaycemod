@@ -1,0 +1,23 @@
+$ cd /tmp/claude-0/s/013360677536/scratchpad/indev && grep -n "No foundation and no feature loader\|Sandcastle is a base other gamemodes derive from" jaycemod/CLAUDE.md | cut -c1-80; grep -n -o "No foundation and no feature loader[^|]\{0,200\}" jaycemod/CLAUDE.md | cut -c1-300; sed -n 3,6p jaycemod/docs/sandcastle-subsystems.md; grep -n "Sandcastle alone has not been booted" jaycemod/docs/indev-review.md; echo "== Wetsands-only entity classes Sandcastle names (by string) on indev"; cd sandcastle/gamemodes && grep -n "\"hostage_entity\"\|\"ws_proxy\"\|\"ws_projectile\"\|\"tf_spell_pickup\"\|\"tf_halloween_gift_pickup\"" sandcastle/gamemode/gameplay/hostage.lua sandcastle/gamemode/gameplay/holiday.lua sandcastle/gamemode/gameplay/payload.lua sandcastle/gamemode/editor_actions.lua sandcastle/entities/entities/base_hazard_bomb/init.lua sandcastle/gamemode/includes/builder/model.lua | cut -c1-170; ls wetsands/entities/entities | grep -E "^(hostage_entity|ws_proxy.lua|ws_projectile.lua|tf_spell_pickup.lua|tf_halloween_gift_pickup.lua)$"; ls sandcastle/entities/entities | grep -cE "^(hostage_entity|ws_proxy.lua|ws_projectile.lua|tf_spell_pickup.lua|tf_halloween_gift_pickup.lua)$"
+exit 1
+--- stdout ---
+26:| `gamemodes/sandcastle/gamemode/` | Sandbox's own files, changed where the g
+The shape of what Wetsands' code becomes as it goes up to Sandcastle
+(`docs/wetsands-features-retirement-plan.md`, decision 0: Wetsands is NextBot2, Battle Brawlers and
+foundation; everything else is Sandcastle's). The decisions below are the operator's
+(2026-12-18); the subsystems, the services and the name-by-name table are the proposal they settle, read on
+== Wetsands-only entity classes Sandcastle names (by string) on indev
+sandcastle/gamemode/gameplay/hostage.lua:35:local OBSERVER_CLASS = "hostage_entity"
+sandcastle/gamemode/gameplay/holiday.lua:7:local SPELL_PICKUP = "tf_spell_pickup"
+sandcastle/gamemode/gameplay/holiday.lua:8:local GIFT_PICKUP = "tf_halloween_gift_pickup"
+sandcastle/gamemode/gameplay/payload.lua:143:				body:SetNW2Entity ("ws_proxy", proxy)
+sandcastle/gamemode/editor_actions.lua:27:local PROXY_CLASS, PROXY_KEY = "ws_proxy", "ws_proxy"
+sandcastle/entities/entities/base_hazard_bomb/init.lua:9:local PROJECTILE_BASE = "ws_projectile"
+sandcastle/gamemode/includes/builder/model.lua:39:	"hostage_entity"
+hostage_entity
+tf_halloween_gift_pickup.lua
+tf_spell_pickup.lua
+ws_projectile.lua
+ws_proxy.lua
+0
+--- stderr ---

@@ -153,6 +153,8 @@ function GiveLegs (ply, lowEngine, soldierEngine, soldier, action)
 	legs = { ply = ply, engine = lowEngine, soldier = soldier, action = action }
 	EngineDid ("Give")
 end
+-- The game's hooks as nextbot2.player adds them, by event.
+local gameHooks = {}
 Player.Install (
 	{
 		CreateBot = function (name) return FakePlayer (name) end,
@@ -160,7 +162,7 @@ Player.Install (
 		Now = function () return 1 end,
 		Angle = function (p, y, r) return { p = p, y = y, r = r } end,
 		RunConCommand = function () return true end,
-		AddHook = function () end
+		AddHook = function (event, _, run) gameHooks [event] = run end
 	}
 )
 
@@ -533,6 +535,38 @@ T.test ("its enlistment ended, its tree is destroyed and its legs end after it",
 	engine.did = {}
 	goneController:EndEnlistment (gone, last)
 	T.eq (table.concat (engine.did, ", "), "Destroy", "a player gone has no legs to end")
+end)
+
+-- The hooks on EntityRemoved run in no order, so the engine's may have let the bot go before.
+T.test ("let go by the engine first, its enlistment ends without an error; another error is raised", function ()
+	local ply, inputController = Made ()
+	local entry = inputController:CreateEnlistment (ply, Directing (), 2, { team = 2 })
+	function entry.intention:Destroy () error ("player 1 was not made with player.CreateNextBot2") end
+	engine.did = {}
+	local ok, why = pcall (inputController.EndEnlistment, inputController, ply, entry)
+	T.eq (ok,                              true,       "no error: " .. tostring (why))
+	T.eq (table.concat (engine.did, ", "), "EndGroup", "its legs end")
+	function entry.intention:Destroy () error ("an action's own") end
+	ok, why = pcall (inputController.EndEnlistment, inputController, ply, entry)
+	T.eq (ok,                                                      false, "another error")
+	T.eq (tostring (why):find ("an action's own", 1, true) ~= nil, true,  "is raised as it was")
+end)
+
+T.test ("removed, the war discharges it while its input controller still answers", function ()
+	local ply, _, inputController = Enlisted ()
+	local reached
+	local discharge = war.DischargeSoldier
+	war.told = {}
+	function war:DischargeSoldier (who)
+		reached = Player.InputController (who)
+		discharge (self, who)
+	end
+	gameHooks.EntityRemoved (ply)
+	war.DischargeSoldier = discharge
+	T.eq (war.told [1] and war.told [1] [1], "Discharge",     "discharged")
+	T.eq (#war.told,                         1,               "once")
+	T.eq (reached,                           inputController, "by its input controller")
+	T.eq (Player.InputController (ply),      nil,             "which is then let go")
 end)
 
 T.test ("discharged, it has no orders until enlisted again", function ()

@@ -1,0 +1,23 @@
+$ cd /home/user/sandcastle && for rev in origin/main origin/indev; do echo "== $rev: unguarded foundation globals read in gamemodes/sandcastle"; git grep -nE "(generator\.state_|core\.class|list\.select|math\.(geometry|scalar)|world\.snapshot)" $rev -- gamemodes/sandcastle | grep -v ":\s*--" | cut -c1-170; done; echo "== indev: where the rounds begin"; git grep -nE "Controller:SetUpMap|GAMEMODE:Include \(\"round_rules\"\)" origin/indev -- gamemodes/sandcastle/gamemode/gameplay/rounds.lua
+exit 0
+--- stdout ---
+== origin/main: unguarded foundation globals read in gamemodes/sandcastle
+== origin/indev: unguarded foundation globals read in gamemodes/sandcastle
+origin/indev:gamemodes/sandcastle/gamemode/includes/capture/master.lua:18:local Select = list.select
+origin/indev:gamemodes/sandcastle/gamemode/includes/capture/model.lua:35:local Select = list.select
+origin/indev:gamemodes/sandcastle/gamemode/includes/hostage/hud.lua:8:local Scalar = math.scalar
+origin/indev:gamemodes/sandcastle/gamemode/includes/hostage/hud.lua:9:local Geometry = math.geometry
+origin/indev:gamemodes/sandcastle/gamemode/includes/match_start.lua:42:local StateMachine = generator.state_machine
+origin/indev:gamemodes/sandcastle/gamemode/includes/mvm/model.lua:17:local Geometry = math.geometry
+origin/indev:gamemodes/sandcastle/gamemode/includes/payload/model.lua:4:local Scalar = math.scalar
+origin/indev:gamemodes/sandcastle/gamemode/includes/round_rules.lua:22:local StateMachine = generator.state_machine
+origin/indev:gamemodes/sandcastle/gamemode/includes/round_rules.lua:24:local Class = core.class
+origin/indev:gamemodes/sandcastle/gamemode/includes/round_rules.lua:456:	local n = math.scalar.Clamp (teamSize, 1, OPTIMAL_TEAM_SIZE)
+origin/indev:gamemodes/sandcastle/gamemode/includes/round_rules/timer.lua:15:local StateMachine = generator.state_machine
+origin/indev:gamemodes/sandcastle/gamemode/includes/wheel/model.lua:47:local Class = core.class
+== indev: where the rounds begin
+origin/indev:gamemodes/sandcastle/gamemode/gameplay/rounds.lua:70:	local Rounds = GAMEMODE:Include ("round_rules")
+origin/indev:gamemodes/sandcastle/gamemode/gameplay/rounds.lua:516:	function Controller:SetUpMap ()
+origin/indev:gamemodes/sandcastle/gamemode/gameplay/rounds.lua:598:	timer.Simple (0, function () Controller:SetUpMap () end)
+origin/indev:gamemodes/sandcastle/gamemode/gameplay/rounds.lua:616:	Controller:SetUpMap ()
+--- stderr ---

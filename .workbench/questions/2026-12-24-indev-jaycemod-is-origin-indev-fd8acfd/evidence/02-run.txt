@@ -1,0 +1,5 @@
+$ cd /tmp/claude-0/s/013360677536/scratchpad/jm-composite && luajit tests/suites_test.lua 2>&1 | tail -3
+exit 0
+--- stdout ---
+7 passed, 0 failed
+--- stderr ---

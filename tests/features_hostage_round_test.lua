@@ -3,7 +3,7 @@
 -- leading the hostages out (the hostage rules, includes.hostage.model), RED by
 -- killing all of BLU. A map with hostages chooses it.
 local T = dofile ("tests/harness.lua")
-local Round = T.require ("includes.hostage.round")
+local Round = T.GAMEMODE:Include ("hostage/round")
 local State = T.require ("games.gameplay.rounds.state")
 local Rounds = gameplay.rounds
 local Teams = gameplay.teams
@@ -119,7 +119,7 @@ T.test ("when the round's timer runs out the hostages were not rescued: RED wins
 end)
 
 T.test ("a mode that names no timer winner still ends a stalemate drawn", function ()
-	local Arena = T.require ("includes.arena.round")
+	local Arena = T.GAMEMODE:Include ("round_rules/arena")
 	local round = Rounds.New (Settings ({ arenaRoundTime = 300 }))
 	round:SetMode (Arena.Mode)
 	round:Think (T0,                                World ())

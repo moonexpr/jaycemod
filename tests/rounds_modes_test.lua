@@ -3,7 +3,7 @@
 local T = dofile ("tests/harness.lua")
 local FakeObjective = dofile ("tests/fake_objective.lua")
 local Rounds = gameplay.rounds
-local ControlPoints = T.require ("includes.rounds.control_points")
+local ControlPoints = T.GAMEMODE:Include ("round_rules/control_points")
 local Teams = gameplay.teams
 
 local RED, BLUE = Teams.RED, Teams.BLUE
@@ -169,9 +169,18 @@ local CONTROLLER_METHODS =
 	"SetAdminRespawnWaveTime", "TeamRespawnWaveTime", "GetRespawnWaveMaxLength", "ProxyInput"
 }
 
-T.test ("the rounds controller defines every method other features call", function ()
-	-- the server's half is Sandcastle's
-	local source = T.LibraryTree ("addons/sandcastle/gamemodes/sandcastle/gamemode/").RealmSource ("rounds", "sv")
+T.test ("the rounds part defines every method other code calls", function ()
+	-- Sandcastle's gameplay/rounds.lua and its rounds_* files
+	local parts = {}
+	local files =
+	{
+		"rounds", "rounds_commands", "rounds_effects", "rounds_gamerules", "rounds_players", "rounds_snapshot",
+		"rounds_timers"
+	}
+	for _, name in ipairs (files) do
+		parts [#parts + 1] = Read ("addons/sandcastle/gamemodes/sandcastle/gamemode/gameplay/" .. name .. ".lua")
+	end
+	local source = table.concat (parts, "\n")
 	for _, name in ipairs (CONTROLLER_METHODS) do
 		T.eq (source:find ("function Controller:" .. name .. "%s*%(") ~= nil, true, name)
 	end

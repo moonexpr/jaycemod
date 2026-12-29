@@ -1,11 +1,14 @@
--- The nbdebug feature's two ends and its command file agree: the view
--- listens to the game events the controllers fire, the feature's shared
--- part defines them (their fields and widths, for both realms), and every
--- command the realm file registers has a handler.
+-- The AI war's overlay's two ends agree: its view (cl_war_overlay.lua) listens to the game events
+-- the war fires for it, which sh_war_overlay.lua defines (their fields and widths, for both
+-- realms); and what the path layer of nb2_debug (nextbot2.debug, which took the place of Wetsands'
+-- own debug controller) reads of the soldier's bases and the war's bodies is there.
 local T = dofile ("tests/harness.lua")
 
 local ROOT = T.ROOT
-local COMMANDS = ROOT .. "sv_nbdebug.lua"
+-- nb2_debug's server and its view (NextBot2's)
+local DEBUG = T.ADDON_TREES.nextbot2 .. "nextbot2/debug/sv.lua"
+local DEBUG_VIEW = T.ADDON_TREES.nextbot2 .. "nextbot2/debug/cl.lua"
+local DEBUG_SUBJECTS = T.ADDON_TREES.nextbot2 .. "nextbot2/debug/subjects.lua"
 -- The soldier's base: base_nextsoldier on base_nextbot2, folder entities, read whole.
 local NEXTSOLDIER = { T.ADDON_TREES.nextsoldier .. "entities/base_nextbot2", T.ADDON_TREES.nextsoldier .. "entities/base_nextsoldier" }
 -- the war's soldier, a folder entity, read whole
@@ -40,56 +43,35 @@ local function Names (text, call)
 	return found
 end
 
-local controller, view = T.RealmSource ("nbdebug", "sv"), T.RealmSource ("nbdebug", "cl")
-local shared = T.RealmSource ("nbdebug", "sh")
+local view, shared = ReadFile (ROOT .. "cl_war_overlay.lua"), ReadFile (ROOT .. "sh_war_overlay.lua")
+local debug, debugView, debugSubjects = ReadFile (DEBUG), ReadFile (DEBUG_VIEW), ReadFile (DEBUG_SUBJECTS)
 local aiwar = T.RealmSource ("battle_brawlers", "sv")
 local nextsoldier, warSoldier = ReadFile (NEXTSOLDIER), ReadFile (WAR_SOLDIER)
 local locomotion = ReadFile (LOCOMOTION)
 local nav, botSoldier = ReadFile (NAV), ReadFile (BOT_SOLDIER)
 local botPlayer = ReadFile (BOT_PLAYER)
 
--- What the nbdebug controller fires, and the AI war's overlay.
+-- What the war fires for its overlay.
+local OVERLAY_EVENTS = { "game_aiwar_debug", "game_aiwar_rooms", "game_aiwar_overlay" }
+
 local function Fired ()
-	local fired = Names (controller, "Events%.Fire")
-	fired.game_aiwar_debug = Names (aiwar, "Events%.Fire").game_aiwar_debug
+	local fired, found = {}, Names (aiwar, "Events%.Fire")
+	for _, name in ipairs (OVERLAY_EVENTS) do fired [name] = found [name] end
 	return fired
 end
 
-T.test ("the view listens to every game event the controllers fire", function ()
+T.test ("the view listens to every game event the war fires for its overlay", function ()
 	local heard, count = Names (view, "Listen"), 0
 	for name in pairs (Fired ()) do
 		count = count + 1
 		T.eq (heard [name], true, "a listener for " .. name)
 	end
-	T.eq (count >= 7, true, "the events were found")
+	T.eq (count, #OVERLAY_EVENTS, "the events were found")
 end)
 
-T.test ("every game event they fire is defined in the feature's shared part, for both realms", function ()
+T.test ("every game event the war fires for it is defined in the overlay's shared part, for both realms", function ()
 	local defined = Names (shared, "Define")
-	for name in pairs (Fired ()) do T.eq (defined [name], true, name .. " defined in sh.lua") end
-end)
-
-T.test ("the controller's game events are named game_nb_debug_<subject>", function ()
-	for name in pairs (Names (controller, "Events%.Fire")) do
-		T.eq (name:match ("^game_nb_debug_[a-z_]+$") ~= nil, true, name)
-	end
-end)
-
-T.test ("every command the realm file registers has a handler in the controller", function ()
-	local commands = ReadFile (COMMANDS)
-	local count = 0
-	for name in commands:gmatch ('name = "(ws_nb_[%a_]+)"') do
-		count = count + 1
-		T.eq (controller:find ("COMMANDS." .. name .. " = function", 1, true) ~= nil, true, name)
-	end
-	T.eq (count, 5, "five commands")
-end)
-
-T.test ("the debug controller includes every live base_nextsoldier not already registered", function ()
-	T.eq (controller:find ("nextbot2.npc.Iterator ()", 1, true) ~= nil, true, "the live bots, by their iterator")
-	T.eq (controller:find ("found [ent] == nil", 1, true) ~= nil,       true, "preserves richer providers")
-	T.eq (controller:find ("ent:DebugStack ()", 1, true) ~= nil,        true, "generic behavior stack")
-	T.eq (controller:find ("ent:DebugWatch (log)", 1, true) ~= nil,     true, "generic behavior watch")
+	for name in pairs (Fired ()) do T.eq (defined [name], true, name .. " defined in sh_war_overlay.lua") end
 end)
 
 T.test ("base_nextsoldier reports watched path searches and records the passed cost generator", function ()
@@ -97,27 +79,24 @@ T.test ("base_nextsoldier reports watched path searches and records the passed c
 	T.eq (nextsoldier:find ("recorder:Record (area:GetID ()", 1, true) ~= nil, true, "cost calls")
 	T.eq (nextsoldier:find ("path:GetAllSegments() or {}", 1, true) ~= nil, true, "unreachable paths have no segments")
 	T.eq (nextsoldier:find ('hook.Run ("OnPathComputed"', 1, true) ~= nil, true, "path report, naming nothing of the mode")
-	T.eq (controller:find ('hook.Add ("OnPathComputed",', 1, true) ~= nil, true, "which the PATH layer hears")
+	T.eq (debug:find ('hook.Add ("OnPathComputed",', 1, true) ~= nil, true, "which the PATH layer hears")
 end)
 
 T.test ("the PATH layer draws each watched NextSoldier's live engine path and goal sphere", function ()
-	T.eq (controller:find ("sub:Wants (bot, Debug.PATH)", 1, true) ~= nil,     true, "only PATH viewers enable it")
-	T.eq (controller:find ("ent.DebugDrawPath = true", 1, true) ~= nil,        true, "sets the base draw flag")
-	T.eq (nextsoldier:find ("if self.DebugDrawPath then", 1, true) ~= nil,     true, "base draws only while watched")
-	T.eq (nextsoldier:find ("path:Draw ()", 1, true) ~= nil,                   true, "engine path overlay")
-	T.eq (view:find ("render.DrawWireframeSphere (path.goal", 1, true) ~= nil, true, "client goal sphere")
+	T.eq (debug:find ("sub:Wants (bot, Debug.PATH)", 1, true) ~= nil,         true, "only PATH viewers are sent it")
+	T.eq (nextsoldier:find ("if self.DebugDrawPath then", 1, true) ~= nil,    true, "base draws only while watched")
+	T.eq (nextsoldier:find ("path:Draw ()", 1, true) ~= nil,                  true, "engine path overlay")
+	T.eq (debugView:find ("render.DrawWireframeSphere%s*%(path.goal") ~= nil, true, "client goal sphere")
 end)
 
 T.test ("bot player path searches report to the PATH layer", function ()
-	T.eq (controller:find ("ent:IsPlayer () and ent:IsBot ()", 1, true) ~= nil, true, "recognizes AI-war player bots")
-	local sync = assert (controller:find ("ent.DebugPathWatch = watch", 1, true))
-	local sameWatchReturn = assert (controller:find ("if same then return end", 1, true))
-	T.eq (sync < sameWatchReturn, true, "synchronizes the bot player's watch even when the watch is unchanged")
+	T.eq (debugSubjects:find ("self.inputController.DebugPathWatch = watch", 1, true) ~= nil, true,
+		"a bot player's watch is set on its input controller")
 	T.eq (botPlayer:find ("me.DebugPathWatch", 1, true) ~= nil, true, "its base reads the watch set on the player")
 	T.eq (botPlayer:find ("nextbot2.host.current:PathDebug ()", 1, true) ~= nil, true, "uses the PATH report contract, its host's")
 	T.eq (botPlayer:find ('hook.Run ("OnPathComputed", me', 1, true) ~= nil, true, "reports the search as the player bot")
 	T.eq (botPlayer:find ("Debug.MoveOfSegment (segment.type)", 1, true) ~= nil, true, "preserves route move types")
-	T.eq (aiwar:find ("found [ent] = entry.intention", 1, true) ~= nil, true, "bot players are registered for selection")
+	T.eq (aiwar:find ('hook.Add ("NextBot2DebugBots",', 1, true) ~= nil, true, "the war's bot players are offered for selection")
 end)
 
 T.test ("the shared path generator rejects areas and openings the agent's collision hull cannot fit", function ()
@@ -147,14 +126,6 @@ T.test ("a war's bot player's path is the engine's to lay and follow: nothing of
 	for _, gone in ipairs ({ "PathDelegate", "StandOnRoute", "RoundCorners", "Locomotion:Steer", "BotSteering.Lean" }) do
 		T.eq (botSoldier:find (gone, 1, true), nil, gone .. " is gone")
 	end
-end)
-
-T.test ("what a head logged reaches the overlay beside the behaviour's lines", function ()
-	local file = assert (io.open (ROOT .. "includes/nbdebug/sv.lua"))
-	local controller = file:read ("*a")
-	file:close ()
-	T.eq (controller:find ("npc:LookLines (now)", 1, true) ~= nil, true, "read as the layer sends")
-	T.eq (controller:find ("npc:WatchLook (", 1, true) ~= nil,     true, "logged only while wanted")
 end)
 
 T.finish ()

@@ -1,5 +1,9 @@
 # Splitting NextSoldier out of the AI war
 
+**Carried out, by other paths (noted 2026-12-24):** the split exists as the addons `addons/nextsoldier`
+and `addons/wartactics`, on none of the paths planned here, so the status line below is no longer
+true. Kept as the record of what was weighed.
+
 **Status: plan, for the operator's approval. Nothing below is built.**
 
 ## 0. The distinction

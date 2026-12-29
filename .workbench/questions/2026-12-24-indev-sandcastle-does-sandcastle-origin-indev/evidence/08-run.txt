@@ -1,0 +1,18 @@
+$ cd /home/user/sandcastle && git log --format="%h %ad %s%n%b" --date=short origin/main..origin/indev | grep -n -i -B12 "unchecked\|not run in the game\|left stale" | grep -E "^[0-9]+[-:][0-9a-f]{7} 2026|nchecked|not run|stale" | cut -c1-220; echo; echo "== titles saying unchecked"; git log --format="%h %s" origin/main..origin/indev | grep -i "unchecked" | cut -c1-160
+exit 0
+--- stdout ---
+36-436ee4e 2026-12-22 The round and game managers' utilities: time, an announcer's line, a bot
+44:Unchecked: not run in the game.
+64:Unchecked: held to luajit -bl and the formatter alone, not run in the game
+65:or under a test. The tests are left stale.
+156-2db49ec 2026-12-19 Wetsands' features are libraries: includes/<name>/ and the battle_brawlers unit
+165-3eee0b1 2026-12-19 TF2's player attributes are Sandcastle's
+168:Sandcastle's; the attributes feature is gone. Unchecked in game.
+170-6373a64 2026-12-19 The hazards are Sandcastle's
+174:(includes/extensions/util_gameplay.lua). Unchecked in game.
+176-1ba4c6a 2026-12-18 The round's missing states in Sandcastle
+177-Sudden death (ROUND_STALEMATE, mp_stalemate_enable), the intermission
+182:round's hooks by name. Unchecked in game.
+
+== titles saying unchecked
+--- stderr ---

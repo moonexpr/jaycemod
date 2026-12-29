@@ -6,8 +6,8 @@
 -- ready-up; its end starts the wave, which hands the bomb to an invader in
 -- its spawn room, and invaders in their spawn room cannot be hurt.
 local T = dofile ("tests/harness.lua")
-local Mvm = T.require ("includes.mvm.model")
-local Flag = T.require ("includes.flag.model")
+local Mvm = T.GAMEMODE:Include ("mvm/model")
+local Flag = T.GAMEMODE:Include ("flag/model")
 local FlagState = dofile ("addons/sandcastle/gamemodes/sandcastle/entities/entities/item_teamflag/state.lua")
 local Teams = gameplay.teams
 local Players = gameplay.players
@@ -21,8 +21,8 @@ local function P (x, y) return { x = x, y = y, z = 0 } end
 
 T.test ("MvM outranks the game types its maps also carry", function ()
 	T.eq (Mvm.Mode.NAME, "mvm", "named")
-	for _, path in ipairs ({ "includes.rounds.control_points", "includes.payload.round", "includes.koth.model" }) do
-		T.eq (Mvm.Mode.PRIORITY > T.require (path).Mode.PRIORITY, true, "over " .. path)
+	for _, path in ipairs ({ "round_rules/control_points", "payload/round", "round_rules/koth" }) do
+		T.eq (Mvm.Mode.PRIORITY > T.GAMEMODE:Include (path).Mode.PRIORITY, true, "over " .. path)
 	end
 	T.eq (Mvm.Mode.PRIORITY > Flag.Mode.PRIORITY, true, "over CTF")
 end)

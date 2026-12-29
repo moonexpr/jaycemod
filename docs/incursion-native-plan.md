@@ -1,5 +1,8 @@
 # Incursion, room classes and ambush hints in the game
 
+**Carried out (noted 2026-12-24):** steps 1 to 5 are done (`graph.paths`, `wartactics.incursion`,
+`classes`, `ambush`); step 6 is left to a later plan. Kept as the record of the design.
+
 The room tooling (`.workbench/bin/incursion.py`, `classes.py`, `ambush.py`,
 drawn by `incursion_view.py` and `classes_view.py`) settled how a map's
 rooms are classed from the incursion, how each team's spanning tree is

@@ -58,10 +58,7 @@ local function World (count, teams, routes)
 				TEAM_RED = RED,
 				TEAM_BLUE = BLUE
 			},
-			GAMEMODE = T.FakeGamemode (function (name)
-				assert (name == "npc_manager", "the probe finds the war through the library, loading nothing: " .. tostring (name))
-				return npcs
-			end),
+			gameplay_system = { Npcs = npcs }, -- the gameplay unit's part the probe reads the mesh from
 			battle_brawlers =
 			{
 				FindDirector = function () return war end,

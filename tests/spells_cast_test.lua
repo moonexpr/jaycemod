@@ -3,28 +3,28 @@
 -- (sdk/shared/tf/halloween/tf_weapon_spellbook.cpp).
 local T = dofile ("tests/harness.lua")
 local Fake = dofile ("tests/fake_caster.lua")
-local Spells = T.require ("includes.spells.model")
-local SpellSet = T.require ("includes.spells.halloween")
-local CasterPort = T.require ("includes.spells.caster")
+local Spells = T.require ("entities.weapons.tf_weapon_spellbook.model")
+local SpellSet = T.require ("entities.weapons.tf_weapon_spellbook.halloween")
+local CasterPort = T.require ("entities.weapons.tf_weapon_spellbook.caster")
 local Teams = gameplay.teams
 local Players = gameplay.players
 local Conditions = conditions
-local Zombie = T.require ("includes.haunting.zombie")
-local HalloweenBoss = T.require ("includes.haunting.halloween_boss")
-local EyeballBoss = T.require ("includes.haunting.eyeball_boss")
+local Zombie = T.require ("entities.entities.tf_zombie.model")
+local HalloweenBoss = T.require ("entities.entities.halloween_base_boss.model")
+local EyeballBoss = T.require ("entities.entities.eyeball_boss.model")
 
-local Fireball = T.require ("includes.spells.fireball")
-local Bats = T.require ("includes.spells.bats")
-local Overheal = T.require ("includes.spells.overheal")
-local Mirv = T.require ("includes.spells.mirv")
-local Blastjump = T.require ("includes.spells.blastjump")
-local Stealth = T.require ("includes.spells.stealth")
-local Teleport = T.require ("includes.spells.teleport")
-local Lightning = T.require ("includes.spells.lightning")
-local Athletic = T.require ("includes.spells.athletic")
-local Meteor = T.require ("includes.spells.meteor")
-local SpawnBoss = T.require ("includes.spells.spawn_boss")
-local Horde = T.require ("includes.spells.skeleton_horde")
+local Fireball = T.require ("entities.entities.tf_projectile_spellfireball.spell")
+local Bats = T.require ("entities.entities.tf_projectile_spellbats.spell")
+local Overheal = T.require ("entities.weapons.tf_weapon_spellbook.overheal")
+local Mirv = T.require ("entities.entities.tf_projectile_spellmirv.spell")
+local Blastjump = T.require ("entities.weapons.tf_weapon_spellbook.blastjump")
+local Stealth = T.require ("entities.weapons.tf_weapon_spellbook.stealth")
+local Teleport = T.require ("entities.entities.tf_projectile_spelltransposeteleport.spell")
+local Lightning = T.require ("entities.entities.tf_projectile_lightningorb.spell")
+local Athletic = T.require ("entities.weapons.tf_weapon_spellbook.athletic")
+local Meteor = T.require ("entities.entities.tf_projectile_spellmeteorshower.spell")
+local SpawnBoss = T.require ("entities.entities.tf_projectile_spellspawnboss.spell")
+local Horde = T.require ("entities.entities.tf_projectile_spellspawnhorde.spell")
 
 local V = Fake.Vector
 local C = Conditions.COND

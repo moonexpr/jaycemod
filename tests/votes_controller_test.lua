@@ -120,9 +120,9 @@ local function Load (players, opts)
 	local env = setmetatable (
 		{
 			WS = W,
-			GAMEMODE = T.FakeGamemode (function (name)
-				assert (name == "rounds", name)
-				return
+			gameplay_system =
+			{
+				Rounds =
 				{
 					RestartRound = function () s.restarts = s.restarts + 1 end,
 					ScheduleScramble = function () s.scrambles = s.scrambles + 1 end,
@@ -130,7 +130,7 @@ local function Load (players, opts)
 					MatchEndFacts = function () return s.match end,
 					Maplist = function () return s.maplist, s.filter end
 				}
-			end),
+			},
 			CurTime = function () return s.now end,
 			IsValid = function (v) return v ~= nil end,
 			player = { GetHumans = function () return players end },

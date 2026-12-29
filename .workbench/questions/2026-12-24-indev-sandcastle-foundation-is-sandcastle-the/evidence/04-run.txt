@@ -1,0 +1,8 @@
+$ cd /tmp/claude-0/s/013360677536/scratchpad/indev/jaycemod && git rev-parse --short HEAD && sed -n 26p CLAUDE.md | grep -o "No foundation and no Wetsands library[^|]*" ; git -C /home/user/jaycemod show origin/main:CLAUDE.md | grep -o "No foundation and no feature loader\." | head -1; echo "(jaycemod CLAUDE.md, the layout table row for gamemodes/sandcastle/gamemode/: indev first, main second)"
+exit 0
+--- stdout ---
+fd8acfd
+No foundation and no Wetsands library. Sandcastle is a base other gamemodes derive from (Wetsands, Club Random), so nothing in its tree reaches Wetsands: no `WS`, no `gameplay`/`npc`/`system` namespace, no `games.*` module named for `WS.require` (`tests/ws_sandcastle_stands_alone_test.lua`). A map entity that needs them lives in Wetsands' `entities/` 
+No foundation and no feature loader.
+(jaycemod CLAUDE.md, the layout table row for gamemodes/sandcastle/gamemode/: indev first, main second)
+--- stderr ---

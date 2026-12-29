@@ -1,8 +1,8 @@
--- ws.admin_notices: what each side hears and sees when an admin
+-- Sandcastle's admin_notices library: what each side hears and sees when an admin
 -- changes the game from the editors, as TF2 tells a scramble: an announcer
 -- line and a notification card with an icon.
 local T = dofile ("tests/harness.lua")
-local Notices = T.require ("includes.admin_notices")
+local Notices = dofile ("addons/sandcastle/gamemodes/sandcastle/gamemode/includes/admin_notices.lua")
 
 local NOBODY, RED, BLU = 0, 2, 3
 

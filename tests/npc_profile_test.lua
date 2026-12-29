@@ -1,7 +1,7 @@
--- includes.npc_manager.profile: the path-search measurements ws_path_profile
+-- includes.path_profile: the path-search measurements ws_path_profile
 -- and ws_path_bench collect, their summary, and what the numbers say.
 local T = dofile ("tests/harness.lua")
-local Profile = T.require ("includes.npc_manager.profile")
+local Profile = T.require ("includes.path_profile")
 
 local TICK = 0.015 -- a 66-tick server
 

@@ -2,7 +2,7 @@
 -- another, the unit the AI war organises its squads by on both teams. Each
 -- team forms a squad for every group, and every squad owns one group.
 local T = dofile ("tests/harness.lua")
-local Groups = T.require ("includes.hostage.groups")
+local Groups = T.require ("battle_brawlers.hostage_groups")
 local Teams = gameplay.teams
 
 local RED, BLUE = Teams.RED, Teams.BLUE

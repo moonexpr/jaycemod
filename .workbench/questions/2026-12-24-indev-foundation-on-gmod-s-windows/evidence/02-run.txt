@@ -1,0 +1,71 @@
+$ cd /tmp/claude-0/s/013360677536/scratchpad/indev/foundation/native && echo 'guards taken:' $(grep -rnE 'userdata::(check|get)' src | wc -l) && echo 'respond( sites:' $(grep -rn 'respond(l' src | wc -l) && echo 'pure( sites:' $(grep -rn 'pure(l' src | wc -l) && sed -n 98,105p src/bind/list.rs && sed -n 100,123p src/exchange.rs && sed -n 84,106p src/userdata.rs && sed -n 330,338p src/bind/calendar.rs
+exit 0
+--- stdout ---
+guards taken: 203
+respond( sites: 23
+pure( sites: 15
+unsafe extern "C-unwind" fn queue_pop_front(l: L) -> c_int {
+    let mut q = userdata::check::<Queue>(l, 1);
+    let q = &mut *q;
+    respond(l, || {
+        let slot = q.slots.pop_front();
+        Ok(q.given_back(slot))
+    })
+}
+/// Runs `handler` and answers Lua with its reply; a refusal is raised at
+/// the caller's line, a panic as a foundation bug.
+///
+/// # Safety
+/// `l` is the running call's state.
+pub unsafe fn respond<R: Reply>(l: L, handler: impl FnOnce() -> Result<R, Refusal> + Send) -> c_int {
+    match pure(l, handler) {
+        Ok(answer) => answer.reply(l),
+        Err(Refusal(message)) => raise_where(l, message),
+    }
+}
+
+/// Runs the Rust part of a binding that must also call into Lua between its
+/// parts (a job's run, a search's step): `work` touches no Lua, and a panic
+/// in it is raised as a foundation bug rather than aborting the server.
+///
+/// # Safety
+/// `l` is the running call's state.
+pub unsafe fn pure<R>(l: L, work: impl FnOnce() -> R + Send) -> R {
+    match catch_unwind(AssertUnwindSafe(work)) {
+        Ok(value) => value,
+        Err(payload) => raise_where(l, bug(payload)),
+    }
+}
+pub unsafe fn check<'a, T: Native>(l: L, index: c_int) -> RefMut<'a, T> {
+    match (*cell_at::<T>(l, index)).try_borrow_mut() {
+        Ok(value) => value,
+        Err(_) => in_use::<T>(l, index),
+    }
+}
+
+/// The userdata of type T at `index`, to read: any number of these may be
+/// held over one value, but not beside a `check`. Refused as `check` is.
+///
+/// # Safety
+/// As `check`.
+pub unsafe fn get<'a, T: Native>(l: L, index: c_int) -> Ref<'a, T> {
+    match (*cell_at::<T>(l, index)).try_borrow() {
+        Ok(value) => value,
+        Err(_) => in_use::<T>(l, index),
+    }
+}
+
+unsafe fn in_use<T: Native>(l: L, index: c_int) -> ! {
+    raise_where(l, format!("argument {index}: this {} is in use by a call still running", T::NAME.to_string_lossy()))
+}
+
+    let mut ran = 0u32;
+    let mut drained = false;
+    while t - started < seconds && count.is_none_or(|c| (ran as f64) < c) {
+        let mut calendar = userdata::check::<Calendar>(l, 1);
+        let next = {
+            let calendar = &mut *calendar;
+            pure(l, || calendar.start_next(now))
+        };
+        // The job may call back into the calendar (Cancel, Wake): not held.
+--- stderr ---

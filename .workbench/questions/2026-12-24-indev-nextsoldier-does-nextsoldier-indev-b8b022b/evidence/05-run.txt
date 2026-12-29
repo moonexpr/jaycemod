@@ -1,0 +1,27 @@
+$ python3 .workbench/experiments/indev-nextsoldier-unsafe-audit/audit.py /tmp/claude-0/s/013360677536/scratchpad/ns-main-native/native --list | grep -E 'TOTAL|:block'; echo INDEV; python3 .workbench/experiments/indev-nextsoldier-unsafe-audit/audit.py /tmp/claude-0/s/013360677536/scratchpad/indev/nextsoldier/native --list | grep -E 'TOTAL|:block|^  '
+exit 0
+--- stdout ---
+src/engine/nextbot_bind.rs:172: [lib:block] self.tell("StartActivity", |l| unsafe {
+src/engine/nextbot_bind.rs:179: [lib:block] self.tell("SetPlaybackRate", |l| unsafe {
+src/engine/nextbot_bind.rs:194: [lib:block] self.tell("SetCollisionBounds", |l| unsafe {
+src/engine/nextbot_bind.rs:244: [lib:block] self.tell("Aim", |l| unsafe {
+src/engine/physics.rs:142: [test:block] let why = unsafe { open() }.unwrap_err();
+src/engine/world.rs:367: [test:block] let why = unsafe { open() }.unwrap_err();
+src/memory/hook.rs:355: [test:block] unsafe {
+TOTAL unsafe sites: 646; without SAFETY within 12 lines: 467
+  lib:block = 4
+  test:block = 3
+INDEV
+src/engine/nextbot_bind.rs:176: [lib:block] self.tell("StartActivity", |l| unsafe {
+src/engine/nextbot_bind.rs:183: [lib:block] self.tell("SetPlaybackRate", |l| unsafe {
+src/engine/nextbot_bind.rs:198: [lib:block] self.tell("SetCollisionBounds", |l| unsafe {
+src/engine/nextbot_bind.rs:259: [lib:block] self.tell("Aim", |l| unsafe {
+src/engine/physics.rs:142: [test:block] let why = unsafe { open() }.unwrap_err();
+src/engine/world.rs:536: [test:block] let why = unsafe { open() }.unwrap_err();
+src/memory/hook.rs:355: [test:block] unsafe {
+TOTAL unsafe sites: 815; without SAFETY within 12 lines: 527
+  lib:block = 4
+  lib:fn = 481
+  test:block = 3
+  test:fn = 39
+--- stderr ---

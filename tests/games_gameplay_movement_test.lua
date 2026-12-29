@@ -102,4 +102,33 @@ T.test ("a walk's sweep is the body's own width, to the height asked", function 
 	T.eq (gmin.x, -16, "GMod's")
 end)
 
+-- A creature's body (a player class's own, the headcrab's): a hull square about its feet that
+-- crouching does not change, its eyes at one height, on TF2's jump, step and convars, so the
+-- server's convars do not change with who is alive.
+T.test ("a creature's body is its own hull on TF2's movement", function ()
+	local body = Movement.CreateCreatureBody (12, 24, 14)
+	T.eq (body.hullMin.x,     -12,                     "half width, one way")
+	T.eq (body.hullMin.y,     -12,                     "and across")
+	T.eq (body.hullMax.x,     12,                      "the other")
+	T.eq (body.hullMax.y,     12,                      "and across")
+	T.eq (body.hullMin.z,     0,                       "from its feet")
+	T.eq (body.hullMax.z,     24,                      "its height")
+	T.eq (body.duckHullMax.z, 24,                      "crouched, the same height")
+	T.eq (body.duckHullMax.x, 12,                      "and width")
+	T.eq (body.view,          14,                      "eyes")
+	T.eq (body.duckView,      14,                      "eyes crouched")
+	T.eq (body.jumpSpeed,     Movement.TF2.jumpSpeed,  "TF2's jump")
+	T.eq (body.stepHeight,    Movement.TF2.stepHeight, "TF2's step")
+	T.eq (body.convars,       Movement.TF2.convars,    "TF2's convars, the same table")
+	for key in pairs (Movement.TF2) do T.eq (body [key] ~= nil, true, "says " .. key) end
+	T.eq (body ~= Movement.CreateCreatureBody (12, 24, 14), true, "each made is its own value: the caller keeps one")
+end)
+
+T.test ("a creature's body is refused where its eyes are not inside its hull or it has no size", function ()
+	T.eq (pcall (Movement.CreateCreatureBody, 12, 24, 24), false, "eyes at the hull's top")
+	T.eq (pcall (Movement.CreateCreatureBody, 12, 24, 0),  false, "eyes at the floor")
+	T.eq (pcall (Movement.CreateCreatureBody, 0, 24, 14),  false, "no width")
+	T.eq (pcall (Movement.CreateCreatureBody, 12, 0, 14),  false, "no height")
+end)
+
 T.finish ()

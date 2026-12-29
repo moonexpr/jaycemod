@@ -1,7 +1,7 @@
--- includes.nbdebug.aiwar_overlay: laying the soldier overlay's boxes out on the
+-- battle_brawlers.overlay_layout: laying the soldier overlay's boxes out on the
 -- screen so none covers another.
 local T = dofile ("tests/harness.lua")
-local Overlay = T.require ("includes.nbdebug.aiwar_overlay")
+local Overlay = T.require ("battle_brawlers.overlay_layout")
 
 local function Box (x, bottom, w, h) return { x = x, bottom = bottom, w = w, h = h } end
 

@@ -50,14 +50,19 @@ function ENTITY:Teleport (target, facingTowards)
 	return pos, yaw
 end
 
+-- A player's conditions by name as well as by number. The Entity extension's are the ones that
+-- hold them (conditions), read from its metatable at each call: the workbench loads before the
+-- gamemode that defines them, and these stand before them on a player.
+local ENTITY = FindMetaTable ("Entity")
+
 function PLAYER:AddCondition (value, timeout)
 	local cond = Condition.Parse (conditions.COND, value)
 	if not cond then dev.Fail ("no condition " .. tostring (value)) end
-	self:AddCondition (cond, timeout or conditions.PERMANENT)
+	ENTITY.AddCondition (self, cond, timeout or conditions.PERMANENT)
 end
 
 function PLAYER:RemoveCondition (value)
 	local cond = Condition.Parse (conditions.COND, value)
 	if not cond then dev.Fail ("no condition " .. tostring (value)) end
-	self:RemoveCondition (cond)
+	ENTITY.RemoveCondition (self, cond)
 end

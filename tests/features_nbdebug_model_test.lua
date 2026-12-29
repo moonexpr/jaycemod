@@ -1,7 +1,7 @@
--- includes.nbdebug.model: the NextBot debug layer's rules (ws_nb_debug,
--- after the engine's nb_ commands).
+-- nextbot2.debug.model, as Wetsands' readers use it (it took includes.nbdebug.model's place): the
+-- NextBot debug layer's rules (nb2_debug, after the engine's nb_ commands).
 local T = dofile ("tests/harness.lua")
-local Debug = T.require ("includes.nbdebug.model")
+local Debug = nextbot2.debug.model
 local N = npc.nextbot
 local Path = graph.meshsearch
 
@@ -52,10 +52,10 @@ T.test ("ALL or * turns every layer on, OFF or no argument every layer off", fun
 end)
 
 T.test ("an unknown layer is reported and changes nothing", function ()
-	local layers, unknown = Debug.ParseLayers ({ [Debug.NAV] = true }, { "vision", "nav" })
-	T.eq (#unknown,       1,        "one unknown")
-	T.eq (unknown [1],    "vision", "named")
-	T.eq (Names (layers), "",       "nav toggled off, nothing else")
+	local layers, unknown = Debug.ParseLayers ({ [Debug.NAV] = true }, { "smell", "nav" })
+	T.eq (#unknown,       1,       "one unknown")
+	T.eq (unknown [1],    "smell", "named")
+	T.eq (Names (layers), "",      "nav toggled off, nothing else")
 end)
 
 T.test ("parsing leaves the layers it was given alone", function ()
@@ -599,10 +599,14 @@ T.test ("a position is a vector whatever type GMod gives it, and a number is not
 		if v == gmodVector then return "Vector" end
 		return realType (v)
 	end
-	package.loaded ["includes.nbdebug.model"] = nil
-	local ok, Fresh = pcall (T.require, "includes.nbdebug.model")
+	-- a fresh copy of the module, the published one put back after it
+	local published = nextbot2.debug.model
+	package.loaded ["nextbot2.debug.model"] = nil
+	nextbot2.debug.model = nil
+	local ok, Fresh = pcall (T.require, "nextbot2.debug.model")
 	type = realType
-	package.loaded ["includes.nbdebug.model"] = nil
+	package.loaded ["nextbot2.debug.model"] = published
+	nextbot2.debug.model = published
 	T.eq (ok,                                       true,  tostring (Fresh))
 	T.eq (Fresh.IsVector (gmodVector),              true,  "a GMod Vector")
 	T.eq (Fresh.IsVector ({ x = 1, y = 2, z = 3 }), true,  "a position table")

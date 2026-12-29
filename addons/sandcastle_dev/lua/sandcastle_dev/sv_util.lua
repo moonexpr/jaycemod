@@ -39,7 +39,7 @@ function dev.Describe (ent)
 end
 
 function dev.Rounds ()
-	local rounds = WS and GAMEMODE:Include ("rounds")
+	local rounds = WS and gameplay_system.Rounds
 	if not rounds then dev.Fail ("the rounds library is not included; is the gamemode up?") end
 	return rounds
 end

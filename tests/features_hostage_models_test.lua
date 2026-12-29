@@ -1,13 +1,42 @@
--- The hostages' models (includes.hostage.models) and what the feature
--- preloads (includes/hostage/resources.lua): the same models, each a path
--- under models/ that ends in .mdl, none named twice.
+-- The hostages' models (npc_civilian's) and what the class preloads as the
+-- map's first civilian is made: the same models, each a path under models/
+-- that ends in .mdl, none named twice.
 local T = dofile ("tests/harness.lua")
-local Models = T.require ("includes.hostage.models")
--- A feature's resources.lua runs under the feature loader, where the game's
--- plain require does not reach the gamemode's modules: only WS.require does.
-local chunk = assert (loadfile (T.ROOT .. "includes/hostage/resources.lua"))
-setfenv (chunk, setmetatable ({ WS = { require = T.require } }, { __index = {} }))
-local resources = chunk ()
+
+-- The class under stubbed GMod globals: what it precaches as its first is made, and the model a
+-- civilian of each entity index is given.
+local precached = {}
+local env = setmetatable (
+	{
+		SERVER = true,
+		CLIENT = false,
+		AddCSLuaFile = function () end,
+		WS = { require = T.require },
+		baseclass = { Get = function () return { CustomInitialize = function () end } end },
+		resource = { AddWorkshop = function () end },
+		util = { PrecacheModel = function (path) precached [#precached + 1] = path end }
+	},
+	{ __index = _G }
+)
+local ENT = T.LoadEntity ("addons/sandcastle/gamemodes/wetsands/entities/entities/npc_civilian.lua", env)
+
+local function ModelOf (index)
+	local civilian = setmetatable ({}, { __index = function () return function () end end })
+	function civilian:EntIndex () return index end
+	function civilian:SetModel (path) self.model = path end
+	ENT.CustomInitialize (civilian)
+	return civilian.model
+end
+
+local Models = {}
+function Models.Pick (n) return ModelOf (n) end
+function Models.All ()
+	local all = {}
+	for n = 1, #precached do all [n] = ModelOf (n) end
+	return all
+end
+ModelOf (1)
+local resources = { models = precached }
 
 local function Sorted (list)
 	local copy = {}
@@ -47,7 +76,7 @@ T.test ("a hostage's look is drawn from all models by a number the caller gives"
 	T.eq (Models.Pick (#all + 1), all [1],    "it wraps")
 end)
 
-T.test ("the feature preloads exactly its models", function ()
+T.test ("the class preloads exactly its models", function ()
 	local names = Sorted (resources.models)
 	local expected = Sorted (Models.All ())
 	T.eq (#names, #expected, "how many")

@@ -1,0 +1,31 @@
+$ cd /tmp/claude-0/s/013360677536/scratchpad/jm-composite && echo 'tests loading the real gameplay unit:'; grep -l 'gameplay/init' tests/*.lua | wc -l; echo 'tests naming gameplay_system.Hook:'; grep -l 'gameplay_system.Hook' tests/*_test.lua | wc -l; echo 'tests calling round_manager.TimeLeft/AddTime/SetTimeLeft/Announce:'; grep -l -E 'round_manager\.(TimeLeft|AddTime|SetTimeLeft|Announce)' tests/*.lua | wc -l; sed -n 145,165p tests/harness.lua
+exit 0
+--- stdout ---
+tests loading the real gameplay unit:
+0
+tests naming gameplay_system.Hook:
+0
+tests calling round_manager.TimeLeft/AddTime/SetTimeLeft/Announce:
+0
+-- them: its rounds_* files included from beside it, its host Wetsands' round_host (run in env, so
+-- it reads env's WS), GAMEMODE:Include answering the round rules from the harness's libraries and
+-- every other library from inner, and gameplay_system env's own or one whose Hook registers
+-- nothing and whose parts are inert. Returns the part, which begins at the first read of what it holds.
+T.ROUNDS_PART = "sandcastle/gamemode/gameplay/rounds.lua"
+function T.LoadRoundsController (env, inner)
+	local host
+	local folder = T.File (T.ROUNDS_PART):match ("^(.*/)")
+	rawset (env, "include", function (path) return setfenv (assert (loadfile (folder .. path)), env) () end)
+	if rawget (env, "gameplay_system") == nil then
+		-- every other part inert: any field of it is the stub, any call of it returns it
+		local inert = setmetatable ({},
+			{
+				__index = function (stub) return stub end,
+				__call = function (stub) return stub end
+			}
+		)
+		local unit = setmetatable ({ Hook = function () end }, { __index = function () return inert end })
+		rawset (env, "gameplay_system", unit)
+	end
+	rawset (env, "GAMEMODE",
+--- stderr ---

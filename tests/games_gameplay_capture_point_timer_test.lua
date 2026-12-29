@@ -143,10 +143,22 @@ T.test ("the tf_logic_cp_timer binding requires no foundation module", function 
 	T.eq (Read (ENTITIES .. "tf_logic_cp_timer.lua"):find ('require ("foundation.', 1, true), nil, "tf_logic_cp_timer")
 end)
 
-T.test ("the capture controller defines every method the binding calls", function ()
-	local text = T.RealmSource ("capture", "sv")
+-- The capture part's source (Sandcastle's gameplay/capture.lua and its capture_* files).
+local function CapturePartSource ()
+	local text = {}
+	local files = { "capture", "capture_points", "capture_master", "capture_areas", "capture_hud", "capture_snapshot" }
+	for _, name in ipairs (files) do
+		local f = assert (io.open ("addons/sandcastle/gamemodes/sandcastle/gamemode/gameplay/" .. name .. ".lua", "rb"))
+		text [#text + 1] = f:read ("*a")
+		f:close ()
+	end
+	return table.concat (text, "\n")
+end
+
+T.test ("the capture part defines every method the binding calls", function ()
+	local text = CapturePartSource ()
 	for _, name in ipairs ({ "BindPointTimer", "UnbindPointTimer", "PointTimerThink", "PointTimerInput" }) do
-		T.eq (text:find ("function Controller:" .. name .. "%s*%(") ~= nil, true, name)
+		T.eq (text:find ("function Capture:" .. name .. "%s*%(") ~= nil, true, name)
 	end
 end)
 
