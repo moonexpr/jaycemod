@@ -181,8 +181,8 @@ T.test ("running the indexes again, as a reload does, is not refused", function 
 	local globals = Globals ()
 	RunIndexes (globals)
 	RunIndexes (globals)
-	T.eq (globals.list.queue,    package.loaded ["foundation.list.queue"], "list.queue: the Lua twin, as no binary module put one first")
-	T.eq (globals.list.drawlist, _G.list.drawlist,                         "list.drawlist")
+	T.eq (globals.list.queue,     package.loaded ["foundation.list.queue"], "list.queue: the Lua twin, as no binary module put one first")
+	T.eq (globals.world.snapshot, _G.world.snapshot,                        "world.snapshot")
 end)
 
 T.test ("a published foundation module uses only foundation", function ()

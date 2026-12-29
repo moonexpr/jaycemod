@@ -80,7 +80,7 @@ T.test ("the files clients need are sent", function ()
 		{
 			"includes/localization.lua",
 			"includes/gameplay/teams.lua",
-			"includes/extensions/list/drawlist.lua"
+			"includes/extensions/world/snapshot.lua"
 		}
 	) do
 		T.eq (ships [path], true, path)

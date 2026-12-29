@@ -133,7 +133,7 @@ return
 		tests =
 		{
 			"ws_*", "sand_universes", "sand_scoreboard", "sand_headcrab_glue", "cl_classes", "proxy", "proxy_registry", "radio_gesture", "match_control", "match_tab", "players_menu", "ui",
-			"sand_kill_credit", "sand_kill_icons", "sand_kill_feed", "admin_properties", "permissions_adapter", "privileges", "editor_*", "gameplay_settings", "tf_hud", "tf_materials",
+			"sand_kill_credit", "sand_kill_icons", "sand_kill_feed", "sand_drawlist", "admin_properties", "permissions_adapter", "privileges", "editor_*", "gameplay_settings", "tf_hud", "tf_materials",
 			"vote_hud", "votes_controller", "vote_controller", "reports", "sound_paths", "voices_controller", "nav_generate",
 			"nav_progress_replay", "demo_autorecord"
 		},
