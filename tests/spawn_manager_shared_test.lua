@@ -1,9 +1,9 @@
--- sh_spawn_manager.lua: why a player is not spawning, in TF2's words,
--- from what the server shares: the lock (the global ws_spawn_lock) and
+-- Sandcastle's sh_spawn_manager.lua: why a player is not spawning, in TF2's words,
+-- from what the server shares: the lock (the global sand_spawn_lock) and
 -- each player's status and respawn time (NW2), their team and whether
--- teams are played (WS.TeamPlay). Run against fakes.
+-- teams are played (GM:IsTeamPlay). Run against fakes.
 local T = dofile ("tests/harness.lua")
-local S = system.spawn_manager
+local S = T.GAMEMODE:Include ("spawn_manager")
 local Teams = gameplay.teams
 
 local OBS_MODE_NONE, OBS_MODE_ROAMING = 0, 6
@@ -19,23 +19,28 @@ local function Player (alive, observing, status, at, team)
 	return p
 end
 
+local SOURCE = "sandcastle/gamemode/sh_spawn_manager.lua"
+
+-- The gamemode with the file's methods, as ws: SpawnMessage (ply, now), HoldReason (ply).
 local function load (lock, teamPlay)
-	local ws =
-	{
-		require = T.require,
-		TEAM_SPECTATOR = Teams.SPECTATOR,
-		TEAM_RED = Teams.RED,
-		TEAM_BLUE = Teams.BLUE,
-		TeamPlay = function () return teamPlay ~= false end
-	}
+	local GM = {}
 	local env = setmetatable (
 		{
-			WS = ws,
+			GM = GM,
+			include = function () return S end,
 			OBS_MODE_NONE = OBS_MODE_NONE,
+			TEAM_SPECTATOR = Teams.SPECTATOR,
+			TEAM_RED = Teams.RED,
+			TEAM_BLUE = Teams.BLUE,
 			GetGlobal2String = function (_, default) return lock or default end
 		}, { __index = _G })
-	setfenv (assert (loadfile ("addons/sandcastle/gamemodes/wetsands/gamemode/sh_spawn_manager.lua")), env) ()
-	return ws
+	setfenv (assert (loadfile (T.File (SOURCE))), env) ()
+	GM.IsTeamPlay = function () return teamPlay ~= false end
+	return
+	{
+		SpawnMessage = function (ply, now) return GM:SpawnMessage (ply, now) end,
+		HoldReason = function (ply) return GM:SpawnHoldReason (ply) end
+	}
 end
 
 T.test ("dead, a player is told their wait, or that they will not respawn", function ()

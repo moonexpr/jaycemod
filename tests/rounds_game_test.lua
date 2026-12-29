@@ -7,7 +7,7 @@ local Rounds = gameplay.rounds
 local CPMode = T.GAMEMODE:Include ("round_rules/control_points").Mode
 local State = T.require ("games.gameplay.rounds.state")
 local Teams = gameplay.teams
-local Spawns = system.spawn_manager
+local Spawns = T.GAMEMODE:Include ("spawn_manager")
 
 local NOBODY, RED, BLUE = Teams.UNASSIGNED, Teams.RED, Teams.BLUE
 local W, SM = Rounds.WINREASON, Rounds.STALEMATE

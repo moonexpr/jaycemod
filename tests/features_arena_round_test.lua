@@ -14,7 +14,7 @@ local State = T.require ("games.gameplay.rounds.state")
 local Text = T.GAMEMODE:Include ("round_rules/text")
 local Scenario = T.require ("battle_brawlers.scenario")
 local Teams = gameplay.teams
-local Spawns = system.spawn_manager
+local Spawns = T.GAMEMODE:Include ("spawn_manager")
 
 local NOBODY, RED, BLUE = Teams.UNASSIGNED, Teams.RED, Teams.BLUE
 local W = Rounds.WINREASON

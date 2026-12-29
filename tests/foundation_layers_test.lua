@@ -110,7 +110,6 @@ local GAMES =
 	["system/events"] = "formalisms",
 	["system/realms"] = "formalisms",
 	["system/idle"] = "formalisms",
-	["system/spawn_manager"] = "formalisms",
 	["system/play_mode"] = "formalisms",
 	["system/match"] = "formalisms",
 	["system/permissions"] = "formalisms",

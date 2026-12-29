@@ -17,6 +17,7 @@ local CODE =
 	"addons/sandcastle/gamemodes/sandcastle/gamemode/includes",
 	"addons/sandcastle/gamemodes/sandcastle/gamemode/gameplay",
 	"addons/sandcastle/gamemodes/sandcastle/gamemode/cl_rounds.lua",
+	"addons/sandcastle/gamemodes/sandcastle/gamemode/sv_teamplay_round_rules.lua",
 	"addons/sandcastle/gamemodes/sandcastle/gamemode/sh_votes.lua",
 	"addons/sandcastle/gamemodes/sandcastle/gamemode/sh_players_menu.lua",
 	"addons/sandcastle/gamemodes/sandcastle/entities/entities/team_train_watcher",
@@ -82,12 +83,12 @@ end
 -- The creating calls IndirectDefaults resolves: the bosses' table, the
 -- zombie cap, the flag cap limit, MvM's setup time, the soldiers' difficulty, the war's team size,
 -- the overlay's parts;
--- the rounds' helper ConVarOrCreate, its definition and its CreateConVar;
+-- the rounds' helper ConVarOrCreate, its definition and its CreateConVar, and the round rules' own;
 -- and sh_core's replicating CreateConVar and the client's copy of a server
 -- convar (system_server_convars), and shared.lua's wrapper of CreateConVar
 -- (which keeps Sandcastle's own gameplay mode off), which create none of
 -- their own.
-local INDIRECT_CALLS = 12
+local INDIRECT_CALLS = 14
 
 T.test ("every convar the code creates is in the cfg at its default", function ()
 	local defaults, indirect = CodeDefaults ()

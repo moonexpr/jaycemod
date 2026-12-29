@@ -1,10 +1,10 @@
--- games.system.spawn_manager: the one gate players spawn through. A lock
+-- Sandcastle's includes/spawn_manager.lua: the one gate players spawn through. A lock
 -- (the nav mesh being generated) holds everyone back: nobody picks a team,
 -- a player who would spawn watches, the dead stay down, and a respawn wave
 -- brings nobody; lifting the last lock releases all of them. Shared, it
 -- also says why a player is not spawning, in TF2's words.
 local T = dofile ("tests/harness.lua")
-local S = system.spawn_manager
+local S = T.GAMEMODE:Include ("spawn_manager")
 
 local function Names (players)
 	local names = {}

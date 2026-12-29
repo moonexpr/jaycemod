@@ -1,11 +1,10 @@
--- ws/sv_spawn_manager.lua: the spawn manager's controller, the gate every
--- player spawn goes through. Locked (WS.LockSpawns), nobody picks a team, a
--- player who would spawn watches, the dead stay down and a wave
--- (WS.Respawn) brings nobody; unlocked, all of them spawn. Every client is
--- told the lock, and each player why they are not spawning. Run against
--- fakes of hook, the NW2 globals and players.
+-- The gameplay unit's spawn manager (Sandcastle's gameplay/spawn_manager.lua), the gate every
+-- player spawn goes through. Locked, nobody picks a team, a player who would spawn watches,
+-- the dead stay down and a wave brings nobody; unlocked, all of them spawn. Every client is
+-- told the lock, and each player why they are not spawning. Run against fakes of the unit's
+-- hooks, the NW2 globals and players.
 local T = dofile ("tests/harness.lua")
-local S = system.spawn_manager
+local S = T.GAMEMODE:Include ("spawn_manager")
 
 local function Player (alive, team)
 	local p = { alive = alive, team = team or 2, spawns = 0, centre = {}, nw = {} }
@@ -21,33 +20,35 @@ local function Player (alive, team)
 	return p
 end
 
+-- The part, as ws: its methods under the names the tests call, the round host holding a
+-- player from spawn as Wetsands' does (the spectator class).
 local function load ()
 	local s = { hooks = {}, globals = {}, classes = {} }
-	s.ws =
+	local host =
 	{
-		require = T.require,
-		Spectator =
-		{
-			Enter = function (ply, team)
-				s.classes [ply] = "player_spectator"
-				ply:StripWeapons ()
-				ply:Spectate (team == 1 and 5 or 1)
-			end
-		}
+		HoldFromSpawn = function (ply)
+			s.classes [ply] = "player_spectator"
+			ply:StripWeapons ()
+			ply:Spectate (ply:Team () == 1 and 5 or 1)
+		end
 	}
 	local env = setmetatable (
 		{
-			WS = s.ws,
-			player_manager = { SetPlayerClass = function (ply, class) s.classes [ply] = class end },
-			hook = { Add = function (event, _, fn) s.hooks [event] = fn end },
+			GAMEMODE = { Include = function (_, name) return name == "round_host" and host or T.GAMEMODE:Include (name) end },
+			gameplay_system = { Hook = function (event, _, fn) s.hooks [event] = fn end },
 			SetGlobal2String = function (k, v) s.globals [k] = v end,
 			IsValid = function (p) return p ~= nil end,
-			HUD_PRINTCENTER = 4,
-			OBS_MODE_FIXED = 1,
-			OBS_MODE_ROAMING = 5,
-			TEAM_SPECTATOR = 1
+			HUD_PRINTCENTER = 4
 		}, { __index = _G })
-	setfenv (assert (loadfile ("addons/sandcastle/gamemodes/wetsands/gamemode/sv_spawn_manager.lua")), env) ()
+	local part = setfenv (assert (loadfile (T.File ("sandcastle/gamemode/gameplay/spawn_manager.lua"))), env) ()
+	s.ws =
+	{
+		LockSpawns = function (lock) part:Lock (lock) end,
+		UnlockSpawns = function (lock) part:Unlock (lock) end,
+		Respawn = function (players) part:Respawn (players) end,
+		MayChooseTeam = function (ply) return part:MayChooseTeam (ply) end,
+		SetSpawnStatus = function (...) part:SetStatus (...) end
+	}
 	return s
 end
 
@@ -64,7 +65,7 @@ end)
 T.test ("locked, nobody picks a team, spawns or respawns, and every client is told the lock", function ()
 	local s = load ()
 	s.ws.LockSpawns ("nav")
-	T.eq (s.globals.ws_spawn_lock, "nav", "told")
+	T.eq (s.globals.sand_spawn_lock, "nav", "told")
 	local joiner, dead, waved = Player (true), Player (false), Player (false)
 	T.eq (s.hooks.PlayerSpawn (joiner),    true,               "no spawn")
 	T.eq (s.classes [joiner],              "player_spectator", "uses the spectator class")
@@ -87,8 +88,8 @@ T.test ("unlocked again, everyone held spawns, and the living play on", function
 	s.hooks.PlayerDeathThink (dead)
 	s.ws.Respawn ({ waved })
 	s.ws.UnlockSpawns ("nav")
-	T.eq (s.globals.ws_spawn_lock, "",  "told it is lifted")
-	T.eq (joiner.observerMode,     nil, "leaves native observer mode")
+	T.eq (s.globals.sand_spawn_lock, "",  "told it is lifted")
+	T.eq (joiner.observerMode,       nil, "leaves native observer mode")
 	T.eq (joiner.spawns, 1)
 	T.eq (dead.spawns,   1)
 	T.eq (waved.spawns,  1)
@@ -99,8 +100,8 @@ end)
 T.test ("each player is told why they are not spawning", function ()
 	local s, ply = load (), Player (false)
 	s.ws.SetSpawnStatus (ply, S.WAVE, 42)
-	T.eq (ply.nw.ws_spawn_status, S.WAVE)
-	T.eq (ply.nw.ws_respawn_time, 42)
+	T.eq (ply.nw.sand_spawn_status, S.WAVE)
+	T.eq (ply.nw.sand_respawn_time, 42)
 end)
 
 T.finish ()
