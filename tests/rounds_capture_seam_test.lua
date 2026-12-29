@@ -145,7 +145,7 @@ end
 -- The effects the capture controller listens to, carried out as its round
 -- listeners do; every kind is recorded.
 local function Carry (map, effects)
-	for _, e in ipairs (effects) do
+	for _, e in ipairs (T.RoundSteps (effects)) do
 		map.kinds [#map.kinds + 1] = e.kind
 		if e.kind == "round_activate" then
 			local name, firstAfterRestart = map.master:RoundActivate (map.set, map.round:History (), first)

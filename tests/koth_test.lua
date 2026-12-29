@@ -190,7 +190,7 @@ local EFFECTS =
 }
 
 function Hill:Apply (effects, now)
-	for _, e in ipairs (effects) do
+	for _, e in ipairs (T.RoundSteps (effects)) do
 		self.kinds [#self.kinds + 1] = e.kind
 		if EFFECTS [e.kind] then EFFECTS [e.kind] (self, e, now) end
 	end

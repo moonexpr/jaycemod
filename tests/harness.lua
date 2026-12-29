@@ -160,6 +160,21 @@ function T.TeamplayRoundRules ()
 	return teamplayRules
 end
 
+-- A Round's effects as a controller carries them out: each round_respawn command spelt out
+-- as its steps (round_rules' RoundRespawnSteps), the others as they are.
+function T.RoundSteps (effects)
+	local Steps = T.GAMEMODE:Include ("round_rules").RoundRespawnSteps
+	local flat = {}
+	for _, e in ipairs (effects) do
+		if e.kind == "round_respawn" then
+			for _, step in ipairs (Steps (e)) do flat [#flat + 1] = step end
+		else
+			flat [#flat + 1] = e
+		end
+	end
+	return flat
+end
+
 -- The gameplay unit's rounds (Sandcastle's gameplay/rounds.lua) run in env, as Wetsands runs
 -- them: its rounds_* files included from beside it, its host Wetsands' round_host (run in env, so
 -- it reads env's WS), GAMEMODE:Include answering the round rules from the harness's libraries and

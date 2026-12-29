@@ -92,7 +92,7 @@ local DESCRIBE =
 
 local function Describe (effects)
 	local lines = {}
-	for i, e in ipairs (effects) do
+	for i, e in ipairs (T.RoundSteps (effects)) do
 		local describe = DESCRIBE [e.kind]
 		lines [i] = describe and describe (e) or e.kind
 	end
@@ -666,7 +666,7 @@ end)
 -- alone (mp_fraglimit), with respawns and no objective, whose winner
 -- wins the match. Sudden death stays for a stalemated round.
 local function Effect (effects, kind)
-	for _, e in ipairs (effects) do
+	for _, e in ipairs (T.RoundSteps (effects)) do
 		if e.kind == kind then return e end
 	end
 	return nil
@@ -794,7 +794,7 @@ T.test ("deathmatch has no setup: a pre-round of BONUS_FREEZE_SECONDS, everyone 
 	T.eq (freeze ~= nil, true,                               "frozen: " .. Describe (effects))
 	T.eq (freeze.ends,   over + Rounds.BONUS_FREEZE_SECONDS, "for the freeze")
 	local spawned, skipped
-	for i, e in ipairs (effects) do
+	for i, e in ipairs (T.RoundSteps (effects)) do
 		if e.kind == "round_spawn" then spawned = i end
 		if e.kind == "skip_setup" then skipped = i end
 	end
@@ -990,7 +990,7 @@ T.test ("Halt waits between rounds until a new game", function ()
 	round:Unhalt ()
 	T.eq (round:Halted (), false, "unhalted")
 	Expect (round:RestartRound (now + 7, NOBODY_PLAYING), { "state PREGAME" }, "a restart")
-	local effects = round:Think (now + 8, World ())
+	local effects = T.RoundSteps (round:Think (now + 8, World ()))
 	T.eq (Describe ({ effects [1], effects [2], effects [3] }), "state PREROUND, balance_teams, cleanup", "a full reset")
 end)
 
@@ -1016,7 +1016,7 @@ end)
 T.test ("a new game begun without a cleanup cleans up in its pre-round", function ()
 	local round = Running ()
 	round:Halt (T0 + 20)
-	local effects = round:BeginGame (T0 + 21, T0 + 30, World ())
+	local effects = T.RoundSteps (round:BeginGame (T0 + 21, T0 + 30, World ()))
 	T.eq (Describe ({ effects [1], effects [2], effects [3] }), "state PREROUND, balance_teams, cleanup", "a full reset with a cleanup")
 end)
 
@@ -1041,7 +1041,7 @@ T.test ("the first game after a map loaded in Sandbox mode cleans the map up", f
 	round:Halt (T0)
 	round:Unhalt ()
 	round:RestartRound (T0 + 1, NOBODY_PLAYING)
-	local effects = round:Think (T0 + 2, World ())
+	local effects = T.RoundSteps (round:Think (T0 + 2, World ()))
 	T.eq (Describe ({ effects [1], effects [2], effects [3] }), "state PREROUND, balance_teams, cleanup", "a full reset with a cleanup")
 end)
 
@@ -1329,7 +1329,7 @@ T.test ("a mode that makes no time limit timer suppresses it", function ()
 	}
 	local world = World ({ mapHasActiveTimer = false })
 	local round = T.TeamplayRoundRules ().New (Settings (settings))
-	local effects = round:Think (T0, world)
+	local effects = T.RoundSteps (round:Think (T0, world))
 	T.eq (effects [4].kind,    "time_limit_timer",              "a timer for the limit")
 	T.eq (effects [4].seconds, TIMELIMIT_MINUTES * MINUTE - T0, "the time left")
 
@@ -1523,7 +1523,7 @@ T.test ("an A/D round: setup, time added by a capture, overtime while capping, t
 		))
 	end
 
-	for _, e in ipairs (round:Think (T0, World ())) do
+	for _, e in ipairs (T.RoundSteps (round:Think (T0, World ()))) do
 		if e.kind == "round_spawn" then Carry (timer:RoundSpawn (T0)) end
 	end
 	round:Think (T0 + Rounds.PREROUND_SECONDS, World ())
@@ -1789,7 +1789,7 @@ T.test ("kills and earnings count toward the limits only in a round being fought
 	T.eq (sudden:LimitsCount (), false, "sudden death")
 	local won = Running ()
 	won:SetWinningTeam (T0 + 20, BLUE, W.ALL_POINTS_CAPTURED, true, false, false, FakeObjective.Objective ())
-	T.eq (won:LimitsCount (),                      false, "the bonus round")
+	T.eq (won:LimitsCount (),                                       false, "the bonus round")
 	T.eq (T.TeamplayRoundRules ().New (Settings ()):LimitsCount (), false, "before the game")
 end)
 
