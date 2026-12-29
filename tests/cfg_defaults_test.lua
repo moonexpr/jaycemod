@@ -2,7 +2,7 @@
 -- creates, each at the default its code gives it (commented out where it
 -- needs sv_cheats), and only those. Wetsands' code is its gamemode's, and of
 -- Sandcastle's the games it plays (gamerules/), the libraries it stands on
--- (net2, includes/hit_audit.lua), the gameplay unit (gameplay/: the rounds'
+-- (net2, includes/hit_audit.lua), the votes' settings (sh_votes.lua), the gameplay unit (gameplay/: the rounds'
 -- convars, MvM's setup time; cl_rounds.lua: the round HUD's) and the payload's train watcher;
 -- the rest of Sandcastle is Sandbox's and its TF2 rules' proxies, whose
 -- convars (its tools', its spawn menu's, mp_waitingforplayers_*) no cfg resets.
@@ -16,6 +16,7 @@ local CODE =
 	"addons/sandcastle/gamemodes/sandcastle/gamemode/includes",
 	"addons/sandcastle/gamemodes/sandcastle/gamemode/gameplay",
 	"addons/sandcastle/gamemodes/sandcastle/gamemode/cl_rounds.lua",
+	"addons/sandcastle/gamemodes/sandcastle/gamemode/sh_votes.lua",
 	"addons/sandcastle/gamemodes/sandcastle/entities/entities/team_train_watcher",
 	"addons/sandcastle/gamemodes/sandcastle/entities/entities/tf_logic_arena"
 }
@@ -49,7 +50,7 @@ local function CodeDefaults ()
 		local text = ReadFile (path)
 		for call in text:gmatch ("[%w_]*ConVar%w*%s*%b()") do
 			if call:match ("^CreateConVar") or call:match ("^CreateClientConVar") or call:match ("^ConVarOrCreate") then
-				local name, value = call:match ('^[%w_]+%s*%(%s*"([%w_]+)",%s*"([^"]*)"')
+				local name, value = call:match ('^[%w_]+%s*%(%s*"([%w_]+)"%s*,%s*"([^"]*)"')
 				if name then defaults [name] = value else indirect = indirect + 1 end
 			end
 		end

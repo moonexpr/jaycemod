@@ -1,10 +1,10 @@
--- games.gameplay.reports: players report one another with one of TF2's kick
+-- The reports library (Sandcastle's includes/reports.lua): players report one another with one of TF2's kick
 -- reasons. Players cannot call a kick vote themselves; enough reports from
 -- different players start one. The count is mp_reports_kick_count, and two
 -- on a server of exactly three players, where three reporters would be
 -- everyone but the target.
 local T = dofile ("tests/harness.lua")
-local Reports = gameplay.reports
+local Reports = T.GAMEMODE:Include ("reports")
 local Transaction = transaction
 
 local CONFIGURED = 3 -- mp_reports_kick_count's default, as the server reads it

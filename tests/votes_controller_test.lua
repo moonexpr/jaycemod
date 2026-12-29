@@ -1,414 +1,244 @@
--- ws/sv_votes.lua: runs games.gameplay.vote on the server. A player's call
--- starts a vote and its timer; casts and the timer end it; a passed vote
--- runs its effect; reports reaching the count (ReportsReached) start a
--- kick vote, or queue it behind the running one. Run against fake events,
--- players, timers, convars and the rounds feature.
+-- Votes on the server: Sandcastle's sv_votes.lua (the SDK's callvote, vote and listissues console
+-- commands, each a claim the vote controller checks; reports, players leaving and the level
+-- changing passed on to it), the issues Sandcastle registers with the controller and Wetsands'
+-- (sv_vote_issues.lua), and what players hear: sand_vote_start, sand_vote_cast, sand_vote_pass,
+-- sand_vote_fail, sand_vote_refused and sand_vote_issues. Run in fake_votes' world.
 local T = dofile ("tests/harness.lua")
-local Vote = gameplay.vote
-local Permissions = system.permissions
-local PlayMode = system.play_mode
+local Votes = assert (loadfile ("tests/fake_votes.lua")) (T)
+local Player, Five, Last, Got = Votes.Player, Votes.Five, Votes.Last, Votes.Got
+local RED, BLUE = Votes.RED, Votes.BLUE
 
-local KINDS =
-{
-	Vote.KIND_KICK,
-	Vote.KIND_MAP,
-	Vote.KIND_RESET,
-	Vote.KIND_SCRAMBLE,
-	Vote.KIND_SUPPORT,
-	Vote.KIND_DIFFICULTY,
-	Vote.KIND_NEXTMAP
-}
+local DURATION, DELAY, RESET = 20, 2, 5 -- mp_vote_duration's, sv_vote_command_delay's, the controller's reset
 
-local function Index (kind)
-	for i, k in ipairs (KINDS) do
-		if k == kind then return i - 1 end
-	end
-end
+local World = Votes.World
 
-local RED, BLUE = 2, 3 -- TF2's teams
-
-local function Player (name, held, team)
-	local p =
-	{
-		name = name,
-		held = held or {},
-		got = {},
-		team = team or RED
-	}
-	function p:Nick () return self.name end
-	function p:IsPlayer () return true end
-	function p:Team () return self.team end
-	return p
-end
-
-local function Load (players, opts)
-	opts = opts or {}
-	local s =
-	{
-		now = 100,
-		listeners = {},
-		hooks = {},
-		timers = {},
-		ended = {},
-		kicked = {},
-		commands = {},
-		restarts = 0,
-		scrambles = 0,
-		scramblePending = false,
-		cycle = opts.cycle or "cp_dustbowl\n// a comment\n\npl_badwater\n",
-		-- the rounds feature's match (MatchEndFacts) and maplist (Maplist)
-		match =
-		{
-			winlimit = 0,
-			maxrounds = 0,
-			timelimit = 0,
-			roundsPlayed = 0,
-			timeLeft = 0,
-			scores = { 0, 0 },
-			over = false
-		},
-		maplist = opts.maplist or { "cp_steel", "koth_viaduct", "pl_badwater", "pl_goldrush", "pl_upward" },
-		filter = "^pl_|^cp_|^koth_",
-		map = "pl_upward"
-	}
-	-- the maps with a nav mesh: every maplist map unless told
-	s.navs = opts.navs or { cp_steel = true, koth_viaduct = true, pl_badwater = true, pl_goldrush = true, pl_upward = true }
-	local convars =
-	{
-		mp_vote_duration = 20,
-		mp_vote_cooldown = 120,
-		mapcyclefile = "mapcycle.txt",
-		mp_vote_nextmap_enabled = opts.nextmapEnabled == false and 0 or 1,
-		nextlevel = opts.nextlevel or "",
-		tf_bot_difficulty = 1
-	}
-	s.convars = convars
-	s.handicaps = {}
-	local function Got (ply, name, fields)
-		ply.got [#ply.got + 1] =
-		{
-			name = name,
-			fields = fields
-		}
-	end
-	local W =
-	{
-		require = T.require,
-		VOTE_KINDS = KINDS,
-		VoteKindIndex = Index,
-		VoteEnabled = function (kind) return kind ~= Vote.KIND_KICK and not (opts.disabled or {}) [kind] end,
-		Handicap = function () return { Supported = function () return s.supported or 0 end } end,
-		GrantHandicap = function (t) s.handicaps [#s.handicaps + 1] = t end,
-		VoteQuestion = function (kind, subject) return kind .. "?" .. subject end,
-		VotePassed = function (kind, subject) return kind .. "!" .. subject end,
-		Events =
-		{
-			Listen = function (name, _, fn) s.listeners [name] = fn end,
-			Fire = function (name, fields, ply)
-				if ply then return Got (ply, name, fields) end
-				for _, p in ipairs (players) do Got (p, name, fields) end
-			end
-		},
-		Can = function (ply, name) return ply.held [name] == true end,
-		PlayMode = function () return opts.mode or PlayMode.GAMEPLAY end,
-		Active = function () return (opts.mode or PlayMode.GAMEPLAY) ~= PlayMode.SANDBOX end
-	}
-	for _, p in ipairs (players) do
-		function p:Kick (reason) s.kicked [#s.kicked + 1] = { ply = self, reason = reason } end
-	end
-	s.W = W
-	local env = setmetatable (
-		{
-			WS = W,
-			gameplay_system =
-			{
-				Rounds =
-				{
-					RestartRound = function () s.restarts = s.restarts + 1 end,
-					ScheduleScramble = function () s.scrambles = s.scrambles + 1 end,
-					ScramblePending = function () return s.scramblePending end,
-					MatchEndFacts = function () return s.match end,
-					Maplist = function () return s.maplist, s.filter end
-				}
-			},
-			CurTime = function () return s.now end,
-			IsValid = function (v) return v ~= nil end,
-			player = { GetHumans = function () return players end },
-			hook = { Add = function (name, _, fn) s.hooks [name] = fn end },
-			timer =
-			{
-				-- repetitions 0: it repeats every delay
-				Create = function (name, delay, repetitions, fn)
-					s.timers [name] = { at = s.now + delay, delay = delay, repeats = repetitions == 0, fn = fn }
-				end,
-				Remove = function (name) s.timers [name] = nil end
-			},
-			GetConVar = function (name)
-				return
-				{
-					GetInt = function () return convars [name] end,
-					GetFloat = function () return convars [name] end,
-					GetString = function () return convars [name] end,
-					GetBool = function () return convars [name] ~= 0 end,
-					-- GMod: "attempted to modify ConVar not created by Lua"
-					SetString = function () error ("attempted to modify ConVar not created by Lua", 2) end,
-					SetInt = function (_, value) convars [name] = value end
-				}
-			end,
-			game = { GetMap = function () return s.map end },
-			team = { GetName = function (t) return ({ [RED] = "RED", [BLUE] = "BLU" }) [t] end },
-			math = setmetatable ({ random = function (a, b) if b then return a end return 1 end }, { __index = math }),
-			file =
-			{
-				Read = function (path, where)
-					assert (path == "cfg/mapcycle.txt" and where == "GAME", path)
-					return s.cycle
-				end,
-				Exists = function (path, where)
-					assert (where == "GAME", where)
-					local map = assert (path:match ("^maps/(.+)%.nav$"), path)
-					return s.navs [map] == true
-				end
-			},
-			RunConsoleCommand = function (...) s.commands [#s.commands + 1] = table.concat ({ ... }, " ") end,
-			PrintMessage = function () end,
-			HUD_PRINTTALK = 3,
-			print = function () end
-		}, { __index = _G })
-	setfenv (assert (loadfile ("addons/sandcastle/gamemodes/wetsands/gamemode/sv_votes.lua")), env) ()
-	-- Runs the vote's timer when its time comes.
-	function s.Advance (seconds)
-		s.now = s.now + seconds
-		for name, t in pairs (s.timers) do
-			if t.at <= s.now then
-				if t.repeats then t.at = s.now + t.delay else s.timers [name] = nil end
-				t.fn ()
-			end
-		end
-	end
-	return s
-end
-
-local function Last (ply, name)
-	for i = #ply.got, 1, -1 do
-		if ply.got [i].name == name then return ply.got [i].fields end
-	end
-end
-
-local function CallVote (s, ply, kind, subject)
-	s.listeners.game_vote_call ({ kind = Index (kind), subject = subject or "" }, ply)
-end
-
-local function Cast (s, ply, yes)
-	s.listeners.game_vote_cast ({ yes = yes, choice = 0 }, ply)
-end
-
--- An option of a vote of choices, by its number.
-local function Pick (s, ply, choice)
-	s.listeners.game_vote_cast ({ yes = false, choice = choice }, ply)
-end
-
-local function Five ()
-	return Player ("Alice"), Player ("Bob"), Player ("Carol"), Player ("Dave"), Player ("Erin")
-end
-
-T.test ("a new player hears the maps a vote may name: the cycle's and the rounds' maplist, once each, sorted", function ()
+T.test ("a new player is offered the maps a vote may name: the cycle's and the maplist's, once each, sorted", function ()
 	local alice = Player ("Alice")
-	local s = Load ({ alice })
-	s.listeners.system_client_ready ({}, alice)
-	local maps = Last (alice, "game_vote_maps").maps
+	local s = World ({ alice })
+	s.ready (alice)
+	local offers = Last (alice, "sand_vote_issues").issues
+	T.eq (offers [1].name,  "NextLevel")
+	T.eq (offers [1].style, "maps")
+	local maps = {}
+	for i, choice in ipairs (offers [1].choices) do maps [i] = choice.details end
 	T.eq (table.concat (maps, ","), "cp_dustbowl,cp_steel,koth_viaduct,pl_badwater,pl_goldrush,pl_upward",
 		"the cycle's comments and blanks left out, pl_badwater in both once")
 end)
 
 T.test ("a map vote may name a maplist map not in the cycle, never one in neither", function ()
-	local alice = Player ("Alice")
-	local s = Load ({ alice })
-	CallVote (s, alice, Vote.KIND_MAP, "pl_upward")
-	T.eq (Last (alice, "game_vote_state").running, true, "a maplist map")
-	local bob = Player ("Bob")
-	local t = Load ({ bob })
-	CallVote (t, bob, Vote.KIND_MAP, "gm_nowhere")
-	T.eq (Last (bob, "game_vote_refused") ~= nil, true, "a map the server does not play")
+	local alice, bob = Player ("Alice"), Player ("Bob")
+	local s = World ({ alice, bob })
+	s.CallVote (alice, "NextLevel", "pl_upward")
+	T.eq (Got (bob, "sand_vote_start"), true, "a maplist map")
+	local carol = Player ("Carol")
+	local t = World ({ carol })
+	t.CallVote (carol, "NextLevel", "gm_nowhere")
+	T.eq (Last (carol, "sand_vote_refused").text, "That map is not one the server plays.")
 end)
 
 T.test ("a call starts the vote for everyone, the caller's yes counted", function ()
 	local alice, bob, carol, dave, erin = Five ()
-	local s = Load ({ alice, bob, carol, dave, erin })
-	CallVote (s, alice, Vote.KIND_MAP, "cp_dustbowl")
-	local state = Last (bob, "game_vote_state")
-	T.eq (state.running, true)
-	T.eq (state.kind,    Index (Vote.KIND_MAP))
-	T.eq (state.caller,  "Alice")
-	T.eq (state.yes,     1)
-	T.eq (state.mine,                           true,  "bob may vote")
-	T.eq (Last (alice, "game_vote_state").mine, false, "alice voted when she called it")
+	local s = World ({ alice, bob, carol, dave, erin })
+	s.CallVote (alice, "NextLevel", "cp_dustbowl")
+	local start = Last (bob, "sand_vote_start")
+	T.eq (start.issue,                    "NextLevel")
+	T.eq (start.question,                 "Set the next map to cp_dustbowl?")
+	T.eq (start.caller,                   "Alice")
+	T.eq (start.ends,                     s.now + DURATION)
+	T.eq (s.controller:GetVoteOption1 (), 1)
+	T.eq (start.mine,                           true,  "bob may vote")
+	T.eq (Last (alice, "sand_vote_start").mine, false, "alice voted when she called it")
+	T.eq (Last (alice, "sand_vote_start").cast, 1,     "her yes")
 end)
 
-T.test ("each player hears what they cast, the others' casts kept from them", function ()
+T.test ("a voter hears their own cast land, the others' kept from them", function ()
+	local alice, bob, carol = Player ("Alice"), Player ("Bob"), Player ("Carol")
+	local s = World ({ alice, bob, carol })
+	s.CallVote (alice, "NextLevel", "cp_dustbowl")
+	s.Vote (bob, 2)
+	T.eq (Last (bob, "sand_vote_cast").option, 2)
+	T.eq (Got (carol, "sand_vote_cast"),       false)
+end)
+
+T.test ("a player joining mid-vote sees it", function ()
+	local alice, bob, carol = Player ("Alice"), Player ("Bob"), Player ("Carol")
+	local players = { alice, bob }
+	local s = World (players)
+	s.CallVote (alice, "NextLevel", "cp_dustbowl")
+	players [3] = carol
+	s.ready (carol)
+	T.eq (Last (carol, "sand_vote_start").question, "Set the next map to cp_dustbowl?")
+	T.eq (Last (carol, "sand_vote_start").mine, false, "not one of its voters")
+end)
+
+T.test ("an issue the server disabled is refused with the server's reason", function ()
+	local alice = Player ("Alice")
+	local s = World ({ alice }, { convars = { mp_vote_scramble_enabled = 0 } })
+	s.CallVote (alice, "ScrambleTeams")
+	T.eq (Last (alice, "sand_vote_refused").text, "Server has disabled that issue.")
+end)
+
+T.test ("an issue there is none of is refused", function ()
+	local alice = Player ("Alice")
+	local s = World ({ alice })
+	s.CallVote (alice, "ExtendLevel")
+	T.eq (Last (alice, "sand_vote_refused").text, "That is not a vote.")
+end)
+
+T.test ("callvote alone lists the issues in the console", function ()
+	local alice = Player ("Alice")
+	local s = World ({ alice })
+	s.concommands.callvote (alice, "callvote", {})
+	T.eq (table.concat (alice.console, " "), "NextLevel RestartGame ScrambleTeams")
+end)
+
+T.test ("a vote that passes when its time is up runs its command: the next map", function ()
 	local alice, bob, carol, dave, erin = Five ()
-	local s = Load ({ alice, bob, carol, dave, erin })
-	CallVote (s, alice, Vote.KIND_MAP, "cp_dustbowl")
-	Cast (s, bob, false)
-	T.eq (Last (alice, "game_vote_state").cast, Vote.BALLOT_YES,  "the caller's yes")
-	T.eq (Last (bob, "game_vote_state").cast,   Vote.BALLOT_NO,   "bob's no")
-	T.eq (Last (carol, "game_vote_state").cast, Vote.BALLOT_NONE, "carol has not voted")
-end)
-
-T.test ("no vote running: nothing cast", function ()
-	local alice = Player ("Alice")
-	local s = Load ({ alice })
-	s.listeners.system_client_ready ({}, alice)
-	T.eq (Last (alice, "game_vote_state").cast, Vote.BALLOT_NONE)
-end)
-
-T.test ("a map not in the cycle is refused", function ()
-	local alice = Player ("Alice")
-	local s = Load ({ alice })
-	CallVote (s, alice, Vote.KIND_MAP, "gm_flatgrass")
-	T.eq (Last (alice, "game_vote_state"),          nil)
-	T.eq (Last (alice, "game_vote_refused") ~= nil, true)
-end)
-
-T.test ("a kind the server disabled is refused with the server's reason", function ()
-	local alice = Player ("Alice")
-	local s = Load ({ alice }, { disabled = { [Vote.KIND_SUPPORT] = true } })
-	CallVote (s, alice, Vote.KIND_SUPPORT)
-	T.eq (Last (alice, "game_vote_refused").text, "Server has disabled that issue.")
-end)
-
-T.test ("a vote that passes when its time is up runs its effect: the next map", function ()
-	local alice, bob, carol, dave, erin = Five ()
-	local s = Load ({ alice, bob, carol, dave, erin })
-	CallVote (s, alice, Vote.KIND_MAP, "pl_badwater")
-	Cast (s, bob,   true)
-	Cast (s, carol, true)
-	s.Advance (20)
-	T.eq (Last (dave, "game_vote_ended").passed, true)
-	T.eq (s.commands [1],                        "nextlevel pl_badwater")
-	T.eq (Last (dave, "game_vote_state").running, false, "the card goes away")
+	local s = World ({ alice, bob, carol, dave, erin })
+	s.CallVote (alice, "NextLevel", "pl_badwater")
+	s.Vote (bob,   1)
+	s.Vote (carol, 1)
+	s.Advance (DURATION + DELAY)
+	T.eq (Last (dave, "sand_vote_pass").text, "Next map set to pl_badwater...")
+	T.eq (s.commands [1],                     "nextlevel pl_badwater")
 end)
 
 T.test ("everyone voting ends it at once; restart and scramble run through the rounds", function ()
 	local alice, bob = Player ("Alice"), Player ("Bob")
-	local s = Load ({ alice, bob })
-	CallVote (s, alice, Vote.KIND_RESET)
-	Cast (s, bob, true)
+	local s = World ({ alice, bob })
+	s.CallVote (alice, "RestartGame")
+	s.Vote (bob, 1)
+	s.Advance (RESET)
 	T.eq (s.restarts, 1)
-	s.Advance (1)
-	CallVote (s, bob, Vote.KIND_SCRAMBLE)
-	Cast (s, alice, true)
+	s.CallVote (bob, "ScrambleTeams")
+	s.Vote (alice, 1)
+	s.Advance (DELAY)
 	T.eq (s.scrambles, 1)
+end)
+
+-- The caller's yes is cast as the vote starts: a vote whose only voter is the caller (one human
+-- among bots) is over as it starts, and no card is shown for it.
+T.test ("a vote everyone has voted in as it starts ends at once, with no running vote sent", function ()
+	local alice = Player ("Alice")
+	local s = World ({ alice, Player ("Bot01", { bot = true }) })
+	s.CallVote (alice, "NextLevel", "pl_badwater")
+	T.eq (Got (alice, "sand_vote_start"),      false,                            "no running vote sent")
+	T.eq (Last (alice, "sand_vote_pass").text, "Next map set to pl_badwater...", "passed at once")
+	s.Advance (DELAY)
+	T.eq (s.commands [1], "nextlevel pl_badwater", "its effect")
 end)
 
 T.test ("a failed vote says why and changes nothing", function ()
 	local alice, bob, carol, dave, erin = Five ()
-	local s = Load ({ alice, bob, carol, dave, erin })
-	CallVote (s, alice, Vote.KIND_MAP, "pl_badwater")
-	s.Advance (20)
-	local ended = Last (bob, "game_vote_ended")
-	T.eq (ended.passed, false)
-	T.eq (ended.text,   Vote.FAILED_QUORUM)
-	T.eq (#s.commands,  0)
+	local s = World ({ alice, bob, carol, dave, erin })
+	s.CallVote (alice, "NextLevel", "pl_badwater")
+	s.Advance (DURATION + DELAY)
+	T.eq (Last (bob, "sand_vote_fail").text, "Not enough players voted.")
+	T.eq (#s.commands,                       0)
 end)
 
 T.test ("reports start a kick vote that kicks when it passes", function ()
 	local alice, bob, carol, dave, erin = Five ()
-	local s = Load ({ alice, bob, carol, dave, erin })
+	local s = World ({ alice, bob, carol, dave, erin })
 	s.hooks.ReportsReached (bob, "cheating")
-	T.eq (Last (alice, "game_vote_state").kind, Index (Vote.KIND_KICK))
-	T.eq (Last (bob, "game_vote_state").mine, false, "the target does not vote")
-	Cast (s, alice, true)
-	Cast (s, carol, true)
-	Cast (s, dave,  true)
-	Cast (s, erin,  true)
+	T.eq (Last (alice, "sand_vote_start").issue, "Kick")
+	T.eq (Last (bob, "sand_vote_start").mine, false, "the target does not vote")
+	for _, ply in ipairs ({ alice, carol, dave, erin }) do s.Vote (ply, 1) end
+	s.Advance (DELAY)
 	T.eq (s.kicked [1].ply, bob)
 end)
 
-T.test ("a kick reports start during another vote runs once it ends", function ()
-	local alice, bob, carol, dave, erin = Five ()
-	local s = Load ({ alice, bob, carol, dave, erin })
-	CallVote (s, alice, Vote.KIND_MAP, "pl_badwater")
-	s.hooks.ReportsReached (bob, "idle")
-	T.eq (Last (carol, "game_vote_state").kind, Index (Vote.KIND_MAP))
-	s.Advance (20)
-	T.eq (Last (carol, "game_vote_state").kind, Index (Vote.KIND_KICK), "the kick follows")
-end)
-
 T.test ("an admin reported enough is not put to a vote", function ()
-	local alice, admin = Player ("Alice"), Player ("Admin", { [Permissions.PLAYERS] = true })
-	local s = Load ({ alice, admin })
+	local alice, admin = Player ("Alice"), Player ("Admin", { held = { [Votes.PLAYERS] = true } })
+	local s = World ({ alice, admin })
 	s.hooks.ReportsReached (admin, "idle")
-	T.eq (Last (alice, "game_vote_state"), nil)
+	T.eq (Got (alice, "sand_vote_start"), false)
 end)
 
 T.test ("a kick's target leaving ends the vote", function ()
 	local alice, bob, carol = Player ("Alice"), Player ("Bob"), Player ("Carol")
-	local s = Load ({ alice, bob, carol })
+	local s = World ({ alice, bob, carol })
 	s.hooks.ReportsReached (bob, "idle")
 	s.hooks.PlayerDisconnected (bob)
-	T.eq (Last (alice, "game_vote_state").running, false)
+	T.eq (Got (alice, "sand_vote_pass"), true)
+	s.Advance (DELAY)
 	T.eq (#s.kicked, 0, "nobody left to kick")
 end)
 
 T.test ("a cast with no vote running is refused, not an error", function ()
 	local alice = Player ("Alice")
-	local s = Load ({ alice })
-	Cast (s, alice, true)
-	T.eq (Last (alice, "game_vote_refused").text, "No vote is running.")
+	local s = World ({ alice })
+	s.Vote (alice, 1)
+	T.eq (Last (alice, "sand_vote_refused").text, "No vote is running.")
 end)
 
--- The next-map vote (mp_vote_nextmap_enabled): once the match is one round
--- from its end or over, the server calls a vote of three maps from the
--- maplist, two of this map's mode and one of another's; the most picked
--- becomes nextlevel.
+T.test ("a player's commands are held to a rate", function ()
+	local alice = Player ("Alice")
+	local s = World ({ alice })
+	for _ = 1, 10 do s.Vote (alice, 1) end
+	local refused = 0
+	for _, got in ipairs (alice.got) do
+		if got.name == "sand_vote_refused" then refused = refused + 1 end
+	end
+	T.eq (refused < 10, true, "the rest dropped")
+end)
+
+-- The next-map vote (mp_vote_nextmap_enabled): once the match is one round from its end or over,
+-- the server calls a vote of three maps from the maplist, two of this map's mode and one of
+-- another's; the most picked becomes nextlevel.
 local function NextMapVote (ply)
-	local state = Last (ply, "game_vote_state")
-	return state and state.running and state.kind == Index (Vote.KIND_NEXTMAP) and state or nil
+	local start = Last (ply, "sand_vote_start")
+	if not start or #start.options == 0 then return nil end
+	if Last (ply, "sand_vote_pass") or Last (ply, "sand_vote_fail") then return nil end
+	return start
 end
 
 T.test ("nothing is called while the match has rounds to go", function ()
-	local alice = Player ("Alice")
-	local s = Load ({ alice })
+	local alice, bob = Player ("Alice"), Player ("Bob")
+	local s = World ({ alice, bob })
 	s.Advance (5)
 	T.eq (NextMapVote (alice), nil, "no vote")
 end)
 
 T.test ("one round from the match's end, the vote offers two maps of this mode and one of another", function ()
 	local alice, bob = Player ("Alice"), Player ("Bob")
-	local s = Load ({ alice, bob })
+	local s = World ({ alice, bob })
 	s.match.maxrounds, s.match.roundsPlayed = 3, 2
 	s.Advance (1)
-	local state = NextMapVote (alice)
-	T.eq (state ~= nil,   true, "called")
-	T.eq (#state.options, 3,    "three maps")
+	local start = NextMapVote (alice)
+	T.eq (start ~= nil,   true, "called")
+	T.eq (#start.options, 3,    "three maps")
 	local payload = 0
-	for _, map in ipairs (state.options) do
+	for _, map in ipairs (start.options) do
 		T.eq (map ~= s.map, true, "not this map")
 		if map:sub (1, 3) == "pl_" then payload = payload + 1 end
 	end
 	T.eq (payload,    2,    "two of this map's mode")
-	T.eq (state.mine, true, "everyone may pick")
+	T.eq (start.mine, true, "everyone may pick")
 end)
 
 T.test ("the match over calls it too, and only once a map", function ()
-	local alice = Player ("Alice")
-	local s = Load ({ alice })
+	local alice, bob = Player ("Alice"), Player ("Bob")
+	local s = World ({ alice, bob })
 	s.match.over = true
 	s.Advance (1)
 	T.eq (NextMapVote (alice) ~= nil, true, "called")
-	s.Advance (25)
-	T.eq (NextMapVote (alice), nil, "over, and not called again")
+	s.Advance (DURATION + RESET + 1)
+	local starts = 0
+	for _, got in ipairs (alice.got) do
+		if got.name == "sand_vote_start" then starts = starts + 1 end
+	end
+	T.eq (starts, 1, "not called again")
 end)
 
 T.test ("no vote when it is off, or the next map is already set", function ()
 	local alice = Player ("Alice")
-	local off = Load ({ alice }, { nextmapEnabled = false })
+	local off = World ({ alice }, { nextmapEnabled = false })
 	off.match.over = true
 	off.Advance (1)
 	T.eq (NextMapVote (alice), nil, "switched off")
 	local bob = Player ("Bob")
-	local set = Load ({ bob }, { nextlevel = "cp_dustbowl" })
+	local set = World ({ bob }, { nextlevel = "cp_dustbowl" })
 	set.match.over = true
 	set.Advance (1)
 	T.eq (NextMapVote (bob), nil, "a map vote already chose")
@@ -416,154 +246,163 @@ end)
 
 T.test ("the most picked map becomes the next level", function ()
 	local alice, bob, carol = Player ("Alice"), Player ("Bob"), Player ("Carol")
-	local s = Load ({ alice, bob, carol })
+	local s = World ({ alice, bob, carol })
 	s.match.over = true
 	s.Advance (1)
 	local options = NextMapVote (alice).options
-	Pick (s, alice, 3)
-	T.eq (table.concat (NextMapVote (bob).counts, " "), "0 0 1", "the picks so far")
-	Pick (s, bob, 3)
-	s.Advance (20)
-	T.eq (Last (carol, "game_vote_ended").passed, true,                        "passed")
-	T.eq (s.commands [#s.commands],               "nextlevel " .. options [3], "the next level")
-	T.eq (s.W.VotedNextLevel,                     options [3],                 "known at once")
+	s.Vote (alice, 3)
+	T.eq (table.concat (s.controller:GetOptionCounts (), " ", 1, 3), "0 0 1", "the picks so far")
+	s.Vote (bob, 3)
+	s.Advance (DURATION + DELAY)
+	T.eq (Last (carol, "sand_vote_pass") ~= nil, true,                        "passed")
+	T.eq (s.commands [#s.commands],              "nextlevel " .. options [3], "the next level")
+	T.eq (s.controller:VotedNextLevel (),        options [3],                 "known at once")
 end)
 
 T.test ("nobody picking, or nobody on the server, draws one of the maps", function ()
-	local alice = Player ("Alice")
-	local s = Load ({ alice })
+	local alice, bob = Player ("Alice"), Player ("Bob")
+	local s = World ({ alice, bob })
 	s.match.over = true
 	s.Advance (1)
 	local options = NextMapVote (alice).options
-	s.Advance (25)
-	T.eq (Last (alice, "game_vote_ended").passed, true,        "a map all the same")
-	T.eq (s.W.VotedNextLevel,                     options [1], "the one drawn")
-	local empty = Load ({})
+	s.Advance (DURATION + DELAY)
+	T.eq (Last (alice, "sand_vote_pass") ~= nil, true,        "a map all the same")
+	T.eq (s.controller:VotedNextLevel (),        options [1], "the one drawn")
+	local empty = World ({})
 	empty.match.over = true
-	empty.Advance (1)
-	empty.Advance (25)
-	T.eq (empty.W.VotedNextLevel ~= nil and empty.W.VotedNextLevel ~= empty.map, true, "an empty server moves on")
+	empty.Advance (DURATION + DELAY + 1)
+	local drawn = empty.controller:VotedNextLevel ()
+	T.eq (drawn ~= nil and drawn ~= empty.map, true, "an empty server moves on")
 end)
 
--- An empty server at the match's end goes to a map without a nav mesh, so
--- it builds one while idle (ws/sv_nav.lua), unless players picked or an
--- admin set the next map.
+-- An empty server at the match's end goes to a map without a nav mesh, so it builds one while
+-- idle, unless players picked or an admin set the next map.
 local NO_NAV = { cp_steel = true, koth_viaduct = true, pl_badwater = true, pl_upward = true } -- pl_goldrush has none
 
 T.test ("an empty server at the match's end goes to a map without a nav mesh", function ()
-	local s = Load ({}, { navs = NO_NAV })
+	local s = World ({}, { navs = NO_NAV })
 	s.match.over = true
 	s.Advance (1)
 	s.hooks.Internal_MapChange ()
-	T.eq (s.W.VotedNextLevel,       "pl_goldrush",           "the map with none")
-	T.eq (s.commands [#s.commands], "nextlevel pl_goldrush", "set as nextlevel")
+	T.eq (s.controller:VotedNextLevel (), "pl_goldrush",           "the map with none")
+	T.eq (s.commands [#s.commands],       "nextlevel pl_goldrush", "set as nextlevel")
 end)
 
 T.test ("players who drew a map by not voting, then left, still send an empty server to a map without one", function ()
 	local alice = Player ("Alice")
 	local players = { alice }
-	local s = Load (players, { navs = NO_NAV })
+	local s = World (players, { navs = NO_NAV })
 	s.match.maxrounds, s.match.roundsPlayed = 3, 2
-	s.Advance (1)
-	s.Advance (25)
-	T.eq (s.W.VotedNextLevel ~= nil, true, "drawn while they were on")
+	s.Advance (DURATION + DELAY + 1)
+	T.eq (s.controller:VotedNextLevel () ~= nil, true, "drawn while they were on")
 	table.remove (players)
 	s.hooks.Internal_MapChange ()
-	T.eq (s.W.VotedNextLevel, "pl_goldrush", "the map with none once empty")
+	T.eq (s.controller:VotedNextLevel (), "pl_goldrush", "the map with none once empty")
 end)
 
 T.test ("a map players picked, or an admin's nextlevel, stands on an empty server", function ()
-	local alice = Player ("Alice")
-	local players = { alice }
-	local s = Load (players, { navs = NO_NAV })
+	local alice, bob = Player ("Alice"), Player ("Bob")
+	local players = { alice, bob }
+	local s = World (players, { navs = NO_NAV })
 	s.match.over = true
 	s.Advance (1)
 	local options = NextMapVote (alice).options
-	Pick (s, alice, 2)
-	table.remove (players)
+	s.Vote (alice, 2)
+	players [1], players [2] = nil, nil
 	s.hooks.Internal_MapChange ()
-	T.eq (s.W.VotedNextLevel, options [2], "their pick")
-	local set = Load ({}, { navs = NO_NAV, nextlevel = "cp_steel" })
+	T.eq (s.controller:VotedNextLevel (), options [2], "their pick")
+	local set = World ({}, { navs = NO_NAV, nextlevel = "cp_steel" })
 	set.match.over = true
 	set.Advance (1)
 	set.hooks.Internal_MapChange ()
-	T.eq (set.W.VotedNextLevel, nil, "the admin's nextlevel left alone")
-end)
-
-T.test ("with players on, or every map meshed, the drawn map stands", function ()
-	local alice = Player ("Alice")
-	local s = Load ({ alice }, { navs = NO_NAV })
-	s.match.over = true
-	s.Advance (1)
-	local options = NextMapVote (alice).options
-	s.hooks.Internal_MapChange ()
-	T.eq (s.W.VotedNextLevel, options [1], "players on: the draw")
-	local meshed = Load ({})
-	meshed.match.over = true
-	meshed.Advance (1)
-	meshed.hooks.Internal_MapChange ()
-	T.eq (meshed.W.VotedNextLevel ~= nil and meshed.W.VotedNextLevel ~= meshed.map, true, "every map meshed: the draw")
+	T.eq (set.controller:VotedNextLevel (), nil, "the admin's nextlevel left alone")
 end)
 
 T.test ("a vote still running when the level changes is counted first", function ()
 	local alice, bob = Player ("Alice"), Player ("Bob")
-	local s = Load ({ alice, bob })
+	local s = World ({ alice, bob })
 	s.match.over = true
 	s.Advance (1)
 	local options = NextMapVote (alice).options
-	Pick (s, alice, 2)
+	s.Vote (alice, 2)
 	s.hooks.Internal_MapChange ()
-	T.eq (s.W.VotedNextLevel,                    options [2], "known before the change")
-	T.eq (Last (bob, "game_vote_state").running, false,       "over")
+	T.eq (s.controller:VotedNextLevel (),      options [2], "known before the change")
+	T.eq (Last (bob, "sand_vote_pass") ~= nil, true,        "over")
 end)
 
-T.test ("a yes-or-no cast on a vote of choices is refused", function ()
-	local alice = Player ("Alice")
-	local s = Load ({ alice })
-	s.match.over = true
-	s.Advance (1)
-	Cast (s, alice, true)
-	T.eq (Last (alice, "game_vote_refused").text, "That is not one of the choices.")
-end)
-
-T.test ("a pick on a vote of choices is heard as its option", function ()
+T.test ("a third option on a yes-or-no vote is refused", function ()
 	local alice, bob = Player ("Alice"), Player ("Bob")
-	local s = Load ({ alice, bob })
-	s.match.over = true
-	s.Advance (1)
-	T.eq (NextMapVote (alice).cast, Vote.BALLOT_NONE, "nothing picked yet")
-	Pick (s, alice, 2)
-	T.eq (NextMapVote (alice).cast, 2,                "her pick")
-	T.eq (NextMapVote (bob).cast,   Vote.BALLOT_NONE, "bob's own")
+	local s = World ({ alice, bob })
+	s.CallVote (alice, "RestartGame")
+	s.Vote (bob, 3)
+	T.eq (Last (bob, "sand_vote_refused").text, "That is not one of the choices.")
 end)
 
--- Help Other Team and Soldier Difficulty -----------------------------------------------
+-- Wetsands' issues: Help Other Team and Soldier Difficulty ---------------------------------------
+
+T.test ("Wetsands' issues are offered beside Sandcastle's", function ()
+	local alice = Player ("Alice")
+	local s = World ({ alice }, { wetsands = true })
+	local names = {}
+	for i, offer in ipairs (s.ListIssues (alice)) do names [i] = offer.name end
+	T.eq (table.concat (names, " "), "NextLevel RestartGame ScrambleTeams Difficulty Support")
+end)
 
 T.test ("a passed support vote helps the caller's other team, and only the caller's team votes", function ()
-	local alice, bob = Player ("Alice", nil, RED), Player ("Bob", nil, RED)
-	local carol = Player ("Carol", nil, BLUE)
-	local s = Load ({ alice, bob, carol })
-	CallVote (s, alice, Vote.KIND_SUPPORT)
-	T.eq (Last (alice, "game_vote_state").question, Vote.KIND_SUPPORT .. "?BLU", "about BLU")
-	T.eq (Last (carol, "game_vote_state").mine,     false,                       "BLU does not vote")
-	Cast (s, bob, true)
+	local alice, bob = Player ("Alice", { team = RED }), Player ("Bob", { team = RED })
+	local carol = Player ("Carol", { team = BLUE })
+	local s = World ({ alice, bob, carol }, { wetsands = true })
+	s.CallVote (alice, "Support")
+	T.eq (Last (bob, "sand_vote_start").question, "Help BLU?", "about BLU")
+	T.eq (Got (carol, "sand_vote_start"),         false,       "BLU does not see it")
+	T.eq (s.controller:GetOnlyTeamToVote (), RED)
+	s.Vote (carol, 1)
+	T.eq (Last (carol, "sand_vote_refused").text, "You cannot vote in this vote.")
+	s.Vote (bob, 1)
+	s.Advance (DELAY)
 	T.eq (table.concat (s.handicaps, ","), tostring (BLUE), "BLU helped")
+end)
+
+T.test ("a team already helped cannot be helped again, nor by a player on no team", function ()
+	local alice, bob = Player ("Alice", { team = RED }), Player ("Bob", { team = 1 })
+	local s = World ({ alice, bob }, { wetsands = true })
+	s.supported = BLUE
+	s.CallVote (alice, "Support")
+	T.eq (Last (alice, "sand_vote_refused").text, "That team is already being helped.")
+	s.CallVote (bob, "Support")
+	T.eq (Last (bob, "sand_vote_refused").text, "Join RED or BLU to call this vote.")
 end)
 
 T.test ("a passed difficulty vote sets the soldiers' level", function ()
 	local alice, bob = Player ("Alice"), Player ("Bob")
-	local s = Load ({ alice, bob })
-	CallVote (s, alice, Vote.KIND_DIFFICULTY, "expert")
-	Cast (s, bob, true)
-	T.eq (s.convars.tf_bot_difficulty, Vote.DifficultyLevel ("expert"), "expert")
+	local s = World ({ alice, bob }, { wetsands = true })
+	s.CallVote (alice, "Difficulty", "expert")
+	s.Vote (bob, 1)
+	s.Advance (DELAY)
+	T.eq (s.convars.tf_bot_difficulty, 3, "expert")
 end)
 
-T.test ("a difficulty vote for no level is refused to its caller", function ()
+T.test ("a difficulty vote for no level, or the level set, is refused to its caller", function ()
 	local alice = Player ("Alice")
-	local s = Load ({ alice })
-	CallVote (s, alice, Vote.KIND_DIFFICULTY, "impossible")
-	T.eq (Last (alice, "game_vote_refused") ~= nil, true, "refused")
-	T.eq (s.convars.tf_bot_difficulty,              1,    "unchanged")
+	local s = World ({ alice }, { wetsands = true })
+	s.CallVote (alice, "Difficulty", "impossible")
+	T.eq (Last (alice, "sand_vote_refused").text, "That is not a difficulty.")
+	s.CallVote (alice, "Difficulty", "normal")
+	T.eq (Last (alice, "sand_vote_refused").text, "The soldiers are already set to normal.")
+	T.eq (s.convars.tf_bot_difficulty, 1, "unchanged")
+end)
+
+T.test ("the difficulty offer names each level, the one set not to be chosen", function ()
+	local alice = Player ("Alice")
+	local s = World ({ alice }, { wetsands = true })
+	local offer
+	for _, o in ipairs (s.ListIssues (alice)) do
+		if o.name == "Difficulty" then offer = o end
+	end
+	T.eq (offer.prompt, "Set the soldiers' difficulty (now normal) to:")
+	local enabled = {}
+	for i, choice in ipairs (offer.choices) do enabled [i] = choice.details .. "=" .. tostring (choice.enabled) end
+	T.eq (table.concat (enabled, " "), "easy=true normal=false hard=true expert=true")
 end)
 
 T.finish ()

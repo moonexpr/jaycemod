@@ -1,10 +1,10 @@
 -- ws/sv_players_menu.lua: the scoreboard player menu's requests. Reports go
--- to games.gameplay.reports and, at the count, start a kick vote
+-- to Sandcastle's reports library and, at the count, start a kick vote
 -- (ReportsReached); money moves through WS.TransferMoney; kicks, bans and
 -- grants need the players privilege. Run against fake events, players and
 -- economy.
 local T = dofile ("tests/harness.lua")
-local Reports = gameplay.reports
+local Reports = T.GAMEMODE:Include ("reports")
 local Economy = gameplay.economy
 local Permissions = system.permissions
 local Transaction = transaction
@@ -74,6 +74,7 @@ local function Load (players, configured)
 	local env = setmetatable (
 		{
 			WS = W,
+			GAMEMODE = T.GAMEMODE,
 			IsValid = function (v) return v ~= nil end,
 			hook =
 			{

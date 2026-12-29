@@ -1,14 +1,14 @@
--- ws.vote_hud: the running vote and its result as cooler-hud v2.6 lays
+-- The vote_hud library (Sandcastle's includes/vote_hud.lua): the running vote and its result as cooler-hud v2.6 lays
 -- them out (votehud.res) and CHudVote fills them (hud_vote.cpp): the
 -- header naming who called it, the issue, a row an option (TF2's yes/no
 -- instructions, or "F1. <option>" on a vote of choices), the player's cast
 -- lit, the yes/no counts beside the vote bar, and the passed or failed
 -- panel.
 local T = dofile ("tests/harness.lua")
-local VoteHud = T.require ("includes.vote_hud")
-local Vote = gameplay.vote
+local VoteHud = T.GAMEMODE:Include ("vote_hud")
 
 local NOW = 100
+local FAILED_QUORUM = "Not enough players voted." -- GameUI_vote_failed_quorum
 
 local function State (over)
 	local state =
@@ -21,7 +21,7 @@ local function State (over)
 		no = 1,
 		quorum = 3,
 		mine = true,
-		cast = Vote.BALLOT_NONE,
+		cast = VoteHud.BALLOT_NONE,
 		options = {},
 		counts = {}
 	}
@@ -64,10 +64,10 @@ T.test ("a yes/no vote's counts go beside the vote bar's boxes", function ()
 end)
 
 T.test ("the player's cast is lit", function ()
-	local yes = VoteHud.Active (State ({ cast = Vote.BALLOT_YES }), NOW)
+	local yes = VoteHud.Active (State ({ cast = VoteHud.BALLOT_YES }), NOW)
 	T.eq (yes.rows [1].lit, true,  "yes lit")
 	T.eq (yes.rows [2].lit, false, "no unlit")
-	local no = VoteHud.Active (State ({ cast = Vote.BALLOT_NO }), NOW)
+	local no = VoteHud.Active (State ({ cast = VoteHud.BALLOT_NO }), NOW)
 	T.eq (no.rows [1].lit, false, "yes unlit")
 	T.eq (no.rows [2].lit, true,  "no lit")
 end)
@@ -135,11 +135,11 @@ T.test ("a passed vote: the yes icon, Vote Passed and the result", function ()
 end)
 
 T.test ("a failed vote: the no icon, Vote Failed and why", function ()
-	local panel = VoteHud.Result ({ passed = false, text = Vote.FAILED_QUORUM })
-	T.eq (panel.icon,   VoteHud.NO_ICON,    "FailedIcon")
-	T.eq (panel.title,  "Vote Failed",      "#GameUI_vote_failed")
-	T.eq (panel.passed, false,              "drawn as failed")
-	T.eq (panel.text,   Vote.FAILED_QUORUM, "FailedReason")
+	local panel = VoteHud.Result ({ passed = false, text = FAILED_QUORUM })
+	T.eq (panel.icon,   VoteHud.NO_ICON, "FailedIcon")
+	T.eq (panel.title,  "Vote Failed",   "#GameUI_vote_failed")
+	T.eq (panel.passed, false,           "drawn as failed")
+	T.eq (panel.text,   FAILED_QUORUM,   "FailedReason")
 end)
 
 T.test ("the result fades out over its last moments", function ()

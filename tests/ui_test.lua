@@ -1,5 +1,6 @@
--- WS.UI (cl_ui.lua): Sandcastle's TF2-styled panels as derma
--- prototypes. UI.Define(name, base, proto) registers "WS<name>" on base (a
+-- SandUI (Sandcastle's cl_ui.lua), which Wetsands' WS.UI reads through with its slot badges:
+-- Sandcastle's TF2-styled panels as derma
+-- prototypes. UI.Define(name, base, proto) registers "Sand<name>" on base (a
 -- UI name, else a derma class); a panel derives from one and overrides only
 -- what differs. Run against a fake derma.
 local T = dofile ("tests/harness.lua")
@@ -29,6 +30,7 @@ local function Load (polys, texts)
 			ScrH = function () return 1080 end,
 			vgui = { Register = function () end }
 		}, { __index = _G })
+	setfenv (assert (loadfile ("addons/sandcastle/gamemodes/sandcastle/gamemode/cl_ui.lua")), env) ()
 	setfenv (assert (loadfile ("addons/sandcastle/gamemodes/wetsands/gamemode/cl_ui.lua")), env) ()
 	return env.WS.UI, defined
 end
@@ -46,19 +48,19 @@ end)
 
 T.test ("the library's own panels are defined, each on its base", function ()
 	local _, defined = Load ()
-	T.eq (defined.WSPanel.base,    "DPanel")
-	T.eq (defined.WSLabel.base,    "DLabel")
-	T.eq (defined.WSProgress.base, "DPanel")
-	T.eq (defined.WSDialog.base, "WSPanel", "a dialog is a panel")
+	T.eq (defined.SandPanel.base,    "DPanel")
+	T.eq (defined.SandLabel.base,    "DLabel")
+	T.eq (defined.SandProgress.base, "DPanel")
+	T.eq (defined.SandDialog.base, "SandPanel", "a dialog is a panel")
 end)
 
 T.test ("a new panel derives from a UI one by its short name, or from any derma class", function ()
 	local UI, defined = Load ()
 	UI.Define ("NavProgress", "Dialog", { Hello = function () return "hi" end })
-	T.eq (defined.WSNavProgress.base, "WSDialog")
+	T.eq (defined.SandNavProgress.base, "SandDialog")
 	UI.Define ("Raw", "DFrame", {})
-	T.eq (defined.WSRaw.base,      "DFrame")
-	T.eq (UI.Name ("NavProgress"), "WSNavProgress")
+	T.eq (defined.SandRaw.base,    "DFrame")
+	T.eq (UI.Name ("NavProgress"), "SandNavProgress")
 end)
 
 T.test ("a dialog keeps itself in the middle of the screen", function ()
