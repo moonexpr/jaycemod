@@ -33,6 +33,10 @@ local function Load ()
 		logged = {}
 	}
 	local gm = {}
+	-- Sandcastle's admin action (sv_players_menu.lua), which the options run
+	function gm:AdminPlayerAction (ply, target, action, value)
+		s.actions [#s.actions + 1] = { ply = ply, target = target, action = action, value = value }
+	end
 	FakeCami.LoadPrivileges (FakeCami.New ())
 	local env = setmetatable (
 		{
@@ -42,13 +46,9 @@ local function Load ()
 			WS =
 			{
 				require = T.require,
-				AdminPlayerAction = function (ply, target, action, value)
-					s.actions [#s.actions + 1] = { ply = ply, target = target, action = action, value = value }
-				end,
-				ADMIN_KICK = 0,
-				ADMIN_BAN = 1,
 				ADMIN_GRANT = 2
 			},
+			include = T.Include,
 			CreateConVar = function () return { GetInt = function () return 2 end } end,
 			game_events =
 			{

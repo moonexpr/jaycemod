@@ -222,7 +222,17 @@ T.Path = Path
 
 -- GMod's include of a file by its LUA path (a gamemode's, or an addon's tree: NextSoldier's base
 -- entity's locomotion model), for a fake realm to hand the code it loads.
-function T.Include (file) return dofile (T.File (file)) end
+-- What it includes is included the same way, unless a test has set include of its own.
+local INCLUDE_ENV = setmetatable ({},
+	{
+		__index = function (_, key)
+			if key == "include" and _G.include == nil then return T.Include end
+			return _G [key]
+		end,
+		__newindex = _G
+	}
+)
+function T.Include (file) return setfenv (assert (loadfile (T.File (file))), INCLUDE_ENV) () end
 
 function T.require (name)
 	if package.loaded [name] == nil then

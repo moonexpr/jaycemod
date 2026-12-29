@@ -2,7 +2,8 @@
 -- creates, each at the default its code gives it (commented out where it
 -- needs sv_cheats), and only those. Wetsands' code is its gamemode's, and of
 -- Sandcastle's the games it plays (gamerules/), the libraries it stands on
--- (net2, includes/hit_audit.lua), the votes' settings (sh_votes.lua), the gameplay unit (gameplay/: the rounds'
+-- (net2, includes/hit_audit.lua), the votes' and the players menu's settings (sh_votes.lua,
+-- sh_players_menu.lua), the gameplay unit (gameplay/: the rounds'
 -- convars, MvM's setup time; cl_rounds.lua: the round HUD's) and the payload's train watcher;
 -- the rest of Sandcastle is Sandbox's and its TF2 rules' proxies, whose
 -- convars (its tools', its spawn menu's, mp_waitingforplayers_*) no cfg resets.
@@ -17,6 +18,7 @@ local CODE =
 	"addons/sandcastle/gamemodes/sandcastle/gamemode/gameplay",
 	"addons/sandcastle/gamemodes/sandcastle/gamemode/cl_rounds.lua",
 	"addons/sandcastle/gamemodes/sandcastle/gamemode/sh_votes.lua",
+	"addons/sandcastle/gamemodes/sandcastle/gamemode/sh_players_menu.lua",
 	"addons/sandcastle/gamemodes/sandcastle/entities/entities/team_train_watcher",
 	"addons/sandcastle/gamemodes/sandcastle/entities/entities/tf_logic_arena"
 }

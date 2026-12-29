@@ -1,5 +1,5 @@
 -- Votes on the server: Sandcastle's sv_votes.lua (the SDK's callvote, vote and listissues console
--- commands, each a claim the vote controller checks; reports, players leaving and the level
+-- commands, each a claim the vote controller checks; the kick reports start, players leaving and the level
 -- changing passed on to it), the issues Sandcastle registers with the controller and Wetsands'
 -- (sv_vote_issues.lua), and what players hear: sand_vote_start, sand_vote_cast, sand_vote_pass,
 -- sand_vote_fail, sand_vote_refused and sand_vote_issues. Run in fake_votes' world.
@@ -142,7 +142,7 @@ end)
 T.test ("reports start a kick vote that kicks when it passes", function ()
 	local alice, bob, carol, dave, erin = Five ()
 	local s = World ({ alice, bob, carol, dave, erin })
-	s.hooks.ReportsReached (bob, "cheating")
+	s.controller:StartKick (bob, "cheating")
 	T.eq (Last (alice, "sand_vote_start").issue, "Kick")
 	T.eq (Last (bob, "sand_vote_start").mine, false, "the target does not vote")
 	for _, ply in ipairs ({ alice, carol, dave, erin }) do s.Vote (ply, 1) end
@@ -153,14 +153,14 @@ end)
 T.test ("an admin reported enough is not put to a vote", function ()
 	local alice, admin = Player ("Alice"), Player ("Admin", { held = { [Votes.PLAYERS] = true } })
 	local s = World ({ alice, admin })
-	s.hooks.ReportsReached (admin, "idle")
+	s.controller:StartKick (admin, "idle")
 	T.eq (Got (alice, "sand_vote_start"), false)
 end)
 
 T.test ("a kick's target leaving ends the vote", function ()
 	local alice, bob, carol = Player ("Alice"), Player ("Bob"), Player ("Carol")
 	local s = World ({ alice, bob, carol })
-	s.hooks.ReportsReached (bob, "idle")
+	s.controller:StartKick (bob, "idle")
 	s.hooks.PlayerDisconnected (bob)
 	T.eq (Got (alice, "sand_vote_pass"), true)
 	s.Advance (DELAY)
@@ -407,7 +407,7 @@ T.test ("the difficulty offer names each level, the one set not to be chosen", f
 	T.eq (table.concat (enabled, " "), "easy=true normal=false hard=true expert=true")
 end)
 
--- Every phrase the vote Lua names has its line: Sandcastle's in sandcastle.properties, Wetsands' in
+-- Every phrase the vote and players menu Lua names has its line: Sandcastle's in sandcastle.properties, Wetsands' in
 -- wetsands.properties, GMod's own in GMod's (garrysmod/resource/localization/en/, not in the repo).
 local LOCALIZATION = "addons/sandcastle/resource/localization/en/"
 local PHRASE_FILES = { LOCALIZATION .. "sandcastle.properties", LOCALIZATION .. "wetsands.properties" }
@@ -421,7 +421,13 @@ local PHRASE_USERS =
 	SANDCASTLE_GAMEMODE .. "gamemode/cl_votes.lua",
 	SANDCASTLE_GAMEMODE .. "gamemode/cl_menu_server.lua",
 	SANDCASTLE_GAMEMODE .. "gamemode/includes/vote_hud.lua",
-	"addons/sandcastle/gamemodes/wetsands/gamemode/sv_vote_issues.lua"
+	SANDCASTLE_GAMEMODE .. "gamemode/includes/players_menu.lua",
+	SANDCASTLE_GAMEMODE .. "gamemode/includes/reports.lua",
+	SANDCASTLE_GAMEMODE .. "gamemode/sv_players_menu.lua",
+	SANDCASTLE_GAMEMODE .. "gamemode/cl_players_menu.lua",
+	"addons/sandcastle/gamemodes/wetsands/gamemode/sv_vote_issues.lua",
+	"addons/sandcastle/gamemodes/wetsands/gamemode/sv_players_menu.lua",
+	"addons/sandcastle/gamemodes/wetsands/gamemode/cl_players_menu.lua"
 }
 
 local function ReadAll (path)
@@ -431,7 +437,7 @@ local function ReadAll (path)
 	return text
 end
 
-T.test ("every phrase the vote Lua names has a line in a .properties file", function ()
+T.test ("every phrase the vote and players menu Lua names has a line in a .properties file", function ()
 	local known = {}
 	for _, path in ipairs (PHRASE_FILES) do
 		local text = ReadAll (path)
