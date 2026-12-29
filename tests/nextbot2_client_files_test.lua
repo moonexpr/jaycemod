@@ -37,6 +37,7 @@ local CLIENT_MODULES =
 	{ "nextbot2/behavior.lua", "nextbot2.behavior", "entities/npc_pathfollower/shared.lua" },
 	{ "nextbot2/debug/model.lua", "nextbot2.debug.model", "nextbot2/debug/cl.lua" },
 	{ "nextbot2/debug/sh_wire.lua", "nextbot2.debug.wire", "nextbot2/debug/cl.lua" },
+	{ "nextbot2/debug/sh_commands.lua", "nextbot2.debug.commands", "nextbot2/debug/cl_commands.lua" },
 	{ "nextsoldier/host.lua", "nextsoldier.host", "entities/base_nextsoldier/cl_init.lua" },
 	{ "nextsoldier/squad/overlay.lua", "nextsoldier.squad.overlay", "nextsoldier/squad/cl_overlay.lua" }
 }
@@ -45,6 +46,7 @@ local CLIENT_MODULES =
 local CLIENT_ONLY =
 {
 	"nextbot2/debug/cl_wire.lua",
+	"nextbot2/debug/cl_commands.lua",
 	"nextbot2/debug/cl.lua",
 	"nextbot2/debug/cl_menu.lua",
 	"nextsoldier/squad/cl_overlay.lua"

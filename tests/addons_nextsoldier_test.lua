@@ -132,6 +132,9 @@ local DEBUGGER =
 	["nextbot2/debug/sh_wire.lua"] = true,
 	["nextbot2/debug/sv_wire.lua"] = true,
 	["nextbot2/debug/cl_wire.lua"] = true,
+	["nextbot2/debug/sh_commands.lua"] = true,
+	["nextbot2/debug/sv_commands.lua"] = true,
+	["nextbot2/debug/cl_commands.lua"] = true,
 	-- NextSoldier's layer of it: its server's half and its view
 	["nextsoldier/squad/sv_overlay.lua"] = true,
 	["nextsoldier/squad/cl_overlay.lua"] = true

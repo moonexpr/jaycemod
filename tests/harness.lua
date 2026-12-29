@@ -29,7 +29,7 @@ dofile ("addons/sandcastle/gamemodes/sandcastle/gamemode/includes/modules/team_m
 dofile ("addons/sandcastle/gamemodes/sandcastle/gamemode/includes/modules/conditions.lua")
 -- TF2's blast rules, util.TFExplosion, as a client reads Sandcastle's util extension: the rules
 -- alone, without the server's util.TFBlastDamage; and util.AddNetworkString, which does nothing, as
--- NextBot2's debug wire calls it while it loads. A test faking util replaces the table.
+-- NextBot2's debug wire and commands call it while they load. A test faking util replaces the table.
 do
 	local blast = setmetatable (
 		{
