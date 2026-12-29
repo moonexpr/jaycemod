@@ -92,7 +92,7 @@ local function NewHill (kv)
 			rounds = {}
 		}
 	)
-	local round = Rounds.New (SETTINGS)
+	local round = T.TeamplayRoundRules ().New (SETTINGS)
 	-- The master's map is a control points one; tf_logic_koth raises it.
 	round:SetMode (ControlPoints.Mode)
 	round:SetMode (Koth.Mode)
@@ -369,7 +369,7 @@ T.test ("the koth mode extends control points and outranks it and payload", func
 	T.eq (mode.HUD,                      Rounds.HUD_KOTH, "the koth HUD")
 	T.eq (mode.CREATES_TIME_LIMIT_TIMER, false,           "no time limit timer (CreateTimeLimitTimer)")
 	T.eq (mode.ANNOUNCES_TIME_ADDED,     false,           "AddTimerSeconds is silent in koth")
-	local round = Rounds.New (SETTINGS)
+	local round = T.TeamplayRoundRules ().New (SETTINGS)
 	round:SetMode (ControlPoints.Mode)
 	T.eq (round:SetMode (Koth.Mode), true, "koth over control points")
 	local payload = ControlPoints.Mode:Extend ("payload")

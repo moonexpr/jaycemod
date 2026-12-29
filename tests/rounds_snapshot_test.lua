@@ -64,7 +64,7 @@ local function Kinds (effects)
 end
 
 local function Fresh ()
-	local round = Rounds.New (Settings ())
+	local round = T.TeamplayRoundRules ().New (Settings ())
 	round:SetMode (CPMode)
 	return round
 end
@@ -143,7 +143,7 @@ end)
 T.test ("a snapshot of another mode is refused, naming both", function ()
 	local original = Fresh ()
 	local snap = original:Snapshot (T0)
-	local other = Rounds.New (Settings ())
+	local other = T.TeamplayRoundRules ().New (Settings ())
 	local ok, err = pcall (other.Restore, other, snap, LATER)
 	T.eq (ok, false, "refused")
 	T.eq (tostring (err):find ("control_points", 1, true) ~= nil and tostring (err):find ("none", 1, true) ~= nil, true, "names both modes: " .. tostring (err))

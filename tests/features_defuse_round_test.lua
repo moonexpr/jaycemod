@@ -84,7 +84,7 @@ end
 
 local FIGHT_AT = T0 + Rounds.PREROUND_SECONDS + Round.FREEZE_SECONDS
 local function Fighting ()
-	local round = Rounds.New (Settings ())
+	local round = T.TeamplayRoundRules ().New (Settings ())
 	T.eq (round:SetMode (Round.Mode), true, "defuse chosen")
 	round:Think (T0,                           Full ())
 	round:Think (T0 + Rounds.PREROUND_SECONDS, Full ())

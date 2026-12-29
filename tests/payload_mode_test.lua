@@ -58,7 +58,7 @@ end)
 
 T.test ("payload outranks control points, and koth outranks payload", function ()
 	T.eq (MODE.PRIORITY > ControlPoints.Mode.PRIORITY, true, "over control points")
-	local round = Rounds.New (SETTINGS)
+	local round = T.TeamplayRoundRules ().New (SETTINGS)
 	T.eq (round:SetMode (ControlPoints.Mode), true,  "the master's control points")
 	T.eq (round:SetMode (MODE),               true,  "a train watcher's payload")
 	T.eq (round:SetMode (ControlPoints.Mode), false, "control points never replace payload")
@@ -205,7 +205,7 @@ T.test ("overtime while pushing: the clock holds at zero until the cart stands, 
 		}
 	)
 	timer:RoundSpawn (0)
-	local round = Rounds.New (SETTINGS)
+	local round = T.TeamplayRoundRules ().New (SETTINGS)
 	round:SetMode (MODE)
 	local watcher =
 	{
@@ -307,7 +307,7 @@ T.test ("a race: BLU's cart is drawn first, the leader is the cart farther along
 			[BLU] = 800
 		}
 	), NOBODY, "level")
-	local round = Rounds.New (SETTINGS)
+	local round = T.TeamplayRoundRules ().New (SETTINGS)
 	round:SetMode (MODE)
 	T.eq (round:Mode ():RoundWinLines (BLU, MINI_ROUND, RACE) [BLU], Race.OutcomeLines (BLU, MINI_ROUND) [BLU], "the stage outcome")
 end)

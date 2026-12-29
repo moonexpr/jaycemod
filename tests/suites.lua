@@ -90,7 +90,7 @@ return
 			G .. "includes/gameplay/teams",
 			G .. "init.lua", S .. "init.lua", G .. "shared.lua", S .. "shared.lua", G .. "player_class/", S .. "player_class/",
 			G .. "sv_spawn_manager.lua", G .. "sv_teams.lua",
-			S .. "gameplay/", S .. "includes/round_rules", S .. "includes/round_host.lua", S .. "rounds.lua", G .. "includes/round_host.lua",
+			S .. "gameplay/", S .. "includes/round_rules", S .. "includes/round_host.lua", S .. "rounds.lua", S .. "sv_teamplay_round_rules.lua", G .. "includes/round_host.lua",
 			S .. "cl_rounds", G .. "gameplay/door", S .. "includes/capture", S .. "cl_capture.lua", S .. "cl_koth.lua", S .. "includes/flag",
 			S .. "cl_flag.lua", G .. "includes/trait_flag_carrier.lua", S .. "includes/payload", S .. "cl_payload.lua", S .. "cl_arena.lua",
 			S .. "includes/mvm", S .. "includes/match_start", S .. "cl_match_start.lua",

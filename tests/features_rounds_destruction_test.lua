@@ -23,11 +23,11 @@ end
 
 T.test ("a destruction logic outranks the train watchers and KOTH, whichever spawned first", function ()
 	for _, first in ipairs ({ Payload.Mode, Koth.Mode }) do
-		local round = Rounds.New (Settings ())
+		local round = T.TeamplayRoundRules ().New (Settings ())
 		round:SetMode (first)
 		round:SetMode (Destruction.Mode)
 		T.eq (round:Mode (), Destruction.Mode, first.NAME .. " then destruction")
-		round = Rounds.New (Settings ())
+		round = T.TeamplayRoundRules ().New (Settings ())
 		round:SetMode (Destruction.Mode)
 		round:SetMode (first)
 		T.eq (round:Mode (), Destruction.Mode, "destruction then " .. first.NAME)
@@ -35,7 +35,7 @@ T.test ("a destruction logic outranks the train watchers and KOTH, whichever spa
 end)
 
 T.test ("arena still outranks it", function ()
-	local round = Rounds.New (Settings ())
+	local round = T.TeamplayRoundRules ().New (Settings ())
 	round:SetMode (Destruction.Mode)
 	round:SetMode (Arena.Mode)
 	T.eq (round:Mode (), Arena.Mode, "arena")

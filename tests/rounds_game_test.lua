@@ -134,7 +134,7 @@ local TO_RUNNING =
 -- A round from PREGAME to RND_RUNNING at T0 + 1 + PREROUND_SECONDS.
 -- mode: the round's (default the base mode: a map without an objective).
 local function Running (settings, world, mode)
-	local round = Rounds.New (Settings (settings))
+	local round = T.TeamplayRoundRules ().New (Settings (settings))
 	if mode then round:SetMode (mode) end
 	round:Think (T0,                               world or World ())
 	round:Think (T0 + 1 + Rounds.PREROUND_SECONDS, world or World ())
@@ -145,7 +145,7 @@ end
 T.test ("pregame waits for players, then a fresh map's first round sets up without a cleanup", function ()
 	-- a pre-round of 3 s (mp_enableroundwaittime 3), long enough to watch it
 	local wait = Rounds.PREROUND_SECONDS * 3
-	local round = Rounds.New (Settings ({ enableRoundWaitTime = 3 }))
+	local round = T.TeamplayRoundRules ().New (Settings ({ enableRoundWaitTime = 3 }))
 	T.eq (round:State (), State.PREGAME, "a new round waits in PREGAME")
 	Expect (round:Think (T0, World (
 		{
@@ -717,7 +717,7 @@ T.test ("a deathmatch runs on its stalemate timer; run out, the match is a stale
 end)
 
 T.test ("a round that is no deathmatch keeps the map's timers and has no stalemate timer", function ()
-	local round = Rounds.New (Settings ())
+	local round = T.TeamplayRoundRules ().New (Settings ())
 	round:Think (T0, World ())
 	local fought = round:Think (T0 + 1 + Rounds.PREROUND_SECONDS, World ())
 	T.eq (Effect (fought, "stalemate_timer"), nil, "no stalemate timer")
@@ -861,7 +861,7 @@ T.test ("a restart with nobody playing goes back to PREGAME, silently", function
 end)
 
 T.test ("a restart outside a round in play is silent, players or not", function ()
-	local round = Rounds.New (Settings ())
+	local round = T.TeamplayRoundRules ().New (Settings ())
 	Expect (round:RestartRound (T0, WITH_PLAYERS), { "state PREGAME" }, "from PREGAME")
 	local won = Running ()
 	won:SetWinningTeam (T0 + 20, RED, W.ALL_POINTS_CAPTURED, true, false, false, FakeObjective.Objective ())
@@ -1037,7 +1037,7 @@ end)
 -- the timer's OnSetupFinished, which on a race map disables the timer
 -- itself (plr_hightower_event's plr_timer). The first game must reset it.
 T.test ("the first game after a map loaded in Sandbox mode cleans the map up", function ()
-	local round = Rounds.New (Settings ())
+	local round = T.TeamplayRoundRules ().New (Settings ())
 	round:Halt (T0)
 	round:Unhalt ()
 	round:RestartRound (T0 + 1, NOBODY_PLAYING)
@@ -1047,7 +1047,7 @@ end)
 
 T.test ("a halted round (Sandbox mode) stays between rounds whatever happens", function ()
 	local objective = FakeObjective.Objective ()
-	local round = Rounds.New (Settings ({ stalemateEnable = true }))
+	local round = T.TeamplayRoundRules ().New (Settings ({ stalemateEnable = true }))
 	local now = T0
 	Expect (round:Halt (now),
 		{
@@ -1102,7 +1102,7 @@ T.test ("a running round with no players goes back to PREGAME for a full reset",
 end)
 
 T.test ("a capture holds the timer 0.1 s past its end; other holds only while held", function ()
-	local round = Rounds.New (Settings ())
+	local round = T.TeamplayRoundRules ().New (Settings ())
 	local free =
 	{
 		capturing = false,
@@ -1258,7 +1258,7 @@ end)
 -- The controller brings each player back at their own time only while the
 -- waves run, so nobody spawns into a win's humiliation.
 T.test ("the dead come back on their own time only while the waves run", function ()
-	local preround = Rounds.New (Settings ({ respawnWaveTime = 20 }))
+	local preround = T.TeamplayRoundRules ().New (Settings ({ respawnWaveTime = 20 }))
 	preround:Think (T0, World ())
 	T.eq (preround:WavesRun (), true, "the pre-round's quick waves")
 	local round = Running ()
@@ -1297,7 +1297,7 @@ end)
 -- their quick waves, a QUICK_WAVE apart, with no death animation to wait
 -- out, whatever the team's wave.
 T.test ("the pre-round and setup respawn the dead with a wave every QUICK_WAVE", function ()
-	local preround = Rounds.New (Settings ({ respawnWaveTime = 20 }))
+	local preround = T.TeamplayRoundRules ().New (Settings ({ respawnWaveTime = 20 }))
 	preround:Think (T0, World ())
 	T.eq (preround:State (),                       State.PREROUND, "the pre-round")
 	T.eq (preround:NextRespawn (RED, T0 + 0.5, 8), T0 + 0.5,       "pre-round: no wait of their own")
@@ -1328,7 +1328,7 @@ T.test ("a mode that makes no time limit timer suppresses it", function ()
 		matchEndAtTimelimit = true
 	}
 	local world = World ({ mapHasActiveTimer = false })
-	local round = Rounds.New (Settings (settings))
+	local round = T.TeamplayRoundRules ().New (Settings (settings))
 	local effects = round:Think (T0, world)
 	T.eq (effects [4].kind,    "time_limit_timer",              "a timer for the limit")
 	T.eq (effects [4].seconds, TIMELIMIT_MINUTES * MINUTE - T0, "the time left")
@@ -1336,7 +1336,7 @@ T.test ("a mode that makes no time limit timer suppresses it", function ()
 	local clockless = Rounds.Mode:Extend ("clockless")
 	clockless.PRIORITY = 1
 	clockless.CREATES_TIME_LIMIT_TIMER = false
-	local none = Rounds.New (Settings (settings))
+	local none = T.TeamplayRoundRules ().New (Settings (settings))
 	none:SetMode (clockless)
 	local expected = {}
 	for _, line in ipairs (PREROUND_FULL_FRESH) do expected [#expected + 1] = line end
@@ -1371,7 +1371,7 @@ T.test ("a changed time limit resets the time limit timer to the time left, or r
 end)
 
 T.test ("setup and overtime report changes", function ()
-	local round = Rounds.New (Settings ())
+	local round = T.TeamplayRoundRules ().New (Settings ())
 	T.eq (round:SetSetup (true),    true,  "into setup")
 	T.eq (round:SetSetup (true),    false, "no change")
 	T.eq (round:InSetup (),         true,  "in setup")
@@ -1480,7 +1480,7 @@ T.test ("an A/D round: setup, time added by a capture, overtime while capping, t
 	local Timer = T.require ("games.gameplay.rounds.timer")
 	local ControlPoints = T.GAMEMODE:Include ("round_rules/control_points")
 	local objective = FakeObjective.Objective ()
-	local round = Rounds.New (Settings ())
+	local round = T.TeamplayRoundRules ().New (Settings ())
 	round:SetMode (ControlPoints.Mode)
 	local timer = Timer.New (
 		{
@@ -1725,7 +1725,7 @@ T.test ("ended early on a tie, a sudden death decides the match", function ()
 end)
 
 T.test ("ended early on a tie with no round under way, the match ends drawn", function ()
-	local round = Rounds.New (Settings ({ winlimit = 3 }))
+	local round = T.TeamplayRoundRules ().New (Settings ({ winlimit = 3 }))
 	T.eq (round:State (), State.PREGAME, "waiting for players: no round to hold a sudden death")
 	local effects = round:EndEarly (T0, nil, FakeObjective.Objective ())
 	local over = Intermission (effects)
@@ -1790,7 +1790,7 @@ T.test ("kills and earnings count toward the limits only in a round being fought
 	local won = Running ()
 	won:SetWinningTeam (T0 + 20, BLUE, W.ALL_POINTS_CAPTURED, true, false, false, FakeObjective.Objective ())
 	T.eq (won:LimitsCount (),                      false, "the bonus round")
-	T.eq (Rounds.New (Settings ()):LimitsCount (), false, "before the game")
+	T.eq (T.TeamplayRoundRules ().New (Settings ()):LimitsCount (), false, "before the game")
 end)
 
 T.test ("a round limit decides only a round being fought: not in setup, sudden death or between rounds", function ()

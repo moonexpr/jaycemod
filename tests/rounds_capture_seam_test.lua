@@ -86,7 +86,7 @@ local function Map ()
 			}
 		}
 	)
-	local round = Rounds.New (
+	local round = T.TeamplayRoundRules ().New (
 		{
 			respawnWaveTime = 10,
 			bonusRoundTime = BONUS,

@@ -93,7 +93,7 @@ end
 -- A hostage round, fought from the end of its freeze.
 local FIGHT_AT = T0 + Rounds.PREROUND_SECONDS + Round.FREEZE_SECONDS
 local function Fighting (settings)
-	local round = Rounds.New (Settings (settings))
+	local round = T.TeamplayRoundRules ().New (Settings (settings))
 	T.eq (round:SetMode (Round.Mode), true, "hostage chosen")
 	round:Think (T0,                           World ())
 	round:Think (T0 + Rounds.PREROUND_SECONDS, World ())
@@ -120,7 +120,7 @@ end)
 
 T.test ("a mode that names no timer winner still ends a stalemate drawn", function ()
 	local Arena = T.GAMEMODE:Include ("round_rules/arena")
-	local round = Rounds.New (Settings ({ arenaRoundTime = 300 }))
+	local round = T.TeamplayRoundRules ().New (Settings ({ arenaRoundTime = 300 }))
 	round:SetMode (Arena.Mode)
 	round:Think (T0,                                World ())
 	round:Think (T0 + Rounds.PREROUND_SECONDS,      World ())

@@ -149,6 +149,17 @@ do
 	function T.GAMEMODE:IncludedLibraries () return included () end
 end
 
+-- The round rules' programming (Sandcastle's sv_teamplay_round_rules.lua) over the library
+-- round_rules: New (settings) -> a Round. Loaded once, with T.GAMEMODE as its GAMEMODE.
+local teamplayRules
+function T.TeamplayRoundRules ()
+	if teamplayRules == nil then
+		local chunk = assert (loadfile (T.File ("sandcastle/gamemode/sv_teamplay_round_rules.lua")))
+		teamplayRules = setfenv (chunk, setmetatable ({ GAMEMODE = T.GAMEMODE }, { __index = _G })) ()
+	end
+	return teamplayRules
+end
+
 -- The gameplay unit's rounds (Sandcastle's gameplay/rounds.lua) run in env, as Wetsands runs
 -- them: its rounds_* files included from beside it, its host Wetsands' round_host (run in env, so
 -- it reads env's WS), GAMEMODE:Include answering the round rules from the harness's libraries and
@@ -158,7 +169,10 @@ T.ROUNDS_PART = "sandcastle/gamemode/gameplay/rounds.lua"
 function T.LoadRoundsController (env, inner)
 	local host
 	local folder = T.File (T.ROUNDS_PART):match ("^(.*/)")
-	rawset (env, "include", function (path) return setfenv (assert (loadfile (folder .. path)), env) () end)
+	rawset (env, "include", function (path)
+		local file = GAMEMODES [path:match ("^[^/]+")] and T.File (path) or folder .. path
+		return setfenv (assert (loadfile (file)), env) ()
+	end)
 	if rawget (env, "gameplay_system") == nil then
 		-- every other part inert: any field of it is the stub, any call of it returns it
 		local inert = setmetatable ({},

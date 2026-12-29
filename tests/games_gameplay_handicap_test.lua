@@ -115,7 +115,7 @@ local function World ()
 end
 
 local function Running ()
-	local round = Rounds.New (Settings ())
+	local round = T.TeamplayRoundRules ().New (Settings ())
 	round:Think (T0,                               World ())
 	round:Think (T0 + 1 + Rounds.PREROUND_SECONDS, World ())
 	T.eq (round:State (), State.RND_RUNNING, "running")
@@ -131,7 +131,7 @@ T.test ("a scaled team's respawn wave is the scale's share of what it would have
 end)
 
 T.test ("setup's quick waves stay as they are", function ()
-	local round = Rounds.New (Settings ())
+	local round = T.TeamplayRoundRules ().New (Settings ())
 	round:Think (T0, World ())
 	round:SetWaveScale (BLUE, Handicap.WAVE_SCALE)
 	T.eq (round:WaveMaxLength (BLUE, 1, true), round:WaveMaxLength (RED, 1, true), "the pre-round's are equal")

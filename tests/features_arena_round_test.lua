@@ -93,7 +93,7 @@ end
 
 -- An arena round from PREGAME into its pre-round at T0.
 local function Preround (settings)
-	local round = Rounds.New (Settings (settings))
+	local round = T.TeamplayRoundRules ().New (Settings (settings))
 	T.eq (round:SetMode (Arena.Mode), true, "arena chosen")
 	round:Think (T0, World ())
 	T.eq (round:State (), State.PREROUND, "pre-round")
@@ -124,7 +124,7 @@ end
 -- The mode ---------------------------------------------------------------------------
 
 T.test ("a tf_logic_arena makes the game arena over every other mode", function ()
-	local round = Rounds.New (Settings ())
+	local round = T.TeamplayRoundRules ().New (Settings ())
 	round:SetMode (ControlPoints.Mode)
 	T.eq (round:SetMode (Arena.Mode), true,                      "arena over control points")
 	T.eq (round:SetMode (Koth.Mode),  false,                     "koth never replaces arena")
@@ -134,7 +134,7 @@ T.test ("a tf_logic_arena makes the game arena over every other mode", function 
 end)
 
 T.test ("other modes keep their rounds: the pre-round's freeze, then RND_RUNNING", function ()
-	local round = Rounds.New (Settings ({ enableRoundWaitTime = 2 }))
+	local round = T.TeamplayRoundRules ().New (Settings ({ enableRoundWaitTime = 2 }))
 	round:SetMode (ControlPoints.Mode)
 	round:Think (T0, World ())
 	T.eq (round:PreroundEnd (), T0 + Rounds.PREROUND_SECONDS * 2, "mp_enableroundwaittime scales it")
@@ -319,7 +319,7 @@ T.test ("arena never scrambles teams on its own (SetWinningTeam skips mp_scrambl
 end)
 
 T.test ("arena makes no time limit timer (CreateTimeLimitTimer returns in arena)", function ()
-	local round = Rounds.New (Settings (
+	local round = T.TeamplayRoundRules ().New (Settings (
 		{
 			timelimit = 30,
 			matchEndAtTimelimit = true

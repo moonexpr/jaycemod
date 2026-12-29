@@ -163,7 +163,7 @@ T.test ("every limit at once, in TF2's order", function ()
 end)
 
 T.test ("a round reports the limits the scoreboard shows", function ()
-	local round = Rounds.New (
+	local round = T.TeamplayRoundRules ().New (
 		{
 			respawnWaveTime = 10,
 			bonusRoundTime = 15,
@@ -191,7 +191,7 @@ end)
 -- TF2 reads mp_winlimit, mp_maxrounds and mp_timelimit live: changing one
 -- mid-match changes the match's end.
 T.test ("a round takes new limits mid-match, its clock still from the map's start", function ()
-	local round = Rounds.New (
+	local round = T.TeamplayRoundRules ().New (
 		{
 			respawnWaveTime = 10,
 			bonusRoundTime = 15,
