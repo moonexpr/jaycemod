@@ -28,7 +28,8 @@ dofile ("addons/sandcastle/gamemodes/sandcastle/gamemode/includes/modules/team_m
 -- TF2's conditions, Sandcastle's global library, as the gamemode loads it.
 dofile ("addons/sandcastle/gamemodes/sandcastle/gamemode/includes/modules/conditions.lua")
 -- TF2's blast rules, util.TFExplosion, as a client reads Sandcastle's util extension: the rules
--- alone, without the server's util.TFBlastDamage. A test faking util replaces the table.
+-- alone, without the server's util.TFBlastDamage; and util.AddNetworkString, which does nothing, as
+-- NextBot2's debug wire calls it while it loads. A test faking util replaces the table.
 do
 	local blast = setmetatable (
 		{
@@ -38,7 +39,7 @@ do
 			GetConVar = function () return { GetBool = function () return true end } end
 		}, { __index = _G })
 	setfenv (assert (loadfile ("addons/sandcastle/gamemodes/sandcastle/gamemode/includes/extensions/util_gameplay.lua")), blast) ()
-	util = { TFExplosion = blast.util.TFExplosion }
+	util = { TFExplosion = blast.util.TFExplosion, AddNetworkString = function () end }
 end
 dofile ("addons/sandcastle/gamemodes/sandcastle/gamemode/gamerules/game_default.lua")
 dofile ("addons/sandcastle/gamemodes/sandcastle/gamemode/gamerules/game_ctf.lua")
