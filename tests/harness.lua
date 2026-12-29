@@ -128,7 +128,14 @@ end
 -- of a name first, then Sandcastle's, each run once with T.GAMEMODE as its GAMEMODE.
 do
 	local Libraries = dofile ("addons/sandcastle/gamemodes/sandcastle/gamemode/includes/libraries.lua")
-	local env = setmetatable ({ GAMEMODE = T.GAMEMODE }, { __index = _G, __newindex = _G })
+	-- include a file by its LUA path, as GMod's (a library taking another before GAMEMODE has loaded)
+	local env = setmetatable (
+		{
+			GAMEMODE = T.GAMEMODE,
+			include = function (path) return T.Include (path) end
+		},
+		{ __index = _G, __newindex = _G }
+	)
 	local function Exists (path)
 		local f = io.open (T.File (path))
 		if not f then return false end

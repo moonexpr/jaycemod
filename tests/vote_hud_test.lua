@@ -3,12 +3,13 @@
 -- header naming who called it, the issue, a row an option (TF2's yes/no
 -- instructions, or "F1. <option>" on a vote of choices), the player's cast
 -- lit, the yes/no counts beside the vote bar, and the passed or failed
--- panel.
+-- panel. Its text is phrases (includes/phrases.lua), read here as Phrases.Describe writes them.
 local T = dofile ("tests/harness.lua")
 local VoteHud = T.GAMEMODE:Include ("vote_hud")
+local Said = T.GAMEMODE:Include ("phrases").Describe
 
 local NOW = 100
-local FAILED_QUORUM = "Not enough players voted." -- GameUI_vote_failed_quorum
+local FAILED_QUORUM = { phrase = "sandcastle.vote.failed.quorum", args = {} } -- GameUI_vote_failed_quorum
 
 local function State (over)
 	local state =
@@ -30,8 +31,9 @@ local function State (over)
 end
 
 T.test ("the header names who called the vote, the server when nobody did", function ()
-	T.eq (VoteHud.Active (State (), NOW).header,                "alice wants to call a vote:",  "a player's")
-	T.eq (VoteHud.Active (State ({ caller = "" }), NOW).header, "Server wants to call a vote:", "the server's")
+	T.eq (Said (VoteHud.Active (State (), NOW).header), "sandcastle.vote.hud.header(alice)", "a player's")
+	T.eq (Said (VoteHud.Active (State ({ caller = "" }), NOW).header), "sandcastle.vote.hud.header(menubar.server)",
+		"the server's")
 end)
 
 T.test ("the issue is the vote's question", function ()
@@ -46,14 +48,14 @@ end)
 
 T.test ("a yes/no vote: TF2's instructions on two rows, each casting its ballot", function ()
 	local card = VoteHud.Active (State (), NOW)
-	T.eq (card.yesNo,                             true,                   "yes/no")
-	T.eq (#card.rows,                             2,                      "two rows")
-	T.eq (card.rows [1].text,                     "Press F1 to vote YES", "yes row")
-	T.eq (card.rows [2].text,                     "Press F2 to vote NO",  "no row")
-	T.eq (card.rows [1].cast.yes,                 true,                   "the first row casts yes")
-	T.eq (card.rows [2].cast.yes,                 false,                  "the second casts no")
-	T.eq (card.rows [1].cast.choice,              0,                      "no choice on a yes/no vote")
-	T.eq (card.rows [1].lit or card.rows [2].lit, false,                  "nothing lit before a cast")
+	T.eq (card.yesNo,                             true,                                  "yes/no")
+	T.eq (#card.rows,                             2,                                     "two rows")
+	T.eq (Said (card.rows [1].text),              "sandcastle.vote.hud.yes_instruction", "yes row")
+	T.eq (Said (card.rows [2].text),              "sandcastle.vote.hud.no_instruction",  "no row")
+	T.eq (card.rows [1].cast.yes,                 true,                                  "the first row casts yes")
+	T.eq (card.rows [2].cast.yes,                 false,                                 "the second casts no")
+	T.eq (card.rows [1].cast.choice,              0,                                     "no choice on a yes/no vote")
+	T.eq (card.rows [1].lit or card.rows [2].lit, false,                                 "nothing lit before a cast")
 end)
 
 T.test ("a yes/no vote's counts go beside the vote bar's boxes", function ()
@@ -74,33 +76,33 @@ end)
 
 T.test ("a player who may not vote is shown the ballots, without keys or clicks", function ()
 	local card = VoteHud.Active (State ({ mine = false }), NOW)
-	T.eq (card.rows [1].text, "Yes", "yes")
-	T.eq (card.rows [2].text, "No",  "no")
-	T.eq (card.rows [1].cast, nil,   "the yes row casts nothing")
-	T.eq (card.rows [2].cast, nil,   "nor the no row")
+	T.eq (Said (card.rows [1].text), "sandcastle.vote.yes", "yes")
+	T.eq (Said (card.rows [2].text), "sandcastle.vote.no",  "no")
+	T.eq (card.rows [1].cast,        nil,                   "the yes row casts nothing")
+	T.eq (card.rows [2].cast,        nil,                   "nor the no row")
 end)
 
 local MAPS = { "cp_dustbowl", "pl_badwater", "koth_harvest" }
 
 T.test ("a vote of choices: a row an option, keyed F1 on, each picking it, with its count", function ()
 	local card = VoteHud.Active (State ({ options = MAPS, counts = { 2, 0, 1 }, cast = 3 }), NOW)
-	T.eq (card.yesNo,                false,              "no vote bar")
-	T.eq (#card.rows,                3,                  "a row an option")
-	T.eq (card.rows [1].text,        "F1. cp_dustbowl",  "CHudVote's F1. prefix")
-	T.eq (card.rows [3].text,        "F3. koth_harvest", "in order")
-	T.eq (card.rows [2].cast.yes,    false,              "a pick is no yes")
-	T.eq (card.rows [2].cast.choice, 2,                  "the second row picks the second")
-	T.eq (card.rows [1].count,       "2",                "its count")
-	T.eq (card.rows [3].lit,         true,               "the player's pick lit")
-	T.eq (card.rows [1].lit,         false,              "the rest unlit")
+	T.eq (card.yesNo,                false, "no vote bar")
+	T.eq (#card.rows,                3, "a row an option")
+	T.eq (Said (card.rows [1].text), "sandcastle.vote.hud.option_key(F1, cp_dustbowl)", "CHudVote's F1. prefix")
+	T.eq (Said (card.rows [3].text), "sandcastle.vote.hud.option_key(F3, koth_harvest)", "in order")
+	T.eq (card.rows [2].cast.yes,    false, "a pick is no yes")
+	T.eq (card.rows [2].cast.choice, 2, "the second row picks the second")
+	T.eq (card.rows [1].count,       "2", "its count")
+	T.eq (card.rows [3].lit,         true, "the player's pick lit")
+	T.eq (card.rows [1].lit,         false, "the rest unlit")
 end)
 
 T.test ("an option past the bound keys has no key, but still takes a click", function ()
 	local options = { "a", "b", "c", "d", "e" }
 	local card = VoteHud.Active (State ({ options = options, counts = { 0, 0, 0, 0, 0 } }), NOW)
-	T.eq (card.rows [4].text,        "F4. d", "F4 is bound")
-	T.eq (card.rows [5].text,        "e",     "nothing binds a fifth")
-	T.eq (card.rows [5].cast.choice, 5,       "clicked, it picks the fifth")
+	T.eq (Said (card.rows [4].text), "sandcastle.vote.hud.option_key(F4, d)", "F4 is bound")
+	T.eq (card.rows [5].text,        "e",                                     "nothing binds a fifth")
+	T.eq (card.rows [5].cast.choice, 5,                                       "clicked, it picks the fifth")
 end)
 
 T.test ("a player who may not vote sees the options without keys or clicks", function ()
@@ -128,18 +130,18 @@ end)
 
 T.test ("a passed vote: the yes icon, Vote Passed and the result", function ()
 	local panel = VoteHud.Result ({ passed = true, text = "Changing the map to cp_dustbowl" })
-	T.eq (panel.icon,   VoteHud.YES_ICON,                  "PassedIcon")
-	T.eq (panel.title,  "Vote Passed",                     "#GameUI_vote_passed")
-	T.eq (panel.passed, true,                              "drawn as passed")
-	T.eq (panel.text,   "Changing the map to cp_dustbowl", "PassedResult")
+	T.eq (panel.icon,         VoteHud.YES_ICON,                  "PassedIcon")
+	T.eq (Said (panel.title), "sandcastle.vote.hud.passed",      "#GameUI_vote_passed")
+	T.eq (panel.passed,       true,                              "drawn as passed")
+	T.eq (panel.text,         "Changing the map to cp_dustbowl", "PassedResult")
 end)
 
 T.test ("a failed vote: the no icon, Vote Failed and why", function ()
 	local panel = VoteHud.Result ({ passed = false, text = FAILED_QUORUM })
-	T.eq (panel.icon,   VoteHud.NO_ICON, "FailedIcon")
-	T.eq (panel.title,  "Vote Failed",   "#GameUI_vote_failed")
-	T.eq (panel.passed, false,           "drawn as failed")
-	T.eq (panel.text,   FAILED_QUORUM,   "FailedReason")
+	T.eq (panel.icon,         VoteHud.NO_ICON,              "FailedIcon")
+	T.eq (Said (panel.title), "sandcastle.vote.hud.failed", "#GameUI_vote_failed")
+	T.eq (panel.passed,       false,                        "drawn as failed")
+	T.eq (panel.text,         FAILED_QUORUM,                "FailedReason")
 end)
 
 T.test ("the result fades out over its last moments", function ()

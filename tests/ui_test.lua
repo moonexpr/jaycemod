@@ -10,6 +10,7 @@ local function Load (polys, texts)
 	local env = setmetatable (
 		{
 			WS = { require = T.require },
+			include = T.Include,
 			derma = { DefineControl = function (name, help, proto, base) defined [name] = { proto = proto, base = base } return proto end },
 			surface =
 			{

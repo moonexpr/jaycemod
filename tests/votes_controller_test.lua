@@ -5,6 +5,8 @@
 -- sand_vote_fail, sand_vote_refused and sand_vote_issues. Run in fake_votes' world.
 local T = dofile ("tests/harness.lua")
 local Votes = assert (loadfile ("tests/fake_votes.lua")) (T)
+-- What players read is phrases (Sandcastle's includes/phrases.lua), read here as Describe writes them.
+local Said = T.GAMEMODE:Include ("phrases").Describe
 local Player, Five, Last, Got = Votes.Player, Votes.Five, Votes.Last, Votes.Got
 local RED, BLUE = Votes.RED, Votes.BLUE
 
@@ -33,7 +35,7 @@ T.test ("a map vote may name a maplist map not in the cycle, never one in neithe
 	local carol = Player ("Carol")
 	local t = World ({ carol })
 	t.CallVote (carol, "NextLevel", "gm_nowhere")
-	T.eq (Last (carol, "sand_vote_refused").text, "That map is not one the server plays.")
+	T.eq (Said (Last (carol, "sand_vote_refused").text), "sandcastle.vote.nextlevel.unknown_map")
 end)
 
 T.test ("a call starts the vote for everyone, the caller's yes counted", function ()
@@ -42,7 +44,7 @@ T.test ("a call starts the vote for everyone, the caller's yes counted", functio
 	s.CallVote (alice, "NextLevel", "cp_dustbowl")
 	local start = Last (bob, "sand_vote_start")
 	T.eq (start.issue,                    "NextLevel")
-	T.eq (start.question,                 "Set the next map to cp_dustbowl?")
+	T.eq (Said (start.question),          "sandcastle.vote.nextlevel.display(cp_dustbowl)")
 	T.eq (start.caller,                   "Alice")
 	T.eq (start.ends,                     s.now + DURATION)
 	T.eq (s.controller:GetVoteOption1 (), 1)
@@ -67,7 +69,7 @@ T.test ("a player joining mid-vote sees it", function ()
 	s.CallVote (alice, "NextLevel", "cp_dustbowl")
 	players [3] = carol
 	s.ready (carol)
-	T.eq (Last (carol, "sand_vote_start").question, "Set the next map to cp_dustbowl?")
+	T.eq (Said (Last (carol, "sand_vote_start").question), "sandcastle.vote.nextlevel.display(cp_dustbowl)")
 	T.eq (Last (carol, "sand_vote_start").mine, false, "not one of its voters")
 end)
 
@@ -75,14 +77,14 @@ T.test ("an issue the server disabled is refused with the server's reason", func
 	local alice = Player ("Alice")
 	local s = World ({ alice }, { convars = { mp_vote_scramble_enabled = 0 } })
 	s.CallVote (alice, "ScrambleTeams")
-	T.eq (Last (alice, "sand_vote_refused").text, "Server has disabled that issue.")
+	T.eq (Said (Last (alice, "sand_vote_refused").text), "sandcastle.vote.refused.issue_disabled")
 end)
 
 T.test ("an issue there is none of is refused", function ()
 	local alice = Player ("Alice")
 	local s = World ({ alice })
 	s.CallVote (alice, "ExtendLevel")
-	T.eq (Last (alice, "sand_vote_refused").text, "That is not a vote.")
+	T.eq (Said (Last (alice, "sand_vote_refused").text), "sandcastle.vote.refused.no_issue")
 end)
 
 T.test ("callvote alone lists the issues in the console", function ()
@@ -99,8 +101,8 @@ T.test ("a vote that passes when its time is up runs its command: the next map",
 	s.Vote (bob,   1)
 	s.Vote (carol, 1)
 	s.Advance (DURATION + DELAY)
-	T.eq (Last (dave, "sand_vote_pass").text, "Next map set to pl_badwater...")
-	T.eq (s.commands [1],                     "nextlevel pl_badwater")
+	T.eq (Said (Last (dave, "sand_vote_pass").text), "sandcastle.vote.nextlevel.passed(pl_badwater)")
+	T.eq (s.commands [1],                            "nextlevel pl_badwater")
 end)
 
 T.test ("everyone voting ends it at once; restart and scramble run through the rounds", function ()
@@ -122,8 +124,8 @@ T.test ("a vote everyone has voted in as it starts ends at once, with no running
 	local alice = Player ("Alice")
 	local s = World ({ alice, Player ("Bot01", { bot = true }) })
 	s.CallVote (alice, "NextLevel", "pl_badwater")
-	T.eq (Got (alice, "sand_vote_start"),      false,                            "no running vote sent")
-	T.eq (Last (alice, "sand_vote_pass").text, "Next map set to pl_badwater...", "passed at once")
+	T.eq (Got (alice, "sand_vote_start"),             false, "no running vote sent")
+	T.eq (Said (Last (alice, "sand_vote_pass").text), "sandcastle.vote.nextlevel.passed(pl_badwater)", "passed at once")
 	s.Advance (DELAY)
 	T.eq (s.commands [1], "nextlevel pl_badwater", "its effect")
 end)
@@ -133,8 +135,8 @@ T.test ("a failed vote says why and changes nothing", function ()
 	local s = World ({ alice, bob, carol, dave, erin })
 	s.CallVote (alice, "NextLevel", "pl_badwater")
 	s.Advance (DURATION + DELAY)
-	T.eq (Last (bob, "sand_vote_fail").text, "Not enough players voted.")
-	T.eq (#s.commands,                       0)
+	T.eq (Said (Last (bob, "sand_vote_fail").text), "sandcastle.vote.failed.quorum")
+	T.eq (#s.commands,                              0)
 end)
 
 T.test ("reports start a kick vote that kicks when it passes", function ()
@@ -169,7 +171,7 @@ T.test ("a cast with no vote running is refused, not an error", function ()
 	local alice = Player ("Alice")
 	local s = World ({ alice })
 	s.Vote (alice, 1)
-	T.eq (Last (alice, "sand_vote_refused").text, "No vote is running.")
+	T.eq (Said (Last (alice, "sand_vote_refused").text), "sandcastle.vote.cast.no_vote")
 end)
 
 T.test ("a player's commands are held to a rate", function ()
@@ -335,7 +337,7 @@ T.test ("a third option on a yes-or-no vote is refused", function ()
 	local s = World ({ alice, bob })
 	s.CallVote (alice, "RestartGame")
 	s.Vote (bob, 3)
-	T.eq (Last (bob, "sand_vote_refused").text, "That is not one of the choices.")
+	T.eq (Said (Last (bob, "sand_vote_refused").text), "sandcastle.vote.cast.not_a_choice")
 end)
 
 -- Wetsands' issues: Help Other Team and Soldier Difficulty ---------------------------------------
@@ -353,11 +355,11 @@ T.test ("a passed support vote helps the caller's other team, and only the calle
 	local carol = Player ("Carol", { team = BLUE })
 	local s = World ({ alice, bob, carol }, { wetsands = true })
 	s.CallVote (alice, "Support")
-	T.eq (Last (bob, "sand_vote_start").question, "Help BLU?", "about BLU")
-	T.eq (Got (carol, "sand_vote_start"),         false,       "BLU does not see it")
+	T.eq (Said (Last (bob, "sand_vote_start").question), "sand.vote.support.display(team:" .. BLUE .. ")", "about BLU")
+	T.eq (Got (carol, "sand_vote_start"),                false, "BLU does not see it")
 	T.eq (s.controller:GetOnlyTeamToVote (), RED)
 	s.Vote (carol, 1)
-	T.eq (Last (carol, "sand_vote_refused").text, "You cannot vote in this vote.")
+	T.eq (Said (Last (carol, "sand_vote_refused").text), "sandcastle.vote.cast.not_voter")
 	s.Vote (bob, 1)
 	s.Advance (DELAY)
 	T.eq (table.concat (s.handicaps, ","), tostring (BLUE), "BLU helped")
@@ -368,9 +370,9 @@ T.test ("a team already helped cannot be helped again, nor by a player on no tea
 	local s = World ({ alice, bob }, { wetsands = true })
 	s.supported = BLUE
 	s.CallVote (alice, "Support")
-	T.eq (Last (alice, "sand_vote_refused").text, "That team is already being helped.")
+	T.eq (Said (Last (alice, "sand_vote_refused").text), "sand.vote.support.already_helped")
 	s.CallVote (bob, "Support")
-	T.eq (Last (bob, "sand_vote_refused").text, "Join RED or BLU to call this vote.")
+	T.eq (Said (Last (bob, "sand_vote_refused").text), "sand.vote.support.not_on_team")
 end)
 
 T.test ("a passed difficulty vote sets the soldiers' level", function ()
@@ -386,9 +388,9 @@ T.test ("a difficulty vote for no level, or the level set, is refused to its cal
 	local alice = Player ("Alice")
 	local s = World ({ alice }, { wetsands = true })
 	s.CallVote (alice, "Difficulty", "impossible")
-	T.eq (Last (alice, "sand_vote_refused").text, "That is not a difficulty.")
+	T.eq (Said (Last (alice, "sand_vote_refused").text), "sand.vote.difficulty.unknown_level")
 	s.CallVote (alice, "Difficulty", "normal")
-	T.eq (Last (alice, "sand_vote_refused").text, "The soldiers are already set to normal.")
+	T.eq (Said (Last (alice, "sand_vote_refused").text), "sand.vote.difficulty.already_set(sand.vote.difficulty.level.normal)")
 	T.eq (s.convars.tf_bot_difficulty, 1, "unchanged")
 end)
 
@@ -399,10 +401,58 @@ T.test ("the difficulty offer names each level, the one set not to be chosen", f
 	for _, o in ipairs (s.ListIssues (alice)) do
 		if o.name == "Difficulty" then offer = o end
 	end
-	T.eq (offer.prompt, "Set the soldiers' difficulty (now normal) to:")
+	T.eq (Said (offer.prompt), "sand.vote.difficulty.prompt(sand.vote.difficulty.level.normal)")
 	local enabled = {}
 	for i, choice in ipairs (offer.choices) do enabled [i] = choice.details .. "=" .. tostring (choice.enabled) end
 	T.eq (table.concat (enabled, " "), "easy=true normal=false hard=true expert=true")
+end)
+
+-- Every phrase the vote Lua names has its line: Sandcastle's in sandcastle.properties, Wetsands' in
+-- wetsands.properties, GMod's own in GMod's (garrysmod/resource/localization/en/, not in the repo).
+local LOCALIZATION = "addons/sandcastle/resource/localization/en/"
+local PHRASE_FILES = { LOCALIZATION .. "sandcastle.properties", LOCALIZATION .. "wetsands.properties" }
+local GMOD_PHRASES = { ["menubar.server"] = true, ["spawnmenu.search"] = true }
+local SANDCASTLE_GAMEMODE = "addons/sandcastle/gamemodes/sandcastle/"
+local PHRASE_USERS =
+{
+	SANDCASTLE_GAMEMODE .. "entities/entities/vote_controller/init.lua",
+	SANDCASTLE_GAMEMODE .. "entities/entities/vote_controller/issues.lua",
+	SANDCASTLE_GAMEMODE .. "gamemode/sv_votes.lua",
+	SANDCASTLE_GAMEMODE .. "gamemode/cl_votes.lua",
+	SANDCASTLE_GAMEMODE .. "gamemode/cl_menu_server.lua",
+	SANDCASTLE_GAMEMODE .. "gamemode/includes/vote_hud.lua",
+	"addons/sandcastle/gamemodes/wetsands/gamemode/sv_vote_issues.lua"
+}
+
+local function ReadAll (path)
+	local f = assert (io.open (path))
+	local text = f:read ("*a")
+	f:close ()
+	return text
+end
+
+T.test ("every phrase the vote Lua names has a line in a .properties file", function ()
+	local known = {}
+	for _, path in ipairs (PHRASE_FILES) do
+		local text = ReadAll (path)
+		T.eq (text:sub (1, 1), "\n", path .. " begins with an empty line, as GMod reads them")
+		for key in text:gmatch ("\n([%w_.]+)=") do known [key] = true end
+	end
+	local missing = {}
+	for _, path in ipairs (PHRASE_USERS) do
+		local text = ReadAll (path)
+		-- ours by their prefix, anywhere; GMod's where a label names one ("#key", or as a Phrase)
+		for key in text:gmatch ("\"#?(sand[%w_]*%.[%w_.]+)\"") do
+			if not known [key] then missing [#missing + 1] = path .. ": " .. key end
+		end
+		for key in text:gmatch ("\"#([%w_]+%.[%w_.]+)\"") do
+			if not key:match ("^sand") and not GMOD_PHRASES [key] then missing [#missing + 1] = path .. ": " .. key end
+		end
+		for key in text:gmatch ("Phrase %(\"([%w_]+%.[%w_.]+)\"") do
+			if not key:match ("^sand") and not GMOD_PHRASES [key] then missing [#missing + 1] = path .. ": " .. key end
+		end
+	end
+	T.eq (table.concat (missing, "\n"), "", "phrases with no line")
 end)
 
 T.finish ()

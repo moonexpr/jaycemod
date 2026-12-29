@@ -7,6 +7,8 @@
 -- reasons (GameUI_vote_failed_*). Run in fake_votes' world.
 local T = dofile ("tests/harness.lua")
 local Votes = assert (loadfile ("tests/fake_votes.lua")) (T)
+-- What players read is phrases (Sandcastle's includes/phrases.lua), read here as Describe writes them.
+local Said = T.GAMEMODE:Include ("phrases").Describe
 local Player, Five, Last = Votes.Player, Votes.Five, Votes.Last
 
 local DURATION, COOLDOWN, DELAY = 20, 120, 2 -- mp_vote_duration's, mp_vote_cooldown's, sv_vote_command_delay's
@@ -52,8 +54,8 @@ T.test ("players cannot call a kick vote", function ()
 	local alice, bob = Player ("Alice"), Player ("Bob")
 	local _, vc = World ({ alice, bob })
 	local ok, why = vc:TryCreateVote (alice, "Kick", "Bob")
-	T.eq (ok,  false)
-	T.eq (why, "To remove a player, hold Tab, right-click them and report them.")
+	T.eq (ok,         false)
+	T.eq (Said (why), "sandcastle.vote.kick.report_instead")
 end)
 
 T.test ("an issue the server disabled is refused, and every vote while voting is off", function ()
@@ -77,7 +79,7 @@ T.test ("a scramble already set is refused", function ()
 	local alice, bob = Player ("Alice"), Player ("Bob")
 	local s, vc = World ({ alice, bob })
 	s.scramblePending = true
-	T.eq (select (2, vc:TryCreateVote (alice, "ScrambleTeams")), "Teams are already set to be scrambled.")
+	T.eq (Said (select (2, vc:TryCreateVote (alice, "ScrambleTeams"))), "sandcastle.vote.scrambleteams.pending")
 end)
 
 T.test ("a caller waits the cooldown between their votes; others need not", function ()
@@ -86,8 +88,8 @@ T.test ("a caller waits the cooldown between their votes; others need not", func
 	vc:TryCreateVote (alice, "NextLevel", "cp_dustbowl")
 	s.Advance (DURATION + 5 + 1)
 	local ok, why = vc:TryCreateVote (alice, "RestartGame")
-	T.eq (ok,  false)
-	T.eq (why, string.format (vc.COOLDOWN, COOLDOWN - (DURATION + 6)))
+	T.eq (ok,         false)
+	T.eq (Said (why), vc.COOLDOWN .. "(" .. (COOLDOWN - (DURATION + 6)) .. ")")
 	T.eq (vc:TryCreateVote (bob, "RestartGame"), true, "bob calls his own")
 end)
 
@@ -115,7 +117,7 @@ T.test ("a vote passes with a quorum and enough yes votes, its command run after
 	vc:TryCastVote (bob,   1)
 	vc:TryCastVote (carol, 2)
 	s.Advance (DURATION)
-	T.eq (Last (dave, "sand_vote_pass").text, "Next map set to pl_badwater...")
+	T.eq (Said (Last (dave, "sand_vote_pass").text), "sandcastle.vote.nextlevel.passed(pl_badwater)")
 	T.eq (#s.commands, 0, "not yet")
 	s.Advance (DELAY)
 	T.eq (s.commands [1], "nextlevel pl_badwater")
@@ -159,8 +161,8 @@ T.test ("a vote everyone has voted in as it starts ends at once, with no running
 	local bots = { Player ("Bot01", { bot = true }), Player ("Bot02", { bot = true }) }
 	local s, vc = World ({ alice, bots [1], bots [2] })
 	vc:TryCreateVote (alice, "NextLevel", "pl_badwater")
-	T.eq (Votes.Got (alice, "sand_vote_start"), false,                            "no card")
-	T.eq (Last (alice, "sand_vote_pass").text,  "Next map set to pl_badwater...", "passed at once")
+	T.eq (Votes.Got (alice, "sand_vote_start"),       false,                                           "no card")
+	T.eq (Said (Last (alice, "sand_vote_pass").text), "sandcastle.vote.nextlevel.passed(pl_badwater)", "passed at once")
 	s.Advance (DELAY)
 	T.eq (s.commands [1], "nextlevel pl_badwater", "its effect")
 end)
@@ -185,8 +187,8 @@ T.test ("reports start a kick vote, without a caller, the target not voting", fu
 	T.eq (vote.caller,     nil)
 	T.eq (vc:GetPotentialVotes (), 4, "bob does not vote")
 	T.eq (vc:GetVoteOption1 (),    0, "nobody's yes cast for them")
-	T.eq (vc:TryCastVote (bob, 2) ~= vc.CAST_OK,    true)
-	T.eq (Last (alice, "sand_vote_start").question, "Kick player: Bob? (accused of cheating)")
+	T.eq (vc:TryCastVote (bob, 2) ~= vc.CAST_OK,           true)
+	T.eq (Said (Last (alice, "sand_vote_start").question), "sandcastle.vote.kick.display(Bob, sandcastle.vote.kick.reason.cheating)")
 	for _, ply in ipairs ({ alice, carol, dave, erin }) do vc:TryCastVote (ply, 1) end
 	s.Advance (DELAY)
 	T.eq (s.kicked [1].ply, bob)
@@ -243,7 +245,7 @@ T.test ("a vote of choices offers its options, with no choice cast for anyone", 
 	T.eq (#vote.options,                                               3)
 	T.eq (vc:GetVoteOption1 (),                                        0)
 	T.eq (table.concat (Last (alice, "sand_vote_start").options, " "), table.concat (OPTIONS, " "))
-	T.eq (Last (alice, "sand_vote_start").question,                    "Vote for the next map!")
+	T.eq (Said (Last (alice, "sand_vote_start").question),             "sandcastle.vote.nextlevel.display_choices")
 end)
 
 T.test ("a voter picks an option by its number, once", function ()

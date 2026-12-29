@@ -234,6 +234,7 @@ function Votes.World (players, opts)
 	end
 	function GM:VoteController () return s.controller end
 	env.GAMEMODE = gamemode
+	env.include = T.Include
 	setfenv (assert (loadfile (SANDCASTLE .. "gamemode/sv_votes.lua")), env) ()
 	if opts.wetsands then
 		local wetsands = setmetatable ({ BaseClass = GM }, { __index = GM })
