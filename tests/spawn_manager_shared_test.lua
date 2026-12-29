@@ -38,8 +38,8 @@ local function load (lock, teamPlay)
 	GM.IsTeamPlay = function () return teamPlay ~= false end
 	return
 	{
-		SpawnMessage = function (ply, now) return GM:SpawnMessage (ply, now) end,
-		HoldReason = function (ply) return GM:SpawnHoldReason (ply) end
+		SpawnMessage = function (ply, now) return GM:GetSpawnMessage (ply, now) end,
+		HoldReason = function (ply) return GM:GetSpawnHoldReason (ply) end
 	}
 end
 
@@ -56,7 +56,7 @@ T.test ("alive, nothing is said", function ()
 end)
 
 T.test ("locked, the dead and the watching are told the lock, over any wait", function ()
-	local ws, held = load ("nav"), S.Message (S.HELD, 0, "nav")
+	local ws, held = load ("nav"), S.DescribeStatus (S.HELD, 0, "nav")
 	T.eq (ws.SpawnMessage (Player (false, false, S.WAVE, 15), 10), held, "dead")
 	T.eq (ws.SpawnMessage (Player (true, true), 10),               held, "watching")
 	T.eq (ws.SpawnMessage (Player (true, false), 10),              nil,  "playing on")

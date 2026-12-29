@@ -1,7 +1,7 @@
 -- Help Other Team (decision Q6, docs/spawn-menu-design.md): the handicap
 -- (games.gameplay.handicap) a passed support vote grants, the AI capabilities it
 -- carries (games.gameplay.capabilities), and the shorter respawn waves the
--- Round gives a helped team (Round:SetWaveScale).
+-- Round gives a helped team (the round waves' SetWaveScale).
 local T = dofile ("tests/harness.lua")
 local Handicap = gameplay.handicap
 local Capabilities = gameplay.capabilities
@@ -124,17 +124,17 @@ end
 
 T.test ("a scaled team's respawn wave is the scale's share of what it would have been", function ()
 	local round = Running ()
-	local before = round:WaveMaxLength (BLUE, 1, true)
-	round:SetWaveScale (BLUE, Handicap.WAVE_SCALE)
-	T.near (round:WaveMaxLength (BLUE, 1, true), before * Handicap.WAVE_SCALE, 1e-9, "blue's shortened")
-	T.near (round:WaveMaxLength (RED, 1, true),  before,                       1e-9, "red's as it was")
+	local before = round.waves:GetWaveLength (BLUE, 1, true)
+	round.waves:SetWaveScale (BLUE, Handicap.WAVE_SCALE)
+	T.near (round.waves:GetWaveLength (BLUE, 1, true), before * Handicap.WAVE_SCALE, 1e-9, "blue's shortened")
+	T.near (round.waves:GetWaveLength (RED, 1, true),  before,                       1e-9, "red's as it was")
 end)
 
 T.test ("setup's quick waves stay as they are", function ()
 	local round = T.TeamplayRoundRules ().New (Settings ())
 	round:Think (T0, World ())
-	round:SetWaveScale (BLUE, Handicap.WAVE_SCALE)
-	T.eq (round:WaveMaxLength (BLUE, 1, true), round:WaveMaxLength (RED, 1, true), "the pre-round's are equal")
+	round.waves:SetWaveScale (BLUE, Handicap.WAVE_SCALE)
+	T.eq (round.waves:GetWaveLength (BLUE, 1, true), round.waves:GetWaveLength (RED, 1, true), "the pre-round's are equal")
 end)
 
 T.finish ()

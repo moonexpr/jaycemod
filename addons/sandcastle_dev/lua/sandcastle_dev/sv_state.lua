@@ -735,7 +735,7 @@ local function Disturb ()
 		done [#done + 1] = "halved the HUD timer"
 	end
 	for _, t in ipairs ({ WS.TEAM_RED, WS.TEAM_BLUE }) do team.AddScore (t, 3) end
-	rounds.round:SetTeamWaveTime (WS.TEAM_RED, 23)
+	rounds.round.waves:SetWaveTime (WS.TEAM_RED, 23)
 	done [#done + 1] = "scores +3, red wave 23 s"
 	if battle_brawlers.IsRunning () then
 		local killed = 0

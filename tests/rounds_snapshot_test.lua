@@ -119,10 +119,10 @@ T.test ("respawn waves due are kept as time to go", function ()
 	original:Think (T0,                               World ())
 	original:Think (T0 + 1 + Rounds.PREROUND_SECONDS, World ())
 	local at = 2 + Rounds.PREROUND_SECONDS
-	original:SetTeamWaveTime (RED, 20)
+	original.waves:SetWaveTime (RED, 20)
 	local copy = Copy (original, at)
 	for i = 1, 25 do
-		T.eq (copy:WaveDue (RED, LATER + at + i, 1), original:WaveDue (RED, T0 + at + i, 1), "wave due at +" .. i)
+		T.eq (copy.waves:AdvanceWave (RED, LATER + at + i, 1), original.waves:AdvanceWave (RED, T0 + at + i, 1), "wave due at +" .. i)
 	end
 end)
 
