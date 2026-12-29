@@ -1,7 +1,7 @@
--- games.gameplay.kill_icons: TF2's kill icons (scripts/mod_textures.txt's
+-- Sandcastle's kill_icons library: TF2's kill icons (scripts/mod_textures.txt's
 -- entries on its HUD/d_images sheets) and which one a kill shows.
 local T = dofile ("tests/harness.lua")
-local Icons = gameplay.kill_icons
+local Icons = T.GAMEMODE:Include ("kill_icons")
 
 local TEXTURES = [["sprites/640_hud"
 {
@@ -164,10 +164,10 @@ T.test ("a boss's kill shows the boss, whatever it struck with", function ()
 	T.eq (Icons.For (icons, "tf_projectile_rocket"),                 icons.tf_projectile_rocket, "no killer known")
 end)
 
--- The layout the gamemode ships (ws/kill_icons_sheet.lua, written by
--- .workbench/bin/kill_icons_art.py) and the sheets it names, under content/.
+-- The layout Sandcastle ships (includes/kill_icons_sheet.lua, written by
+-- .workbench/bin/kill_icons_art.py) and the sheets it names, under Wetsands' content/.
 T.test ("the shipped layout has every icon an alias or boss names, on sheets that exist", function ()
-	local icons = Icons.Parse (T.require ("includes.kill_icons_sheet").TEXT)
+	local icons = Icons.Parse (T.GAMEMODE:Include ("kill_icons_sheet").TEXT)
 	local names = { prop_physics = true }
 	for _, name in pairs (Icons.ALIASES) do names [name] = true end
 	for name in pairs (Icons.BOSSES) do names [name] = true end
@@ -203,7 +203,7 @@ local BMESA_WEAPONS =
 }
 
 T.test ("every CS:S and Black Mesa weapon has an icon of its own on the shipped sheets", function ()
-	local icons = Icons.Parse (T.require ("includes.kill_icons_sheet").TEXT)
+	local icons = Icons.Parse (T.GAMEMODE:Include ("kill_icons_sheet").TEXT)
 	for _, list in ipairs ({ CSTRIKE_WEAPONS, BMESA_WEAPONS }) do
 		for _, class in ipairs (list) do
 			T.eq (Icons.For (icons, class), icons [class], class)
@@ -213,7 +213,7 @@ T.test ("every CS:S and Black Mesa weapon has an icon of its own on the shipped 
 end)
 
 T.test ("a CS:S grenade's kill shows the grenade it was thrown as", function ()
-	local icons = Icons.Parse (T.require ("includes.kill_icons_sheet").TEXT)
+	local icons = Icons.Parse (T.GAMEMODE:Include ("kill_icons_sheet").TEXT)
 	T.eq (icons.weapon_hegrenade ~= nil,                true,                      "the HE grenade has an icon")
 	T.eq (Icons.For (icons, "hegrenade_projectile"),    icons.weapon_hegrenade,    "the HE grenade")
 	T.eq (Icons.For (icons, "flashbang_projectile"),    icons.weapon_flashbang,    "the flashbang")
@@ -221,7 +221,7 @@ T.test ("a CS:S grenade's kill shows the grenade it was thrown as", function ()
 end)
 
 T.test ("what a Black Mesa weapon fires, throws or lays shows the weapon", function ()
-	local icons = Icons.Parse (T.require ("includes.kill_icons_sheet").TEXT)
+	local icons = Icons.Parse (T.GAMEMODE:Include ("kill_icons_sheet").TEXT)
 	T.eq (icons.weapon_bmesa_crossbow ~= nil,         true,                        "the crossbow has an icon")
 	T.eq (Icons.For (icons, "crossbow_bmesa_bolt"),   icons.weapon_bmesa_crossbow, "the crossbow's bolt")
 	T.eq (Icons.For (icons, "bmesa_rocket"),          icons.weapon_bmesa_rpg,      "the RPG's rocket")

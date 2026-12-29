@@ -223,4 +223,13 @@ T.test ("a round takes new limits mid-match, its clock still from the map's star
 	T.eq (round:TimeLeft (160), 1140, "the round's own clock agrees")
 end)
 
+-- CTFGameRules::CalcPlayerScore: TF_SCORE_KILL_ASSISTS_PER_POINT, whole
+-- points only.
+T.test ("a player's points are their kills and a point for every two assists", function ()
+	T.eq (Board.Points (3, 0), 3, "kills alone")
+	T.eq (Board.Points (3, 1), 3, "half a point is none")
+	T.eq (Board.Points (3, 2), 4, "two assists")
+	T.eq (Board.Points (0, 5), 2, "assists alone")
+end)
+
 T.finish ()

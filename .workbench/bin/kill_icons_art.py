@@ -20,8 +20,8 @@ Writes, under the gamemode:
   content/materials/sandcastle/kill_icons/<game>_<hash>.png, <game>_<hash>_neg.png
       the sheets, named for what they hold so a client downloads a changed
       one again; the last ones are removed
-  gamemode/includes/kill_icons_sheet.lua       their layout, in TF2's
-      scripts/mod_textures.txt format, which games.gameplay.kill_icons reads
+  Sandcastle's gamemode/includes/kill_icons_sheet.lua   their layout, in TF2's
+      scripts/mod_textures.txt format, which Sandcastle's includes/kill_icons.lua reads
 
 Needs photocraft-cli on PATH.
 """
@@ -45,8 +45,9 @@ CONTENT = GAMEMODE / "content"
 # The sheets are named for what they hold: a client downloads a file it does
 # not have, never one it has that has changed (ws/sv_content.lua sends them).
 SHEETS = CONTENT / "materials" / "sandcastle" / "kill_icons"
-# The layout ships as Lua, which clients are sent fresh every join.
-LAYOUT = GAMEMODE / "gamemode" / "includes" / "kill_icons_sheet.lua"
+# The layout ships as Lua, which clients are sent fresh every join: Sandcastle's, whose kill feed
+# draws them.
+LAYOUT = ROOT / "addons" / "sandcastle" / "gamemodes" / "sandcastle" / "gamemode" / "includes" / "kill_icons_sheet.lua"
 MASTERS = ROOT / ".workbench" / "artifacts" / "kill_icons"
 
 UNIT_TALL = 32  # TF2's kill icon height, in the units the designs are drawn in
@@ -1225,18 +1226,19 @@ def fingerprint(cells: Sequence[Cell]) -> str:
 
 
 LUA_HEADER = """-- Sandcastle's kill icon sheets' layout, in TF2's scripts/mod_textures.txt
--- format (games.gameplay.kill_icons parses it; ws/cl_kill_feed.lua draws them):
+-- format (includes/kill_icons.lua parses it; cl_kill_feed.lua draws them):
 -- HL2's, CS:S's and Black Mesa's weapons, a sheet a game.
 -- Written by .workbench/bin/kill_icons_art.py: edit the designs there.
-module (...)
+local Sheet = {}
+
 """
 
 
 def lua_module(text: str) -> str:
-    """The layout as a ws module whose TEXT is the text, verbatim."""
+    """The layout as a Sandcastle library whose TEXT is the text, verbatim."""
     if "]==]" in text:
         raise ArtError("the layout holds the long string's closing bracket")
-    return LUA_HEADER + "TEXT = [==[\n" + text + "]==]\n"
+    return LUA_HEADER + "Sheet.TEXT = [==[\n" + text + "]==]\n\nreturn Sheet\n"
 
 
 def draw(cells: Sequence[Cell], color: str, master: Path, sheet: Path) -> None:

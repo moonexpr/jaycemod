@@ -1,6 +1,7 @@
+-- Sandcastle's kill_credit library: who is credited with a death nobody dealt.
 local T = dofile ("tests/harness.lua")
-local Teams = gameplay.teams
-local Credit = gameplay.kill_credit
+local Credit = T.GAMEMODE:Include ("kill_credit")
+local RED, BLUE, UNASSIGNED = TEAM_RED, TEAM_BLUE, TF_TEAM_UNASSIGNED
 
 T.test ("windows and the respawn modifier are defined", function ()
 	T.defined (Credit.HISTORY,            "history")
@@ -12,10 +13,10 @@ end)
 -- CTFPlayer::OnTakeDamage: only damagers on another team are remembered,
 -- so a rocket jump or a teammate's splash never takes a kill.
 T.test ("an enemy's hit is remembered; one's own and a teammate's are not", function ()
-	T.eq (Credit.Remembered (Teams.RED, Teams.BLUE, false),              true,  "enemy")
-	T.eq (Credit.Remembered (Teams.RED, Teams.RED, false),               false, "teammate")
-	T.eq (Credit.Remembered (Teams.RED, Teams.RED, true),                false, "self")
-	T.eq (Credit.Remembered (Teams.UNASSIGNED, Teams.UNASSIGNED, false), false, "no teams")
+	T.eq (Credit.Remembered (RED, BLUE, false),              true,  "enemy")
+	T.eq (Credit.Remembered (RED, RED, false),               false, "teammate")
+	T.eq (Credit.Remembered (RED, RED, true),                false, "self")
+	T.eq (Credit.Remembered (UNASSIGNED, UNASSIGNED, false), false, "no teams")
 end)
 
 T.test ("no one hurt the victim: no one is credited", function ()
@@ -59,15 +60,6 @@ T.test ("only the latest HISTORY damagers are held", function ()
 	T.eq (#held,        Credit.HISTORY,     "full")
 	T.eq (held [1],     Credit.HISTORY + 1, "the newest first")
 	T.eq (held [#held], 2,                  "the oldest dropped")
-end)
-
--- CTFGameRules::CalcPlayerScore: TF_SCORE_KILL_ASSISTS_PER_POINT, whole
--- points only.
-T.test ("a player's points are their kills and a point for every two assists", function ()
-	T.eq (Credit.Points (3, 0), 3, "kills alone")
-	T.eq (Credit.Points (3, 1), 3, "half a point is none")
-	T.eq (Credit.Points (3, 2), 4, "two assists")
-	T.eq (Credit.Points (0, 5), 2, "assists alone")
 end)
 
 T.finish ()

@@ -133,7 +133,7 @@ return
 		tests =
 		{
 			"ws_*", "sand_universes", "sand_scoreboard", "sand_headcrab_glue", "cl_classes", "proxy", "proxy_registry", "radio_gesture", "match_control", "match_tab", "players_menu", "ui",
-			"admin_properties", "permissions_adapter", "privileges", "editor_*", "gameplay_settings", "tf_hud", "tf_materials",
+			"sand_kill_credit", "sand_kill_icons", "sand_kill_feed", "admin_properties", "permissions_adapter", "privileges", "editor_*", "gameplay_settings", "tf_hud", "tf_materials",
 			"vote_hud", "votes_controller", "vote_controller", "reports", "sound_paths", "voices_controller", "nav_generate",
 			"nav_progress_replay", "demo_autorecord"
 		},
@@ -141,7 +141,7 @@ return
 		{
 			G .. "cl_", G .. "sh_", G .. "sv_", G .. "logging.lua", G .. "gamerules/", S,
 			G .. "includes/demo_autorecord.lua", G .. "includes/factions.lua", G .. "includes/friendly_id.lua",
-			G .. "includes/kill_icons_sheet.lua", G .. "includes/localization.lua",
+			G .. "includes/localization.lua",
 			G .. "includes/nav_progress.lua",
 			G .. "includes/ragdoll.lua", G .. "includes/replicated.lua",
 			G .. "includes/settings.lua",

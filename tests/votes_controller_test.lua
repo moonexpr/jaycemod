@@ -427,6 +427,7 @@ local PHRASE_USERS =
 	SANDCASTLE_GAMEMODE .. "gamemode/cl_players_menu.lua",
 	SANDCASTLE_GAMEMODE .. "gamemode/cl_scoreboard.lua",
 	SANDCASTLE_GAMEMODE .. "gamemode/includes/scoreboard.lua",
+	SANDCASTLE_GAMEMODE .. "gamemode/includes/kill_feed.lua",
 	"addons/sandcastle/gamemodes/wetsands/gamemode/sv_vote_issues.lua",
 	"addons/sandcastle/gamemodes/wetsands/gamemode/sv_players_menu.lua",
 	"addons/sandcastle/gamemodes/wetsands/gamemode/cl_players_menu.lua",
